@@ -1,12 +1,28 @@
 # Quantum Sentinel Alpha Status
 
-Last updated: 2026-11-28
+Last updated: 2026-11-30
 
 ## Current phase
 
 Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off readiness (PR #2), pre-bake-off hardening, **foundation finalization (Qwen3.5-9B)** and **Sentinel Garden** (PR #4), the **QLoRA training pipeline** (PR #5, not run), the **Sentinel Garden seed over the full advisory population** with a quality audit and a rights review queue (PR #6), the **training-readiness hardening** of November 2026 (target integrity, no invented confidence, patch supervision, independent-review packages, checkpoint trust boundary; coding sandbox in a separate PR), the **pilot rights review** (PR #9), **Sentinel Garden v2 with the training-cohort rights review** (PR #10), the **training authorization** (PR #12) and **Sentinel Garden v3** (PR #13) and the **Ornith-1.5-9B foundation integration** (this milestone). The data work for the first training run is complete and **authorized** (`docs/TRAINING_AUTHORIZATION.md`, decisions of 2026-11-15 and 2026-11-24): Garden v3 holds 1,464 training-approved records from 533 repositories, i.e. 1,871 training and 187 validation examples (detection + patch), and `python -m sentinel.train --dry-run` passes. What remains is approved GPU time. No model has been run or trained. The training foundation is now **`ornith-ai/Ornith-1.5-9B@489cb97…`** (docs/FOUNDATION.md), integrated and checked offline against its real files; the GPU procedure is docs/GPU_RUNBOOK.md.
 
 ## Completed
+
+### DSO1: post-TO2 root-cause analysis (2026-11-30, analysis only, nothing trained)
+
+`docs/DSO1_ANALYSIS.md`; diagnostics tool `sentinel/eval/dso1_audit.py`.
+- **TO2 outcome (reported):** plateau AUC E2 0.7347, F1 0.7339, F2 0.7097. E2 step 200 calibrated stays selected; F3 dropped.
+- **Main findings:**
+  - Operating points lie on the ranking's own ROC curve, so the limit is discrimination, not the threshold. F1's pair gain is consistent with a threshold shift, because the D1 pair gate depended on the threshold.
+  - The decision is the first reply token, and reasoning is disabled.
+  - Finding evidence is advisory titles: 77 % title-like, 86 % name the package, 9 % name code. Negative and abstain evidence is one template each.
+  - Training negatives are patched twins only; the prepared human review was never done.
+  - No implementation bug was found.
+- **Next (needs approval):**
+  - X0: score diagnostics on the backup's code-free score files;
+  - X1: human review plus a development audit;
+  - X2: zero-shot reasoning pretest;
+  - X3: code-grounded rationales and a reason-then-decide format against E2, with two seeds.
 
 ### Training Optimization v2: bottlenecks and a sequential plan (2026-11-28, PR open, nothing trained)
 
