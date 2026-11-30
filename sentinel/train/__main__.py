@@ -61,7 +61,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"invalid training config: {exc}", file=sys.stderr)
         return 1
     try:
-        data = load_training_data(PROJECT_ROOT / config.data.garden_config, tasks=config.data.tasks)
+        data = load_training_data(
+            PROJECT_ROOT / config.data.garden_config,
+            tasks=config.data.tasks,
+            train_fraction=config.data.train_fraction,
+            subset_seed=config.data.subset_seed,
+        )
     except GovernanceError as exc:
         print(f"refused (governance): {exc}", file=sys.stderr)
         return 2

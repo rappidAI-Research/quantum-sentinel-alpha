@@ -171,7 +171,12 @@ def run_from_log(text: str) -> dict[str, Any]:
 
 def report(config_path: Path, window: tuple[int, int], tokenizer_dir: Path | None = None, run_path: Path | None = None, log_path: Path | None = None) -> dict[str, Any]:
     config = load_train_config(config_path)
-    data = load_training_data(PROJECT_ROOT / config.data.garden_config, tasks=tuple(config.data.tasks))
+    data = load_training_data(
+        PROJECT_ROOT / config.data.garden_config,
+        tasks=tuple(config.data.tasks),
+        train_fraction=config.data.train_fraction,
+        subset_seed=config.data.subset_seed,
+    )
     classes = {(e.get("task", "detection"), e["record_id"]): example_class(e) for e in data.train}
     t = config.training
     # ordering needs only (task, record_id); no example is dropped at max_seq_len in the V6 data (checked with --tokenizer-dir)

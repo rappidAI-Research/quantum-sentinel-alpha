@@ -40,7 +40,12 @@ from sentinel.eval.runner import check_adapter_prompt, is_immutable_revision, ru
 from sentinel.eval.sandbox import IsolationUnavailable
 
 # Flags that would change the shared bake-off setup; rejected together with --bakeoff.
-SHARED_SETUP_FLAGS = ("model", "cases", "device", "dtype", "quantization", "max_new_tokens", "coding_suite", "prompt_version", "finding_logit_bias", "calibration")
+SHARED_SETUP_FLAGS = (
+    "model", "cases", "device", "dtype", "quantization", "max_new_tokens", "coding_suite", "prompt_version", "finding_logit_bias", "calibration",
+    "enable_thinking", "do_sample", "temperature", "top_p", "top_k", "generation_seed",
+)
+# DSO1 zero-shot probe cases (decision_scores probe-cases) include training records: foundation only
+PROBE_SOURCE_KIND = "zero_shot_probe"
 
 
 def load_calibration(path: Path, model_id: str, revision: str | None, runtime: RuntimeSettings, adapter: Path | None) -> tuple[dict[str, Any], float]:
@@ -92,6 +97,13 @@ def _parser() -> argparse.ArgumentParser:
         help="calibrated decoding (Training Optimization v1): the file of `decision_scores calibrate --output`, made on the "
         "training validation split for exactly this model; its bias is applied and its provenance recorded",
     )
+    # DSO1 X2' (docs/DSO1_AUDIT.md § 8): the foundation's reasoning mode and the vendor's sampling settings
+    parser.add_argument("--enable-thinking", action="store_true", default=None, help="let the model reason in a <think> block before the JSON reply")
+    parser.add_argument("--do-sample", action="store_true", default=None, help="sample instead of greedy decoding (with --temperature/--top-p/--top-k)")
+    parser.add_argument("--temperature", type=float)
+    parser.add_argument("--top-p", type=float)
+    parser.add_argument("--top-k", type=int)
+    parser.add_argument("--generation-seed", type=int, help="torch seed for sampled decoding (default 0)")
     parser.add_argument("--limit", type=int, help="smoke test on the first N cases; never reportable")
     parser.add_argument("--allow-unpinned", action="store_true", help="permit a non-reportable run without a pinned revision")
     parser.add_argument(
@@ -162,10 +174,26 @@ def main(argv: list[str] | None = None) -> int:
                 calibration, bias = load_calibration(args.calibration, model_id, revision, runtime, args.adapter)
             except (OSError, ValueError, KeyError) as exc:
                 parser.error(f"--calibration: {exc}")
-        generation = GenerationSettings(
-            **({"max_new_tokens": args.max_new_tokens} if args.max_new_tokens else {}),
-            **({"finding_logit_bias": bias} if bias else {}),
-        )
+        sampling = {
+            key: value
+            for key, value in (
+                ("enable_thinking", args.enable_thinking),
+                ("do_sample", args.do_sample),
+                ("temperature", args.temperature),
+                ("top_p", args.top_p),
+                ("top_k", args.top_k),
+                ("seed", args.generation_seed),
+            )
+            if value is not None
+        }
+        try:
+            generation = GenerationSettings(
+                **({"max_new_tokens": args.max_new_tokens} if args.max_new_tokens else {}),
+                **({"finding_logit_bias": bias} if bias else {}),
+                **sampling,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
 
     if args.adapter and args.backend != "hf":
         parser.error("--adapter needs the hf backend")
@@ -175,6 +203,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("a real model run requires --revision <40-char commit SHA> (or --allow-unpinned for a non-reportable smoke run)")
 
     cases = load_jsonl(cases_path)
+    if args.adapter and any(case.get("source_kind") == PROBE_SOURCE_KIND for case in cases):
+        parser.error("zero-shot probe cases include training records: evaluate the foundation on them, never an adapter")
     full_case_set = args.limit is None or args.limit >= len(cases)
     if args.limit is not None:
         cases = cases[: args.limit]

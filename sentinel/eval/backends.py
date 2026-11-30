@@ -87,6 +87,9 @@ class GenerationSettings:
             raise ValueError(f"finding_logit_bias must be finite and within [-{MAX_FINDING_LOGIT_BIAS}, {MAX_FINDING_LOGIT_BIAS}]")
         if self.finding_logit_bias != 0.0 and self.do_sample:
             raise ValueError("finding_logit_bias is defined for greedy decoding only")
+        if self.finding_logit_bias != 0.0 and self.enable_thinking:
+            # the bias forces the reply prefix right after the prompt, which would skip the reasoning block
+            raise ValueError("finding_logit_bias cannot be combined with enable_thinking")
 
     def as_dict(self) -> dict[str, Any]:
         settings = asdict(self)
