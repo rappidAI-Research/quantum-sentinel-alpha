@@ -13,7 +13,8 @@ Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off re
 `docs/DSO1_ANALYSIS.md`; diagnostics tool `sentinel/eval/dso1_audit.py`.
 - **TO2 outcome (reported):** plateau AUC E2 0.7347, F1 0.7339, F2 0.7097. E2 step 200 calibrated stays selected; F3 dropped.
 - **Main findings:**
-  - Operating points lie on the ranking's own ROC curve, so the limit is discrimination, not the threshold. F1's pair gain is consistent with a threshold shift, because the D1 pair gate depended on the threshold.
+  - Operating points lie on the ranking's own ROC curve, so the limit is discrimination, not the threshold.
+  - F1's pair gain: corrected by the audit (`docs/DSO1_AUDIT.md`, C1/C2). A threshold shift explains at most part of it. The AUC gate could not see within-pair gains (0.82 % of comparisons), so the pair line is inconclusive.
   - The decision is the first reply token, and reasoning is disabled.
   - Finding evidence is advisory titles: 77 % title-like, 86 % name the package, 9 % name code. Negative and abstain evidence is one template each.
   - Training negatives are patched twins only; the prepared human review was never done.

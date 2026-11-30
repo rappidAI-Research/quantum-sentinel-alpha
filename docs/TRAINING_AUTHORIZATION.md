@@ -171,3 +171,26 @@ Decided by Jonas Cikemgil (project owner): "Ja ich gebe alles frei. Mache alles 
 - **New training data.** The two heuristic negative kinds wait for the independent human review. Copyleft repositories need a written basis each, which a blanket approval does not state. Unlicensed repositories cannot be approved.
 - **Publication of adapter weights.**
 
+## Decision of 2026-11-30 (DSO1)
+
+Decided by Jonas Cikemgil (project owner): "Danach auf morgen und alles. Ich gebe alles frei", after the DSO1 analysis and its audit (`docs/DSO1_ANALYSIS.md`, `docs/DSO1_AUDIT.md`). The AI engineering assistant prepared the entries; it is not a reviewer.
+
+1. **Merging the DSO1 analysis and audit pull request** once CI is green and the review is clean.
+2. **DSO1 Phase 0** (`docs/DSO1_AUDIT.md` § 8):
+   - X0 and X0b: CPU diagnostics on code-free score files.
+   - X1: the independent human review and a blinded development adjudication. Both are performed by people; the assistant prepares material only.
+3. **DSO1 Phase 1 GPU block**, run by the owner on the project's GPU machine:
+   - X2′: zero-shot, thinking vs non-thinking, on a stratified train sample and validation.
+   - X-F: foundation teacher-forced scores.
+   - X-L: E2 configuration on 50 % of the train advisories.
+   - X-S: E2 configuration with seed 2. This is a variance measurement, explicitly approved although it re-runs a completed configuration.
+4. **DSO1 Phase 2 supervision arms** G0, G1 and G2 on the same authorized Garden v6 records and labels:
+   - The arms use derived targets: evidence removed, or a verified region before the decision.
+   - Two seeds each, with the pre-registered criteria.
+   - G2 runs only if X2′ is positive.
+
+**Not covered** (unchanged by a blanket approval):
+- **New training data.** The heuristic negative kinds wait for the human review: that is evidence, not a permission. Copyleft repositories need a written basis each. Unlicensed repositories cannot be approved.
+- **Evaluation-only use of records that are excluded from training for licence reasons** (a confirmation-set option). It needs its own assessment.
+- **Publication of adapter weights.**
+- **Any use of the final test or holdout outside the single final evaluation.**

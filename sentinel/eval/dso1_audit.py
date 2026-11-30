@@ -65,18 +65,55 @@ def _identifiers(text: str) -> set[str]:
     return {t for t in re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", text) if t.lower() not in _KEYWORDS}
 
 
-def _semantic(line: str) -> str:
-    """A line without whitespace; comment-only lines count as empty (comments inside code are kept)."""
-    s = line.strip()
-    return "" if s.startswith(("//", "#", "/*", "*")) else re.sub(r"\s+", "", s)
+def semantic_lines(code: str, language: str) -> list[str]:
+    """One entry per line of `code`: the line without whitespace, or "" for a blank or comment-only line.
+
+    Comments are recognized per language: `#` lines in Python; `//` lines and `/* ... */` blocks that start a
+    line in Go, JavaScript and TypeScript. A line that merely starts with `*` (a Go dereference, a generator
+    method) or `#` (a JavaScript private field) is code. Comments after code on the same line are kept."""
+    out: list[str] = []
+    in_block = False
+    for line in code.splitlines():
+        s = line.strip()
+        if language == "python":
+            out.append("" if not s or s.startswith("#") else re.sub(r"\s+", "", s))
+            continue
+        if in_block:
+            out.append("")
+            in_block = "*/" not in s
+            continue
+        if s.startswith("/*"):
+            out.append("")
+            in_block = "*/" not in s[2:]
+            continue
+        out.append("" if not s or s.startswith("//") else re.sub(r"\s+", "", s))
+    return out
+
+
+_SIGNATURE_KEYWORDS = {"async", "static", "get", "set", "function", "func", "def", "class", "export", "default", "public", "private", "protected"}
 
 
 def withheld_names(context: str) -> set[str]:
-    """Names the context lists as 'Defined elsewhere ... and not shown' (only their signature is given)."""
-    match = re.search(r"Defined elsewhere[^:]*not shown:(.*?)(?:File imports:|Called by|$)", context or "", re.S)
+    """Names the context lists as 'Defined elsewhere ... and not shown' (only their signature is given).
+
+    Each signature is one backticked item: `func (r *T) Name(...)`, `def name(...)`, `function name(...)`,
+    `name(args)` (a JavaScript/TypeScript method), `var name = function (...)` or `Obj.prototype.name = function ()`."""
+    match = re.search(r"Defined elsewhere[^:]*not shown:(.*?)(?:File imports:|Called (?:in this file )?by|$)", context or "", re.S)
     if not match:
         return set()
-    return set(re.findall(r"(?:func|def|function|class)\s+(?:\([^)]*\)\s*)?([A-Za-z_][A-Za-z0-9_]*)", match.group(1)))
+    names: set[str] = set()
+    for item in re.findall(r"`([^`]+)`", match.group(1)):
+        keyword = re.search(r"\b(?:func|def|function|class)\s+(?:\([^)]*\)\s*)?([A-Za-z_$][\w$]*)", item)
+        assigned = re.search(r"([A-Za-z_$][\w$.]*)\s*=\s*(?:async\s+)?(?:function\b|\()", item)
+        if assigned:
+            names.add(assigned.group(1).split(".")[-1])
+        elif keyword:
+            names.add(keyword.group(1))
+        else:
+            called = [n for n in re.findall(r"([A-Za-z_$][\w$]*)\s*\(", item) if n not in _SIGNATURE_KEYWORDS]
+            if called:
+                names.add(called[0])
+    return names
 
 
 # --------------------------------------------------------------------------------------------
@@ -93,19 +130,21 @@ def complete_pairs(records: list[dict[str, Any]]) -> list[tuple[dict[str, Any], 
 
 
 def pair_profile(vulnerable: dict[str, Any], fixed: dict[str, Any]) -> dict[str, Any]:
+    language = vulnerable["input"]["language"]
     a, b = vulnerable["input"]["code"].splitlines(), fixed["input"]["code"].splitlines()
-    removed: list[str] = []
+    sem_a, sem_b = semantic_lines(vulnerable["input"]["code"], language), semantic_lines(fixed["input"]["code"], language)
+    sem_removed: list[str] = []
+    sem_added: list[str] = []
     added: list[str] = []
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
         if tag in ("replace", "delete"):
-            removed += a[i1:i2]
+            sem_removed += [x for x in sem_a[i1:i2] if x]
         if tag in ("replace", "insert"):
+            sem_added += [x for x in sem_b[j1:j2] if x]
             added += b[j1:j2]
-    sem_removed = [x for x in map(_semantic, removed) if x]
-    sem_added = [x for x in map(_semantic, added) if x]
     new_names = _identifiers("\n".join(added)) - _identifiers(vulnerable["input"]["code"])
-    norm_a = [x for x in map(_semantic, a) if x]
-    norm_b = [x for x in map(_semantic, b) if x]
+    norm_a = [x for x in sem_a if x]
+    norm_b = [x for x in sem_b if x]
     return {
         "semantic_lines_changed": len(sem_removed) + len(sem_added),
         "fix_only_adds_lines": not sem_removed and bool(sem_added),
@@ -121,12 +160,16 @@ def evidence_profile(record: dict[str, Any]) -> dict[str, bool]:
     text, code = record["target"].get("evidence") or "", record["input"]["code"]
     names = {p.split("/")[-1].lower() for p in record["provenance"].get("packages") or []}
     names.add(record["provenance"]["repository_key"].split("/")[-1].lower())
-    code_names = {t for t in _identifiers(text) & _identifiers(code) if re.search(r"[a-z][A-Z]|_|\.", t)}
-    code_names |= {t for t in re.findall(r"`([^`]+)`", text) if t in code}
+    shared = _identifiers(text) & _identifiers(code)
+    # a code identifier: camelCase or snake_case shared with the code, or backticked text found in the code (a
+    # plain lowercase word such as "render" is not counted: it cannot be told apart from English)
+    code_names = {t for t in shared if re.search(r"[a-z][A-Z]|_", t)} | {t for t in re.findall(r"`([^`]+)`", text) if t in code}
+    lowered = text.lower()
     return {
         "title_like": len(text.split()) <= 12 and not text.rstrip().endswith("."),
-        "names_package_or_repository": any(n and n in text.lower() for n in names),
+        "names_package_or_repository": any(n and re.search(r"(?<![a-z0-9])" + re.escape(n) + r"(?![a-z0-9])", lowered) for n in names),
         "names_a_code_identifier": bool(code_names),
+        "shares_any_word_with_the_code": bool(shared),  # upper bound: includes ordinary words that are also identifiers
     }
 
 
@@ -175,12 +218,12 @@ def _cwe_bucket(record: dict[str, Any], train_cwes: Counter[str]) -> str:
     return "never" if count == 0 else f"<{RARE}" if count < RARE else f">={RARE}"
 
 
-def case_features(sets: dict[str, list[dict[str, Any]]]) -> dict[str, dict[str, Any]]:
-    """Per development case: the data properties the score analysis stratifies by."""
+def case_features(sets: dict[str, list[dict[str, Any]]], split: str = "development") -> dict[str, dict[str, Any]]:
+    """Per case of `split` (development or validation): the data properties the score analysis stratifies by."""
     train_cwes = Counter(
         c for r in sets["train"] if decision(r) == "finding" for c in [r["target"].get("cwe"), *r["target"].get("alternate_cwes", [])] if c
     )
-    records = sets["development"]
+    records = sets[split]
     features: dict[str, dict[str, Any]] = {}
     for r in records:
         features[r["record_id"]] = {
@@ -249,8 +292,24 @@ def pair_scores(rows: list[dict[str, Any]], features: dict[str, dict[str, Any]])
     total_var = sum((s - sum(every) / len(every)) ** 2 for s in every) / len(every) if every else 0.0
     means = [(v + f) / 2 for v, f in zip(vuln, fixed)]
     between = sum((m - sum(every) / len(every)) ** 2 for m in means) / len(means) if means else 0.0
+    twins = {(id(p["finding"]), id(p["no_finding"])) for p in complete}
+    positives = [r for r in rows if r["expected"] == "finding"]
+    negatives = [r for r in rows if r["expected"] == "no_finding"]
+    cross = [(finding_score(p), finding_score(n)) for p in positives for n in negatives if (id(p), id(n)) not in twins]
+    cross_wins = sum(1.0 if a > b else 0.5 if a == b else 0.0 for a, b in cross)
+    flagged = lambda r: r["decision"] == "finding"  # noqa: E731
+    outcomes = Counter(_OUTCOME[(flagged(p["finding"]), flagged(p["no_finding"]))] for p in complete)
     return {
         "pairs": len(complete),
+        # AUC compares every finding with every negative; only the twin comparisons test the fix itself
+        "comparisons": len(positives) * len(negatives),
+        "within_pair_share_of_comparisons": round(len(complete) / (len(positives) * len(negatives)), 5) if positives and negatives else None,
+        "auc_cross_pairs": round(cross_wins / len(cross), 4) if cross else None,
+        "at_decisions": {
+            **{k: outcomes.get(k, 0) for k in ("discriminated", "both_flagged", "both_missed", "inverted")},
+            "vulnerable_halves_flagged": sum(1 for p in complete if flagged(p["finding"])),
+            "fixed_halves_flagged": sum(1 for p in complete if flagged(p["no_finding"])),
+        },
         "ordering": ordered(complete),
         "ordering_fixed_half_longer": ordered(longer),
         "ordering_fixed_half_not_longer": ordered(not_longer),
@@ -328,16 +387,45 @@ def cross_run(runs: dict[str, list[dict[str, Any]]], features: dict[str, dict[st
     for i, a in enumerate(names):
         for b in names[i + 1 :]:
             result["pair_transitions"][f"{a}->{b}"] = _transitions(runs[a], runs[b])
+            result.setdefault("threshold_shift_check", {})[f"{a}->{b}"] = threshold_shift_check(runs[a], runs[b])
     return result
 
 
-def _pair_outcomes(rows: list[dict[str, Any]]) -> dict[str, str]:
+_OUTCOME = {(True, False): "discriminated", (True, True): "both_flagged", (False, False): "both_missed", (False, True): "inverted"}
+
+
+def _pair_flags(rows: list[dict[str, Any]]) -> dict[str, dict[str, bool]]:
     by_pair: dict[str, dict[str, bool]] = defaultdict(dict)
     for r in rows:
         if r.get("pair_id") and r["expected"] in {"finding", "no_finding"}:
             by_pair[r["pair_id"]][r["expected"]] = r["decision"] == "finding"
-    names = {(True, False): "discriminated", (True, True): "both_flagged", (False, False): "both_missed", (False, True): "inverted"}
-    return {pid: names[(p["finding"], p["no_finding"])] for pid, p in by_pair.items() if len(p) == 2}
+    return {pid: p for pid, p in by_pair.items() if len(p) == 2}
+
+
+def _pair_outcomes(rows: list[dict[str, Any]]) -> dict[str, str]:
+    return {pid: _OUTCOME[(p["finding"], p["no_finding"])] for pid, p in _pair_flags(rows).items()}
+
+
+def threshold_shift_check(a: list[dict[str, Any]], b: list[dict[str, Any]]) -> dict[str, Any]:
+    """Could B's pair decisions be A's ranking at another threshold? Then B's flagged halves are a superset
+    (lower threshold) or a subset (higher threshold) of A's, and the number of discriminated pairs can grow by
+    at most the number of additionally flagged vulnerable halves (lower) or of additionally cleared fixed
+    halves (higher). A larger gain needs a different ranking. Approximate where abstain takes decisions."""
+    fa, fb = _pair_flags(a), _pair_flags(b)
+    common = [p for p in fa if p in fb]
+    disc = lambda f, p: f[p]["finding"] and not f[p]["no_finding"]  # noqa: E731
+    delta_disc = sum(disc(fb, p) for p in common) - sum(disc(fa, p) for p in common)
+    delta_v = sum(fb[p]["finding"] for p in common) - sum(fa[p]["finding"] for p in common)
+    delta_f = sum(fb[p]["no_finding"] for p in common) - sum(fa[p]["no_finding"] for p in common)
+    bound = max(delta_v, -delta_f, 0)
+    return {
+        "pairs": len(common),
+        "delta_discriminated": delta_disc,
+        "delta_vulnerable_halves_flagged": delta_v,
+        "delta_fixed_halves_flagged": delta_f,
+        "max_delta_from_a_threshold_shift": bound,
+        "explainable_by_a_threshold_shift": delta_disc <= bound and not (delta_v > 0 > delta_f or delta_v < 0 < delta_f),
+    }
 
 
 def _transitions(a: list[dict[str, Any]], b: list[dict[str, Any]]) -> dict[str, int]:
@@ -352,17 +440,22 @@ def load_run(path: Path, cases: dict[str, dict[str, Any]]) -> list[dict[str, Any
     rows = rows_from_document(document, cases)
     unknown = {r["case_id"] for r in rows} - set(cases)
     if unknown or len(rows) != len(cases):
-        raise ValueError(f"{path} was not scored on the development cases ({len(rows)} rows, {len(unknown)} unknown)")
+        raise ValueError(f"{path} was not scored on the cases of this split ({len(rows)} rows, {len(unknown)} unknown)")
     return rows
 
 
-def scores_report(sets: dict[str, list[dict[str, Any]]], runs: dict[str, Path]) -> dict[str, Any]:
-    features = case_features(sets)
-    cases = {r["record_id"]: {"case_id": r["record_id"], "expected_decision": decision(r)} for r in sets["development"]}
-    pair_of = {r["record_id"]: r.get("pair_id") for r in sets["development"]}
+def scores_report(sets: dict[str, list[dict[str, Any]]], runs: dict[str, Path], split: str = "development") -> dict[str, Any]:
+    """`split`: development (dev-bf16 score files) or validation (cal-bf16 score files, the calibration set;
+    prefer it for case-level error analysis, because development has already been reused for selection)."""
+    if split not in {"development", "validation"}:
+        raise ValueError(f"split must be development or validation, got {split!r}")
+    features = case_features(sets, split)
+    cases = {r["record_id"]: {"case_id": r["record_id"], "expected_decision": decision(r)} for r in sets[split]}
+    pair_of = {r["record_id"]: r.get("pair_id") for r in sets[split]}
     loaded = {name: [{**row, "pair_id": row.get("pair_id") or pair_of.get(row["case_id"])} for row in load_run(path, cases)] for name, path in runs.items()}
     return {
-        "note": "development-set diagnostics only: never used to calibrate, select or change a rule",
+        "split": split,
+        "note": f"{split}-set diagnostics only: never used to calibrate, select or change a rule",
         "runs": {name: {"path": str(runs[name]), **run_report(rows, features)} for name, rows in loaded.items()},
         "cross_run": cross_run(loaded, features) if len(loaded) > 1 else None,
     }
@@ -374,8 +467,9 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("data", help="supervision and pair properties of train, validation and development")
     d.add_argument("--workdir", type=Path, required=True)
     d.add_argument("--output", type=Path)
-    s = sub.add_parser("scores", help="decision-score diagnostics on the development set")
+    s = sub.add_parser("scores", help="decision-score diagnostics on the development or validation set")
     s.add_argument("--workdir", type=Path, required=True)
+    s.add_argument("--split", choices=("development", "validation"), default="development")
     s.add_argument("--run", action="append", required=True, help="NAME=<decision score file>, repeatable")
     s.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
@@ -389,7 +483,7 @@ def main(argv: list[str] | None = None) -> int:
             if not path:
                 parser.error(f"--run needs NAME=PATH, got {item!r}")
             runs[name] = Path(path)
-        result = scores_report(sets, runs)
+        result = scores_report(sets, runs, args.split)
     text = json.dumps(result, indent=1, sort_keys=True)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

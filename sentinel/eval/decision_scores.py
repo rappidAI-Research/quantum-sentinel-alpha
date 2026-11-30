@@ -80,7 +80,8 @@ def score_rows(cases: list[dict[str, Any]], scorer: Callable[[dict[str, Any]], d
                 "logprob": {d: round(float(scored["logprob"][d]), 6) for d in DECISIONS},
                 "greedy_in_decisions": greedy in DECISIONS,
                 "prefix_greedy": bool(scored.get("prefix_greedy", True)),
-                # the generation's decision whenever the two flags hold; otherwise the best of the three decision tokens
+                # the greedy token after the forced prefix whenever it is a decision token (it is the generation's
+                # decision only if prefix_greedy also holds); otherwise the best of the three decision tokens
                 "decision": greedy if greedy in DECISIONS else max(DECISIONS, key=lambda d: scored["logprob"][d]),
             }
         )

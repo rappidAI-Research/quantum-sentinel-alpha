@@ -190,6 +190,13 @@ E2 is the reference: same data, seed, schedule and checkpoint cadence, so F1–F
 
 **Stopping criterion for v2.** If none of F1–F3 raises plateau AUC by ≥ 0.03 over E2, the ceiling is data and foundation, not the objective. Further GPU time on objective tuning is then not justified, and the next step is § 7.
 
+> **Post-hoc note (2026-11-30, `docs/DSO1_AUDIT.md` C2).** The pre-registered gates above stay as they were. Two flaws are recorded here; the results are not changed.
+> - **The D1 AUC criterion could not detect the main effect of the pair objective.** In the development AUC, only 92 of the 113 × 99 = 11,187 finding/negative comparisons are vulnerable/fixed twins (0.82 %). Perfect within-pair ordering would move the AUC by at most about 0.003.
+> - **The D1 pair criterion depends on the threshold.**
+> - **The stopping criterion's conclusion is not supported.** "The ceiling is data and foundation" does not follow from a gate that is blind to pair discrimination.
+>
+> F1's documented result is therefore **inconclusive** for the pair objective, not a refutation. E2 stays selected under rule v2.
+
 **The final test** runs once, after the plan ends, on the checkpoint selected over V6, v1 and v2 runs: `scripts/to2_gpu.sh final`. It is refused if v1 already ran it.
 
 ## 7. Data and foundation: recommendations

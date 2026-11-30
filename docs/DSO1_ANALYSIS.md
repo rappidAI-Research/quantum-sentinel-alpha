@@ -2,6 +2,11 @@
 
 Date: 2026-11-30. Repository state: `main` at `aebb657` (PR #22 merged).
 
+> **Corrected by the independent audit of the same day (`docs/DSO1_AUDIT.md`).**
+> - Three conclusions of this document were wrong or overstated: the F1 threshold explanation (C1), the AUC gate (C2) and the AUC/recall bounds (C3, C4). Several measured shares were also off (C5–C8).
+> - Each affected statement below is corrected in place and marked "corrected (audit Cn), originally: …", so the original wording stays visible.
+> - Sections 8–10 (plan, experiments, recommendation) are superseded by § 8–10 of the audit.
+
 No GPU was used and nothing was trained. No final test or holdout was read. Garden v6, every existing evaluation result and selection rule v2 are unchanged.
 
 ## Evidence labels
@@ -33,14 +38,18 @@ Appendix A lists the code-free files that would turn the open [D] model claims i
    - [A] E2's operating point lies where its measured ROC-AUC predicts. With AUC 0.7314 at step 200 (binormal), FPR 15.2 % implies a recall of 43.8 %. The model reached 41.6 %.
    - [D] The calibration bias at step 200 changed 1 of 239 decisions.
    - [A] F1 step 200 (recall 51.3 % at FPR 18.2 %) sits on the same curve. The curve predicts 48.6 %.
-   - [A] At this AUC, about 34 % recall is the most any threshold can give at FPR 10 %. The aspirational target (recall 80 % at FPR 10 %) needs an AUC of about 0.93.
+   - [A] At this AUC the equal-variance binormal model predicts about 34 % recall at FPR 10 %. The real curve can differ; it needs the score files. Corrected (audit C4), originally: "about 34 % recall is the most any threshold can give".
+   - The aspirational target is a point on the curve (recall 80 % at FPR 10 %), not an AUC. Under the binormal model it corresponds to AUC ≈ 0.93. Any concave ROC curve through that point has AUC ≥ 0.85. Corrected (audit C3), originally: "needs an AUC of about 0.93".
    - **Threshold, calibration and averaging work is exhausted.**
 
 2. **The two TO2 objectives did not change the ranking.**
    - [D] Plateau AUC: E2 0.7347, F1 0.7339, F2 0.7097.
    - **Self-correction:** the D1 "discriminated pairs" gate that F1 passed depends on the threshold. A checkpoint that flags more findings also discriminates more pairs, without ranking any pair better.
-   - [A] F1's gain is consistent with an operating-point shift.
-   - [H] F1 did not learn better pair discrimination. The test is the threshold-free pair ordering, which already exists in the F1 and E2 `analysis.json` files (Appendix A).
+   - Corrected (audit C1). Originally: "[A] F1's gain is consistent with an operating-point shift. [H] F1 did not learn better pair discrimination."
+     - With the same ranking, a lower threshold can add at most as many discriminated pairs as it newly flags vulnerable halves. F1's +12.5 pairs would therefore need about 13.6 points more recall on paired findings.
+     - The documented greedy operating points differ by about 5 points (§ 3.2, M-3).
+     - So a threshold shift explains at most part of the gain. F1 probably did improve within-pair decisions [A, to be confirmed with `dso1_audit scores` → `threshold_shift_check`].
+   - Corrected (audit C2): the AUC gate could not see that effect. Only 92 of the 11,187 finding/negative comparisons in the AUC are twins (0.82 %), so even perfect within-pair ordering moves the AUC by at most about 0.002–0.003. The pair line is therefore **inconclusive, not refuted**.
 
 3. **The model is trained to decide in one token, before any reasoning.**
    - [R] The reply starts with `{"decision": "`, and the system prompt says "no reasoning steps".
@@ -50,16 +59,19 @@ Appendix A lists the code-free files that would turn the open [D] model claims i
    - [H] Forbidding test-time reasoning caps what the 9B model can show. This is the largest untested lever.
 
 4. **The supervision teaches almost nothing code-grounded about why code is vulnerable or safe.** [R]
-   - Patch rewrites make up 61 % of all supervised characters. Evidence text makes up 56 % of the detection-reply characters. The decision itself is under 1 % of supervised tokens ([D] 0.87 %).
+   - Patch rewrites make up 60.0 % of supervised tokens [R], but the loss is a per-example mean, so they carry 26.6 % of the loss weight (734 of 2,758 examples).
+   - Evidence text makes up 41 % of the detection-reply tokens [R].
+   - The decision is 0.87 % of supervised tokens [R]. As loss weight it is 2.2 % of a detection example (median); E2's weight of 10 raises that to 18.5 %.
+   - Corrected (audit C5), originally: "61 % of all supervised characters … 56 % of the detection-reply characters", read as the share the loss pays for.
    - Of the 848 real finding explanations:
      - 77 % are advisory titles (12 words or fewer, no full stop; median 8 words);
-     - 86 % name the package or repository;
+     - 85 % name the package or repository (corrected (audit C6) to whole-word matching, originally 86 %);
      - 9 % name a code identifier.
    - All 755 negative explanations are one template: "Patched version of this function: the upstream fix for the CWE-N weakness is applied." All 222 abstentions are one template too.
    - [H] The model is rewarded for recalling project identity, which both halves of a pair share. It is never told which lines make the difference.
 
 5. **The development set measures a very particular task.** [R]
-   - 93 of 99 negatives (94 %) are patched twins of development findings.
+   - 93 of 99 negatives are post-fix versions, and 92 of them (93 %) have their vulnerable twin in development. Corrected (audit C7), originally: "93 of 99 (94 %) are patched twins".
    - The median fix changes 4 semantic lines. In 38 % of pairs the fix changes at most 2 lines.
    - So "FPR" on development means "flags patched code", not "flags ordinary code". No metric measures the false-positive rate on ordinary code.
    - The aspirational targets (FPR ≤ 10 %, precision ≥ 90 %) therefore demand near-perfect within-pair discrimination. The literature calls this hard even for much larger models (PrimeVul).
@@ -148,7 +160,7 @@ For F1 200 G: recall 42.2–60.3 %, FPR 11.8–26.9 %.
 
 **AUC:**
 - The Hanley-McNeil standard error at AUC 0.73 with 113 / 99 cases is 0.034. A paired comparison on the same cases has a smaller error, but pairs are correlated.
-- The +0.03 AUC gate was therefore about one standard error for a single seed.
+- The +0.03 AUC gate was about one standard error of a single AUC. The standard error of a paired difference between two models on the same cases is smaller but was never measured, and plateau averaging does not reduce case-sampling noise. Corrected (audit C8), originally: "about one standard error for a single seed".
 
 **Decision stability:**
 - [D] NF4 against BF16 changes 30–44 of 239 decisions (12.6–18.4 %) while AUC moves by at most 0.018.
@@ -184,15 +196,19 @@ For F1 200 G: recall 42.2–60.3 %, FPR 11.8–26.9 %.
 - This was a deliberate choice for the strict JSON contract during the Ornith integration (docs/FOUNDATION.md). It was never tested as a quality decision.
 
 **M-2. What the loss pays for.** [R]
-- 61 % of supervised characters are patch rewrites (734 examples).
-- Within detection replies, 56 % of characters are evidence text, and that text is advisory titles or templates (§ 4.2).
-- The decision is under 1 % of supervised tokens. E2's weight of 10 raises it to roughly 15–30 % of an example's loss (10 / (reply tokens + 9); short negative replies get the larger share).
+- [R, real tokenizer] Patch rewrites are 60.0 % of supervised tokens but 26.6 % of the loss weight: every example weighs the same (per-example mean).
+- [R] Evidence text is 41 % of detection-reply tokens, and that text is advisory titles or templates (§ 4.2).
+- [R] The decision is 0.87 % of supervised tokens. As loss weight it is 2.2 % of a detection example (median) or 1.7 % of all examples; with E2's weight of 10 it is 18.5 % and 13.8 %.
+- Corrected (audit C5), originally: "61 % / 56 % of characters … what the loss pays for".
 - A low validation loss mostly means "reproduces advisory titles, templates and fixes".
 
-**M-3. A threshold-dependent pair gate (my design error in TO2).** [A]
+**M-3. A threshold-dependent pair gate and an AUC gate blind to pairs (design errors in TO2).** [A]
 - "Mean discriminated pairs" counts pairs with finding = flagged and fix = not flagged, at the greedy decision.
 - Moving the threshold so that more findings are flagged raises it even if no pair is ranked better.
-- F1's operating points lie on E2's ROC curve (§ 1), so its +62 % is consistent with a threshold effect.
+- Corrected (audit C1/C2). Originally: "F1's operating points lie on E2's ROC curve (§ 1), so its +62 % is consistent with a threshold effect."
+  - That inference was wrong. With an unchanged ranking, a lower threshold raises discriminated pairs by at most the number of newly flagged vulnerable halves: 12.5 pairs need +13.6 points of paired recall.
+  - The documented greedy recalls differ by about 5 points (E2 G 41.6 / 46.9 %, F1 G 51.3 / 50.4 / 45.1 %).
+  - The AUC gate was the actual flaw: within-pair comparisons are 0.82 % of the AUC.
 - D1 should have used the threshold-free share of pairs with s(vulnerable) > s(fix). That number is already in every `analysis.json` (`pairs.score_margin_vulnerable_minus_fixed.share_positive`) but was not part of the gate.
 
 **M-4. Pair ordering versus the length shortcut.**
@@ -229,7 +245,7 @@ For F1 200 G: recall 42.2–60.3 %, FPR 11.8–26.9 %.
 | F2 plateau | 0.7097 | 19 / 31 / 40 / 48 % | step 120: 33.6 % at 15.2 % (curve: 40 %) |
 
 - Decisions sit on, or slightly below, the ranking's own curve. No threshold choice can turn AUC 0.73 into the targets.
-  - Recall 80 % at FPR 10 % needs AUC ≈ 0.93.
+  - Recall 80 % at FPR 10 % corresponds to AUC ≈ 0.93 under the binormal model; any concave ROC through that point has AUC ≥ 0.85 (corrected, audit C3).
   - Recall 65 % at FPR 10 % needs AUC ≈ 0.88.
 - Development threshold sweeps are diagnostic only. They are never used to calibrate.
 
@@ -252,7 +268,8 @@ For F1 200 G: recall 42.2–60.3 %, FPR 11.8–26.9 %.
 **Abstention.** [D]
 - Abstention recall ranges from 18.5 % (F1 200 G) to 85.2 % (F2 210 G) across the documented candidates; E2 200 K reaches 70.4 %. Over-abstention is about 8 %.
 - [M] How many of E2's 66 false negatives are abstentions is not in the report. `dso1_audit scores` reports `findings_abstained` directly.
-- [R] Abstention is cued by withheld code: 85 % of train abstentions and 96 % of development abstentions name withheld code. But 33 % (train) and 39 % (development) of real findings name withheld code too.
+- [R] Abstention is cued by withheld code: 99.6 % of train abstentions and 100 % of development abstentions name withheld code. But 36 % (train) and 44 % (development) of real findings name withheld code too.
+  - Corrected (audit C6): the original 85 / 96 % and 33 / 39 % came from a parser that missed JavaScript/TypeScript signatures.
 - [H] The finding/abstain boundary is therefore genuinely ambiguous, and abstention costs recall.
 
 **Case-level analyses** [M]:
@@ -271,7 +288,7 @@ All of these need the existing score files. `sentinel.eval.dso1_audit scores` co
 | --- | --- | --- | --- |
 | Real findings | 848 | 70 | 113 |
 | … evidence is title-like (≤ 12 words, no full stop) | 77 % | 83 % | 55 % |
-| … evidence names the package or repository | 86 % | 73 % | 77 % |
+| … evidence names the package or repository (whole word; corrected, audit C6) | 85 % | 73 % | 77 % |
 | … evidence names a code identifier | 9 % | 11 % | 14 % |
 | Median evidence words | 8 | 9 | 11 |
 | Negative evidence | 100 % one template | 100 % template | 100 % template |
@@ -281,9 +298,9 @@ All of these need the existing score files. `sentinel.eval.dso1_audit scores` co
 | Fix changes ≤ 2 semantic lines | 29 % | 29 % | 38 % |
 | Fix only adds lines (insertion point) | 27 % | 24 % | 24 % |
 | Fixed half longer | 88 % | 84 % | 86 % |
-| Fix calls a helper the context withholds | 1.4 % | 0 % | 3.3 % |
+| Fix calls a helper the context withholds (corrected, audit C6) | 1.8 % | 0 % | 3.3 % |
 | Context differs between the halves | 20 % | 17 % | 17 % |
-| Findings whose context withholds code | 33 % | 29 % | 39 % |
+| Findings whose context withholds code (corrected, audit C6; originally 33 / 29 / 39 %) | 36 % | 31 % | 44 % |
 | CWE of the finding never / < 5 times in train | — | 2 / 5 of 70 | 7 / 18 of 113 |
 | Findings published after the foundation release (2026-08-18) | 1.8 % | 2.9 % | 1.8 % |
 
@@ -299,7 +316,7 @@ Notes on the rows:
   - Whether this hurts discrimination cannot be tested by correlation: every development case's own evidence is a label, not an input. Only an intervention can test it (X3-G1).
 - **Negatives are explained by assertion, not by code.** [R] "The upstream fix … is applied" never says which line applies it. The model is never shown the contrast in words.
 - **Pairs are well formed.** [R] The fixes are mostly visible:
-  - only 1–3 % of fixes call a withheld helper;
+  - only 2–3 % of fixes call a withheld helper;
   - 0 development pairs are semantically identical.
   - The earlier hypothesis "fixes depend on unseen code" is **refuted** at the excerpt level.
   - What remains is that a fix is small (median 4 lines) and often a single added check (24–27 %).
@@ -321,7 +338,7 @@ Notes on the rows:
 ### 4.3 B5: evaluation quality
 
 **What the development set measures.** [R]
-- 94 % of negatives are patched twins, and 86 % of the fixed halves are longer.
+- 93 % of negatives are patched twins (corrected, audit C7), and 86 % of the fixed halves are longer.
 - The 21 unpaired findings and 7 unpaired negatives are too few to measure detection on ordinary code.
 - The targets "FPR ≤ 10 %" and "precision ≥ 90 %" are therefore statements about telling a function from its own fix.
 - Nothing in the suite measures false positives on code that was never vulnerable, the main cost in deployment. [M]
@@ -331,7 +348,7 @@ Notes on the rows:
   - the fix is visible;
   - 98 % of finding targets touch the diff;
   - only 3 % of fixes call withheld helpers.
-- [M] Whether the vulnerability itself is decidable without callers, routes, configuration or framework semantics was never adjudicated. 39 % of development findings withhold code.
+- [M] Whether the vulnerability itself is decidable without callers, routes, configuration or framework semantics was never adjudicated. 44 % of development findings withhold code (corrected, audit C6).
 - The 147 human review packages and a small development audit (§ 9, X1) answer this.
 
 **Label reliability.**
@@ -384,13 +401,13 @@ A foundation switch should follow a matched zero-shot comparison (X2), not prece
    - Development FPR is almost entirely "flagged patched twin". F1's gain is likely a threshold shift.
    - Severity: it decides the precision and FPR targets.
 2. **Detection of the vulnerable function itself.** [D]
-   - 66 of 113 findings are missed at an FPR of 15 %. At FPR 10 % the ranking allows about 34 % recall.
+   - 66 of 113 findings are missed at an FPR of 15 %. At FPR 10 % the binormal model predicts about 34 % recall (corrected, audit C4).
    - [M] Which classes are missed (CWE, context, source) needs the case-level scores.
 3. **No test-time reasoning.** [R] The decision is made before any analysis (M-1).
 4. **Explanations.** [D] Only 16 of 47 true positives are strict: correct CWE and overlapping lines. The trained evidence does not teach code-level explanations (§ 4.2).
 5. **Instability near the threshold.** [D] 12–18 % of decisions change under quantization, and about 16 % change between consecutive checkpoints.
 6. **The finding/abstain boundary.** [R/H]
-   - Abstention is cued by withheld code, which 33–39 % of findings also show.
+   - Abstention is cued by withheld code, which 36–44 % of findings also show (corrected, audit C6).
    - Abstention recall swings between 18.5 % and 85.2 % across candidates.
 7. **Distribution shift to MoreFixes and CWE-79.** [R/D] MoreFixes is 36 % of development but 5 % of validation; CWE-79 is 29 % of development findings but 11 % of training findings.
 
@@ -404,12 +421,12 @@ A foundation switch should follow a matched zero-shot comparison (X2), not prece
 | Negative labels | Good with a known residual risk | Later-fix exclusions [D]; residual rate unknown [M] |
 | Pairs | Well formed; small, visible fixes | [R] § 4.2 |
 | Localization targets | Good and code-grounded | Touch the diff in 98–100 % of pairs [R]; 24–27 % insertion points |
-| Evidence for findings | **Weak**: titles that name the project | [R] 77 % title-like, 86 % name the package, 9 % name code |
+| Evidence for findings | **Weak**: titles that name the project | [R] 77 % title-like, 85 % name the package, 9 % name code |
 | Evidence for negatives and abstentions | **Uninformative**: one template each | [R] |
 | CWE labels | Mostly specific, 10–12 % coarse | [D] |
 | Negative coverage | **Too narrow**: patched twins only | [R] |
 | Tool-test findings | Shortcut risk without their negatives | [R/D] |
-| Context | Adequate for the fix; unknown for the vulnerability | [R] 1–3 % of fixes call withheld helpers; adjudication missing [M] |
+| Context | Adequate for the fix; unknown for the vulnerability | [R] 2–3 % of fixes call withheld helpers; adjudication missing [M] |
 
 **Conclusion:** a targeted Garden revision is warranted, but not for more records. It should change the **supervision layer** (§ 8, M2), validate the **labels** that exist (M1), and add the **negatives** that are already accepted and waiting for review (M5). Garden v6 stays frozen as the baseline.
 
@@ -427,6 +444,14 @@ A foundation switch should follow a matched zero-shot comparison (X2), not prece
 ---
 
 ## 8. DSO1 development plan
+
+> **Superseded** by `docs/DSO1_AUDIT.md` § 8, which reworks this plan:
+> - M2 is redesigned (privileged information);
+> - X2 is redesigned (it was underpowered);
+> - X3 gets a primary metric per arm;
+> - a data learning curve, the foundation AUC and a seed-variance measurement are added.
+>
+> The original plan is kept below as written.
 
 Each measure gives the problem, the evidence, the cause, the solution, the affected components, the expected effect, the risks, the verification, the priority and the resources. Nothing below is implemented yet, except the diagnostics tool (M0). Each later step needs the owner's approval.
 
@@ -543,7 +568,7 @@ The general rules:
 **X0 (CPU, no approval needed beyond uploading the score files): M0 on E0, E2, E3, F1, F2 and the foundation.**
 
 Decisions:
-- (a) If F1's threshold-free development pair ordering is less than E2's + 0.03, F1's gain counts as a threshold effect and the pair-objective line stays closed.
+- (a) If F1's threshold-free development pair ordering is less than E2's + 0.03, F1's gain counts as a threshold effect and the pair-objective line stays closed. Superseded (audit): use `threshold_shift_check`, and read the pair line as inconclusive until then.
 - (b) If the correlation between the halves of a pair is ≥ 0.7 for E2, the score is mainly a property of the function, and M2/M3 take priority over everything else.
 - (c) If E2 abstains on ≥ 10 findings, M6 moves to P1.
 - (d) If E2's ordering on pairs where the fix is not longer is ≤ 0.6, the length cue cannot be excluded, and M5 (a) moves up.

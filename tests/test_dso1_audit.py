@@ -90,6 +90,11 @@ def test_score_report_separates_ranking_pairs_and_length(workdir: Path, tmp_path
     assert ra["pairs"]["ordering_fixed_half_not_longer"] == {"pairs": 1, "vulnerable_above_fix": 0.0}
     assert ra["abstain"] == {"cases": 1, "recall": 1.0, "findings_abstained": 1, "negatives_abstained": 0}
     assert ra["diagnostic_recall_at_fpr"]["0.05"] == pytest.approx(1 / 3, abs=1e-4)
+    # 3 findings x 2 negatives = 6 comparisons, 2 of them twins; across pairs: d1 (2.0) beats d4 (0.5),
+    # d3 (-1.0) loses to d2 (1.0); d5 (-2.0) loses to both
+    assert ra["pairs"]["comparisons"] == 6 and ra["pairs"]["within_pair_share_of_comparisons"] == pytest.approx(2 / 6, abs=1e-4)
+    assert ra["pairs"]["auc_cross_pairs"] == pytest.approx(1 / 4, abs=1e-4)
+    assert ra["pairs"]["at_decisions"]["both_flagged"] == 1 and ra["pairs"]["at_decisions"]["both_missed"] == 1
     cross = report["cross_run"]
     assert cross["detected_by_no_run"] == 1 and cross["never_detected_case_ids"] == ["d5"]
     assert cross["pair_transitions"]["A->B"] == {"both_flagged->discriminated": 1, "both_missed->discriminated": 1}
@@ -105,7 +110,7 @@ def test_recall_at_fpr_never_exceeds_the_allowed_false_positives() -> None:
 
 def test_scores_must_cover_the_development_cases(workdir: Path, tmp_path: Path) -> None:
     partial = scores(tmp_path / "p.json", {"d1": (1.0, "finding")}, EXPECTED)
-    with pytest.raises(ValueError, match="not scored on the development cases"):
+    with pytest.raises(ValueError, match="not scored on the cases of this split"):
         audit.scores_report(audit.load_sets(workdir), {"P": partial})
     run_artifact = tmp_path / "run.json"
     run_artifact.write_text(json.dumps({"predictions": []}), encoding="utf-8")
@@ -116,3 +121,60 @@ def test_scores_must_cover_the_development_cases(workdir: Path, tmp_path: Path) 
 def test_the_audit_never_reads_a_final_test_or_holdout() -> None:
     assert set(audit.SETS) == {"train", "validation", "development"}
     assert not any("final" in p or "holdout" in p for p in audit.SETS.values())
+
+
+def test_semantic_lines_know_comments_per_language() -> None:
+    go = "func f(p *int) {\n\t// note\n\t*p = 1\n\t/* block\n\t * still comment\n\t */\n\treturn\n}"
+    assert audit.semantic_lines(go, "go") == ["funcf(p*int){", "", "*p=1", "", "", "", "return", "}"]
+    js = "class A {\n  #count = 0;\n  *items() { yield 1; }\n}"
+    assert audit.semantic_lines(js, "javascript") == ["classA{", "#count=0;", "*items(){yield1;}", "}"]
+    py = "def f():\n    # comment\n    return '#'\n"
+    assert audit.semantic_lines(py, "python") == ["deff():", "", "return'#'"]
+
+
+def test_a_go_dereference_change_is_a_semantic_change() -> None:
+    vulnerable = record("a", "finding", "func f(p *int) {\n\t*p = 1\n}\n", pair="p")
+    fixed = record("b", "no_finding", "func f(p *int) {\n\t*p = 2\n}\n", pair="p")
+    vulnerable["input"]["language"] = fixed["input"]["language"] = "go"
+    profile = audit.pair_profile(vulnerable, fixed)
+    assert profile["semantic_lines_changed"] == 2 and not profile["identical_after_normalization"]
+
+
+def test_withheld_names_read_every_signature_form() -> None:
+    context = (
+        "Function `f`. Defined elsewhere in a.js and not shown: `var randomNumber = function(max)`; "
+        "`FormData.prototype._generateBoundary = function ()`; `loadMap(file, prev)`; `async fetchAll(url)`; "
+        "`func (c *Client) Do(req *Request) error`; `def escape(value)`. Called in this file by: `main`. File imports: x"
+    )
+    assert audit.withheld_names(context) == {"randomNumber", "_generateBoundary", "loadMap", "fetchAll", "Do", "escape"}
+    assert audit.withheld_names("None provided.") == set()
+
+
+def pair_rows(flags: dict[str, tuple[bool, bool]]) -> list[dict]:
+    rows = []
+    for pid, (v, f) in flags.items():
+        rows.append({"case_id": f"{pid}v", "pair_id": pid, "expected": "finding", "decision": "finding" if v else "no_finding"})
+        rows.append({"case_id": f"{pid}f", "pair_id": pid, "expected": "no_finding", "decision": "finding" if f else "no_finding"})
+    return rows
+
+
+def test_threshold_shift_check_bounds_what_a_moved_threshold_can_explain() -> None:
+    a = pair_rows({"p1": (True, False), "p2": (False, False), "p3": (False, False)})
+    lower = pair_rows({"p1": (True, False), "p2": (True, False), "p3": (True, True)})  # nested: more flags only
+    check = audit.threshold_shift_check(a, lower)
+    assert check["delta_discriminated"] == 1 and check["max_delta_from_a_threshold_shift"] == 2
+    assert check["explainable_by_a_threshold_shift"]
+    both = pair_rows({"p1": (True, True), "p2": (False, False), "p3": (False, False)})
+    better = pair_rows({"p1": (True, False), "p2": (True, False), "p3": (True, False)})  # fixes cleared while findings rise
+    check = audit.threshold_shift_check(both, better)
+    assert check["delta_discriminated"] == 3 and check["delta_fixed_halves_flagged"] == -1
+    assert not check["explainable_by_a_threshold_shift"]
+
+
+def test_scores_can_be_analyzed_on_the_validation_split(workdir: Path, tmp_path: Path) -> None:
+    expected = {"v1": "finding", "v2": "no_finding"}
+    path = scores(tmp_path / "val.json", {"v1": (1.0, "finding"), "v2": (-1.0, "no_finding")}, expected)
+    report = audit.scores_report(audit.load_sets(workdir), {"V": path}, split="validation")
+    assert report["split"] == "validation" and report["runs"]["V"]["pairs"]["ordering"]["vulnerable_above_fix"] == 1.0
+    with pytest.raises(ValueError, match="split must be"):
+        audit.scores_report(audit.load_sets(workdir), {"V": path}, split="final_test")
