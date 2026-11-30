@@ -175,7 +175,7 @@ def test_generated_runs_are_compared_case_by_case_and_pair_by_pair(tmp_path: Pat
     ra, rb = report["runs"]["A"], report["runs"]["B"]
     assert ra["pairs"]["both_flagged"] == 6 and ra["balanced_accuracy"] == 0.5
     assert rb["pairs"]["discriminated"] == 4 and rb["invalid"] == 1 and rb["recall"]["value"] == pytest.approx(5 / 6, abs=1e-4)
-    versus = report["against_reference"]["A->B"]
+    versus = report["comparisons"]["A->B"]
     assert versus["cases"] == {"a_only_correct": 1, "b_only_correct": 4, "mcnemar_exact_p": pytest.approx(0.375, abs=1e-3)}
     assert versus["pairs"]["b_only_discriminated"] == 4 and versus["pairs"]["a_only_discriminated"] == 0
     low, high = versus["balanced_accuracy_delta_bootstrap95"]
@@ -227,6 +227,17 @@ def test_unanswered_negatives_never_count_as_correct(tmp_path: Path) -> None:
     u = report["runs"]["U"]
     assert u["balanced_accuracy"] == 0.5 and u["pairs"]["discriminated"] == 0 and u["pairs"]["fix_not_answered"] == 2
     assert report["runs"]["A"]["balanced_accuracy"] == 1.0
-    versus = report["against_reference"]["A->U"]
+    versus = report["comparisons"]["A->U"]
     assert versus["cases"]["a_only_correct"] == 2 and versus["pairs"]["a_only_discriminated"] == 2
     assert versus["balanced_accuracy_delta"] == -0.5
+
+
+def test_every_pair_of_generated_runs_is_compared(tmp_path: Path) -> None:
+    # review round 3 (PR #23): B - C (thinking vs the sampling control) must be tested directly, not only via A
+    cases = [{"case_id": "v0", "pair_id": "p0", "expected_decision": "finding"}, {"case_id": "f0", "pair_id": "p0", "expected_decision": "no_finding"}]
+    expected = {c["case_id"]: c["expected_decision"] for c in cases}
+    for name, decisions in (("a", {"v0": "finding", "f0": "finding"}), ("c", {"v0": "no_finding", "f0": "no_finding"}), ("b", {"v0": "finding", "f0": "no_finding"})):
+        (tmp_path / f"{name}.json").write_text(json.dumps(artifact(decisions, expected)))
+    report = audit.runs_report(cases, {"A": tmp_path / "a.json", "C": tmp_path / "c.json", "B": tmp_path / "b.json"})
+    assert set(report["comparisons"]) == {"A->C", "A->B", "C->B"}
+    assert report["comparisons"]["C->B"]["balanced_accuracy_delta"] == 0.5 and report["comparisons"]["C->B"]["pairs"]["b_only_discriminated"] == 1

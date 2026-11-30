@@ -593,7 +593,8 @@ def compare_generated(a: dict[str, str], b: dict[str, str], expected: dict[str, 
 
 
 def runs_report(cases: list[dict[str, Any]], runs: dict[str, Path]) -> dict[str, Any]:
-    """Generated runs (run_model artifacts) on one case file; the first --run is the reference A."""
+    """Generated runs (run_model artifacts) on one case file, compared pairwise: `X->Y` reports Y minus X for every
+    X listed before Y (with A, C, B: B - A, C - A and B - C, so reasoning is separated from the decoding change)."""
     pair_of = {c["case_id"]: c["pair_id"] for c in cases if c.get("pair_id")}
     ids = {c["case_id"] for c in cases}
     loaded = {}
@@ -603,10 +604,11 @@ def runs_report(cases: list[dict[str, Any]], runs: dict[str, Path]) -> dict[str,
             raise ValueError(f"{path} was not run on exactly these cases")
         loaded[name] = (decisions, expected, tokens)
     names = list(loaded)
-    reference = names[0]
     return {
         "runs": {n: {"path": str(runs[n]), **generated_run_report(*loaded[n], pair_of)} for n in names},
-        "against_reference": {f"{reference}->{n}": compare_generated(loaded[reference][0], loaded[n][0], loaded[reference][1], pair_of) for n in names[1:]},
+        "comparisons": {
+            f"{x}->{y}": compare_generated(loaded[x][0], loaded[y][0], loaded[x][1], pair_of) for i, x in enumerate(names) for y in names[i + 1 :]
+        },
     }
 
 
@@ -621,9 +623,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--split", choices=("development", "validation"), default="development")
     s.add_argument("--run", action="append", required=True, help="NAME=<decision score file>, repeatable")
     s.add_argument("--output", type=Path)
-    g = sub.add_parser("runs", help="generated runs (run_model artifacts) on one case file, against the first run")
+    g = sub.add_parser("runs", help="generated runs (run_model artifacts) on one case file, compared pairwise")
     g.add_argument("--cases", type=Path, required=True)
-    g.add_argument("--run", action="append", required=True, help="NAME=<run_model artifact>, repeatable; the first is the reference")
+    g.add_argument("--run", action="append", required=True, help="NAME=<run_model artifact>, repeatable; X->Y in the report is Y minus X for X listed first")
     g.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     if args.command == "runs":

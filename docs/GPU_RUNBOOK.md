@@ -676,7 +676,7 @@ scripts/dso1_gpu.sh xf
   - B: thinking with the vendor's sampling (T 0.6, top-p 0.95, top-k 20), at most 4,096 new tokens;
   - C: non-thinking with the same sampling, as a decoding control.
 - B − C isolates reasoning.
-- The report gives, against A, per set:
+- The report compares B − A, C − A and B − C (`comparisons`: `nothink-greedy->think-sampled`, `nothink-greedy->nothink-sampled`, `nothink-sampled->think-sampled`). Per set it gives:
   - recall and FPR with Wilson intervals;
   - balanced accuracy, with a paired bootstrap interval of the difference;
   - exact McNemar on cases and on discriminated pairs;
@@ -685,7 +685,7 @@ scripts/dso1_gpu.sh xf
 
 ```bash
 nohup scripts/dso1_gpu.sh x2 > runs/dso1-x2.log 2>&1 &
-python -c "import json; d=json.load(open('runs/eval/dso1/x2/report-train.json')); print(json.dumps(d['against_reference'], indent=1)); [print(k, v['balanced_accuracy'], v['pairs'], v['invalid'], v['median_generated_tokens']) for k, v in d['runs'].items()]"
+python -c "import json; d=json.load(open('runs/eval/dso1/x2/report-train.json')); print(json.dumps(d['comparisons'], indent=1)); [print(k, v['balanced_accuracy'], v['pairs'], v['invalid'], v['median_generated_tokens']) for k, v in d['runs'].items()]"
 ```
 
 Pre-registered reading: reasoning counts as helping only if B beats C, and B beats A, with the paired bootstrap interval of the balanced-accuracy difference excluding 0 on the train set, and the validation set pointing the same way. If more than 5 % of B's replies are invalid, the test is inconclusive: report it, and do not enlarge the token budget silently.

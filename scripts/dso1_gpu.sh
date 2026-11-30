@@ -96,8 +96,8 @@ x2() {
     run_once "$P/runs/$set-nothink-sampled.json" python -m sentinel.eval.run_model --model "$M" --revision "$REV" \
       --cases "$P/probe-$set.jsonl" "${SAMPLING[@]}" --output "$P/runs/$set-nothink-sampled.json" < /dev/null
     run_once "$P/report-$set.json" python -m sentinel.eval.dso1_audit runs --cases "$P/probe-$set.jsonl" \
-      --run "nothink-greedy=$P/runs/$set-nothink-greedy.json" --run "think-sampled=$P/runs/$set-think-sampled.json" \
-      --run "nothink-sampled=$P/runs/$set-nothink-sampled.json" --output "$P/report-$set.json"
+      --run "nothink-greedy=$P/runs/$set-nothink-greedy.json" --run "nothink-sampled=$P/runs/$set-nothink-sampled.json" \
+      --run "think-sampled=$P/runs/$set-think-sampled.json" --output "$P/report-$set.json"  # B - A, C - A and B - C
   done
 }
 
