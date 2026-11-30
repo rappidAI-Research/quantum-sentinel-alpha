@@ -488,11 +488,32 @@ def wilson(k: int, n: int, z: float = 1.959964) -> list[float] | None:
 
 
 def _balanced(decisions: dict[str, str], expected: dict[str, str], ids: list[str]) -> float | None:
+    """(recall + true-negative rate) / 2. As in sentinel.eval.metrics, only an explicit no_finding is a true
+    negative: an invalid or abstained reply on a negative case earns nothing."""
     pos = [c for c in ids if expected[c] == "finding"]
     neg = [c for c in ids if expected[c] == "no_finding"]
     if not pos or not neg:
         return None
-    return (sum(decisions[c] == "finding" for c in pos) / len(pos) + sum(decisions[c] != "finding" for c in neg) / len(neg)) / 2
+    return (sum(decisions[c] == "finding" for c in pos) / len(pos) + sum(decisions[c] == "no_finding" for c in neg) / len(neg)) / 2
+
+
+def _answered_pair_outcomes(decisions: dict[str, str], expected: dict[str, str], pair_of: dict[str, str]) -> dict[str, str]:
+    """Pair outcomes of generated runs. Discriminated needs finding on the vulnerable half and an explicit
+    no_finding on its fix; a fix answered with abstain or invalid is its own outcome, never a success."""
+    halves: dict[str, dict[str, str]] = defaultdict(dict)
+    for c, d in decisions.items():
+        if pair_of.get(c) and expected[c] in {"finding", "no_finding"}:
+            halves[pair_of[c]][expected[c]] = d
+    out = {}
+    for pid, h in halves.items():
+        if len(h) != 2:
+            continue
+        v, f = h["finding"] == "finding", h["no_finding"]
+        if f not in {"finding", "no_finding"}:
+            out[pid] = "fix_not_answered"
+        else:
+            out[pid] = _OUTCOME[(v, f == "finding")]
+    return out
 
 
 def run_decisions(artifact: dict[str, Any]) -> tuple[dict[str, str], dict[str, str], dict[str, int | None]]:
@@ -510,8 +531,7 @@ def generated_run_report(decisions: dict[str, str], expected: dict[str, str], to
     neg = [c for c in decisions if expected[c] == "no_finding"]
     tp = sum(decisions[c] == "finding" for c in pos)
     fp = sum(decisions[c] == "finding" for c in neg)
-    rows = [{"case_id": c, "pair_id": pair_of.get(c), "expected": expected[c], "decision": decisions[c]} for c in decisions]
-    outcomes = Counter(_pair_outcomes(rows).values())
+    outcomes = Counter(_answered_pair_outcomes(decisions, expected, pair_of).values())
     pairs = sum(outcomes.values())
     counted = [t for t in tokens.values() if isinstance(t, int)]
     return {
@@ -521,7 +541,7 @@ def generated_run_report(decisions: dict[str, str], expected: dict[str, str], to
         "balanced_accuracy": round(b, 4) if (b := _balanced(decisions, expected, list(decisions))) is not None else None,
         "invalid": sum(d == "invalid" for d in decisions.values()),
         "abstained": sum(d == "abstain" for d in decisions.values()),
-        "pairs": {**{k: outcomes.get(k, 0) for k in ("discriminated", "both_flagged", "both_missed", "inverted")}, "pairs": pairs,
+        "pairs": {**{k: outcomes.get(k, 0) for k in ("discriminated", "both_flagged", "both_missed", "inverted", "fix_not_answered")}, "pairs": pairs,
                   "discriminated_wilson95": wilson(outcomes.get("discriminated", 0), pairs)},
         "median_generated_tokens": median(counted) if counted else None,
     }
@@ -557,11 +577,10 @@ def compare_generated(a: dict[str, str], b: dict[str, str], expected: dict[str, 
     from sentinel.eval.compare import mcnemar_exact_p
 
     judged = [c for c in a if expected[c] in {"finding", "no_finding"}]
-    right = lambda d, c: (d[c] == "finding") == (expected[c] == "finding")  # noqa: E731
+    right = lambda d, c: d[c] == expected[c]  # noqa: E731  (an invalid or abstained reply is never right here)
     a_only = sum(right(a, c) and not right(b, c) for c in judged)
     b_only = sum(right(b, c) and not right(a, c) for c in judged)
-    rows = lambda d: [{"case_id": c, "pair_id": pair_of.get(c), "expected": expected[c], "decision": d[c]} for c in d]  # noqa: E731
-    oa, ob = _pair_outcomes(rows(a)), _pair_outcomes(rows(b))
+    oa, ob = _answered_pair_outcomes(a, expected, pair_of), _answered_pair_outcomes(b, expected, pair_of)
     pa_only = sum(oa[p] == "discriminated" and ob.get(p) != "discriminated" for p in oa)
     pb_only = sum(ob.get(p) == "discriminated" and oa[p] != "discriminated" for p in oa)
     ba, bb = _balanced(a, expected, judged), _balanced(b, expected, judged)

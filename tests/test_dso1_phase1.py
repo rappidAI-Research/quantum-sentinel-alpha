@@ -211,3 +211,22 @@ def test_the_dso1_gpu_script_never_reads_test_sets_or_runs_an_adapter_on_probe_c
     assert "--plateau-from-step 90" in printed and "configs/train/qlora_ornith15_9b_v6_dso1_half_data.yaml" in printed
     with pytest.raises(subprocess.CalledProcessError):
         subprocess.run(["bash", str(ROOT / "scripts/dso1_gpu.sh"), "final"], capture_output=True, text=True, env=env, check=True)
+
+
+def test_unanswered_negatives_never_count_as_correct(tmp_path: Path) -> None:
+    # review round 2 (PR #23): an invalid or abstained reply on a fix is not a true negative, and a pair whose fix
+    # is unanswered is not discriminated (as in sentinel.eval.metrics)
+    cases = [{"case_id": "v0", "pair_id": "p0", "expected_decision": "finding"}, {"case_id": "f0", "pair_id": "p0", "expected_decision": "no_finding"},
+             {"case_id": "v1", "pair_id": "p1", "expected_decision": "finding"}, {"case_id": "f1", "pair_id": "p1", "expected_decision": "no_finding"}]
+    expected = {c["case_id"]: c["expected_decision"] for c in cases}
+    answered = {"v0": "finding", "f0": "no_finding", "v1": "finding", "f1": "no_finding"}
+    unanswered = {"v0": "finding", "f0": "invalid", "v1": "finding", "f1": "abstain"}
+    (tmp_path / "a.json").write_text(json.dumps(artifact(answered, expected)))
+    (tmp_path / "u.json").write_text(json.dumps(artifact(unanswered, expected)))
+    report = audit.runs_report(cases, {"A": tmp_path / "a.json", "U": tmp_path / "u.json"})
+    u = report["runs"]["U"]
+    assert u["balanced_accuracy"] == 0.5 and u["pairs"]["discriminated"] == 0 and u["pairs"]["fix_not_answered"] == 2
+    assert report["runs"]["A"]["balanced_accuracy"] == 1.0
+    versus = report["against_reference"]["A->U"]
+    assert versus["cases"]["a_only_correct"] == 2 and versus["pairs"]["a_only_discriminated"] == 2
+    assert versus["balanced_accuracy_delta"] == -0.5
