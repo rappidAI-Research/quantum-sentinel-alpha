@@ -634,3 +634,83 @@ scripts/to2_gpu.sh final
 The selection covers V6, v1, v2 and the checkpoint averages under rule v2. `final` refuses to run if `runs/eval/to1-final.done` or `runs/eval/to2-final.done` exists.
 
 **6. Backup** before terminating the instance, as in § 16 step 9. It covers `runs/eval/to2`, `runs/train-to2-*.log`, the v2 runs' `run.json`, provenance and checksums, the adapters, and E2's `averaged/` directory. Adapters stay private and nothing from `runs/` is committed.
+
+## 18. DSO1 Phase 0 and Phase 1: diagnostics, zero-shot reasoning, seed variance, learning curve (**GPU**)
+
+The plan, pre-registered readings and reasons are in `docs/DSO1_AUDIT.md` § 8. The owner approved it on 2026-11-30 (`docs/TRAINING_AUTHORIZATION.md`). Same instance as §§ 15–17.
+
+`scripts/dso1_gpu.sh` runs one stage per call and reuses § 16's helpers. Finished outputs are skipped on a rerun, and an interrupted training run resumes. `DRY_RUN=1` prints the commands. No stage reads `final_test` or `holdout_reserved`, and there is no final stage. Development is used for diagnostics only: nothing here is calibrated or selected on it.
+
+**0. Code and a dry run.**
+
+```bash
+cd ~/quantum-sentinel-alpha && git pull --ff-only && . .venv/bin/activate && pip install -e '.[train,quant,dev]'
+for s in x0 xf x2; do DRY_RUN=1 scripts/dso1_gpu.sh $s; done 2>&1 | less
+```
+
+**1. X0 and X0b, CPU** (minutes).
+- Diagnostics of E0 275, E2 200, E3 200, F1 200 and F2 120 on development and validation:
+  - cross-pair AUC vs within-pair ordering;
+  - `threshold_shift_check` (is F1's pair gain a moved threshold?);
+  - ordering where the fix is not longer;
+  - abstained findings;
+  - recall at fixed FPR (diagnostic).
+- Then the data hash of every run.
+
+```bash
+scripts/dso1_gpu.sh x0
+python -c "import json; d=json.load(open('runs/eval/dso1/x0/scores-development.json')); print(json.dumps(d['cross_run']['threshold_shift_check'], indent=1)); [print(k, v['auc_finding_vs_no_finding'], v['pairs']['auc_cross_pairs'], v['pairs']['ordering'], v['pairs']['ordering_fixed_half_not_longer'], v['abstain']) for k, v in d['runs'].items()]"
+cat runs/eval/dso1/x0/data_sha256.txt
+```
+
+**2. X-F, the foundation's teacher-forced scores** (about 0.3 GPU h).
+
+```bash
+scripts/dso1_gpu.sh xf
+```
+
+**3. X2′, zero-shot reasoning test on the foundation only** (about 3–6 GPU h; thinking replies are long).
+- Case sets: 100 train pairs and all 58 validation pairs.
+- Three runs per set:
+  - A: non-thinking greedy (the protocol);
+  - B: thinking with the vendor's sampling (T 0.6, top-p 0.95, top-k 20), at most 4,096 new tokens;
+  - C: non-thinking with the same sampling, as a decoding control.
+- B − C isolates reasoning.
+- The report gives, against A, per set:
+  - recall and FPR with Wilson intervals;
+  - balanced accuracy, with a paired bootstrap interval of the difference;
+  - exact McNemar on cases and on discriminated pairs;
+  - invalid replies (cut off inside `<think>`);
+  - median generated tokens.
+
+```bash
+nohup scripts/dso1_gpu.sh x2 > runs/dso1-x2.log 2>&1 &
+python -c "import json; d=json.load(open('runs/eval/dso1/x2/report-train.json')); print(json.dumps(d['against_reference'], indent=1)); [print(k, v['balanced_accuracy'], v['pairs'], v['invalid'], v['median_generated_tokens']) for k, v in d['runs'].items()]"
+```
+
+Pre-registered reading: reasoning counts as helping only if B beats C, and B beats A, with the paired bootstrap interval of the balanced-accuracy difference excluding 0 on the train set, and the validation set pointing the same way. If more than 5 % of B's replies are invalid, the test is inconclusive: report it, and do not enlarge the token budget silently.
+
+**4. X-S (seed 2) and X-L (half of the train advisories), training and light evaluation.**
+- Training takes about 2.8 h and 1.4 h.
+- Each evaluation takes about 1 h: teacher-forced scores on development and validation, the plateau, gradient diagnostics. No calibration, generation or selection: these runs measure variance and the learning curve; they are not candidates.
+
+```bash
+scripts/dso1_gpu.sh train seed2 && scripts/dso1_gpu.sh evaluate seed2
+scripts/dso1_gpu.sh train half_data && scripts/dso1_gpu.sh evaluate half_data
+python -c "import json; [print(e, json.load(open(f'runs/eval/dso1/{e}/analysis.json'))['plateau']) for e in ('seed2', 'half_data')]"
+```
+
+The plateau of `half_data` starts at step 90 of 173: the same share of training as E2's step 180 of 346.
+
+Readings:
+- X-S: the difference between E2's and seed 2's plateau AUC is the noise floor for every later comparison.
+- X-L: an AUC drop of ≥ 0.03 means quantity matters; less than 0.01 means more data of this kind is unlikely to help.
+
+**5. Backup.** Pack `runs/eval/dso1` (code-free score files, reports, analyses). The probe case files and run artifacts contain upstream code: keep them on the instance and in the private backup only.
+
+```bash
+tar -czf ~/dso1-results.tar.gz --exclude='*.eval_cases.jsonl' --exclude='probe-*.jsonl' --exclude='x2/runs' runs/eval/dso1 runs/train/qsa-qlora-ornith15-9b-v6-dso1-*/run.json runs/train-dso1-*.log
+tar -xOzf ~/dso1-results.tar.gz | grep -c '"code"'
+```
+
+The second command must print 0 before the archive is shared.

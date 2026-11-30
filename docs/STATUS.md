@@ -19,7 +19,9 @@ Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off re
   - Finding evidence is advisory titles: 77 % title-like, 86 % name the package, 9 % name code. Negative and abstain evidence is one template each.
   - Training negatives are patched twins only; the prepared human review was never done.
   - No implementation bug was found.
-- **Next (needs approval):**
+- **Audit of 2026-11-30** (`docs/DSO1_AUDIT.md`): the pipeline was reproduced with the pinned tokenizer; two TO2/DSO1 conclusions were corrected (C1, C2) and two diagnostics bugs fixed.
+- **Phase 0/1 prepared** (`scripts/dso1_gpu.sh`, runbook § 18; owner approval of 2026-11-30): X0, X-F, X2′ (zero-shot thinking on train/validation pairs, foundation only), X-S (seed 2), X-L (`data.train_fraction` 0.5).
+- **Next (approved; run by the owner):**
   - X0: score diagnostics on the backup's code-free score files;
   - X1: human review plus a development audit;
   - X2: zero-shot reasoning pretest;

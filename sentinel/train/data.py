@@ -57,6 +57,9 @@ class TrainingData:
     # validation (both halves present in the same split, governance-checked above). Training Optimization
     # v2 uses the train pairs for its pairwise ranking objective and the validation pairs for reporting.
     pairs: dict[str, str] = field(default_factory=dict)
+    # DSO1 learning curve: the share of training advisories kept (1.0 = all) and the seed that chose them
+    train_fraction: float = 1.0
+    subset_seed: int = 0
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -79,9 +82,23 @@ def _verify_sums(workdir: Path, names: tuple[str, ...]) -> None:
             raise GovernanceError(f"{name} does not match SHA256SUMS (modified after export; regenerate with curate)")
 
 
+def advisory_kept(advisory_id: str, fraction: float, seed: int) -> bool:
+    """Deterministic advisory-level subsample: keep an advisory when its seeded hash falls below `fraction`."""
+    digest = hashlib.sha256(f"{seed}\x00{advisory_id}".encode("utf-8")).hexdigest()
+    return int(digest[:15], 16) / 16**15 < fraction
+
+
 def load_training_data(
-    garden_config_path: Path, approvals: dict[str, Any] | None = None, tasks: tuple[str, ...] = ("detection",)
+    garden_config_path: Path,
+    approvals: dict[str, Any] | None = None,
+    tasks: tuple[str, ...] = ("detection",),
+    train_fraction: float = 1.0,
+    subset_seed: int = 0,
 ) -> TrainingData:
+    """The approved training and validation examples. With `train_fraction` < 1 (DSO1 learning curve) the full,
+    verified set is loaded first; only then are whole training advisories dropped. Validation is never subsampled."""
+    if not 0.0 < train_fraction <= 1.0:
+        raise GovernanceError(f"train_fraction must be in (0, 1], got {train_fraction}")
     unknown = set(tasks) - set(TASKS)
     if not tasks or unknown or "detection" not in tasks:
         raise GovernanceError(f"tasks must include 'detection' and only use {TASKS}, got {tasks}")
@@ -214,11 +231,23 @@ def load_training_data(
         raise GovernanceError("duplicate record ids across train and validation")
 
     validation = [render.to_chat_example(r) for r in validation_records]
+    if train_fraction < 1.0:
+        # after every governance and integrity check above: a subset of verified, approved records only
+        kept = {r["record_id"] for r in train_records if advisory_kept(str(r["provenance"].get("advisory_id") or r["group_id"]), train_fraction, subset_seed)}
+        if not kept:
+            raise GovernanceError(f"train_fraction {train_fraction} with seed {subset_seed} keeps no training record")
+        train_records = [r for r in train_records if r["record_id"] in kept]
+        chat = [e for e in chat if e["record_id"] in kept]
+        train_patch = [e for e in train_patch if e["record_id"] in kept]
+        train_repos = {r["provenance"]["repository_key"] for r in train_records}
+        ids = [r["record_id"] for r in train_records + validation_records]
     train_examples, validation_examples = list(chat), list(validation)
     if "patch" in tasks:
         train_examples += train_patch
         validation_examples += validation_patch
-    canonical = json.dumps({"tasks": list(tasks), "train": train_examples, "validation": validation_examples}, sort_keys=True, ensure_ascii=False)
+    subset = {"train_fraction": train_fraction, "subset_seed": subset_seed} if train_fraction < 1.0 else {}
+    # the full set hashes exactly as before; a subset adds its parameters (and holds other examples)
+    canonical = json.dumps({"tasks": list(tasks), "train": train_examples, "validation": validation_examples, **subset}, sort_keys=True, ensure_ascii=False)
     pairs = {**complete_pairs(train_records), **complete_pairs(validation_records)}
     return TrainingData(
         train=train_examples,
@@ -232,6 +261,8 @@ def load_training_data(
             "validation": {"detection": len(validation), "patch": len(validation_patch) if "patch" in tasks else 0},
         },
         pairs=pairs,
+        train_fraction=train_fraction,
+        subset_seed=subset_seed if train_fraction < 1.0 else 0,
     )
 
 

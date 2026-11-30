@@ -352,7 +352,7 @@ PLATEAU_FROM_STEP = 180
 SWING_FROM_STEP = 100
 
 
-def plateau(result: dict[str, Any]) -> dict[str, Any]:
+def plateau(result: dict[str, Any], from_step: int = PLATEAU_FROM_STEP) -> dict[str, Any]:
     """Per training run (and separately for its checkpoint averages): the mean ROC-AUC and the mean number of
     discriminated pairs over checkpoints from PLATEAU_FROM_STEP on, and the mean number of changed decisions
     between consecutive checkpoints from SWING_FROM_STEP on (the v2 decision metrics)."""
@@ -363,7 +363,7 @@ def plateau(result: dict[str, Any]) -> dict[str, Any]:
     runs: dict[str, dict[str, list[float]]] = {}
     for checkpoint in result["checkpoints"]:
         key = group(checkpoint["label"])
-        if key is None or key[1] < PLATEAU_FROM_STEP:
+        if key is None or key[1] < from_step:
             continue
         values = runs.setdefault(key[0], {"auc": [], "pairs": []})
         auc = (checkpoint.get("scores") or {}).get("auc_finding_vs_no_finding")
@@ -378,7 +378,7 @@ def plateau(result: dict[str, Any]) -> dict[str, Any]:
     mean = lambda xs: round(sum(xs) / len(xs), 4) if xs else None  # noqa: E731
     return {
         run: {
-            "from_step": PLATEAU_FROM_STEP,
+            "from_step": from_step,
             "checkpoints": len(values["pairs"]),
             "mean_auc": mean(values["auc"]),
             "mean_discriminated_pairs": mean(values["pairs"]),
@@ -388,7 +388,7 @@ def plateau(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def analyze(paths: list[Path], cases: list[dict[str, Any]], max_fpr: float = 0.20) -> dict[str, Any]:
+def analyze(paths: list[Path], cases: list[dict[str, Any]], max_fpr: float = 0.20, plateau_from_step: int = PLATEAU_FROM_STEP) -> dict[str, Any]:
     by_id = {c["case_id"]: c for c in cases}
     series = []
     for path in paths:
@@ -413,8 +413,13 @@ def analyze(paths: list[Path], cases: list[dict[str, Any]], max_fpr: float = 0.2
     ordered = [s for s in series if s["label"] != "foundation"]
     for before, after in zip(ordered, ordered[1:]):
         result["flips_between_consecutive"].append({"from": before["label"], "to": after["label"], **flips(before["rows"], after["rows"])})
-    result["plateau"] = plateau(result)
+    result["plateau"] = plateau(result, plateau_from_step)
     return result
+
+
+def _cases_kind(cases: list[dict[str, Any]]) -> str:
+    """What a --cases file holds: zero-shot probe cases are recorded as such, everything else as before."""
+    return PROBE_SOURCE_KIND if cases and all(c.get("source_kind") == PROBE_SOURCE_KIND for c in cases) else "development"
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -434,6 +439,34 @@ def calibration_cases(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if refused:
         raise ValueError(f"{len(refused)} records are not training-validation records (first: {refused[:3]}); calibrate on validation.jsonl only")
     return [{**render.to_eval_case(r), "source_kind": "calibration"} for r in records]
+
+
+PROBE_SOURCE_KIND = "zero_shot_probe"
+_PROBE_SPLITS = {"train", "validation"}
+_PROBE_ROLES = {None, "training", "retired_development"}
+
+
+def probe_cases(records: list[dict[str, Any]], pairs: int, seed: int) -> list[dict[str, Any]]:
+    """DSO1 X2': zero-shot probe cases for the FOUNDATION ONLY. Complete vulnerable/fixed pairs of the train or
+    validation split, `pairs` of them chosen by a seeded hash of the pair id (all of them if fewer exist). The
+    foundation never saw Garden data, so training records are fair zero-shot cases and spare the development set;
+    an adapter trained on them must never be evaluated on them (run_model and `score` refuse that). Records of
+    development, a final test, a holdout, quarantine or an external benchmark are refused."""
+    from sentinel.garden import render
+
+    refused = sorted({r["record_id"] for r in records if r.get("split") not in _PROBE_SPLITS or r.get("evaluation_role") not in _PROBE_ROLES})
+    if refused:
+        raise ValueError(f"{len(refused)} records are not train or validation records (first: {refused[:3]}); probe cases come from train/validation only")
+    if pairs <= 0:
+        raise ValueError("pairs must be positive")
+    halves: dict[str, dict[str, dict[str, Any]]] = {}
+    for r in records:
+        decision = r["target"]["decision"]
+        if r.get("pair_id") and decision in {"finding", "no_finding"}:
+            halves.setdefault(r["pair_id"], {})[decision] = r
+    complete = sorted((pid for pid, h in halves.items() if len(h) == 2), key=lambda pid: hashlib.sha256(f"{seed}\x00{pid}".encode()).hexdigest())
+    chosen = complete[:pairs]
+    return [{**render.to_eval_case(halves[pid][d]), "source_kind": PROBE_SOURCE_KIND} for pid in sorted(chosen) for d in ("finding", "no_finding")]
 
 
 def refuse_protected_cases(cases: list[dict[str, Any]]) -> None:
@@ -594,6 +627,7 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("inputs", nargs="+", type=Path)
     an.add_argument("--cases", type=Path, required=True)
     an.add_argument("--max-fpr", type=float, default=0.20)
+    an.add_argument("--plateau-from-step", type=int, default=PLATEAU_FROM_STEP, help=f"first step of the plateau (default {PLATEAU_FROM_STEP}; DSO1 X-L with half the steps: 90)")
     an.add_argument("--output", type=Path)
     cal = sub.add_parser("calibrate", help="choose a finding bias on a calibration score file (CPU)")
     cal.add_argument("scores", type=Path)
@@ -602,6 +636,11 @@ def main(argv: list[str] | None = None) -> int:
     exp = sub.add_parser("cases", help="write the calibration set (training validation split) as eval cases, for analyze (CPU)")
     exp.add_argument("--records", type=Path, required=True, help="<workdir>/validation.jsonl")
     exp.add_argument("--output", type=Path, required=True)
+    prb = sub.add_parser("probe-cases", help="DSO1 X2': zero-shot probe cases from train/validation pairs, for the foundation only (CPU)")
+    prb.add_argument("--records", type=Path, required=True, help="<workdir>/train.jsonl or <workdir>/validation.jsonl")
+    prb.add_argument("--pairs", type=int, required=True, help="number of complete vulnerable/fixed pairs (all if fewer exist)")
+    prb.add_argument("--seed", type=int, default=1234)
+    prb.add_argument("--output", type=Path, required=True)
     scr = sub.add_parser("screen", help="shortlist checkpoints for run_model (CPU); prints one line per run to make")
     scr.add_argument("scores", nargs="+", type=Path, help="development-set score files")
     scr.add_argument("--calibrations", nargs="*", type=Path, default=[], help="calibration files (decision_scores calibrate --output)")
@@ -613,6 +652,15 @@ def main(argv: list[str] | None = None) -> int:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text("".join(json.dumps(c, sort_keys=True) + "\n" for c in cases), encoding="utf-8")
         print(f"{args.output}: {len(cases)} calibration cases")
+        return 0
+    if args.command == "probe-cases":
+        cases = probe_cases(_read_jsonl(args.records), args.pairs, args.seed)
+        from sentinel.eval.io import validate_cases
+
+        validate_cases(cases)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text("".join(json.dumps(c, sort_keys=True) + "\n" for c in cases), encoding="utf-8")
+        print(f"{args.output}: {len(cases) // 2} pairs ({len(cases)} zero-shot probe cases, foundation only)")
         return 0
     if args.command == "screen":
         load = lambda paths: [(p, json.loads(p.read_text(encoding="utf-8"))) for p in paths]  # noqa: E731
@@ -629,6 +677,8 @@ def main(argv: list[str] | None = None) -> int:
         cases = _read_jsonl(args.cases) if args.cases else calibration_cases(_read_jsonl(args.records))
         refuse_protected_cases(cases)
         adapters: list[Path | None] = list(args.adapter) or [None]
+        if any(a is not None for a in adapters) and any(c.get("source_kind") == PROBE_SOURCE_KIND for c in cases):
+            raise SystemExit("zero-shot probe cases include training records: score the foundation on them, never an adapter")
         outputs = score_outputs(args.output, adapters)
         identities = check_adapters(adapters, args.model, args.revision)  # every adapter, before 9B parameters load
         backend = HFBackend(args.model, args.revision, RuntimeSettings(device=args.device, dtype=args.dtype, quantization=args.quantization), GenerationSettings(), adapters[0])
@@ -661,7 +711,7 @@ def main(argv: list[str] | None = None) -> int:
                     "dtype": args.dtype,
                 },
                 "backend": first if index == 0 else {"loaded_with": "the first adapter's base model, adapter swapped in place and verified"},
-                "cases": {"path": str(source), "sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "count": len(cases), "kind": "development" if args.cases else "calibration"},
+                "cases": {"path": str(source), "sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "count": len(cases), "kind": _cases_kind(cases) if args.cases else "calibration"},
                 "decision_token_ids": decision_token_ids(backend._tokenizer),
                 "summary": summarize(rows),
                 "rows": rows,
@@ -673,7 +723,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{output}: recall {g['recall']}, FPR {g['false_positive_rate']}, AUC {s['auc_finding_vs_no_finding']}, generation-equivalent {s['greedy_matches_generation_conditions']}")
         return 0
     if args.command == "analyze":
-        result = analyze(args.inputs, _read_jsonl(args.cases), args.max_fpr)
+        result = analyze(args.inputs, _read_jsonl(args.cases), args.max_fpr, args.plateau_from_step)
         for c in result["checkpoints"]:
             g, p = c["greedy"], c["pairs"]
             auc = (c.get("scores") or {}).get("auc_finding_vs_no_finding")

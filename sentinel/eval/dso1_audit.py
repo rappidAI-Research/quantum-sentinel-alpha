@@ -461,6 +461,125 @@ def scores_report(sets: dict[str, list[dict[str, Any]]], runs: dict[str, Path], 
     }
 
 
+# --------------------------------------------------------------------------------------------
+# Generated runs (DSO1 X2': decisions of run_model artifacts on the same cases, e.g. thinking vs non-thinking)
+# --------------------------------------------------------------------------------------------
+
+
+def wilson(k: int, n: int, z: float = 1.959964) -> list[float] | None:
+    if n == 0:
+        return None
+    p = k / n
+    d = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / d
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return [round(max(0.0, centre - half), 4), round(min(1.0, centre + half), 4)]
+
+
+def _balanced(decisions: dict[str, str], expected: dict[str, str], ids: list[str]) -> float | None:
+    pos = [c for c in ids if expected[c] == "finding"]
+    neg = [c for c in ids if expected[c] == "no_finding"]
+    if not pos or not neg:
+        return None
+    return (sum(decisions[c] == "finding" for c in pos) / len(pos) + sum(decisions[c] != "finding" for c in neg) / len(neg)) / 2
+
+
+def run_decisions(artifact: dict[str, Any]) -> tuple[dict[str, str], dict[str, str], dict[str, int | None]]:
+    """case_id -> generated decision (finding / no_finding / abstain / invalid), -> expected, -> generated tokens."""
+    decisions, expected, tokens = {}, {}, {}
+    for record in artifact["predictions"]:
+        decisions[record["case_id"]] = str(record["prediction"]["decision"])
+        expected[record["case_id"]] = str(record["expected_decision"])
+        tokens[record["case_id"]] = record.get("generated_tokens")
+    return decisions, expected, tokens
+
+
+def generated_run_report(decisions: dict[str, str], expected: dict[str, str], tokens: dict[str, int | None], pair_of: dict[str, str]) -> dict[str, Any]:
+    pos = [c for c in decisions if expected[c] == "finding"]
+    neg = [c for c in decisions if expected[c] == "no_finding"]
+    tp = sum(decisions[c] == "finding" for c in pos)
+    fp = sum(decisions[c] == "finding" for c in neg)
+    rows = [{"case_id": c, "pair_id": pair_of.get(c), "expected": expected[c], "decision": decisions[c]} for c in decisions]
+    outcomes = Counter(_pair_outcomes(rows).values())
+    pairs = sum(outcomes.values())
+    counted = [t for t in tokens.values() if isinstance(t, int)]
+    return {
+        "cases": len(decisions),
+        "recall": {"value": round(tp / len(pos), 4) if pos else None, "wilson95": wilson(tp, len(pos))},
+        "false_positive_rate": {"value": round(fp / len(neg), 4) if neg else None, "wilson95": wilson(fp, len(neg))},
+        "balanced_accuracy": round(b, 4) if (b := _balanced(decisions, expected, list(decisions))) is not None else None,
+        "invalid": sum(d == "invalid" for d in decisions.values()),
+        "abstained": sum(d == "abstain" for d in decisions.values()),
+        "pairs": {**{k: outcomes.get(k, 0) for k in ("discriminated", "both_flagged", "both_missed", "inverted")}, "pairs": pairs,
+                  "discriminated_wilson95": wilson(outcomes.get("discriminated", 0), pairs)},
+        "median_generated_tokens": median(counted) if counted else None,
+    }
+
+
+def paired_bootstrap(a: dict[str, str], b: dict[str, str], expected: dict[str, str], pair_of: dict[str, str], reps: int = 2000, seed: int = 0) -> list[float] | None:
+    """95 % interval of balanced accuracy (B - A), resampling pairs (a lone case is its own unit)."""
+    import random
+
+    units: dict[str, list[str]] = defaultdict(list)
+    for c in a:
+        if expected[c] in {"finding", "no_finding"}:
+            units[pair_of.get(c) or c].append(c)
+    keys = sorted(units)
+    if not keys:
+        return None
+    rng = random.Random(seed)
+    deltas = []
+    for _ in range(reps):
+        ids = [c for k in (rng.choice(keys) for _ in keys) for c in units[k]]
+        ba, bb = _balanced(a, expected, ids), _balanced(b, expected, ids)
+        if ba is not None and bb is not None:
+            deltas.append(bb - ba)
+    if not deltas:
+        return None
+    deltas.sort()
+    return [round(deltas[int(0.025 * (len(deltas) - 1))], 4), round(deltas[int(0.975 * (len(deltas) - 1))], 4)]
+
+
+def compare_generated(a: dict[str, str], b: dict[str, str], expected: dict[str, str], pair_of: dict[str, str]) -> dict[str, Any]:
+    """B against A on the same cases: exact McNemar on finding/no_finding correctness and on discriminated pairs,
+    and a paired bootstrap interval of the balanced-accuracy difference."""
+    from sentinel.eval.compare import mcnemar_exact_p
+
+    judged = [c for c in a if expected[c] in {"finding", "no_finding"}]
+    right = lambda d, c: (d[c] == "finding") == (expected[c] == "finding")  # noqa: E731
+    a_only = sum(right(a, c) and not right(b, c) for c in judged)
+    b_only = sum(right(b, c) and not right(a, c) for c in judged)
+    rows = lambda d: [{"case_id": c, "pair_id": pair_of.get(c), "expected": expected[c], "decision": d[c]} for c in d]  # noqa: E731
+    oa, ob = _pair_outcomes(rows(a)), _pair_outcomes(rows(b))
+    pa_only = sum(oa[p] == "discriminated" and ob.get(p) != "discriminated" for p in oa)
+    pb_only = sum(ob.get(p) == "discriminated" and oa[p] != "discriminated" for p in oa)
+    ba, bb = _balanced(a, expected, judged), _balanced(b, expected, judged)
+    return {
+        "cases": {"a_only_correct": a_only, "b_only_correct": b_only, "mcnemar_exact_p": round(mcnemar_exact_p(a_only, b_only), 4)},
+        "pairs": {"a_only_discriminated": pa_only, "b_only_discriminated": pb_only, "mcnemar_exact_p": round(mcnemar_exact_p(pa_only, pb_only), 4)},
+        "balanced_accuracy_delta": round(bb - ba, 4) if ba is not None and bb is not None else None,
+        "balanced_accuracy_delta_bootstrap95": paired_bootstrap(a, b, expected, pair_of),
+    }
+
+
+def runs_report(cases: list[dict[str, Any]], runs: dict[str, Path]) -> dict[str, Any]:
+    """Generated runs (run_model artifacts) on one case file; the first --run is the reference A."""
+    pair_of = {c["case_id"]: c["pair_id"] for c in cases if c.get("pair_id")}
+    ids = {c["case_id"] for c in cases}
+    loaded = {}
+    for name, path in runs.items():
+        decisions, expected, tokens = run_decisions(json.loads(path.read_text(encoding="utf-8")))
+        if set(decisions) != ids:
+            raise ValueError(f"{path} was not run on exactly these cases")
+        loaded[name] = (decisions, expected, tokens)
+    names = list(loaded)
+    reference = names[0]
+    return {
+        "runs": {n: {"path": str(runs[n]), **generated_run_report(*loaded[n], pair_of)} for n in names},
+        "against_reference": {f"{reference}->{n}": compare_generated(loaded[reference][0], loaded[n][0], loaded[reference][1], pair_of) for n in names[1:]},
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -472,7 +591,26 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--split", choices=("development", "validation"), default="development")
     s.add_argument("--run", action="append", required=True, help="NAME=<decision score file>, repeatable")
     s.add_argument("--output", type=Path)
+    g = sub.add_parser("runs", help="generated runs (run_model artifacts) on one case file, against the first run")
+    g.add_argument("--cases", type=Path, required=True)
+    g.add_argument("--run", action="append", required=True, help="NAME=<run_model artifact>, repeatable; the first is the reference")
+    g.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
+    if args.command == "runs":
+        named = {}
+        for item in args.run:
+            name, _, path = item.partition("=")
+            if not path:
+                parser.error(f"--run needs NAME=PATH, got {item!r}")
+            named[name] = Path(path)
+        result = runs_report(read_jsonl(args.cases), named)
+        text = json.dumps(result, indent=1, sort_keys=True)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(text + "\n", encoding="utf-8")
+        else:
+            print(text)
+        return 0
     sets = load_sets(args.workdir)
     if args.command == "data":
         result = data_report(sets)

@@ -31,6 +31,11 @@ class DataSettings:
     max_seq_len: int
     end_of_turn: str
     tasks: tuple[str, ...] = ("detection",)  # "patch" adds verified upstream-fix patch examples (opt-in)
+    # DSO1 learning curve (docs/DSO1_AUDIT.md § 8, X-L): train on this fraction of the training advisories, chosen
+    # by a seeded hash of the advisory id, so both halves of a pair and its abstention stay together. Validation is
+    # never subsampled. 1.0 = all training data, as in every run before.
+    train_fraction: float = 1.0
+    subset_seed: int = 0
 
 
 @dataclass(frozen=True)
@@ -127,7 +132,8 @@ class TrainConfig:
             "run_name": self.run_name,
             "model_id": self.model_id,
             "revision": self.revision,
-            "data": asdict(self.data),
+            # the learning-curve fields are recorded only when used, so earlier configs keep their recorded settings
+            "data": {k: v for k, v in asdict(self.data).items() if not (k in ("train_fraction", "subset_seed") and self.data.train_fraction == 1.0)},
             "quantization": asdict(self.quantization),
             "lora": asdict(self.lora),
             "training": asdict(self.training),
@@ -166,6 +172,14 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
         settings = DataSettings(**{**asdict(settings), "tasks": tuple(settings.tasks)})
     if not settings.tasks or "detection" not in settings.tasks or not set(settings.tasks) <= {"detection", "patch"} or len(set(settings.tasks)) != len(settings.tasks):
         raise ConfigError("data.tasks must contain 'detection' and may add 'patch' (each once)")
+    fraction = settings.train_fraction
+    if not isinstance(fraction, (int, float)) or isinstance(fraction, bool) or not 0.0 < float(fraction) <= 1.0:
+        raise ConfigError("data.train_fraction must be a number in (0, 1]")
+    if not isinstance(settings.subset_seed, int) or isinstance(settings.subset_seed, bool):
+        raise ConfigError("data.subset_seed must be an integer")
+    if float(fraction) == 1.0 and settings.subset_seed != 0:
+        raise ConfigError("data.subset_seed needs data.train_fraction below 1")
+    settings = DataSettings(**{**asdict(settings), "train_fraction": float(fraction)})
     if settings.max_seq_len < 256:
         raise ConfigError("data.max_seq_len must be at least 256")
     try:
