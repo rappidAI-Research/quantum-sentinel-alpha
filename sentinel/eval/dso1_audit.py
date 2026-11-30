@@ -316,7 +316,9 @@ def pair_scores(rows: list[dict[str, Any]], features: dict[str, dict[str, Any]])
         "correlation_vulnerable_fixed": _pearson(vuln, fixed),
         "share_of_score_variance_shared_by_the_pair": round(between / total_var, 4) if total_var else None,
         "median_gap_vulnerable_minus_fixed": round(median([v - f for v, f in zip(vuln, fixed)]), 4) if complete else None,
-        "auc_within_pairs_only": roc_auc(vuln, fixed),
+        # matched twins only: each vulnerable half against its own fix (ties count half); roc_auc(vuln, fixed)
+        # would compare every vulnerable half with every fix, i.e. mostly across functions
+        "auc_within_pairs_only": round(sum(1.0 if v > f else 0.5 if v == f else 0.0 for v, f in zip(vuln, fixed)) / len(vuln), 4) if vuln else None,
     }
 
 
@@ -408,23 +410,32 @@ def _pair_outcomes(rows: list[dict[str, Any]]) -> dict[str, str]:
 
 def threshold_shift_check(a: list[dict[str, Any]], b: list[dict[str, Any]]) -> dict[str, Any]:
     """Could B's pair decisions be A's ranking at another threshold? Then B's flagged halves are a superset
-    (lower threshold) or a subset (higher threshold) of A's, and the number of discriminated pairs can grow by
-    at most the number of additionally flagged vulnerable halves (lower) or of additionally cleared fixed
-    halves (higher). A larger gain needs a different ranking. Approximate where abstain takes decisions."""
+    (lower threshold) or a subset (higher threshold) of A's, case by case, and the number of discriminated pairs
+    can grow by at most the number of additionally flagged vulnerable halves (lower) or of additionally cleared
+    fixed halves (higher). `gain_exceeds_threshold_bound` is the magnitude test (a larger gain needs a different
+    ranking); `flags_nested` is the case-level test. Approximate where abstain takes decisions."""
     fa, fb = _pair_flags(a), _pair_flags(b)
     common = [p for p in fa if p in fb]
+    halves = [(p, h) for p in common for h in ("finding", "no_finding")]
+    added = sum(1 for p, h in halves if fb[p][h] and not fa[p][h])
+    removed = sum(1 for p, h in halves if fa[p][h] and not fb[p][h])
     disc = lambda f, p: f[p]["finding"] and not f[p]["no_finding"]  # noqa: E731
     delta_disc = sum(disc(fb, p) for p in common) - sum(disc(fa, p) for p in common)
     delta_v = sum(fb[p]["finding"] for p in common) - sum(fa[p]["finding"] for p in common)
     delta_f = sum(fb[p]["no_finding"] for p in common) - sum(fa[p]["no_finding"] for p in common)
     bound = max(delta_v, -delta_f, 0)
+    nested = not (added and removed)
     return {
         "pairs": len(common),
         "delta_discriminated": delta_disc,
         "delta_vulnerable_halves_flagged": delta_v,
         "delta_fixed_halves_flagged": delta_f,
         "max_delta_from_a_threshold_shift": bound,
-        "explainable_by_a_threshold_shift": delta_disc <= bound and not (delta_v > 0 > delta_f or delta_v < 0 < delta_f),
+        "gain_exceeds_threshold_bound": delta_disc > bound,
+        "halves_newly_flagged": added,
+        "halves_newly_cleared": removed,
+        "flags_nested": nested,
+        "explainable_by_a_threshold_shift": nested and delta_disc <= bound,
     }
 
 

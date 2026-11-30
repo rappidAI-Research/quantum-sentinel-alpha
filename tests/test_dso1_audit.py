@@ -169,6 +169,27 @@ def test_threshold_shift_check_bounds_what_a_moved_threshold_can_explain() -> No
     check = audit.threshold_shift_check(both, better)
     assert check["delta_discriminated"] == 3 and check["delta_fixed_halves_flagged"] == -1
     assert not check["explainable_by_a_threshold_shift"]
+    assert check["gain_exceeds_threshold_bound"] and not check["flags_nested"]
+
+
+def test_threshold_shift_check_looks_at_the_cases_not_only_the_counts() -> None:
+    # review round 1 (PR #23): equal counts, swapped cases -- no threshold can both add and remove flags
+    a = pair_rows({"p1": (True, False), "p2": (False, False)})
+    b = pair_rows({"p1": (False, False), "p2": (True, False)})
+    check = audit.threshold_shift_check(a, b)
+    assert check["delta_discriminated"] == 0 and check["max_delta_from_a_threshold_shift"] == 0
+    assert check["halves_newly_flagged"] == 1 and check["halves_newly_cleared"] == 1
+    assert not check["flags_nested"] and not check["explainable_by_a_threshold_shift"]
+
+
+def test_within_pair_auc_compares_each_function_with_its_own_fix_only(workdir: Path, tmp_path: Path) -> None:
+    # review round 1 (PR #23): pairs (1, 0) and (11, 10) are perfectly ordered within pairs; comparing every
+    # vulnerable half with every fix would give 0.75
+    expected = {"d1": "finding", "d2": "no_finding", "d3": "finding", "d4": "no_finding", "d5": "finding", "d6": "abstain"}
+    path = scores(tmp_path / "w.json", {"d1": (1.0, "finding"), "d2": (0.0, "no_finding"), "d3": (11.0, "finding"), "d4": (10.0, "finding"),
+                                        "d5": (-2.0, "no_finding"), "d6": (-3.0, "abstain")}, expected)
+    pairs = audit.scores_report(audit.load_sets(workdir), {"W": path})["runs"]["W"]["pairs"]
+    assert pairs["auc_within_pairs_only"] == 1.0 and pairs["ordering"]["vulnerable_above_fix"] == 1.0
 
 
 def test_scores_can_be_analyzed_on_the_validation_split(workdir: Path, tmp_path: Path) -> None:
