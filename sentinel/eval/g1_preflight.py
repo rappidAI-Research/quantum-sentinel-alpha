@@ -6,32 +6,17 @@ not evidence of semantic relevance or independent human adjudication.
 """
 from __future__ import annotations
 
+import argparse
 from collections import Counter
-from difflib import SequenceMatcher
 import json
 from pathlib import Path
 from typing import Any
 
-from sentinel.garden import supervision
 from sentinel.eval.dso1_audit import pair_profile
+from sentinel.eval.g1_contract import valid_span
+from sentinel.garden import supervision
+from sentinel.garden.g1_regions import BASE_DATA_SHA256, BASE_MANIFEST_SHA256, derive_regions, fixed_changed_ranges, load_reviews
 from sentinel.train.data import load_training_data
-
-BASE_DATA_SHA256 = "51ab4c9d54ea8139311877533a9aadf8b831ce4e70337279effa16cef7a12e9a"
-
-
-def valid_span(start: Any, end: Any, lines: int) -> bool:
-    return type(start) is int and type(end) is int and 1 <= start <= end <= lines
-
-
-def fixed_changed_ranges(before: str, after: str) -> list[tuple[int, int]]:
-    """Provisional visible post-fix ranges, one-based and inclusive.
-
-    Deletion-only changes deliberately yield no invented post-fix line.
-    These are diagnostic candidates, not approved supervision.
-    """
-    return [(j1 + 1, j2) for tag, _, _, j1, j2 in SequenceMatcher(
-        None, before.splitlines(), after.splitlines(), autojunk=False
-    ).get_opcodes() if tag in {"replace", "insert"} and j1 < j2]
 
 
 def inspect_records(records: list[dict[str, Any]]) -> dict[str, Any]:
@@ -81,25 +66,49 @@ def inspect_records(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
-    config = Path("configs/garden/seed_v6.yaml")
-    data = load_training_data(config, tasks=("detection", "patch"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--region-reviews", type=Path)
+    parser.add_argument("--review-queue", action="store_true", help="include local ID, reason and input digest; still no code")
+    parser.add_argument("--references", action="store_true", help="also read existing E2/X-S step-200 scores")
+    args = parser.parse_args()
+    data = load_training_data(Path("configs/garden/seed_v6.yaml"), tasks=("detection", "patch"), retain_records=True)
     if data.sha256 != BASE_DATA_SHA256:
         raise SystemExit("STOP: Garden v6 identity differs from E2.")
-    work = Path("artifacts/garden/seed_v6")
-    splits = {split: [json.loads(line) for line in (work / f"{split}.jsonl").read_text(
-        encoding="utf-8").splitlines() if line.strip()] for split in ("train", "validation")}
-    ids = [r["record_id"] for records in splits.values() for r in records]
-    if len(ids) != len(set(ids)) or set(ids) != set(data.record_ids):
-        raise SystemExit("STOP: audited records differ from the approved loader output.")
-    for split, records in splits.items():
-        if any(r["split"] != split for r in records):
-            raise SystemExit("STOP: split mismatch.")
-    print(json.dumps({
+    bundle = data.verified_records
+    assert bundle is not None
+    if bundle.manifest_sha256 != BASE_MANIFEST_SHA256:
+        raise SystemExit("STOP: Garden v6 committed manifest differs from the frozen G1 baseline.")
+    reviews = load_reviews(args.region_reviews, data.sha256, bundle.manifest_sha256)
+    report: dict[str, Any] = {
         "status": "diagnostic_only_not_training_authorization",
         "base_data_sha256": data.sha256,
+        "manifest_sha256": bundle.manifest_sha256,
         "examples_by_task": data.examples_by_task,
-        "splits": {split: inspect_records(records) for split, records in splits.items()},
-    }, indent=2, sort_keys=True))
+        "splits": {},
+    }
+    for split, records in (("train", bundle.train), ("validation", bundle.validation)):
+        candidates, unresolved, applied = derive_regions(records, bundle.manifest, reviews, diagnostic=True)
+        distribution = {label: Counter(len(candidates[r["record_id"]].ranges) for r in records
+                                       if r["target"]["decision"] == label and r["record_id"] in candidates)
+                        for label in ("finding", "no_finding", "abstain")}
+        profile = inspect_records(records)
+        profile.update(resolved=len(candidates), reviewed=len(applied), remaining=len(unresolved),
+                       unresolved_reasons=dict(Counter(unresolved.values())),
+                       ranges_per_decision=distribution)
+        if args.review_queue:
+            profile["review_queue"] = [
+                {"record_id": rid, "input_sha256": bundle.manifest[rid]["supervision"]["input_sha256"], "reason": reason}
+                for rid, reason in sorted(unresolved.items())
+            ]
+        report["splits"][split] = profile
+    if args.references:
+        from sentinel.eval.g1_compare import reference_summary
+
+        try:
+            report["step_200_references"] = reference_summary(bundle)
+        except (OSError, ValueError, RuntimeError) as exc:
+            report["reference_blocker"] = str(exc)
+    print(json.dumps(report, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

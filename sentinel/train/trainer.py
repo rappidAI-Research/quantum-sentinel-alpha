@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from sentinel.eval import g1_contract
 from sentinel.eval.patch import PATCH_PROMPT_VERSION
 from sentinel.eval.prompt import PROMPT_VERSION
 from sentinel.hf_revision import reset_cuda_peak_memory
@@ -35,6 +36,7 @@ from sentinel.train.data import (
     example_windows,
     pad_batch,
     pair_batches,
+    region_weight_report,
     with_pairs,
 )
 
@@ -208,6 +210,8 @@ def checkpoint_provenance(config: TrainConfig, data: TrainingData, init_adapter:
         "data_sha256": data.sha256,
         "record_ids_sha256": hashlib.sha256("\n".join(data.record_ids).encode("utf-8")).hexdigest(),
     }
+    if data.supervision_layer is not None:
+        provenance["supervision_layer"] = data.supervision_layer
     if init_adapter is not None:  # a continued run: its checkpoints descend from this adapter
         provenance["init_adapter_weights_sha256"] = init_adapter["weights_sha256"]
     return provenance
@@ -332,6 +336,12 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
     if tmp.exists():
         shutil.rmtree(tmp)
     save_adapter(model, tmp / "adapter")
+    if "supervision_layer" in provenance:
+        (tmp / "adapter" / "training_run.json").write_text(json.dumps({
+            "base_model": provenance["base_model"], "base_revision": provenance["base_revision"],
+            "data_sha256": provenance["data_sha256"], "supervision_layer": provenance["supervision_layer"],
+            "prompt_version": g1_contract.PROMPT_VERSION, "patch_prompt_version": PATCH_PROMPT_VERSION,
+        }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     torch.save(
         {
             "optimizer": optimizer.state_dict(),
@@ -479,7 +489,8 @@ def decision_summary(rows: list[tuple[str, str, float]]) -> dict[str, Any]:
     }
 
 
-def evaluate_validation(model: Any, examples: list[EncodedExample], micro_batch_size: int, pad_id: int, decision_ids: dict[str, int] | None = None) -> dict[str, Any]:
+def evaluate_validation(model: Any, examples: list[EncodedExample], micro_batch_size: int, pad_id: int,
+                        decision_ids: dict[str, int] | None = None, *, oracle_regions: bool = False) -> dict[str, Any]:
     """Validation loss (token-weighted over all tasks, as before) plus what it hides: the loss of each task
     and the teacher-forced decisions of the detection examples (argmax of the decision tokens)."""
     import torch
@@ -517,9 +528,9 @@ def evaluate_validation(model: Any, examples: list[EncodedExample], micro_batch_
         "validation": {"loss_by_task": {task: round(s / n, 5) for task, (s, n) in sorted(by_task.items()) if n}},
     }
     if decisions:
-        result["validation"]["decision"] = decision_summary(decisions)
+        result["validation"]["oracle_region_decision" if oracle_regions else "decision"] = decision_summary(decisions)
     if pair_margins:
-        result["validation"]["pair_ranking"] = pair_ranking(pair_margins)
+        result["validation"]["oracle_region_pair_ranking" if oracle_regions else "pair_ranking"] = pair_ranking(pair_margins)
     return result
 
 
@@ -569,6 +580,9 @@ def train(
     import torch
     from transformers import get_cosine_schedule_with_warmup
 
+    region_first = config.data.supervision_layer == g1_contract.SUPERVISION_LAYER
+    if region_first != (data.supervision_layer is not None):
+        raise ValueError("configuration and training data disagree on the supervision contract")
     output_dir = config.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     run_path = output_dir / "run.json"
@@ -589,6 +603,7 @@ def train(
             "repositories": data.repositories,
             "record_ids_sha256": hashlib.sha256("\n".join(data.record_ids).encode()).hexdigest(),
             **({"train_fraction": data.train_fraction, "subset_seed": data.subset_seed} if data.train_fraction < 1.0 else {}),
+            **({"supervision_layer": data.supervision_layer} if region_first else {}),
         },
         "foundation": {"model_id": config.model_id, "requested_revision": config.revision, "loaded_revision": None},
         "versions": _versions(),
@@ -625,6 +640,13 @@ def train(
             train_tokens=sum(len(e.input_ids) for e in train_examples),
             train_supervised_tokens=sum(sum(1 for t in e.labels if t != -100) for e in train_examples),
         )
+        if region_first:
+            if dropped_train or dropped_validation:
+                raise ValueError("G1 refuses to drop overlength examples; run the pinned CPU token check")
+            run["data"]["region_decision_weight"] = {
+                "train": region_weight_report(train_examples, 10.0),
+                "validation": region_weight_report(validation_examples, 10.0),
+            }
         if not train_examples:
             raise RuntimeError("no training example fits max_seq_len")
         train_examples, validation_examples = with_pairs(train_examples, data.pairs), with_pairs(validation_examples, data.pairs)
@@ -748,7 +770,7 @@ def train(
                     log(json.dumps(entry))
                     window_tokens, window_started = 0, time.monotonic()
                 if state.step % config.training.eval_every_steps == 0:
-                    evaluation = {"step": state.step, **evaluate_validation(model, validation_examples, config.training.micro_batch_size, pad_id, decision_ids)}
+                    evaluation = {"step": state.step, **evaluate_validation(model, validation_examples, config.training.micro_batch_size, pad_id, decision_ids, oracle_regions=region_first)}
                     state.evaluations.append(evaluation)
                     log(json.dumps(evaluation))
                 if state.step % config.training.save_every_steps == 0:
@@ -759,7 +781,7 @@ def train(
                 state.epoch += 1
                 state.batch_in_epoch = 0
 
-        evaluation = {"step": state.step, **evaluate_validation(model, validation_examples, config.training.micro_batch_size, pad_id, decision_ids)}
+        evaluation = {"step": state.step, **evaluate_validation(model, validation_examples, config.training.micro_batch_size, pad_id, decision_ids, oracle_regions=region_first)}
         state.evaluations.append(evaluation)
         log(json.dumps(evaluation))
         save_checkpoint(model, optimizer, scheduler, state, output_dir, config.training.keep_last_checkpoints, provenance)
@@ -773,7 +795,8 @@ def train(
                     "data_sha256": data.sha256,
                     "tasks": list(data.tasks),
                     # evaluate this adapter with the prompt it was trained on (checked by the eval runner)
-                    "prompt_version": PROMPT_VERSION,
+                    "prompt_version": g1_contract.PROMPT_VERSION if region_first else PROMPT_VERSION,
+                    **({"supervision_layer": data.supervision_layer} if region_first else {}),
                     "patch_prompt_version": PATCH_PROMPT_VERSION if "patch" in data.tasks else None,
                 },
                 indent=2,

@@ -12,11 +12,12 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from sentinel.eval import g1_contract
 from sentinel.eval.backends import GenerationSettings, ModelBackend, RuntimeSettings
 from sentinel.eval.coding_regression import CodingRegressionSuite, not_run
 from sentinel.eval.io import PROJECT_ROOT, case_set_sha256, case_set_summary, validate_cases, validate_predictions
 from sentinel.eval.metrics import SCORER_VERSION, score
-from sentinel.eval.parse import PARSER_VERSION, parse_model_output
+from sentinel.eval.parse import PARSER_VERSION, parse_model_output, parse_region_output
 from sentinel.eval.prompt import PROMPT_VERSION, build_messages, prompt_sha256, system_prompt
 
 ARTIFACT_VERSION = "1.0"
@@ -143,10 +144,17 @@ def check_adapter_prompt(backend: ModelBackend, prompt_version: str) -> None:
     """An unknown prompt or an adapter trained with another prompt fails before any model work."""
     system_prompt(prompt_version)
     adapter_prompt = (getattr(backend, "adapter_info", None) or {}).get("training_run") or {}
+    if prompt_version == g1_contract.PROMPT_VERSION:
+        if not getattr(backend, "region_first", False) or adapter_prompt.get("prompt_version") != prompt_version:
+            raise ValueError("G1 needs the dedicated region-first backend and a verified G1 adapter")
     if adapter_prompt.get("prompt_version") not in (None, prompt_version):
         raise ValueError(
             f"adapter was trained with prompt {adapter_prompt['prompt_version']!r}; evaluate it with the same prompt, not {prompt_version!r}"
         )
+
+
+def _parser_version(prompt_version: str) -> str:
+    return g1_contract.PARSER_VERSION if prompt_version == g1_contract.PROMPT_VERSION else PARSER_VERSION
 
 
 EXECUTION_PROTOCOL_VERSION = "1"
@@ -183,13 +191,14 @@ def evaluation_fingerprint(
             "adapter_config_sha256": adapter.get("config_sha256"),
         },
         "cases": {"sha256": case_set_sha256(cases), "count": len(cases)},
-        "contract": {"prompt_version": prompt_version, "prompt_sha256": prompt_sha256(prompt_version), "parser_version": PARSER_VERSION, "scorer_version": SCORER_VERSION},
+        "contract": {"prompt_version": prompt_version, "prompt_sha256": prompt_sha256(prompt_version), "parser_version": _parser_version(prompt_version), "scorer_version": SCORER_VERSION},
         "generation": generation.as_dict(),
         "runtime": runtime.as_dict(),
         "calibration": calibration,
         "coding_suite": coding_suite,
         "packages": package_versions() if backend.name == "hf" else None,
         **({"research": research} if research is not None else {}),
+        **({"g1": backend.g1_provenance} if prompt_version == g1_contract.PROMPT_VERSION else {}),
     }
 
 
@@ -366,8 +375,20 @@ def run_quickeval(
                 close_progress(f"stopped: {stop.reason or 'interrupted'} (the unfinished case is generated again on resume)")
                 raise EvaluationIncomplete(stop.reason or "interrupted", done, len(cases), str(checkpoint.directory) if checkpoint is not None else None)
             outcome = getattr(result, "reasoning", None)
-            parsed = (parse_model_output(result.text, case, final_only=True, generation_error=outcome["failure"])
-                      if outcome is not None else parse_model_output(result.text, case))
+            region_trace = getattr(result, "region_generation", None)
+            if prompt_version == g1_contract.PROMPT_VERSION:
+                if region_trace is None:
+                    raise RuntimeError("region-first backend did not record generation provenance")
+                parsed = parse_region_output(result.text, case, generation_error=region_trace["failure"])
+                if region_trace["logprob"] is not None:
+                    try:
+                        g1_contract.checked_regions(region_trace["ranges"], len(case["code"].splitlines()))
+                    except ValueError as exc:
+                        region_trace = {**region_trace, "logprob": None, "missing_score_reason": str(exc)}
+            elif outcome is not None:
+                parsed = parse_model_output(result.text, case, final_only=True, generation_error=outcome["failure"])
+            else:
+                parsed = parse_model_output(result.text, case)
             record = {
                 "case_id": case["case_id"],
                 "expected_decision": case["expected_decision"],
@@ -380,6 +401,11 @@ def run_quickeval(
             }
             if outcome is not None:
                 record["reasoning"] = outcome
+            if region_trace is not None:
+                record["region_first"] = {
+                    **region_trace,
+                    "parsed_region": g1_contract.region_objects(parsed.region) if parsed.region else None,
+                }
             if research is not None:
                 record["generation_status"] = {
                     "stopped": result.stopped is True,
@@ -468,7 +494,7 @@ def run_quickeval(
         "contract": {
             "prompt_version": prompt_version,
             "prompt_sha256": prompt_sha256(prompt_version),
-            "parser_version": PARSER_VERSION,
+            "parser_version": _parser_version(prompt_version),
             "scorer_version": SCORER_VERSION,
         },
         "cases": {"path": cases_path, "sha256": case_set_sha256(cases), **case_set_summary(cases)},

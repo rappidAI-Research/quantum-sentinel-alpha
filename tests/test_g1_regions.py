@@ -6,7 +6,8 @@ from sentinel.garden import g1_regions
 def example(decision, *, code="a\nb\nc", localization=None, **target):
     return {
         "record_id": "r", "split": "train", "pair_id": "p",
-        "input": {"code": code}, "localization": localization,
+        "kind": {"no_finding": "post_fix", "finding": "vulnerable", "abstain": "caller_abstention"}[decision],
+        "input": {"code": code, "language": "python", "file": "demo.py"}, "localization": localization,
         "target": {"decision": decision, **target},
     }
 
@@ -29,18 +30,32 @@ def test_abstain_uses_manifest_bound_call_line():
 
 def test_disjoint_fixed_ranges_preserve_visible_coordinates(monkeypatch):
     record = example("no_finding", code="x\nb\ny")
-    sibling = example("finding")
+    sibling = {**example("finding"), "record_id": "v"}
+    old_lines, new_lines = sibling["input"]["code"].splitlines(keepends=True), record["input"]["code"].splitlines(keepends=True)
+    from difflib import unified_diff
+
+    sibling["target"]["patch"] = "".join(unified_diff(
+        [line.rstrip("\n") + "\n" for line in old_lines], [line.rstrip("\n") + "\n" for line in new_lines],
+        fromfile="a/demo.py", tofile="b/demo.py",
+    ))
     monkeypatch.setattr(g1_regions.supervision, "patch_eligibility", lambda *_: "eligible")
     assert g1_regions.region_candidate(record, manifest(record), sibling).ranges == ((1, 1), (3, 3))
 
 
 def test_unresolved_negative_fails_closed(monkeypatch):
     record = example("no_finding", code="a\nc")
-    sibling = example("finding")
+    sibling = {**example("finding"), "record_id": "v"}
+    old_lines, new_lines = sibling["input"]["code"].splitlines(keepends=True), record["input"]["code"].splitlines(keepends=True)
+    from difflib import unified_diff
+
+    sibling["target"]["patch"] = "".join(unified_diff(
+        [line.rstrip("\n") + "\n" for line in old_lines], [line.rstrip("\n") + "\n" for line in new_lines],
+        fromfile="a/demo.py", tofile="b/demo.py",
+    ))
     monkeypatch.setattr(g1_regions.supervision, "patch_eligibility", lambda *_: "eligible")
     with pytest.raises(g1_regions.RegionTargetError, match="no approved vulnerable sibling"):
         g1_regions.region_candidate(record, manifest(record))
-    with pytest.raises(g1_regions.RegionTargetError, match="missing or out-of-bounds"):
+    with pytest.raises(g1_regions.RegionTargetError, match="deletion-only"):
         g1_regions.region_candidate(record, manifest(record), sibling)
 
 

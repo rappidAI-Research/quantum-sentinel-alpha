@@ -9,6 +9,7 @@
 #   scripts/dso1_gpu.sh x2-controlled --gpu-budget-usd 2   # separate controlled pilot, see GPU_RUNBOOK § 20
 #   scripts/dso1_gpu.sh x2-legacy            # CPU: move X2' artifacts made before checkpointed execution to a history folder
 #   scripts/dso1_gpu.sh x2                   # GPU about 4-5 h (worst case about 17 h): X2', resumable; rerun to resume
+#   scripts/dso1_gpu.sh g1 audit               # read-only G1 regions and matched E2/X-S reference metadata
 #   scripts/dso1_gpu.sh train <seed2|half_data>     # GPU about 2.8 h / 1.4 h: X-S, X-L
 #   scripts/dso1_gpu.sh evaluate <seed2|half_data>  # GPU about 1 h each: scores, plateau, comparison with E2 (no generation)
 #   DRY_RUN=1 scripts/dso1_gpu.sh x2         # print the commands, run nothing
@@ -225,7 +226,62 @@ one_experiment() {
   EXPERIMENTS=("$E")
 }
 
+g1() {
+  local stage=${1:-} seed=1234 reviews=() config readiness=$O/g1/readiness.json
+  [ -n "${G1_REGION_REVIEWS:-}" ] && reviews=(--region-reviews "$G1_REGION_REVIEWS")
+  [ "$#" -eq 0 ] || shift
+  case "$stage" in
+    audit)
+      run python -m sentinel.eval.g1_preflight --references ${reviews[@]+"${reviews[@]}"} "$@"
+      return ;;
+    references|report)
+      run python -m sentinel.eval.g1_compare "$stage" ${reviews[@]+"${reviews[@]}"} "$@"
+      return ;;
+    preflight|tokens|smoke|train|evaluate)
+      seed=${1:-1234}
+      [ "$#" -eq 0 ] || shift
+      if [ "$seed" != 2 ] && [ "$seed" != 1234 ]; then
+        echo "G1 seed must be 1234 or 2" >&2
+        return 2
+      fi ;;
+    *)
+      echo "usage: $0 g1 audit|references|preflight|tokens|smoke|train|evaluate|report [seed] [arguments]" >&2
+      return 2 ;;
+  esac
+  config="configs/train/qlora_ornith15_9b_v7_dso1_g1_seed$seed.yaml"
+  case "$stage" in
+    preflight|tokens)
+      local check=()
+      [ "$stage" = preflight ] || check=(--check-tokens)
+      run python -m sentinel.train --config "$config" --dry-run ${check[@]+"${check[@]}"} ${reviews[@]+"${reviews[@]}"} "$@"
+      return ;;
+    evaluate)
+      if [ "${1:-}" = calibrate ]; then
+        run python -m sentinel.eval.g1_evaluate "$seed" ${reviews[@]+"${reviews[@]}"} "$@"
+        return
+      fi ;;
+  esac
+  if ! dry && [ "${G1_GPU_APPROVED:-0}" != 1 ]; then
+    echo "G1 GPU stages require separate owner approval (G1_GPU_APPROVED=1)" >&2
+    return 2
+  fi
+  case "$stage" in
+    smoke)
+      run timeout --foreground --signal=INT --kill-after=60s "${G1_SMOKE_TIMEOUT:-15m}" \
+        python -m sentinel.train --config "$config" --g1-smoke --g1-readiness "$readiness" \
+        --g1-smoke-report "$O/g1/smoke.json" ${reviews[@]+"${reviews[@]}"} "$@" ;;
+    train)
+      run timeout --foreground --signal=INT --kill-after=60s "${G1_TRAIN_TIMEOUT:-4h}" \
+        python -m sentinel.train --config "$config" --g1-readiness "$readiness" \
+        --g1-smoke-report "$O/g1/smoke.json" ${reviews[@]+"${reviews[@]}"} "$@" ;;
+    evaluate)
+      run timeout --foreground --signal=INT --kill-after=60s "${G1_EVAL_TIMEOUT:-75m}" \
+        python -m sentinel.eval.g1_evaluate "$seed" --gpu-hourly-usd "$GPU_HOURLY_USD" ${reviews[@]+"${reviews[@]}"} "$@" ;;
+  esac
+}
+
 case "${1:-}" in
+  g1) shift; g1 "$@" ;;
   x0) x0 ;;
   xf) xf ;;
   x2) x2 ;;

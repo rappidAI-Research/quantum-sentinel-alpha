@@ -167,6 +167,7 @@ class GenerationResult:
     # generation was aborted (SIGTERM / second Ctrl+C): the result is partial and must never be recorded
     interrupted: bool = False
     reasoning: dict[str, Any] | None = None
+    region_generation: dict[str, Any] | None = None
 
 
 class ModelBackend(Protocol):
@@ -607,10 +608,19 @@ class HFBackend:
     def _generation_interrupted(self) -> bool:
         return bool(self._abort_requested is not None and self._abort_requested())
 
-    def _generate_sequence(self, inputs: Any, config: Any, token_offset: int = 0) -> Any:
+    def _generate_sequence(self, inputs: Any, config: Any, token_offset: int = 0, *,
+                           stop_after: Any = None, first_token_processor: Any = None) -> Any:
         import torch
 
         hooks = self._generation_hooks(token_offset)
+        if stop_after is not None:
+            from transformers import StoppingCriteriaList
+
+            hooks.setdefault("stopping_criteria", StoppingCriteriaList()).append(stop_after)
+        if first_token_processor is not None:
+            from transformers import LogitsProcessorList
+
+            hooks["logits_processor"] = LogitsProcessorList([first_token_processor])
 
         def run() -> Any:
             with torch.inference_mode():

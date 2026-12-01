@@ -10,6 +10,7 @@ from typing import Any
 
 import yaml
 
+from sentinel.eval.g1_contract import SUPERVISION_LAYER
 from sentinel.foundation_model import load_foundation
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +37,7 @@ class DataSettings:
     # never subsampled. 1.0 = all training data, as in every run before.
     train_fraction: float = 1.0
     subset_seed: int = 0
+    supervision_layer: str | None = None
 
 
 @dataclass(frozen=True)
@@ -133,7 +135,8 @@ class TrainConfig:
             "model_id": self.model_id,
             "revision": self.revision,
             # the learning-curve fields are recorded only when used, so earlier configs keep their recorded settings
-            "data": {k: v for k, v in asdict(self.data).items() if not (k in ("train_fraction", "subset_seed") and self.data.train_fraction == 1.0)},
+            "data": {k: v for k, v in asdict(self.data).items() if not (k in ("train_fraction", "subset_seed") and self.data.train_fraction == 1.0)
+                     and not (k == "supervision_layer" and v is None)},
             "quantization": asdict(self.quantization),
             "lora": asdict(self.lora),
             "training": asdict(self.training),
@@ -216,6 +219,24 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
             raise ConfigError("objective.patch_task_weight needs the patch task in data.tasks")
         if objective.pair_rank_weight > 0 and training.micro_batch_size != 1:
             raise ConfigError("objective.pair_rank_weight needs training.micro_batch_size 1 (a pair forms its own micro-batch)")
+    if settings.supervision_layer is not None:
+        if settings.supervision_layer != SUPERVISION_LAYER:
+            raise ConfigError("unknown data.supervision_layer")
+        if (foundation.model_id != "ornith-ai/Ornith-1.5-9B"
+                or foundation.revision != "489cb97981b8654bcfcf30ce1f94ed1b62e07b53"
+                or settings.garden_config != "configs/garden/seed_v6.yaml" or settings.train_fraction != 1.0
+                or settings.tasks != ("detection", "patch") or settings.max_seq_len != 4096
+                or settings.end_of_turn != "<|im_end|>" or init_adapter is not None):
+            raise ConfigError("G1 requires a fresh adapter, all v6 data, both tasks and E2 sequence settings")
+        if (lora.rank, lora.alpha, lora.dropout) != (16, 32, 0.05) or quantization != QuantizationSettings("nf4", True, "bfloat16"):
+            raise ConfigError("G1 requires the E2 NF4/BF16 LoRA settings")
+        if (training.seed not in {2, 1234} or training.learning_rate != 1e-4 or training.gradient_accumulation_steps != 16
+                or training.num_epochs != 2 or training.max_steps is not None or training.micro_batch_size != 1
+                or training.warmup_ratio != 0.03 or training.weight_decay != 0.0 or training.max_grad_norm != 1.0
+                or not training.gradient_checkpointing or training.save_every_steps != 10
+                or training.eval_every_steps != 10 or training.keep_last_checkpoints < 35
+                or objective != ObjectiveSettings(10.0, 1.0, 0.0)):
+            raise ConfigError("G1 requires the frozen E2 schedule and decision objective, with seed 1234 or 2")
     output_dir = PROJECT_ROOT / document["output_dir"]
     if not str(document["output_dir"]).startswith(("runs/", "artifacts/")):
         raise ConfigError("output_dir must be under the Git-ignored runs/ or artifacts/ directory")

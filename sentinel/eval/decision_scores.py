@@ -92,6 +92,11 @@ class HFDecisionScorer:
     """Teacher-forced decision log-probabilities from a loaded `HFBackend` (same prompt rendering)."""
 
     def __init__(self, backend: Any) -> None:
+        from sentinel.eval.g1_contract import PROMPT_VERSION as REGION_PROMPT_VERSION
+
+        training = (getattr(backend, "adapter_info", None) or {}).get("training_run") or {}
+        if training.get("prompt_version") == REGION_PROMPT_VERSION:
+            raise ValueError("G1 decision scores require the region-first evaluation protocol")
         self.backend = backend
         self.tokenizer = backend._tokenizer
         self.ids = decision_token_ids(self.tokenizer)
@@ -681,6 +686,10 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit("zero-shot probe cases include training records: score the foundation on them, never an adapter")
         outputs = score_outputs(args.output, adapters)
         identities = check_adapters(adapters, args.model, args.revision)  # every adapter, before 9B parameters load
+        from sentinel.eval.g1_contract import PROMPT_VERSION as REGION_PROMPT_VERSION
+
+        if any(((entry or {}).get("training_run") or {}).get("prompt_version") == REGION_PROMPT_VERSION for entry in identities):
+            raise SystemExit("use the dedicated G1 region-first evaluator for G1 adapters")
         backend = HFBackend(args.model, args.revision, RuntimeSettings(device=args.device, dtype=args.dtype, quantization=args.quantization), GenerationSettings(), adapters[0])
         backend.load()
         first = backend.describe()

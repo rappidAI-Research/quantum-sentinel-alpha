@@ -88,6 +88,7 @@ class DiffHunk:
     new_count: int
     removed: tuple[int, ...]  # old line numbers
     added_after: tuple[int, ...]  # old line number after which each added line is inserted
+    added: tuple[int, ...] = ()  # inclusive one-based coordinates on the new side
 
 
 def parse_patch(text: str, file: str) -> tuple[str, list[DiffHunk]]:
@@ -122,6 +123,7 @@ def parse_patch(text: str, file: str) -> tuple[str, list[DiffHunk]]:
         position = old_start if old_count else old_start + 1
         removed: list[int] = []
         added_after: list[int] = []
+        added: list[int] = []
         while i < len(lines) and not lines[i].startswith("@@ "):
             tag = lines[i][:1]
             if tag == " ":
@@ -134,6 +136,7 @@ def parse_patch(text: str, file: str) -> tuple[str, list[DiffHunk]]:
                 position += 1
             elif tag == "+":
                 added_after.append(position - 1)
+                added.append(new_start + new_seen)
                 new_seen += 1
             elif lines[i].startswith("\\ No newline"):
                 pass
@@ -144,7 +147,7 @@ def parse_patch(text: str, file: str) -> tuple[str, list[DiffHunk]]:
             raise PatchError(f"hunk @@ -{old_start},{old_count} +{new_start},{new_count} @@ has {old_seen} old and {new_seen} new lines")
         if not removed and not added_after:
             raise PatchError("hunk changes nothing")
-        hunks.append(DiffHunk(old_start, old_count, new_start, new_count, tuple(removed), tuple(added_after)))
+        hunks.append(DiffHunk(old_start, old_count, new_start, new_count, tuple(removed), tuple(added_after), tuple(added)))
     return "\n".join(lines) + "\n", hunks
 
 

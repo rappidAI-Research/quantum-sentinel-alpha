@@ -34,6 +34,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install --index-url https://download.pytorch.org/whl/cpu torch
-      - run: pip install -e '.[dev,model]' 'transformers==5.24.1'
+      - run: pip install -e '.[dev,model]' 'transformers==5.24.1' 'peft>=0.17'
       - run: python -c "from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5ForCausalLM"
-      - run: python -m pytest -q tests/test_inference_cache.py tests/test_preflight.py tests/test_eval_execution.py tests/test_dso1_phase1.py tests/test_research_reliability.py
+      - run: python -m pytest -q tests/test_inference_cache.py tests/test_preflight.py tests/test_eval_execution.py tests/test_dso1_phase1.py tests/test_research_reliability.py tests/test_g1_pipeline.py tests/test_train_integrity.py tests/test_train_smoke.py

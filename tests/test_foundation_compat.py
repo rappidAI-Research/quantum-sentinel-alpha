@@ -129,3 +129,25 @@ def test_controlled_reasoning_transition_uses_pinned_markers(tokenizer) -> None:
     transition = ThinkingTransition.from_tokenizer(tokenizer, stop_token_ids(tokenizer, 248044))
     assert transition.opener == 248068 and transition.closer == 248069
     assert tokenizer.decode(transition.forced_suffix, skip_special_tokens=False) == "</think>\n\n"
+
+
+def test_pinned_region_first_targets_have_exact_decision_token_boundaries(tokenizer) -> None:
+    from sentinel.eval import g1_contract
+    from sentinel.garden.g1_regions import RegionCandidate, to_region_example
+    from sentinel.train.data import encode_example
+
+    for ranges in (((1, 1),), ((1, 1), (3, 3))):
+        for decision in g1_contract.DECISIONS:
+            record = {
+                "record_id": "cpu-region-fixture",
+                "input": {"language": "python", "file": "demo.py", "context": "Fixture.",
+                          "code": "value = 1\nother = 2\nreturn value + other"},
+                "target": {"decision": decision, "cwe": "CWE-20", "start_line": 1, "end_line": 1,
+                           "evidence": "Only visible context."},
+            }
+            example = to_region_example(record, RegionCandidate(ranges, "fixture"))
+            encoded = encode_example(tokenizer, example, 4096, "<|im_end|>")
+            assert tokenizer.decode([encoded.labels[encoded.decision_index]]) == {
+                "finding": "finding", "no_finding": "no", "abstain": "ab",
+            }[decision]
+            assert sum(t >= 0 for t in encoded.labels) - encoded.legacy_supervised_tokens == (17 if len(ranges) == 1 else 31)

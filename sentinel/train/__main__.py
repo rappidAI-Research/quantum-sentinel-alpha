@@ -11,6 +11,7 @@ Exit codes: 0 ok, 1 failed, 2 governance/data refusal, 3 CUDA out of memory, 4 i
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -24,11 +25,16 @@ def token_report(config, data, tokenizer_dir: Path | None) -> str:  # type: igno
 
     from transformers import AutoTokenizer
 
-    from sentinel.train.data import encode_all
+    from sentinel.train.data import encode_all, region_weight_report
 
     source = str(tokenizer_dir) if tokenizer_dir else config.model_id
+    if data.supervision_layer and tokenizer_dir:
+        from sentinel.train.g1 import verify_tokenizer_directory
+
+        verify_tokenizer_directory(tokenizer_dir, config)
     tokenizer = AutoTokenizer.from_pretrained(source, revision=None if tokenizer_dir else config.revision)
     lines = []
+
     for split, examples in (("train", data.train), ("validation", data.validation)):
         kept, dropped = encode_all(tokenizer, examples, config.data.max_seq_len, config.data.end_of_turn)
         lengths = [len(e.input_ids) for e in kept]
@@ -38,6 +44,10 @@ def token_report(config, data, tokenizer_dir: Path | None) -> str:  # type: igno
             f"median {median(lengths) if lengths else 0:g}, max {max(lengths, default=0)}, total {sum(lengths):,}, "
             f"supervised {supervised:,}" + (f"; dropped {dropped[:5]}" if dropped else "")
         )
+        if data.supervision_layer:
+            if dropped:
+                raise ValueError(f"G1 refuses to drop {len(dropped)} {split} examples at max_seq_len")
+            lines.append(f"{split} decision weight: " + json.dumps(region_weight_report(kept, 10.0), sort_keys=True))
     return "\n".join(lines)
 
 
@@ -51,6 +61,10 @@ def main(argv: list[str] | None = None) -> int:
         help="with --dry-run: encode every example with the foundation tokenizer at the pinned revision (no weights)",
     )
     parser.add_argument("--tokenizer-dir", type=Path, help="local copy of the pinned tokenizer files for --check-tokens (offline)")
+    parser.add_argument("--region-reviews", type=Path, help="local reviewer attestations for unresolved G1 regions")
+    parser.add_argument("--g1-readiness", type=Path, help="frozen G1 data and existing E2/X-S reference receipt")
+    parser.add_argument("--g1-smoke", action="store_true", help="authorized G1 GPU forward/backward smoke without optimizer steps")
+    parser.add_argument("--g1-smoke-report", type=Path, help="write or verify the G1 smoke receipt")
     parser.add_argument("--resume", action="store_true", help="resume from the latest checkpoint in output_dir")
     parser.add_argument("--allow-dirty", action="store_true", help="permit a run from uncommitted code (recorded in run.json)")
     args = parser.parse_args(argv)
@@ -66,6 +80,9 @@ def main(argv: list[str] | None = None) -> int:
             tasks=config.data.tasks,
             train_fraction=config.data.train_fraction,
             subset_seed=config.data.subset_seed,
+            supervision_layer=config.data.supervision_layer,
+            region_reviews=args.region_reviews,
+            retain_records=config.data.supervision_layer is not None,
         )
     except GovernanceError as exc:
         print(f"refused (governance): {exc}", file=sys.stderr)
@@ -90,6 +107,21 @@ def main(argv: list[str] | None = None) -> int:
             print(f"refused (initial adapter): {exc}", file=sys.stderr)
             return 2
         print(f"initial adapter {info['checkpoint']} (step {info['step']}, weights sha256 {info['weights_sha256'][:12]}); new optimizer and schedule")
+    if data.supervision_layer:
+        print("G1 supervision " + json.dumps(data.supervision_layer, sort_keys=True))
+        if not args.dry_run:
+            from sentinel.eval.g1_compare import check_receipt
+
+            if args.g1_readiness is None:
+                parser.error("G1 GPU work requires --g1-readiness from the CPU references stage")
+            try:
+                check_receipt(args.g1_readiness, data)
+            except (OSError, ValueError, RuntimeError) as exc:
+                parser.error(str(exc))
+    elif args.g1_smoke or args.g1_readiness or args.g1_smoke_report:
+        parser.error("G1 options require a G1 configuration")
+    if args.g1_smoke and (args.dry_run or args.resume):
+        parser.error("--g1-smoke is a standalone stage")
     if args.dry_run:
         print("dry run: configuration, governance and data checks passed; no model loaded")
         return 0
@@ -99,9 +131,35 @@ def main(argv: list[str] | None = None) -> int:
     if git_state(PROJECT_ROOT)["dirty"] and not args.allow_dirty:
         print("refused: uncommitted changes; commit them or pass --allow-dirty (recorded in run.json)", file=sys.stderr)
         return 1
+    if data.supervision_layer and not args.g1_smoke:
+        from sentinel.train.g1 import check_gpu_smoke
+
+        if args.g1_smoke_report is None:
+            parser.error("G1 training needs --g1-smoke-report from the approved GPU smoke stage")
+        try:
+            check_gpu_smoke(args.g1_smoke_report, config, data)
+        except (OSError, ValueError, RuntimeError) as exc:
+            parser.error(str(exc))
+        existing = config.output_dir / "run.json"
+        if existing.exists():
+            if json.loads(existing.read_text(encoding="utf-8")).get("status") == "completed":
+                parser.error("this G1 seed is already trained; use the evaluation stage")
+            if not args.resume:
+                parser.error("this G1 seed has an existing run; recover with --resume")
     import torch
 
     try:
+        if args.g1_smoke:
+            from sentinel.train.g1 import gpu_smoke
+
+            from sentinel.eval.checkpoint import atomic_write_text
+
+            result = gpu_smoke(config, data)
+            output = json.dumps(result, indent=2, sort_keys=True) + "\n"
+            if args.g1_smoke_report is not None:
+                atomic_write_text(args.g1_smoke_report, output)
+            print(output.rstrip())
+            return 0
         run = train(config, data, resume=args.resume, project_root=PROJECT_ROOT)
     except KeyboardInterrupt:
         print("interrupted; resume with --resume", file=sys.stderr)

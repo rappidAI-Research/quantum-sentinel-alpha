@@ -18,6 +18,8 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from sentinel.eval import g1_contract
+
 PARSER_VERSION = "3"
 
 DECISIONS = {"finding", "no_finding", "abstain"}
@@ -37,6 +39,7 @@ class ParsedOutput:
     evidence: str | None
     error: str | None
     visible_output: str
+    region: g1_contract.Region | None = None
 
 
 class OutputError(ValueError):
@@ -172,3 +175,23 @@ def parse_model_output(
         return ParsedOutput(prediction=prediction, evidence=None, error=str(exc), visible_output=visible)
     prediction = {**base, "decision": decision, "finding": finding}
     return ParsedOutput(prediction=prediction, evidence=evidence, error=None, visible_output=visible)
+
+
+def parse_region_output(text: str, case: dict[str, Any], generation_error: str | None = None) -> ParsedOutput:
+    """Validate G1's ordered object, then use the existing security-field checks."""
+    visible = text.strip()
+    base = {"schema_version": "1.0", "case_id": case["case_id"], "patch_verification": None}
+    ranges = None
+    try:
+        if generation_error:
+            raise OutputError(generation_error)
+        payload = json.loads(visible, object_pairs_hook=g1_contract.unique_fields)
+        if not isinstance(payload, dict) or list(payload)[:2] != ["region", "decision"]:
+            raise OutputError("region and decision must be the first two fields")
+        lines = len(case["code"].splitlines())
+        ranges = g1_contract.checked_regions(payload.pop("region"), lines)
+        finding, decision, evidence = _validate(payload, lines)
+    except ValueError as exc:
+        error = str(exc)
+        return ParsedOutput({**base, "decision": "invalid", "finding": None, "error": error}, None, error, visible, ranges)
+    return ParsedOutput({**base, "decision": decision, "finding": finding}, evidence, None, visible, ranges)

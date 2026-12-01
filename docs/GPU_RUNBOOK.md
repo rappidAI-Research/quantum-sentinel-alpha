@@ -817,3 +817,53 @@ scripts/dso1_gpu.sh x2-controlled --approve-full --gpu-budget-usd 25 --max-hours
 Rerun the same approved command to resume after a recoverable interruption. A cutoff returns exit 75 with the checkpoint and stop reason. For a budget stop, the ledger counts prior worker time; raise the total allowance only after reviewing the estimate. A failed gate does not write a full comparison. Reported spend is an estimate and the EC2 instance continues billing until stopped in AWS.
 
 To resume the original X2′ instead, switch back to the commit in its checkpoint manifest, match its recorded environment, and use `scripts/dso1_gpu.sh x2`. The new controlled workflow does not use or overwrite those checkpoints. See [protocol, failure audit and recovery](RESEARCH_RELIABILITY.md).
+
+## 21. DSO1 G1 region-first
+
+Use a clean detached checkout of the reviewed G1 commit. The stages assume the existing pinned Ornith cache, AWS environment, Garden v6 exports and E2/X-S artifacts. See [the frozen G1 protocol](DSO1_G1_PROTOCOL.md) for what each stage verifies.
+
+```bash
+cd ~/quantum-sentinel-alpha
+git fetch origin research/dso1-g1-preflight
+git switch --detach FETCH_HEAD
+. .venv/bin/activate
+scripts/dso1_gpu.sh g1 audit
+```
+
+The audit is read-only and prints no source. If it reports unresolved regions, use `g1 audit --review-queue` locally and attach verified spans in the private ledger. If step-200 references are missing, recover the original score and checkpoint files from your backup. The scores are available at `runs/eval/to1/decision_w10/{dev-bf16,cal-bf16}/` and `runs/eval/dso1/seed2/{dev-bf16,cal-bf16}/`. Preserve the original X-S run instead of repeating it.
+
+```bash
+export G1_REGION_REVIEWS=artifacts/g1/region-reviews.json
+scripts/dso1_gpu.sh g1 preflight 1234
+scripts/dso1_gpu.sh g1 tokens 1234
+scripts/dso1_gpu.sh g1 tokens 2
+scripts/dso1_gpu.sh g1 references
+```
+
+Run the following GPU stages separately only after owner approval. Smoke tests the pinned NF4 base, optimized kernels, device placement and a finite forward/backward pass on the longest example of each task. It writes a local receipt with zero optimizer steps. Training rechecks the approved data and references. Use `--resume` after an interrupted optimizer checkpoint. Keep the same data, receipt, config and execution environment.
+
+```bash
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 smoke 1234
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 train 1234
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 1234 validation
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 1234 development
+
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 train 2
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 2 validation
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 2 development
+
+scripts/dso1_gpu.sh g1 report
+```
+
+Optional validation-only calibration and calibrated development generation use the same verified checkpoint.
+
+```bash
+scripts/dso1_gpu.sh g1 evaluate 1234 calibrate
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 1234 calibrated
+scripts/dso1_gpu.sh g1 evaluate 2 calibrate
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 2 calibrated
+```
+
+The report and evaluation checkpoints are under `runs/eval/dso1/g1/`; adapters are under the separate seed directories in `runs/train/`. Each evaluation split has a one-hour soft wall budget by default, carries per-case checkpoints, and accepts `--max-wall-hours` and `--max-generated-tokens`. An interrupted split resumes with the same command. The wrapper sends Ctrl+C at `G1_SMOKE_TIMEOUT` (15 minutes), `G1_TRAIN_TIMEOUT` (4 hours), or `G1_EVAL_TIMEOUT` (75 minutes), then sends a hard stop after 60 seconds. A case or optimizer window already running can finish during that grace period. Set a longer ceiling explicitly if the measured run needs it. Estimated spend uses `GPU_HOURLY_USD`, historically 1.861 USD/hour. The command deadline does not stop AWS billing.
+
+Planning estimates for the verified L40S are 10–15 minutes for smoke, 3–3.5 hours of training per seed, and roughly 0.5–1 hour of raw evaluation per seed assuming most replies use fewer than 200 generated tokens. Optional calibrated dev adds roughly 15–40 minutes per seed. The two-seed core plan is roughly 7–9.25 GPU-hours (USD 13–17.25 at the historical rate), before retries and optional calibration. Recalculate from measured G1 latency and token use; the two-stage decode and the cases reaching both caps can run longer.
