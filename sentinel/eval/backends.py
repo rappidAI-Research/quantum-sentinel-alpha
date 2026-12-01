@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from sentinel.eval.baseline import detect
+from sentinel.eval.controlled import OPEN, ReasoningBudget, ThinkingTransition, generate_controlled
 from sentinel.hf_revision import RevisionUnverified, reset_cuda_peak_memory, verify_loaded_revision
 
 # Calibrated decoding: the largest finding bias generation accepts (and calibration may choose).
@@ -102,6 +103,7 @@ class GenerationSettings:
     # bias is part of the evaluated model and must be chosen on the training validation split, never on the
     # development set it is selected on or on a final test (sentinel.eval.decision_scores calibrate).
     finding_logit_bias: float = 0.0
+    controlled_reasoning: ReasoningBudget | None = None
 
     def __post_init__(self) -> None:
         if self.max_new_tokens < 1:
@@ -115,11 +117,18 @@ class GenerationSettings:
         if self.finding_logit_bias != 0.0 and self.enable_thinking:
             # the bias forces the reply prefix right after the prompt, which would skip the reasoning block
             raise ValueError("finding_logit_bias cannot be combined with enable_thinking")
+        if self.controlled_reasoning is not None and (
+            not self.enable_thinking or not self.do_sample
+            or self.max_new_tokens != self.controlled_reasoning.reasoning_tokens + self.controlled_reasoning.final_tokens
+        ):
+            raise ValueError("controlled reasoning requires sampled thinking and max_new_tokens equal to the two budgets")
         if self.seed_protocol not in SEED_PROTOCOLS:
             raise ValueError(f"seed_protocol must be one of {SEED_PROTOCOLS}")
 
     def as_dict(self) -> dict[str, Any]:
         settings = asdict(self)
+        if self.controlled_reasoning is None:
+            del settings["controlled_reasoning"]  # preserve native-thinking and non-thinking fingerprints
         if settings["finding_logit_bias"] == 0.0:
             del settings["finding_logit_bias"]  # plain decoding keeps the generation record of every earlier run
         if not self.do_sample:
@@ -157,6 +166,7 @@ class GenerationResult:
     stopped: bool | None = None
     # generation was aborted (SIGTERM / second Ctrl+C): the result is partial and must never be recorded
     interrupted: bool = False
+    reasoning: dict[str, Any] | None = None
 
 
 class ModelBackend(Protocol):
@@ -425,6 +435,7 @@ class HFBackend:
         self._tokenizer: Any = None
         self._generation_config: Any = None
         self._stop_ids: list[int] = []
+        self._thinking_transition: ThinkingTransition | None = None
         self._revision_verification: dict[str, Any] | None = None
         self._parameter_verification: dict[str, Any] = {}
         self._loaded_dtype: str | None = None
@@ -499,6 +510,8 @@ class HFBackend:
             config.pad_token_id = self._tokenizer.pad_token_id if self._tokenizer.pad_token_id is not None else self._stop_ids[0]
         self.inference_cache = configure_inference_cache(model, config, self.runtime.kv_cache)
         self._generation_config = config
+        if self.generation.controlled_reasoning is not None:
+            self._thinking_transition = ThinkingTransition.from_tokenizer(self._tokenizer, self._stop_ids)
 
     def reseed(self, seed: int) -> None:
         """Seed torch (CPU and every GPU) before a sampled case (seed protocol, sentinel.eval.backends.case_seed)."""
@@ -516,7 +529,7 @@ class HFBackend:
         """`callback(generated_tokens)` after every decoding step: a heartbeat; no text is ever passed on."""
         self._token_callback = callback
 
-    def _generation_hooks(self) -> dict[str, Any]:
+    def _generation_hooks(self, token_offset: int = 0) -> dict[str, Any]:
         import torch
         from transformers import StoppingCriteria, StoppingCriteriaList
         from transformers.generation.streamers import BaseStreamer
@@ -542,7 +555,7 @@ class HFBackend:
                         self.prompt_seen = True
                         return
                     self.tokens += int(value.numel())
-                    callback(self.tokens)
+                    callback(token_offset + self.tokens)
 
                 def end(self) -> None:
                     return None
@@ -591,6 +604,21 @@ class HFBackend:
             raise UnsupportedCacheConfiguration("--kv-cache off was requested, but decoding used a cache")
         return output
 
+    def _generation_interrupted(self) -> bool:
+        return bool(self._abort_requested is not None and self._abort_requested())
+
+    def _generate_sequence(self, inputs: Any, config: Any, token_offset: int = 0) -> Any:
+        import torch
+
+        hooks = self._generation_hooks(token_offset)
+
+        def run() -> Any:
+            with torch.inference_mode():
+                return self._model.generate(**inputs, generation_config=config, **hooks)
+
+        observed = (self.inference_cache or {}).get("observed") is not None
+        return run() if observed else self._observe_cache(run)
+
     def generate(self, messages: list[dict[str, str]]) -> GenerationResult:
         import torch
 
@@ -598,6 +626,10 @@ class HFBackend:
         rendered = self._tokenizer.apply_chat_template(messages, tokenize=False, **template_kwargs)
         inputs = self._tokenizer(rendered, return_tensors="pt", add_special_tokens=False).to(self._model.device)
         prompt_tokens = int(inputs["input_ids"].shape[1])
+        if self.generation.controlled_reasoning is not None:
+            if not rendered.endswith(f"{OPEN}\n"):
+                raise ValueError("the assistant turn did not open the native Ornith thinking block")
+            return generate_controlled(self, inputs, self.generation.controlled_reasoning)
         forced: list[int] = []
         if self.generation.finding_logit_bias != 0.0:
             forced = self._biased_decision_prefix(inputs["input_ids"])
@@ -608,18 +640,11 @@ class HFBackend:
         if forced and len(forced) >= self.generation.max_new_tokens:  # the forced prefix uses the whole budget
             output = inputs["input_ids"][:, : prompt_tokens + self.generation.max_new_tokens]
         else:
-            hooks = self._generation_hooks()
-
-            def run() -> Any:
-                with torch.inference_mode():
-                    return self._model.generate(**inputs, generation_config=self._budget_after(forced), **hooks)
-
-            observed = (self.inference_cache or {}).get("observed") is not None
-            output = run() if observed else self._observe_cache(run)
+            output = self._generate_sequence(inputs, self._budget_after(forced))
         new_tokens = output[0, prompt_tokens:]
         if self._cuda() and torch.cuda.is_available():
             torch.cuda.synchronize()
-        interrupted = bool(self._abort_requested is not None and self._abort_requested())
+        interrupted = self._generation_interrupted()
         token_list = [int(t) for t in new_tokens.tolist()]
         # <think>/</think> are ordinary tokens and stay in the text for the parser to strip;
         # special tokens are dropped, and nothing after the end of the turn is decoded.

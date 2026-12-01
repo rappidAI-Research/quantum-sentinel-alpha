@@ -150,7 +150,11 @@ class EvalCheckpoint:
         """The git commit and dirty flag of every session that opened this checkpoint (first one first)."""
         return list((self.manifest or {}).get("code_states") or [])
 
-    def _load_cases(self, cases: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    def inspect_cases(self, cases: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        """Read completed rows for a runtime estimate without repairing an interrupted tail."""
+        return self._load_cases(cases, repair_tail=False)
+
+    def _load_cases(self, cases: list[dict[str, Any]], repair_tail: bool = True) -> dict[str, dict[str, Any]]:
         position = {case["case_id"]: index for index, case in enumerate(cases)}
         raw = self.cases_path.read_bytes() if self.cases_path.is_file() else b""
         completed: dict[str, dict[str, Any]] = {}
@@ -178,7 +182,7 @@ class EvalCheckpoint:
                 raise CorruptCheckpoint(f"{self.cases_path} line {number}: case {case_id!r} appears twice")
             completed[case_id] = record
             offset += len(line) + 1
-        if tail:  # an interrupted append: drop it, so the next append starts on a clean line
+        if tail and repair_tail:  # an interrupted append: drop it before the next write
             self._truncate(offset)
             self.dropped_partial_line = True
         return completed

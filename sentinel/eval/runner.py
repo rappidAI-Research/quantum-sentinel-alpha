@@ -119,6 +119,8 @@ def reportability_blockers(artifact: dict[str, Any], full_case_set: bool) -> lis
                     )
     if not full_case_set:
         blockers.append("run used a subset of the case file (--limit)")
+    if (artifact.get("research") or {}).get("stage") == "pilot":
+        blockers.append("representative pilot for generation reliability, not a full research result")
     if (artifact.get("execution") or {}).get("resumed_across_code_commits"):
         blockers.append("run was resumed across different code commits (--allow-code-change-on-resume)")
     if (artifact.get("execution") or {}).get("earlier_session_with_uncommitted_code"):
@@ -161,6 +163,7 @@ def evaluation_fingerprint(
     prompt_version: str,
     calibration: dict[str, Any] | None,
     coding_suite: str | None,
+    research: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Everything that must be identical for cases of two sessions to belong to one run (checkpoint resume) or for
     an existing artifact to stand for the requested run. The case file's path is not part of it (its content is)."""
@@ -186,6 +189,7 @@ def evaluation_fingerprint(
         "calibration": calibration,
         "coding_suite": coding_suite,
         "packages": package_versions() if backend.name == "hf" else None,
+        **({"research": research} if research is not None else {}),
     }
 
 
@@ -248,6 +252,7 @@ def run_quickeval(
     stop: Any = None,
     limits: Any = None,
     allow_code_change: bool = False,
+    research: Any = None,
 ) -> dict[str, Any]:
     """Generate, parse and score every case; return the validated run artifact.
 
@@ -274,15 +279,22 @@ def run_quickeval(
     fingerprint = evaluation_fingerprint(
         cases, backend, model_id=model_id, revision=revision, generation=generation, runtime=runtime,
         prompt_version=prompt_version, calibration=calibration, coding_suite=getattr(coding_suite, "name", None),
+        research=research.metadata if research is not None else None,
     )
     completed: dict[str, dict[str, Any]] = {}
     if checkpoint is not None:
         completed = checkpoint.open(fingerprint, cases, git, allow_code_change)  # before the model loads
+    if research is not None:
+        research.restore(list(completed.values()))
+        if (reason := research.futility()) and len(completed) < len(cases):
+            raise EvaluationIncomplete(reason, len(completed), len(cases), str(checkpoint.directory) if checkpoint else None)
     started_at = datetime.now(timezone.utc)
     session_start = time.perf_counter()
 
     load_start = time.perf_counter()
     backend.load()
+    if research is not None:
+        research.ready(backend)
     load_seconds = time.perf_counter() - load_start
     environment = execution_environment(backend)
     if checkpoint is not None:
@@ -334,6 +346,8 @@ def run_quickeval(
                 continue
             mean = session["generation_seconds"] / session["cases_generated"] if session["cases_generated"] else None
             reason = stop.reason or limits.exceeded(time.perf_counter() - session_start, session["generated_tokens"], mean)
+            if not reason and research is not None:
+                reason = research.futility()
             if reason:
                 done = sum(1 for r in records if r is not None)
                 finish_session(reason)
@@ -351,7 +365,9 @@ def run_quickeval(
                 finish_session(stop.reason or "interrupted")
                 close_progress(f"stopped: {stop.reason or 'interrupted'} (the unfinished case is generated again on resume)")
                 raise EvaluationIncomplete(stop.reason or "interrupted", done, len(cases), str(checkpoint.directory) if checkpoint is not None else None)
-            parsed = parse_model_output(result.text, case)
+            outcome = getattr(result, "reasoning", None)
+            parsed = (parse_model_output(result.text, case, final_only=True, generation_error=outcome["failure"])
+                      if outcome is not None else parse_model_output(result.text, case))
             record = {
                 "case_id": case["case_id"],
                 "expected_decision": case["expected_decision"],
@@ -362,9 +378,20 @@ def run_quickeval(
                 "generated_tokens": result.generated_tokens,
                 "prompt_tokens": result.prompt_tokens,
             }
+            if outcome is not None:
+                record["reasoning"] = outcome
+            if research is not None:
+                record["generation_status"] = {
+                    "stopped": result.stopped is True,
+                    "budget_exhausted": (outcome["reasoning_budget_exhausted"] or outcome["final_budget_exhausted"]
+                                         if outcome is not None else
+                                         result.stopped is False and result.generated_tokens == generation.max_new_tokens),
+                }
             if checkpoint is not None:
                 checkpoint.append(index, record)
             records[index] = record
+            if research is not None:
+                research.record(record)
             session["cases_generated"] += 1
             session["generation_seconds"] += latency
             session["generated_tokens"] += result.generated_tokens or 0
@@ -473,6 +500,8 @@ def run_quickeval(
     }
     if calibration is not None:
         artifact["calibration"] = calibration
+    if research is not None:
+        artifact["research"] = research.metadata
     blockers = reportability_blockers(artifact, full_case_set)
     artifact["reportable"] = not blockers
     artifact["reportable_blockers"] = blockers
