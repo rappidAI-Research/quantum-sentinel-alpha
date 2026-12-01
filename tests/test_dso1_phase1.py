@@ -157,8 +157,34 @@ def test_run_model_rejects_an_invalid_sampling_combination(tmp_path: Path, capsy
     assert raised.value.code == 2 and "do_sample" in capsys.readouterr().err
 
 
-def artifact(decisions: dict[str, str], expected: dict[str, str]) -> dict[str, Any]:
-    return {"predictions": [{"case_id": c, "expected_decision": expected[c], "prediction": {"decision": d}, "generated_tokens": 10} for c, d in decisions.items()]}
+ENVIRONMENT = {"gpu_name": "NVIDIA L40S", "cuda_version": "13.2", "kernel_implementations": {"causal_conv1d_fn": "causal_conv1d.x"}, "inference_cache_enabled": True, "cache_implementation": None}
+
+
+def artifact(decisions: dict[str, str], expected: dict[str, str], environment: dict[str, Any] | None = ENVIRONMENT) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "model": {"id": "ornith-ai/Ornith-1.5-9B", "revision": "a" * 40},
+        "runtime": {"dtype": "bfloat16", "quantization": "none", "kv_cache": "auto", "package_versions": {"torch": "2.15.0", "transformers": "5.24.1"}},
+        "predictions": [{"case_id": c, "expected_decision": expected[c], "prediction": {"decision": d}, "generated_tokens": 10} for c, d in decisions.items()],
+    }
+    if environment is not None:
+        out["execution"] = {"environment": environment}
+    return out
+
+
+def test_generated_runs_of_different_or_unrecorded_environments_are_not_combined(tmp_path: Path) -> None:
+    cases = [{"case_id": "v0", "pair_id": "p0", "expected_decision": "finding"}, {"case_id": "f0", "pair_id": "p0", "expected_decision": "no_finding"}]
+    expected = {c["case_id"]: c["expected_decision"] for c in cases}
+    decisions = {"v0": "finding", "f0": "no_finding"}
+    (tmp_path / "new.json").write_text(json.dumps(artifact(decisions, expected)))
+    (tmp_path / "legacy.json").write_text(json.dumps(artifact(decisions, expected, environment=None)))
+    (tmp_path / "nocache.json").write_text(json.dumps(artifact(decisions, expected, environment={**ENVIRONMENT, "inference_cache_enabled": False})))
+    with pytest.raises(ValueError, match="before checkpointed execution"):
+        audit.runs_report(cases, {"A": tmp_path / "legacy.json", "B": tmp_path / "new.json"})
+    with pytest.raises(ValueError, match="another environment"):
+        audit.runs_report(cases, {"A": tmp_path / "nocache.json", "B": tmp_path / "new.json"})
+    mixed = audit.runs_report(cases, {"A": tmp_path / "legacy.json", "B": tmp_path / "new.json"}, allow_mixed_environments=True)
+    assert mixed["environment"].startswith("not checked")
+    assert audit.runs_report(cases, {"A": tmp_path / "new.json", "B": tmp_path / "new.json"})["environment"] == "identical"
 
 
 def test_generated_runs_are_compared_case_by_case_and_pair_by_pair(tmp_path: Path) -> None:
@@ -241,3 +267,107 @@ def test_every_pair_of_generated_runs_is_compared(tmp_path: Path) -> None:
     report = audit.runs_report(cases, {"A": tmp_path / "a.json", "C": tmp_path / "c.json", "B": tmp_path / "b.json"})
     assert set(report["comparisons"]) == {"A->C", "A->B", "C->B"}
     assert report["comparisons"]["C->B"]["balanced_accuracy_delta"] == 0.5 and report["comparisons"]["C->B"]["pairs"]["b_only_discriminated"] == 1
+
+
+def test_x2_preflight_is_bounded_and_never_touches_test_sets() -> None:
+    env = {**os.environ, "DRY_RUN": "1"}
+    printed = subprocess.run(["bash", str(ROOT / "scripts/dso1_gpu.sh"), "x2-preflight"], capture_output=True, text=True, env=env, check=True).stderr
+    commands = [line for line in printed.splitlines() if "sentinel.eval.preflight" in line]
+    assert len(commands) == 3 and all("--case-limit 4" in c and "probe-train.jsonl" in c and "--adapter" not in c for c in commands)
+    assert "cache-equivalence" in printed and "final_test" not in printed and "holdout" not in printed
+
+
+def test_x2_preflight_reruns_every_check_and_fails_on_any_problem(tmp_path: Path) -> None:
+    # review round 1 (PR #24): an earlier report (even a failed one) never stands in for a check
+    import shutil
+
+    (tmp_path / "scripts").mkdir()
+    for name in ("dso1_gpu.sh", "to1_gpu.sh"):
+        shutil.copy(ROOT / "scripts" / name, tmp_path / "scripts" / name)
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    log = tmp_path / "calls.log"
+    # a stand-in python: probe-case export succeeds, the cache-equivalence check reports a problem (exit 1)
+    (fake / "python").write_text(f"""#!/usr/bin/env bash
+echo "$*" >> {log}
+case "$*" in *cache-equivalence*) exit 1 ;; esac
+for a in "$@"; do last=$a; done
+case "$*" in *probe-cases*|*preflight*) touch "$last" ;; esac
+exit 0
+""")
+    (fake / "python").chmod(0o755)
+    preflight = tmp_path / "runs/eval/dso1/x2/preflight"
+    preflight.mkdir(parents=True)
+    for name in ("perf-A.json", "perf-B.json", "cache-equivalence.json"):
+        (preflight / name).write_text('{"status": "ok"}')  # stale reports from an earlier invocation
+    env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}"}
+    result = subprocess.run(["bash", str(tmp_path / "scripts/dso1_gpu.sh"), "x2-preflight"], capture_output=True, text=True, env=env)
+    calls = log.read_text()
+    assert result.returncode == 1 and "do not start x2" in result.stderr
+    assert calls.count("sentinel.eval.preflight perf") == 2 and calls.count("sentinel.eval.preflight cache-equivalence") == 1  # all three ran again
+
+
+def test_x2_resumes_through_run_model_and_reports_only_after_all_variants() -> None:
+    env = {**os.environ, "DRY_RUN": "1", "MAX_WALL_HOURS": "6"}
+    printed = subprocess.run(["bash", str(ROOT / "scripts/dso1_gpu.sh"), "x2"], capture_output=True, text=True, env=env, check=True).stderr
+    lines = printed.splitlines()
+    runs = [i for i, line in enumerate(lines) if "sentinel.eval.run_model" in line]
+    reports = [i for i, line in enumerate(lines) if "dso1_audit runs" in line]
+    assert len(runs) == 6 and len(reports) == 2 and max(runs) < min(reports)
+    order = [("think-sampled" if "--enable-thinking" in lines[i] else "nothink-sampled" if "--do-sample" in lines[i] else "nothink-greedy") for i in runs]
+    assert order == ["nothink-greedy"] * 2 + ["nothink-sampled"] * 2 + ["think-sampled"] * 2  # long variant last
+    assert all("--max-wall-hours 6" in lines[i] and "--progress-title" in lines[i] for i in runs)
+    thinking = [lines[i] for i in runs if "--enable-thinking" in lines[i]]
+    assert all("--max-new-tokens 4096" in t and "--temperature 0.6 --top-p 0.95 --top-k 20" in t for t in thinking)  # pre-registered, unchanged
+
+
+def test_x2_legacy_moves_unfingerprinted_artifacts_and_keeps_new_ones(tmp_path: Path) -> None:
+    import shutil
+
+    (tmp_path / "scripts").mkdir()
+    for name in ("dso1_gpu.sh", "to1_gpu.sh"):
+        shutil.copy(ROOT / "scripts" / name, tmp_path / "scripts" / name)
+    runs = tmp_path / "runs/eval/dso1/x2/runs"
+    runs.mkdir(parents=True)
+    (runs / "train-nothink-greedy.json").write_text(json.dumps({"predictions": []}))
+    (runs / "train-nothink-sampled.json").write_text(json.dumps({"predictions": [], "execution": {"environment": {}}}))
+    subprocess.run(["bash", str(tmp_path / "scripts/dso1_gpu.sh"), "x2-legacy"], capture_output=True, text=True, check=True)
+    legacy = list((tmp_path / "runs/eval/dso1/x2").glob("legacy-*"))
+    assert len(legacy) == 1 and (legacy[0] / "train-nothink-greedy.json").is_file() and (legacy[0] / "README.txt").is_file()
+    assert not (runs / "train-nothink-greedy.json").exists() and (runs / "train-nothink-sampled.json").exists()
+
+
+def test_generated_runs_of_different_code_are_not_combined(tmp_path: Path) -> None:
+    # review round 3 (PR #24): the evaluation code is part of the environment a comparison requires to be equal
+    cases = [{"case_id": "v0", "pair_id": "p0", "expected_decision": "finding"}, {"case_id": "f0", "pair_id": "p0", "expected_decision": "no_finding"}]
+    expected = {c["case_id"]: c["expected_decision"] for c in cases}
+    decisions = {"v0": "finding", "f0": "no_finding"}
+    for name, commit in (("old", "a" * 40), ("new", "b" * 40)):
+        a = artifact(decisions, expected)
+        a["execution"]["code_states"] = [{"commit": commit, "dirty": False}]
+        (tmp_path / f"{name}.json").write_text(json.dumps(a))
+    with pytest.raises(ValueError, match="another environment"):
+        audit.runs_report(cases, {"A": tmp_path / "old.json", "B": tmp_path / "new.json"})
+
+
+def test_a_resumed_run_of_the_same_clean_code_is_compared_with_an_uninterrupted_one(tmp_path: Path) -> None:
+    # review round 4 (PR #24): code_states has one entry per session; the signature compares the distinct states,
+    # so a variant resumed at the same clean commit is not refused, while another commit or a dirty session is
+    cases = [{"case_id": "v0", "pair_id": "p0", "expected_decision": "finding"}, {"case_id": "f0", "pair_id": "p0", "expected_decision": "no_finding"}]
+    expected = {c["case_id"]: c["expected_decision"] for c in cases}
+    decisions = {"v0": "finding", "f0": "no_finding"}
+    clean = {"commit": "a" * 40, "dirty": False}
+    for name, states in (
+        ("whole", [clean]),
+        ("resumed", [clean, dict(clean)]),
+        ("dirty", [clean, {**clean, "dirty": True}]),
+        ("other", [clean, {"commit": "b" * 40, "dirty": False}]),
+    ):
+        a = artifact(decisions, expected)
+        a["execution"]["code_states"] = states
+        (tmp_path / f"{name}.json").write_text(json.dumps(a))
+    report = audit.runs_report(cases, {"A": tmp_path / "whole.json", "C": tmp_path / "resumed.json", "B": tmp_path / "whole.json"})
+    assert report["environment"] == "identical"
+    for name in ("dirty", "other"):
+        with pytest.raises(ValueError, match="another environment"):
+            audit.runs_report(cases, {"A": tmp_path / "whole.json", "B": tmp_path / f"{name}.json"})

@@ -413,7 +413,7 @@ def test_biased_decoding_forces_the_decision_only_when_greedy_would_start_a_deci
     class Scripted(torch.nn.Module):
         device = torch.device("cpu")
 
-        def forward(self, input_ids):
+        def forward(self, input_ids, use_cache=None):  # the backend scores without a cache, as transformers models accept
             n = input_ids.shape[1]
             logits = torch.full((1, n, 256), -10.0)
             start = n - len(prefix) - 1

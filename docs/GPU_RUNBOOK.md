@@ -669,7 +669,7 @@ cat runs/eval/dso1/x0/data_sha256.txt
 scripts/dso1_gpu.sh xf
 ```
 
-**3. X2′, zero-shot reasoning test on the foundation only** (about 3–6 GPU h; thinking replies are long).
+**3. X2′, zero-shot reasoning test on the foundation only.** Superseded by § 19, which adds the inference cache, checkpoints, progress and preflight. The design below is unchanged; run it with § 19's commands.
 - Case sets: 100 train pairs and all 58 validation pairs.
 - Three runs per set:
   - A: non-thinking greedy (the protocol);
@@ -714,3 +714,75 @@ tar -xOzf ~/dso1-results.tar.gz | grep -c '"code"'
 ```
 
 The second command must print 0 before the archive is shared.
+
+## 19. Evaluation infrastructure on the instance: deploy, validate on the GPU, restart X2′ (**GPU**)
+
+What changed and why: `docs/EVAL_INFRASTRUCTURE.md`.
+- Generation now uses the inference cache (measured 4.4× decoding throughput).
+- Every case is checkpointed.
+- A rerun resumes.
+- Progress is shown live.
+- Ctrl+C stops after the current case.
+
+Nothing in this section trains anything or reads a final test or holdout.
+
+**1. Deploy** (no reinstall of the kernels: flash-linear-attention 0.6.0 and causal-conv1d 1.7.0 stay as they are):
+
+```bash
+cd ~/quantum-sentinel-alpha && git pull --ff-only && . .venv/bin/activate && pip install -e '.[dev]' --no-deps
+python -m pytest -q tests/test_inference_cache.py tests/test_eval_execution.py tests/test_preflight.py tests/test_dso1_phase1.py
+```
+
+**2. Bounded GPU validation before X2′** (about 15–25 min, about USD 0.5–0.8). This step is required: nothing on the GPU has validated the permanent implementation yet.
+
+```bash
+scripts/dso1_gpu.sh x2-preflight
+python -c "import json; c=json.load(open('runs/eval/dso1/x2/preflight/cache-equivalence.json')); print(c['status'], c['comparison']['verdict'], c['comparison']['identical'], c['comparison']['material'])"
+python -c "import json; p=json.load(open('runs/eval/dso1/x2/preflight/perf-B.json')); print(p['status'], p['problems'], p['kernels'], p['inference_cache']['observed'], p['estimate'])"
+```
+
+It runs three checks, all of them every time (an earlier report never stands in for a check). The stage exits 1 if any check reports a problem:
+- `cache-equivalence` (protocol A on 4 train-probe cases, with and without the cache);
+- `perf-B` (4 cases with the exact thinking settings);
+- `perf-A`.
+
+Go on only if all of these hold:
+- `cache-equivalence` says `equivalent`. Near-tie divergences are acceptable; a material one must be investigated first.
+- The kernels report `optimized: true`.
+- `observed.incremental_decoding` is `true`.
+- There is no offloading.
+
+The reports are diagnostics, not results.
+
+**3. Move the X2′ artifacts made before this change into a history folder** (kept, never combined with the new runs):
+
+```bash
+scripts/dso1_gpu.sh x2-legacy
+```
+
+**4. Run X2′** (resumable; inside tmux or with nohup):
+
+```bash
+tmux new -s x2 'scripts/dso1_gpu.sh x2 2>&1 | tee -a runs/dso1-x2.log'
+```
+
+```bash
+nohup scripts/dso1_gpu.sh x2 >> runs/dso1-x2.log 2>&1 &
+```
+
+Watching and stopping:
+- From another shell: `tail -f runs/dso1-x2.log`, or `cat runs/eval/dso1/x2/runs/*.checkpoint/progress.json`.
+- Ctrl+C in tmux stops after the current case. Ctrl+C twice, or `kill <pid>` (SIGTERM), stops at once and loses only the unfinished case.
+- To resume, run the same command again. It continues exactly where it stopped, skips complete variants, and refuses anything made with other settings.
+- Optional limits for one invocation: `MAX_WALL_HOURS=4 scripts/dso1_gpu.sh x2` or `MAX_GENERATED_TOKENS=300000 …`. The run then stops between cases and can be resumed later.
+
+**Expected runtime.** This is an estimate from the owner's 4-case diagnostic (24.66 tok/s, 877 tokens per thinking case). The preflight replaces it with its own measurement:
+
+| Variant | Cases | Estimate | Worst case (every case uses its whole budget) |
+| --- | --- | --- | --- |
+| B, thinking, sampled | 316 | about 3.1 h | 316 × 4,096 / 24.66 tok/s ≈ 14.6 h |
+| A and C, non-thinking | 316 each | about 0.3–0.7 h each (replies are capped at 384 tokens and usually far shorter) | about 1.4 h each |
+| **Total** | 948 | **about 4–4.5 h, about USD 7.5–8.5** at USD 1.861/h | about 17.4 h, about USD 32 |
+
+**5. Results.** The two reports `runs/eval/dso1/x2/report-{train,validation}.json` appear only after all six runs are complete. They are read against the pre-registered rule in `docs/DSO1_AUDIT.md` § 8 (B − A, C − A, B − C). Backup as in § 18 step 5; checkpoints and run artifacts contain upstream code and stay private.
+

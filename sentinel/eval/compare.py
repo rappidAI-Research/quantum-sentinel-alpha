@@ -68,6 +68,8 @@ RUNTIME_FIELDS = (
     "transformers_version",
     "fla_kernels",
     "causal_conv1d_kernels",
+    "kv_cache",  # the cache's observed details vary with the first case; the requested mode and kernels do not
+    "kernel_implementations",
 )
 
 

@@ -108,7 +108,7 @@ class HFDecisionScorer:
         model = self.backend._model
         ids = torch.tensor([prompt + self.prefix], device=model.device)
         with torch.inference_mode():
-            logits = model(input_ids=ids).logits[0].float()
+            logits = model(input_ids=ids, use_cache=False).logits[0].float()  # one teacher-forced pass: no cache
         logprobs = torch.log_softmax(logits[-1], dim=-1)
         # would greedy decoding itself have produced the prefix? (logits at i predict token i + 1)
         start = len(prompt) - 1

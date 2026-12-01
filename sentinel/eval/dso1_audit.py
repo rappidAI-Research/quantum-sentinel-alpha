@@ -592,19 +592,53 @@ def compare_generated(a: dict[str, str], b: dict[str, str], expected: dict[str, 
     }
 
 
-def runs_report(cases: list[dict[str, Any]], runs: dict[str, Path]) -> dict[str, Any]:
+def environment_signature(artifact: dict[str, Any]) -> dict[str, Any] | None:
+    """What must be equal for generated runs to be compared: the model, the precision, the libraries, the GPU,
+    the kernels, the inference cache and the evaluation code (git commit and dirty state of every session). None
+    for an artifact written before checkpointed execution, whose environment was not recorded completely."""
+    execution = artifact.get("execution")
+    if not execution:
+        return None
+    runtime = artifact.get("runtime") or {}
+    git = artifact.get("git") or {}
+    # the DISTINCT code states, not one entry per session: a variant resumed at the same clean commit is the same
+    # code as one that ran uninterrupted; another commit or a dirty session still makes the signature differ
+    states = {(s.get("commit"), s.get("dirty")) for s in execution.get("code_states") or []} or {(git.get("commit"), git.get("dirty"))}
+    return {
+        "model": [artifact["model"].get("id"), artifact["model"].get("revision"), (artifact["model"].get("adapter") or {}).get("weights_sha256")],
+        "precision": [runtime.get("dtype"), runtime.get("quantization")],
+        "kv_cache": runtime.get("kv_cache"),
+        "packages": runtime.get("package_versions"),
+        "environment": execution.get("environment"),
+        "code": sorted([list(state) for state in states], key=lambda state: (str(state[0]), str(state[1]))),
+    }
+
+
+def runs_report(cases: list[dict[str, Any]], runs: dict[str, Path], allow_mixed_environments: bool = False) -> dict[str, Any]:
     """Generated runs (run_model artifacts) on one case file, compared pairwise: `X->Y` reports Y minus X for every
     X listed before Y (with A, C, B: B - A, C - A and B - C, so reasoning is separated from the decoding change)."""
     pair_of = {c["case_id"]: c["pair_id"] for c in cases if c.get("pair_id")}
     ids = {c["case_id"] for c in cases}
     loaded = {}
+    signatures = {}
     for name, path in runs.items():
-        decisions, expected, tokens = run_decisions(json.loads(path.read_text(encoding="utf-8")))
+        artifact = json.loads(path.read_text(encoding="utf-8"))
+        decisions, expected, tokens = run_decisions(artifact)
         if set(decisions) != ids:
             raise ValueError(f"{path} was not run on exactly these cases")
         loaded[name] = (decisions, expected, tokens)
+        signatures[name] = environment_signature(artifact)
+    if not allow_mixed_environments:
+        legacy = [n for n, sig in signatures.items() if sig is None]
+        if legacy:
+            raise ValueError(f"runs {legacy} were written before checkpointed execution (no recorded environment); they are historical and are not compared with new runs")
+        reference = next(iter(signatures.values()))
+        mixed = [n for n, sig in signatures.items() if sig != reference]
+        if mixed:
+            raise ValueError(f"runs {mixed} come from another environment (model, precision, libraries, GPU, kernels or cache) than {next(iter(signatures))}; results of different environments are not combined")
     names = list(loaded)
     return {
+        "environment": "identical" if not allow_mixed_environments else "not checked (--allow-mixed-environments)",
         "runs": {n: {"path": str(runs[n]), **generated_run_report(*loaded[n], pair_of)} for n in names},
         "comparisons": {
             f"{x}->{y}": compare_generated(loaded[x][0], loaded[y][0], loaded[x][1], pair_of) for i, x in enumerate(names) for y in names[i + 1 :]
@@ -626,6 +660,7 @@ def main(argv: list[str] | None = None) -> int:
     g = sub.add_parser("runs", help="generated runs (run_model artifacts) on one case file, compared pairwise")
     g.add_argument("--cases", type=Path, required=True)
     g.add_argument("--run", action="append", required=True, help="NAME=<run_model artifact>, repeatable; X->Y in the report is Y minus X for X listed first")
+    g.add_argument("--allow-mixed-environments", action="store_true", help="historical comparisons only: compare runs of different environments")
     g.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     if args.command == "runs":
@@ -635,7 +670,7 @@ def main(argv: list[str] | None = None) -> int:
             if not path:
                 parser.error(f"--run needs NAME=PATH, got {item!r}")
             named[name] = Path(path)
-        result = runs_report(read_jsonl(args.cases), named)
+        result = runs_report(read_jsonl(args.cases), named, args.allow_mixed_environments)
         text = json.dumps(result, indent=1, sort_keys=True)
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)

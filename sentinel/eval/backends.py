@@ -22,6 +22,29 @@ from sentinel.hf_revision import RevisionUnverified, reset_cuda_peak_memory, ver
 MAX_FINDING_LOGIT_BIAS = 20.0
 # bnb-4bit-dq: NF4 with double quantization and the compute dtype, i.e. the base QLoRA adapters are trained on
 QUANTIZATION_MODES = ("none", "bnb-8bit", "bnb-4bit", "bnb-4bit-dq")
+# Inference cache for autoregressive generation (docs/EVAL_INFRASTRUCTURE.md § 1). The pinned foundation ships
+# use_cache=false (a training default), so without an explicit setting every decoding step re-encodes the whole
+# sequence. auto: the model's own cache when the model supports one (Qwen3.5: a hybrid cache of key/value layers
+# and recurrent Gated-DeltaNet state); on: the same, but an unsupported model is an error; off: no cache
+# (diagnostics, and reproducing artifacts made before the cache was enabled).
+KV_CACHE_MODES = ("auto", "on", "off")
+# Sampled generation reseeds torch before every case from (generation.seed, case_id): a resumed run draws exactly the
+# random numbers an uninterrupted run would (docs/EVAL_INFRASTRUCTURE.md § 3).
+SEED_PROTOCOLS = ("per-case-v1",)
+
+
+class UnsupportedCacheConfiguration(RuntimeError):
+    """The requested inference cache cannot be used with this model."""
+
+
+def case_seed(base_seed: int, case_id: str, protocol: str = "per-case-v1") -> int:
+    """The torch seed of one case under a seed protocol: independent of case order and of earlier cases."""
+    import hashlib
+
+    if protocol not in SEED_PROTOCOLS:
+        raise ValueError(f"unknown seed protocol {protocol!r}; known: {SEED_PROTOCOLS}")
+    digest = hashlib.sha256(f"qsa-{protocol}\x00{base_seed}\x00{case_id}".encode("utf-8")).hexdigest()
+    return int(digest[:15], 16)
 
 
 def quantization_kwargs(mode: str, dtype: Any) -> dict[str, Any]:
@@ -72,6 +95,8 @@ class GenerationSettings:
     top_k: int | None = None
     enable_thinking: bool = False
     seed: int = 0
+    # sampled decoding only (greedy runs record nothing here, so their generation record is unchanged)
+    seed_protocol: str = "per-case-v1"
     # Training Optimization v1: added to the log-probability of the `finding` decision token before the
     # decision is taken (the rest of the reply is generated as usual). 0.0 = plain greedy decoding. A non-zero
     # bias is part of the evaluated model and must be chosen on the training validation split, never on the
@@ -90,11 +115,15 @@ class GenerationSettings:
         if self.finding_logit_bias != 0.0 and self.enable_thinking:
             # the bias forces the reply prefix right after the prompt, which would skip the reasoning block
             raise ValueError("finding_logit_bias cannot be combined with enable_thinking")
+        if self.seed_protocol not in SEED_PROTOCOLS:
+            raise ValueError(f"seed_protocol must be one of {SEED_PROTOCOLS}")
 
     def as_dict(self) -> dict[str, Any]:
         settings = asdict(self)
         if settings["finding_logit_bias"] == 0.0:
             del settings["finding_logit_bias"]  # plain decoding keeps the generation record of every earlier run
+        if not self.do_sample:
+            del settings["seed_protocol"]  # greedy decoding draws no random numbers
         return settings
 
 
@@ -105,12 +134,15 @@ class RuntimeSettings:
     device: str = "cuda"
     dtype: str = "bfloat16"
     quantization: str = "none"
+    kv_cache: str = "auto"  # KV_CACHE_MODES; generation only (teacher-forced scoring and training never use it)
 
     def __post_init__(self) -> None:
         if self.dtype not in DTYPES:
             raise ValueError(f"dtype must be one of {DTYPES}")
         if self.quantization not in QUANTIZATION_MODES:
             raise ValueError(f"quantization must be one of {QUANTIZATION_MODES}")
+        if self.kv_cache not in KV_CACHE_MODES:
+            raise ValueError(f"kv_cache must be one of {KV_CACHE_MODES}")
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -121,6 +153,10 @@ class GenerationResult:
     text: str
     generated_tokens: int | None = None
     prompt_tokens: int | None = None
+    # the reply ended on a stop token (False: it hit max_new_tokens, or generation was interrupted)
+    stopped: bool | None = None
+    # generation was aborted (SIGTERM / second Ctrl+C): the result is partial and must never be recorded
+    interrupted: bool = False
 
 
 class ModelBackend(Protocol):
@@ -287,6 +323,84 @@ def describe_adapter(path: "Path", model_id: str, revision: str | None) -> dict[
     }
 
 
+def _base_model(model: Any) -> Any:
+    """The transformers model under a PEFT wrapper (the model itself otherwise)."""
+    return model.get_base_model() if hasattr(model, "get_base_model") else model
+
+
+def configure_inference_cache(model: Any, generation_config: Any, mode: str) -> dict[str, Any]:
+    """Enable (or disable) the inference cache on the GENERATION config only.
+
+    The model config is left as loaded: training (gradient checkpointing needs use_cache=false) and teacher-forced
+    scoring (one forward pass, no cache needed) keep their behaviour. No cache class is forced: with
+    `cache_implementation` unset, transformers builds the model's own cache (for Qwen3.5 a hybrid of key/value
+    layers and recurrent Gated-DeltaNet state). Returns the provenance recorded in the run artifact."""
+    if mode not in KV_CACHE_MODES:
+        raise ValueError(f"kv_cache must be one of {KV_CACHE_MODES}, got {mode!r}")
+    base = _base_model(model)
+    config = getattr(base, "config", None)
+    text_config = config.get_text_config(decoder=True) if hasattr(config, "get_text_config") else config
+    supports = getattr(type(base), "_supports_default_dynamic_cache", None)
+    supported = bool(supports()) if callable(supports) else hasattr(text_config, "use_cache")
+    implementation = getattr(generation_config, "cache_implementation", None)
+    if mode == "on" and not supported:
+        raise UnsupportedCacheConfiguration(
+            f"{type(base).__name__} has no default inference cache that transformers can build; "
+            "evaluate it with --kv-cache off (slow, exact reference) or --kv-cache auto"
+        )
+    enabled = mode != "off" and supported
+    generation_config.use_cache = enabled
+    return {
+        "requested": mode,
+        "enabled": enabled,
+        "model_config_use_cache": getattr(text_config, "use_cache", None),
+        "cache_implementation": implementation,  # None: the model's own cache class, never a forced one
+        "default_cache_supported": supported,
+        "observed": None,  # filled from the first generation (HFBackend._observe_cache)
+    }
+
+
+def kernel_implementations(model: Any) -> dict[str, str] | None:
+    """Which implementation the model's Gated-DeltaNet / causal-conv1d hooks resolved to (transformers chooses
+    the flash-linear-attention / causal-conv1d package when it imports, else its PyTorch reference). None when
+    the architecture has no such hooks."""
+    import inspect
+    import sys
+
+    module = sys.modules.get(type(_base_model(model)).__module__)
+    names = ("torch_chunk_gated_delta_rule", "torch_recurrent_gated_delta_rule", "causal_conv1d_fn", "causal_conv1d_update")
+    found: dict[str, str] = {}
+    for name in names:
+        function = getattr(module, name, None) if module is not None else None
+        if function is None:
+            continue
+        implementation, seen = None, 0
+        while function is not None and implementation is None and seen < 4:
+            try:
+                nonlocals = inspect.getclosurevars(function).nonlocals
+            except (TypeError, ValueError):
+                break
+            implementation = nonlocals.get("implementation")
+            function = getattr(function, "__wrapped__", None)
+            seen += 1
+        if implementation is not None:
+            found[name] = f"{getattr(implementation, '__module__', '?')}.{getattr(implementation, '__qualname__', '?')}"
+    return found or None
+
+
+def package_versions() -> dict[str, str | None]:
+    """Versions of the libraries whose kernels or numerics an evaluation depends on (no import needed)."""
+    import importlib.metadata as metadata
+
+    versions: dict[str, str | None] = {}
+    for package in ("torch", "transformers", "peft", "accelerate", "bitsandbytes", "triton", "flash-linear-attention", "causal-conv1d"):
+        try:
+            versions[package] = metadata.version(package)
+        except metadata.PackageNotFoundError:
+            versions[package] = None
+    return versions
+
+
 class HFBackend:
     """Hugging Face transformers backend for the Qwen3.5-architecture foundation (Ornith-1.5-9B) and compatible causal LMs."""
 
@@ -315,6 +429,10 @@ class HFBackend:
         self._parameter_verification: dict[str, Any] = {}
         self._loaded_dtype: str | None = None
         self._parameter_dtypes: dict[str, int] = {}
+        self.inference_cache: dict[str, Any] | None = None
+        # evaluation hooks (sentinel.eval.execution): abort check and generated-token heartbeat
+        self._abort_requested: Any = None
+        self._token_callback: Any = None
 
     def _cuda(self) -> bool:
         return self.runtime.device.startswith("cuda") or self.runtime.device == "auto"
@@ -364,6 +482,11 @@ class HFBackend:
         adapter_tensors = adapter_file_tensors(self.adapter / "adapter_model.safetensors") if self.adapter is not None else None
         self._parameter_verification = verify_parameters(model.named_parameters(), adapter_tensors)
 
+        self._configure_generation(model)
+
+    def _configure_generation(self, model: Any) -> None:
+        """The generation config of every case: decoding settings, stop tokens, pad token and inference cache. A copy
+        of the model's own config; the model config itself is not changed (training and scoring are unaffected)."""
         config = copy.deepcopy(model.generation_config)
         config.max_new_tokens = self.generation.max_new_tokens
         config.do_sample = self.generation.do_sample
@@ -374,7 +497,99 @@ class HFBackend:
         config.eos_token_id = list(self._stop_ids)
         if config.pad_token_id is None:
             config.pad_token_id = self._tokenizer.pad_token_id if self._tokenizer.pad_token_id is not None else self._stop_ids[0]
+        self.inference_cache = configure_inference_cache(model, config, self.runtime.kv_cache)
         self._generation_config = config
+
+    def reseed(self, seed: int) -> None:
+        """Seed torch (CPU and every GPU) before a sampled case (seed protocol, sentinel.eval.backends.case_seed)."""
+        import torch
+
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+
+    def set_abort_check(self, check: Any) -> None:
+        """`check()` -> True ends the current generation at the next token (the partial reply is discarded)."""
+        self._abort_requested = check
+
+    def set_token_callback(self, callback: Any) -> None:
+        """`callback(generated_tokens)` after every decoding step: a heartbeat; no text is ever passed on."""
+        self._token_callback = callback
+
+    def _generation_hooks(self) -> dict[str, Any]:
+        import torch
+        from transformers import StoppingCriteria, StoppingCriteriaList
+        from transformers.generation.streamers import BaseStreamer
+
+        hooks: dict[str, Any] = {}
+        check = self._abort_requested
+        if check is not None:
+
+            class _Abort(StoppingCriteria):
+                def __call__(self, input_ids: Any, scores: Any, **kwargs: Any) -> Any:
+                    return torch.full((input_ids.shape[0],), bool(check()), dtype=torch.bool, device=input_ids.device)
+
+            hooks["stopping_criteria"] = StoppingCriteriaList([_Abort()])
+        callback = self._token_callback
+        if callback is not None:
+
+            class _Count(BaseStreamer):
+                def __init__(self) -> None:
+                    self.prompt_seen, self.tokens = False, 0
+
+                def put(self, value: Any) -> None:
+                    if not self.prompt_seen:  # generate() first passes the prompt
+                        self.prompt_seen = True
+                        return
+                    self.tokens += int(value.numel())
+                    callback(self.tokens)
+
+                def end(self) -> None:
+                    return None
+
+            hooks["streamer"] = _Count()
+        return hooks
+
+    def _observe_cache(self, run: Any) -> Any:
+        """Run one generation with a forward pre-hook that records what the decoding steps were fed: with a working
+        cache every step after the prefill gets one new token and the model's cache object. Verifies that the
+        effective behaviour is the configured one (raises otherwise) and records it."""
+        base = _base_model(self._model)
+        calls: list[tuple[int | None, Any]] = []
+
+        def hook(module: Any, args: Any, kwargs: Any) -> None:
+            tokens = kwargs.get("input_ids", args[0] if args else None)
+            if tokens is None:
+                tokens = kwargs.get("inputs_embeds")
+            calls.append((int(tokens.shape[1]) if tokens is not None else None, kwargs.get("cache", kwargs.get("past_key_values"))))
+
+        handle = base.register_forward_pre_hook(hook, with_kwargs=True)
+        try:
+            output = run()
+        finally:
+            handle.remove()
+        if len(calls) < 2 or self.inference_cache is None:
+            return output  # one forward pass shows nothing about decoding: observe the next generation
+        lengths = [length for length, _ in calls]
+        cache = next((c for _, c in calls[1:] if c is not None), None)
+        incremental = all(length == 1 for length in lengths[1:])
+        self.inference_cache["observed"] = {
+            "forward_calls": len(calls),
+            "prefill_tokens": lengths[0],
+            "decode_step_input_lengths": sorted({length for length in lengths[1:] if length is not None})[:5],
+            "incremental_decoding": incremental,
+            "cache_class": type(cache).__name__ if cache is not None else None,
+            "cache_layer_classes": sorted({type(layer).__name__ for layer in getattr(cache, "layers", None) or []}) or None,
+        }
+        calls.clear()
+        if self.inference_cache["enabled"] and not incremental:
+            raise UnsupportedCacheConfiguration(
+                "the inference cache is enabled but decoding re-encoded the whole sequence at every step: transformers "
+                "did not use the cache. Check the transformers version, or run with --kv-cache off (slow reference)"
+            )
+        if not self.inference_cache["enabled"] and incremental:
+            raise UnsupportedCacheConfiguration("--kv-cache off was requested, but decoding used a cache")
+        return output
 
     def generate(self, messages: list[dict[str, str]]) -> GenerationResult:
         import torch
@@ -393,19 +608,33 @@ class HFBackend:
         if forced and len(forced) >= self.generation.max_new_tokens:  # the forced prefix uses the whole budget
             output = inputs["input_ids"][:, : prompt_tokens + self.generation.max_new_tokens]
         else:
-            with torch.inference_mode():
-                output = self._model.generate(**inputs, generation_config=self._budget_after(forced))
+            hooks = self._generation_hooks()
+
+            def run() -> Any:
+                with torch.inference_mode():
+                    return self._model.generate(**inputs, generation_config=self._budget_after(forced), **hooks)
+
+            observed = (self.inference_cache or {}).get("observed") is not None
+            output = run() if observed else self._observe_cache(run)
         new_tokens = output[0, prompt_tokens:]
         if self._cuda() and torch.cuda.is_available():
             torch.cuda.synchronize()
+        interrupted = bool(self._abort_requested is not None and self._abort_requested())
+        token_list = [int(t) for t in new_tokens.tolist()]
         # <think>/</think> are ordinary tokens and stay in the text for the parser to strip;
         # special tokens are dropped, and nothing after the end of the turn is decoded.
-        answer = truncate_at_stop([int(t) for t in new_tokens.tolist()], self._stop_ids)
+        answer = truncate_at_stop(token_list, self._stop_ids)
         text = self._tokenizer.decode(answer, skip_special_tokens=True)
         if rendered.rstrip().endswith("<think>"):
             # The template opened a reasoning block; restore the tag so the parser can strip it.
             text = "<think>" + text
-        return GenerationResult(text=text, generated_tokens=int(new_tokens.shape[0]), prompt_tokens=prompt_tokens)
+        return GenerationResult(
+            text=text,
+            generated_tokens=int(new_tokens.shape[0]),
+            prompt_tokens=prompt_tokens,
+            stopped=len(answer) < len(token_list),
+            interrupted=interrupted,
+        )
 
     def _budget_after(self, forced: list[int]) -> Any:
         """The generation config for the continuation after `forced` reply tokens. They are reply tokens, so they
@@ -428,7 +657,7 @@ class HFBackend:
         ids = decision_token_ids(self._tokenizer)
         tail = torch.tensor([prefix], device=self._model.device, dtype=prompt_ids.dtype)
         with torch.inference_mode():
-            logits = self._model(input_ids=torch.cat([prompt_ids, tail], dim=1)).logits[0].float()
+            logits = self._model(input_ids=torch.cat([prompt_ids, tail], dim=1), use_cache=False).logits[0].float()
         start = int(prompt_ids.shape[1]) - 1
         if logits[start : start + len(prefix)].argmax(dim=-1).tolist() != prefix or int(logits[-1].argmax()) not in ids.values():
             return []
@@ -454,6 +683,9 @@ class HFBackend:
             # Optional Gated-DeltaNet kernels change throughput, so both candidates must match.
             "fla_kernels": importlib.util.find_spec("fla") is not None,
             "causal_conv1d_kernels": importlib.util.find_spec("causal_conv1d") is not None,
+            "package_versions": package_versions(),
+            "kernel_implementations": kernel_implementations(self._model) if self._model is not None else None,
+            "inference_cache": self.inference_cache,
         }
         if self._generation_config is not None:
             info["effective_generation_config"] = {
