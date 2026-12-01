@@ -840,7 +840,7 @@ scripts/dso1_gpu.sh g1 tokens 2
 scripts/dso1_gpu.sh g1 references
 ```
 
-Run the following GPU stages separately only after owner approval. Smoke tests the pinned NF4 base, optimized kernels, device placement and a finite forward/backward pass on the longest example of each task. It writes a local receipt with zero optimizer steps. Training rechecks the approved data and references. Use `--resume` after an interrupted optimizer checkpoint. Keep the same data, receipt, config and execution environment.
+Run the following GPU stages separately only after owner approval. Smoke tests the pinned NF4 base, optimized kernels, device placement and a finite forward/backward pass on the longest example of each task. It writes a local receipt with zero optimizer steps. Training rechecks the approved data and references. Add `--resume` to the same training command to recover from the last durable optimizer checkpoint, including when a hard stop left no `run.json`. An interrupted partial optimizer window is replayed. If there is no durable checkpoint and a failed `run.json` exists, archive that seed's output directory before a fresh attempt. Keep the same data, receipt, config and execution environment.
 
 ```bash
 G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 smoke 1234

@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -83,3 +85,30 @@ def check_gpu_smoke(path: Path, config: TrainConfig, data: TrainingData) -> None
     if (not torch.cuda.is_available() or run.get("gpu") != torch.cuda.get_device_name()
             or run.get("packages") != package_versions() or run.get("cuda") != torch.version.cuda):
         raise ValueError("run the G1 smoke on the current GPU and software environment")
+
+
+@contextmanager
+def exclusive_training_run(config: TrainConfig, *, resume: bool) -> Iterator[None]:
+    """One writer per seed, including after a hard stop that left no run.json."""
+    import fcntl
+
+    from sentinel.train.trainer import _checkpoints
+
+    directory = config.output_dir
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / "training.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(f"another invocation owns {directory}") from exc
+        run = directory / "run.json"
+        if run.exists() and json.loads(run.read_text(encoding="utf-8")).get("status") == "completed":
+            raise ValueError("this G1 seed is already trained; use the evaluation stage")
+        checkpoints = _checkpoints(directory)
+        if checkpoints and not resume:
+            raise ValueError("this G1 seed has a saved checkpoint; recover with --resume")
+        if not checkpoints and run.exists():
+            raise ValueError("this attempt has no checkpoint; archive its run directory before retrying")
+        if resume and not checkpoints:
+            raise ValueError(f"{directory} has no resumable optimizer checkpoint")
+        yield

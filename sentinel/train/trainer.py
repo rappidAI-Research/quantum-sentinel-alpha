@@ -332,6 +332,10 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
     import torch
 
     path = output_dir / "checkpoints" / f"step-{state.step:06d}"
+    if "supervision_layer" in provenance and path.exists():
+        verify_checkpoint_files(path)
+        check_resume_provenance(path, provenance)
+        return path
     tmp = path.with_name(path.name + ".tmp")
     if tmp.exists():
         shutil.rmtree(tmp)
@@ -613,10 +617,17 @@ def train(
     def write_run() -> None:
         run["elapsed_seconds"] = round(time.monotonic() - started, 3)
         run["peak_vram_gib"] = _peak_vram_gib()
-        run_path.write_text(json.dumps(run, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
+        body = json.dumps(run, indent=2, sort_keys=True, default=str) + "\n"
+        if region_first:
+            from sentinel.eval.checkpoint import atomic_write_text
+
+            atomic_write_text(run_path, body)
+        else:
+            run_path.write_text(body, encoding="utf-8")
 
     model = optimizer = scheduler = None
     state = RunState()
+    at_optimizer_boundary = False
     try:
         seed_everything(config.training.seed)
         reset_cuda_peak_memory()  # initializes CUDA and each device's allocator before resetting
@@ -729,6 +740,7 @@ def train(
                     examples_in_step[i] = sum(len(b) for b in epoch_batches[start:end])
                 step_ends.add(end - 1)
             for index in range(state.batch_in_epoch, len(epoch_batches)):
+                at_optimizer_boundary = False
                 inputs = _to_tensors(epoch_batches[index], pad_id, device)
                 if windows is None:
                     window = accumulation_window(index, len(epoch_batches), config.training.gradient_accumulation_steps)
@@ -755,6 +767,7 @@ def train(
                 state.step += 1
                 # only advanced at an optimizer step, so an interrupt checkpoint never skips unapplied gradients
                 state.batch_in_epoch = index + 1
+                at_optimizer_boundary = True
                 if state.step % config.training.logging_every_steps == 0:
                     elapsed = time.monotonic() - window_started
                     entry = {
@@ -808,7 +821,11 @@ def train(
         return run
     except KeyboardInterrupt:
         run["status"] = "interrupted"
-        if model is not None and optimizer is not None and state.step > 0:
+        if region_first and not at_optimizer_boundary:
+            checkpoints = _checkpoints(output_dir)
+            if checkpoints:
+                run["interrupt_checkpoint"] = str(checkpoints[-1])
+        elif model is not None and optimizer is not None and state.step > 0:
             run["interrupt_checkpoint"] = str(save_checkpoint(model, optimizer, scheduler, state, output_dir, config.training.keep_last_checkpoints, provenance))
         raise
     except torch.cuda.OutOfMemoryError as exc:

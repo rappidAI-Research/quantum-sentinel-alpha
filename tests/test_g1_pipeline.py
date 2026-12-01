@@ -394,3 +394,40 @@ def test_read_only_reference_audit_reports_available_seed_split(monkeypatch):
     assert audit["2"]["validation"]["metrics"]["strict_wins"] == 43
     with pytest.raises(FileNotFoundError, match="missing E2 checkpoint"):
         compare.reference_documents(bundle)
+
+
+def test_g1_direct_gpu_entry_points_require_operator_approval(monkeypatch, capsys):
+    from sentinel.eval import g1_evaluate
+    from sentinel.train import __main__ as train_cli
+
+    monkeypatch.delenv("G1_GPU_APPROVED", raising=False)
+    for args in ([], ["--g1-smoke"]):
+        with pytest.raises(SystemExit) as exc:
+            train_cli.main(["--config", str(compare.config_for(1234).path), *args])
+        assert exc.value.code == 2
+        assert "separate owner approval" in capsys.readouterr().err
+    monkeypatch.setattr("sys.argv", ["g1_evaluate", "1234", "development"])
+    with pytest.raises(SystemExit) as exc:
+        g1_evaluate.main()
+    assert exc.value.code == 2
+    assert "separate owner approval" in capsys.readouterr().err
+
+
+def test_g1_training_lock_preserves_checkpoint_after_hard_stop(tmp_path):
+    from sentinel.train.g1 import exclusive_training_run
+
+    config = replace(compare.config_for(1234), output_dir=tmp_path)
+    with exclusive_training_run(config, resume=False):
+        with pytest.raises(RuntimeError, match="another invocation"):
+            with exclusive_training_run(config, resume=False):
+                pytest.fail("another invocation acquired the lock")
+        checkpoint = tmp_path / "checkpoints" / "step-000010"
+        checkpoint.mkdir(parents=True)
+        (checkpoint / "state.json").write_text("{}", encoding="utf-8")
+
+    assert not (tmp_path / "run.json").exists()
+    with pytest.raises(ValueError, match="recover with --resume"):
+        with exclusive_training_run(config, resume=False):
+            pytest.fail("a fresh run would overwrite a durable checkpoint")
+    with exclusive_training_run(config, resume=True):
+        assert checkpoint.is_dir()

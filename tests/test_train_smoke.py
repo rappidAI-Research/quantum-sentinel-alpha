@@ -278,3 +278,64 @@ def test_continued_run_starts_from_the_selected_checkpoint_with_a_new_optimizer(
     assert json.loads((root / "x" / "run.json").read_text())["status"] == "failed"
     with pytest.raises(InitAdapterMismatch):
         trainer.check_init_adapter(dataclasses.replace(continued, lora=dataclasses.replace(config.lora, rank=8)), root)
+
+
+def test_region_first_training_replays_unsaved_window_with_the_same_weights(setup, monkeypatch):
+    from sentinel.eval import g1_contract as contract
+
+    config, data = setup
+    config = dataclasses.replace(
+        config,
+        data=dataclasses.replace(config.data, supervision_layer=contract.SUPERVISION_LAYER),
+        training=dataclasses.replace(config.training, logging_every_steps=1),
+        objective=load_train_config(Path("configs/train/qlora_ornith15_9b_v7_dso1_g1_seed1234.yaml")).objective,
+    )
+
+    def with_region(example):
+        *prompt, reply = example["messages"]
+        content = {"region": [{"start_line": 1, "end_line": 1}], **json.loads(reply["content"])}
+        return {**example, "prompt_version": contract.PROMPT_VERSION,
+                "messages": [*prompt, {**reply, "content": json.dumps(content)}]}
+
+    layer = {"version": contract.SUPERVISION_LAYER, "test": "synthetic"}
+    data = dataclasses.replace(data, train=list(map(with_region, data.train)),
+                               validation=list(map(with_region, data.validation)), supervision_layer=layer)
+    last_step = 0
+
+    def log(line):
+        nonlocal last_step
+        if line.startswith("{"):
+            last_step = json.loads(line)["step"]
+
+    real_loss = trainer.objective_loss
+
+    def interrupt(*args):
+        if last_step == 3:
+            raise KeyboardInterrupt
+        return real_loss(*args)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(trainer, "objective_loss", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            train(config, data, model_loader=loader, log=log)
+
+    output = config.output_dir
+    run = json.loads((output / "run.json").read_text())
+    assert run["status"] == "interrupted" and run["state"]["step"] == 3
+    assert run["interrupt_checkpoint"].endswith("step-000002")
+    assert not (output / "checkpoints/step-000003").exists()
+    checkpoint = Path(run["interrupt_checkpoint"])
+    adapter = json.loads((checkpoint / "adapter/training_run.json").read_text())
+    assert adapter["prompt_version"] == contract.PROMPT_VERSION and adapter["supervision_layer"] == layer
+
+    resumed = train(config, data, resume=True, model_loader=loader, log=lambda _: None)
+    clean_config = dataclasses.replace(config, output_dir=output.with_name("uninterrupted"))
+    train(clean_config, data, model_loader=loader, log=lambda _: None)
+    assert resumed["status"] == "completed" and resumed["state"]["step"] == 4
+    assert resumed["resumed_from"] == str(checkpoint)
+    assert "oracle_region_decision" in resumed["state"]["evaluations"][-1]["validation"]
+    assert resumed["data"]["region_decision_weight"]["train"]["finding"]["median_added_supervised_tokens"] > 0
+    resumed_weights = load_file(str(output / "adapter/adapter_model.safetensors"))
+    clean_weights = load_file(str(clean_config.output_dir / "adapter/adapter_model.safetensors"))
+    assert set(resumed_weights) == set(clean_weights)
+    assert all(torch.equal(tensor, clean_weights[key]) for key, tensor in resumed_weights.items())

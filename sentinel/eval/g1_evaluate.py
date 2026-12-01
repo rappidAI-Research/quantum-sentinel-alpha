@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -68,6 +69,8 @@ def main() -> int:
     parser.add_argument("--gpu-hourly-usd", type=_positive, default=1.861)
     args = parser.parse_args()
     seed, stage = args.seed, args.stage
+    if stage != "calibrate" and os.environ.get("G1_GPU_APPROVED") != "1":
+        parser.error("G1 GPU stages require separate owner approval (G1_GPU_APPROVED=1)")
     try:
         data = compare.load_data(args.region_reviews)
         receipt = compare.check_receipt(args.readiness, data)
@@ -136,7 +139,7 @@ def main() -> int:
     except EvaluationIncomplete as exc:
         print(f"{exc}. Rerun the same stage on the original environment.", file=sys.stderr)
         return INCOMPLETE_EXIT_CODE
-    except (OSError, ValueError, CheckpointError, RuntimeError) as exc:
+    except (OSError, ValueError, CheckpointError, RuntimeError, KeyError, TypeError) as exc:
         print(f"G1 evaluation refused: {exc}", file=sys.stderr)
         return 2
 

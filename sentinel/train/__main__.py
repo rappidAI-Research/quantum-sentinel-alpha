@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 from sentinel.train.config import DEFAULT_TRAIN_CONFIG, PROJECT_ROOT, ConfigError, load_train_config
@@ -74,6 +76,8 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, ValueError) as exc:
         print(f"invalid training config: {exc}", file=sys.stderr)
         return 1
+    if config.data.supervision_layer is not None and not args.dry_run and os.environ.get("G1_GPU_APPROVED") != "1":
+        parser.error("G1 GPU stages require separate owner approval (G1_GPU_APPROVED=1)")
     try:
         data = load_training_data(
             PROJECT_ROOT / config.data.garden_config,
@@ -116,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error("G1 GPU work requires --g1-readiness from the CPU references stage")
             try:
                 check_receipt(args.g1_readiness, data)
-            except (OSError, ValueError, RuntimeError) as exc:
+            except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
                 parser.error(str(exc))
     elif args.g1_smoke or args.g1_readiness or args.g1_smoke_report:
         parser.error("G1 options require a G1 configuration")
@@ -131,8 +135,9 @@ def main(argv: list[str] | None = None) -> int:
     if git_state(PROJECT_ROOT)["dirty"] and not args.allow_dirty:
         print("refused: uncommitted changes; commit them or pass --allow-dirty (recorded in run.json)", file=sys.stderr)
         return 1
+    guard = nullcontext()
     if data.supervision_layer and not args.g1_smoke:
-        from sentinel.train.g1 import check_gpu_smoke
+        from sentinel.train.g1 import check_gpu_smoke, exclusive_training_run
 
         if args.g1_smoke_report is None:
             parser.error("G1 training needs --g1-smoke-report from the approved GPU smoke stage")
@@ -140,12 +145,7 @@ def main(argv: list[str] | None = None) -> int:
             check_gpu_smoke(args.g1_smoke_report, config, data)
         except (OSError, ValueError, RuntimeError) as exc:
             parser.error(str(exc))
-        existing = config.output_dir / "run.json"
-        if existing.exists():
-            if json.loads(existing.read_text(encoding="utf-8")).get("status") == "completed":
-                parser.error("this G1 seed is already trained; use the evaluation stage")
-            if not args.resume:
-                parser.error("this G1 seed has an existing run; recover with --resume")
+        guard = exclusive_training_run(config, resume=args.resume)
     import torch
 
     try:
@@ -160,7 +160,8 @@ def main(argv: list[str] | None = None) -> int:
                 atomic_write_text(args.g1_smoke_report, output)
             print(output.rstrip())
             return 0
-        run = train(config, data, resume=args.resume, project_root=PROJECT_ROOT)
+        with guard:
+            run = train(config, data, resume=args.resume, project_root=PROJECT_ROOT)
     except KeyboardInterrupt:
         print("interrupted; resume with --resume", file=sys.stderr)
         return EXIT_INTERRUPTED
