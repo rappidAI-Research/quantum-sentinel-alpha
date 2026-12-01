@@ -1,12 +1,33 @@
 # Quantum Sentinel Alpha Status
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 ## Current phase
 
 Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off readiness (PR #2), pre-bake-off hardening, **foundation finalization (Qwen3.5-9B)** and **Sentinel Garden** (PR #4), the **QLoRA training pipeline** (PR #5, not run), the **Sentinel Garden seed over the full advisory population** with a quality audit and a rights review queue (PR #6), the **training-readiness hardening** of November 2026 (target integrity, no invented confidence, patch supervision, independent-review packages, checkpoint trust boundary; coding sandbox in a separate PR), the **pilot rights review** (PR #9), **Sentinel Garden v2 with the training-cohort rights review** (PR #10), the **training authorization** (PR #12) and **Sentinel Garden v3** (PR #13) and the **Ornith-1.5-9B foundation integration** (this milestone). The data work for the first training run is complete and **authorized** (`docs/TRAINING_AUTHORIZATION.md`, decisions of 2026-11-15 and 2026-11-24): Garden v3 holds 1,464 training-approved records from 533 repositories, i.e. 1,871 training and 187 validation examples (detection + patch), and `python -m sentinel.train --dry-run` passes. What remains is approved GPU time. No model has been run or trained. The training foundation is now **`ornith-ai/Ornith-1.5-9B@489cb97…`** (docs/FOUNDATION.md), integrated and checked offline against its real files; the GPU procedure is docs/GPU_RUNBOOK.md.
 
 ## Completed
+
+### Evaluation infrastructure: inference cache, checkpoints, progress, preflight (2026-12-01, no GPU run)
+
+`docs/EVAL_INFRASTRUCTURE.md`, `docs/GPU_RUNBOOK.md` § 19.
+- **Root cause of the >20 h X2′ run:** the foundation ships `use_cache=false`, so generation decoded without a cache. With the cache, the owner measured 4.4× the decoding throughput (5.60 → 24.66 tok/s).
+- **Inference cache:**
+  - now enabled for generation only, through the model's own hybrid cache;
+  - `--kv-cache auto|on|off`;
+  - its effective use is verified at run time and recorded together with kernel and package provenance.
+- **Execution:**
+  - crash-safe per-case checkpoints with a compatibility fingerprint;
+  - resume by rerunning the same command;
+  - per-case seeds for sampled runs;
+  - live progress with ETA and cost;
+  - Ctrl+C / SIGTERM handling;
+  - wall-clock and token budgets.
+  - Incomplete runs never produce an artifact.
+- **Preflight:** a bounded preflight and a cache-equivalence check (`python -m sentinel.eval.preflight`).
+- **X2′:** integration that keeps the pre-registered design, archives the earlier greedy result as legacy, and refuses to compare runs from mixed environments.
+- **Tested on CPU** (a tiny real Qwen3.5 model and a scripted backend). **GPU validation is still open**: `scripts/dso1_gpu.sh x2-preflight`.
+- **X1 (human review) is deferred** by the owner and stays an unresolved limitation.
 
 ### DSO1: post-TO2 root-cause analysis (2026-11-30, analysis only, nothing trained)
 

@@ -274,6 +274,14 @@ Nothing else was changed:
 
 ## 8. Revised DSO1 plan
 
+> **Status 2026-12-01** (reported by the owner; not recomputed here).
+> - X0, X0b and X-F are complete.
+> - **X1 (human review) is deferred** by the owner, because the original review packages are not fully available on the GPU instance. Until it is done, label noise and decidability remain **unresolved scientific limitations**: every model result is still read against unadjudicated labels.
+> - X2′ was started and interrupted after more than 20 h: generation ran without the inference cache.
+> - `docs/EVAL_INFRASTRUCTURE.md` fixes this, without changing the X2′ design. It adds the cache, checkpoints, resume, per-case seeding, progress and a preflight.
+> - The earlier greedy result A came from another kernel and cache configuration. It is kept as historical evidence and not combined with new runs: A is generated again together with B and C, in one environment.
+> - G2 stays conditional on the X2′ evidence and on its authorization. E2 step 200 stays the reference adapter.
+
 This plan replaces DSO1 § 8–10. Each item says what it tests and why it is needed, given what is and is not known.
 
 **Removed or merged:**

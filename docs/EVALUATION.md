@@ -162,3 +162,8 @@ Roles are recomputed for v6 from the same frozen split; new sources only add rep
 - **Final test.** `final_test` (91) is now large enough for a first reading of recall and false positives, but Go is barely represented, so report per language. `previous_holdout` (452) stays reported separately: whether the v3 holdout was ever evaluated is still not confirmed, and the repository holds no record of such a run.
 - **External benchmarks.** Repository-level (VLoc Bench, file F1) and synthetic (OWASP Benchmark Python, GPL-3.0) benchmarks are never combined with Garden's function-level scores. The OpenSSF CVE Benchmark's vulnerabilities are excluded from Garden training (`data/garden/benchmarks/ossf_cve_benchmark.jsonl`), so a function-level OpenSSF set can be derived later without contamination.
 - **Tool tests** (CodeQL) are training data only; they never enter an evaluation set.
+
+## Execution of long runs (2026-12-01)
+
+Generation uses the model's inference cache. Every case is checkpointed; a rerun resumes, and sampled cases are seeded per case. Progress is shown live, and budgets apply between cases. An incomplete run writes no artifact. Details, guarantees and limits: `docs/EVAL_INFRASTRUCTURE.md`. A run's `execution` block records its sessions and its compatibility fingerprint; `runtime.inference_cache`, `runtime.kernel_implementations` and `runtime.package_versions` record the environment. `sentinel.eval.compare` lists differing environments as notes, and `dso1_audit runs` refuses to combine them.
+

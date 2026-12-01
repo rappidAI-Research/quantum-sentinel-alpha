@@ -5,12 +5,17 @@
 # Stages, in this order:
 #   scripts/dso1_gpu.sh x0                   # CPU: diagnostics on the saved TO1/TO2 scores, run data hashes (X0, X0b)
 #   scripts/dso1_gpu.sh xf                   # GPU about 0.3 h: foundation teacher-forced scores, development and validation (X-F)
-#   scripts/dso1_gpu.sh x2                   # GPU about 3-6 h: zero-shot, thinking vs non-thinking, foundation only (X2')
+#   scripts/dso1_gpu.sh x2-preflight         # GPU about 15-25 min: kernels, cache, cache equivalence, throughput, runtime estimate
+#   scripts/dso1_gpu.sh x2-legacy            # CPU: move X2' artifacts made before checkpointed execution to a history folder
+#   scripts/dso1_gpu.sh x2                   # GPU about 4-5 h (worst case about 17 h): X2', resumable; rerun to resume
 #   scripts/dso1_gpu.sh train <seed2|half_data>     # GPU about 2.8 h / 1.4 h: X-S, X-L
 #   scripts/dso1_gpu.sh evaluate <seed2|half_data>  # GPU about 1 h each: scores, plateau, comparison with E2 (no generation)
 #   DRY_RUN=1 scripts/dso1_gpu.sh x2         # print the commands, run nothing
 #
 # Finished outputs are skipped on a rerun, and an interrupted training run resumes (helpers from scripts/to1_gpu.sh).
+# X2' generation is checkpointed case by case (docs/EVAL_INFRASTRUCTURE.md): Ctrl+C stops after the current case
+# (twice: at once), SIGTERM at once; rerunning `x2` resumes exactly where it stopped. Optional limits for one
+# invocation: MAX_WALL_HOURS=6 MAX_GENERATED_TOKENS=500000; GPU_HOURLY_USD (default 1.861) prices the progress display.
 # There is no final stage: no stage reads final_test or holdout_reserved. Zero-shot probe cases include
 # training records and are run on the foundation only (run_model and decision_scores refuse an adapter on them).
 set -euo pipefail
@@ -78,27 +83,100 @@ xf() {
     --run "foundation=$O/foundation/cal-bf16.json" --output "$O/foundation/scores-validation.json"
 }
 
+P2=$O/x2
+GPU_HOURLY_USD=${GPU_HOURLY_USD:-1.861}  # g6e.xlarge on-demand (docs/TRAINING_OPTIMIZATION_V2.md § 8); display only
+
+x2_cases() {
+  run mkdir -p "$P2/runs"
+  run_once "$P2/probe-train.jsonl" python -m sentinel.eval.decision_scores probe-cases --records "$G/train.jsonl" \
+    --pairs "$PROBE_PAIRS" --seed "$PROBE_SEED" --output "$P2/probe-train.jsonl"
+  run_once "$P2/probe-validation.jsonl" python -m sentinel.eval.decision_scores probe-cases --records "$CAL" \
+    --pairs 1000 --seed "$PROBE_SEED" --output "$P2/probe-validation.jsonl"
+}
+
+# the three pre-registered variants (docs/DSO1_AUDIT.md § 8), unchanged
+variant_args() {  # variant_args A|B|C -> VARIANT_ARGS, VARIANT_FILE, VARIANT_LABEL
+  case "$1" in
+    A) VARIANT_ARGS=(); VARIANT_FILE=nothink-greedy; VARIANT_LABEL="Foundation | A: non-thinking / greedy" ;;
+    B) VARIANT_ARGS=(--enable-thinking "${SAMPLING[@]}" --max-new-tokens "$THINK_TOKENS"); VARIANT_FILE=think-sampled; VARIANT_LABEL="Foundation | B: thinking / sampled" ;;
+    C) VARIANT_ARGS=("${SAMPLING[@]}"); VARIANT_FILE=nothink-sampled; VARIANT_LABEL="Foundation | C: non-thinking / sampled" ;;
+  esac
+}
+
+# one variant on one case set: run_model skips a complete artifact with exactly these settings, resumes its
+# checkpoint, and refuses (exit 4) an artifact or checkpoint made with other settings, code or kernels
+x2_variant() {  # x2_variant SET A|B|C
+  local set=$1 limits=() status=0
+  variant_args "$2"
+  [ -n "${MAX_WALL_HOURS:-}" ] && limits+=(--max-wall-hours "$MAX_WALL_HOURS")
+  [ -n "${MAX_GENERATED_TOKENS:-}" ] && limits+=(--max-generated-tokens "$MAX_GENERATED_TOKENS")
+  run python -m sentinel.eval.run_model --model "$M" --revision "$REV" --cases "$P2/probe-$set.jsonl" "${VARIANT_ARGS[@]}" \
+    --progress-title "DSO1 X2' ($set)" --progress-variant "$VARIANT_LABEL" --gpu-hourly-usd "$GPU_HOURLY_USD" "${limits[@]}" \
+    --output "$P2/runs/$set-$VARIANT_FILE.json" < /dev/null || status=$?
+  if [ "$status" -eq 75 ]; then
+    echo "X2' stopped before $set/$VARIANT_FILE was complete; completed cases are kept. Resume: scripts/dso1_gpu.sh x2" >&2
+    exit 75
+  elif [ "$status" -ne 0 ]; then
+    exit "$status"
+  fi
+}
+
 x2() {
-  local P=$O/x2 set
-  run mkdir -p "$P/runs"
-  run_once "$P/probe-train.jsonl" python -m sentinel.eval.decision_scores probe-cases --records "$G/train.jsonl" \
-    --pairs "$PROBE_PAIRS" --seed "$PROBE_SEED" --output "$P/probe-train.jsonl"
-  run_once "$P/probe-validation.jsonl" python -m sentinel.eval.decision_scores probe-cases --records "$CAL" \
-    --pairs 1000 --seed "$PROBE_SEED" --output "$P/probe-validation.jsonl"
-  for set in train validation; do
-    # A: the evaluation protocol (non-thinking, greedy); B: thinking with the vendor's sampling;
-    # C: non-thinking with the same sampling, so B - C isolates reasoning from the decoding change
-    run_once "$P/runs/$set-nothink-greedy.json" python -m sentinel.eval.run_model --model "$M" --revision "$REV" \
-      --cases "$P/probe-$set.jsonl" --output "$P/runs/$set-nothink-greedy.json" < /dev/null
-    run_once "$P/runs/$set-think-sampled.json" python -m sentinel.eval.run_model --model "$M" --revision "$REV" \
-      --cases "$P/probe-$set.jsonl" --enable-thinking "${SAMPLING[@]}" --max-new-tokens "$THINK_TOKENS" \
-      --output "$P/runs/$set-think-sampled.json" < /dev/null
-    run_once "$P/runs/$set-nothink-sampled.json" python -m sentinel.eval.run_model --model "$M" --revision "$REV" \
-      --cases "$P/probe-$set.jsonl" "${SAMPLING[@]}" --output "$P/runs/$set-nothink-sampled.json" < /dev/null
-    run_once "$P/report-$set.json" python -m sentinel.eval.dso1_audit runs --cases "$P/probe-$set.jsonl" \
-      --run "nothink-greedy=$P/runs/$set-nothink-greedy.json" --run "nothink-sampled=$P/runs/$set-nothink-sampled.json" \
-      --run "think-sampled=$P/runs/$set-think-sampled.json" --output "$P/report-$set.json"  # B - A, C - A and B - C
+  local set v
+  x2_cases
+  # the short variants first: a stop or a budget leaves complete A and C runs rather than half of everything
+  for v in A C B; do
+    for set in train validation; do
+      x2_variant "$set" "$v"
+    done
   done
+  # a report only from three complete runs of one environment (dso1_audit refuses mixed environments)
+  for set in train validation; do
+    run_once "$P2/report-$set.json" python -m sentinel.eval.dso1_audit runs --cases "$P2/probe-$set.jsonl" \
+      --run "nothink-greedy=$P2/runs/$set-nothink-greedy.json" --run "nothink-sampled=$P2/runs/$set-nothink-sampled.json" \
+      --run "think-sampled=$P2/runs/$set-think-sampled.json" --output "$P2/report-$set.json"  # B - A, C - A and B - C
+  done
+}
+
+# bounded checks before the long run: nothing here is a scientific result
+x2_preflight() {
+  local F=$P2/preflight
+  x2_cases
+  run mkdir -p "$F"
+  variant_args B
+  run_once "$F/perf-B.json" python -m sentinel.eval.preflight perf --model "$M" --revision "$REV" --cases "$P2/probe-train.jsonl" \
+    --case-limit 4 "${VARIANT_ARGS[@]}" --full-cases 316 --gpu-hourly-usd "$GPU_HOURLY_USD" --output "$F/perf-B.json"
+  variant_args A
+  run_once "$F/perf-A.json" python -m sentinel.eval.preflight perf --model "$M" --revision "$REV" --cases "$P2/probe-train.jsonl" \
+    --case-limit 4 --full-cases 316 --gpu-hourly-usd "$GPU_HOURLY_USD" --output "$F/perf-A.json"
+  # protocol A (greedy, 384 tokens) with and without the cache: logits, tokens and parsed fields
+  run_once "$F/cache-equivalence.json" python -m sentinel.eval.preflight cache-equivalence --model "$M" --revision "$REV" \
+    --cases "$P2/probe-train.jsonl" --case-limit 4 --output "$F/cache-equivalence.json"
+}
+
+# X2' artifacts written before checkpointed execution (no fingerprint; made without the inference cache, with other
+# kernels) are moved, never deleted: they stay historical evidence and are never combined with new runs
+x2_legacy() {
+  local dest f moved=0
+  dest=$P2/legacy-$(date -u +%Y%m%dT%H%M%SZ)
+  for f in "$P2"/runs/*.json "$P2"/report-*.json; do
+    [ -e "$f" ] || continue
+    if python -c "import json,sys; sys.exit(0 if 'execution' in json.load(open(sys.argv[1])) else 1)" "$f" 2>/dev/null; then
+      continue
+    fi
+    run mkdir -p "$dest"
+    run mv "$f" "$dest/"
+    moved=$((moved + 1))
+  done
+  if [ "$moved" -gt 0 ] && ! dry; then
+    printf '%s\n' "Moved by scripts/dso1_gpu.sh x2-legacy on $(date -u +%FT%TZ): X2' artifacts made before checkpointed execution" \
+      "(no inference cache, earlier kernel configuration). Historical evidence only; not combined with later runs." > "$dest/README.txt"
+  fi
+  if [ "$moved" -gt 0 ]; then
+    echo "$moved legacy X2' file(s) moved to $dest" >&2
+  else
+    echo "no legacy X2' files in $P2" >&2
+  fi
 }
 
 # DSO1 evaluation of a new run: teacher-forced scores and the plateau next to E2; no calibration, no generation,
@@ -137,6 +215,8 @@ case "${1:-}" in
   x0) x0 ;;
   xf) xf ;;
   x2) x2 ;;
+  x2-preflight) x2_preflight ;;
+  x2-legacy) x2_legacy ;;
   train)
     one_experiment "${2:-}" train
     train
@@ -146,7 +226,7 @@ case "${1:-}" in
     evaluate_light "$2"
     ;;
   *)
-    sed -n '2,15p' "$0" >&2
+    sed -n '2,22p' "$0" >&2
     exit 2
     ;;
 esac

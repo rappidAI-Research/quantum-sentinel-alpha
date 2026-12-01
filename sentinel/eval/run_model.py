@@ -25,6 +25,7 @@ from typing import Any
 
 from sentinel.eval.backends import (
     DTYPES,
+    KV_CACHE_MODES,
     QUANTIZATION_MODES,
     BaselineBackend,
     GenerationSettings,
@@ -36,13 +37,16 @@ from sentinel.eval.bakeoff import load_bakeoff
 from sentinel.eval.coding_regression import SUITES, not_run
 from sentinel.eval.io import PROJECT_ROOT, load_jsonl
 from sentinel.eval.prompt import PROMPT_VERSION, PROMPTS
-from sentinel.eval.runner import check_adapter_prompt, is_immutable_revision, run_quickeval, write_artifact
+from sentinel.eval.checkpoint import CheckpointError, EvalCheckpoint, canonical_sha256
+from sentinel.eval.execution import INCOMPLETE_EXIT_CODE, EvaluationIncomplete, RunLimits, StopController
+from sentinel.eval.progress import PROGRESS_MODES, ProgressReporter
+from sentinel.eval.runner import check_adapter_prompt, evaluation_fingerprint, is_immutable_revision, run_quickeval, write_artifact
 from sentinel.eval.sandbox import IsolationUnavailable
 
 # Flags that would change the shared bake-off setup; rejected together with --bakeoff.
 SHARED_SETUP_FLAGS = (
     "model", "cases", "device", "dtype", "quantization", "max_new_tokens", "coding_suite", "prompt_version", "finding_logit_bias", "calibration",
-    "enable_thinking", "do_sample", "temperature", "top_p", "top_k", "generation_seed",
+    "enable_thinking", "do_sample", "temperature", "top_p", "top_k", "generation_seed", "kv_cache",
 )
 # DSO1 zero-shot probe cases (decision_scores probe-cases) include training records: foundation only
 PROBE_SOURCE_KIND = "zero_shot_probe"
@@ -104,6 +108,29 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--top-p", type=float)
     parser.add_argument("--top-k", type=int)
     parser.add_argument("--generation-seed", type=int, help="torch seed for sampled decoding (default 0)")
+    parser.add_argument(
+        "--kv-cache",
+        choices=KV_CACHE_MODES,
+        help="inference cache for generation (default auto: the model's own cache; off: slow exact reference, e.g. to "
+        "reproduce artifacts made before the cache was enabled). Recorded in runtime.inference_cache",
+    )
+    # Execution (docs/EVAL_INFRASTRUCTURE.md): checkpoint/resume, progress, limits
+    parser.add_argument("--checkpoint-dir", type=Path, help="where completed cases are persisted (default: <output>.checkpoint)")
+    parser.add_argument("--no-checkpoint", action="store_true", help="do not persist cases (an interruption then loses the run)")
+    parser.add_argument("--keep-checkpoint", action="store_true", help="keep the checkpoint after the artifact is written")
+    parser.add_argument(
+        "--allow-code-change-on-resume",
+        action="store_true",
+        help="resume a checkpoint started at another git commit (recorded; the artifact is then not reportable)",
+    )
+    parser.add_argument("--replace-existing", action="store_true", help="overwrite an existing --output that does not match this run")
+    parser.add_argument("--progress", choices=PROGRESS_MODES, default="auto", help="live progress: tty block, one line per case, or off")
+    parser.add_argument("--progress-title", default="QuickEval", help="experiment name shown in the progress display")
+    parser.add_argument("--progress-variant", help="variant shown in the progress display (default: derived from the settings)")
+    parser.add_argument("--heartbeat-seconds", type=float, default=60.0, help="line mode: a heartbeat line during long generations")
+    parser.add_argument("--max-wall-hours", type=float, help="stop between cases after this many hours (resumable)")
+    parser.add_argument("--max-generated-tokens", type=int, help="stop between cases after this many generated tokens in this session (resumable)")
+    parser.add_argument("--gpu-hourly-usd", type=float, help="show elapsed and estimated cost at this GPU price")
     parser.add_argument("--limit", type=int, help="smoke test on the first N cases; never reportable")
     parser.add_argument("--allow-unpinned", action="store_true", help="permit a non-reportable run without a pinned revision")
     parser.add_argument(
@@ -164,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         coding_suite_name = args.coding_suite
         prompt_version = args.prompt_version or PROMPT_VERSION
         runtime = RuntimeSettings(
-            **{key: value for key in ("device", "dtype", "quantization") if (value := getattr(args, key)) is not None}
+            **{key: value for key in ("device", "dtype", "quantization", "kv_cache") if (value := getattr(args, key)) is not None}
         )
         bias = args.finding_logit_bias
         if args.calibration:
@@ -247,22 +274,78 @@ def main(argv: list[str] | None = None) -> int:
         display_path = str(cases_path.resolve().relative_to(PROJECT_ROOT))
     except ValueError:
         display_path = str(cases_path)
-    artifact = run_quickeval(
-        cases,
-        backend,
-        model_id=model_id,
-        revision=revision,
-        generation=generation,
-        runtime=runtime,
-        cases_path=display_path,
-        full_case_set=full_case_set,
-        bakeoff=bakeoff_meta,
-        coding_suite=coding_suite,
-        coding_not_run=coding_skipped,
-        prompt_version=prompt_version,
-        calibration=calibration,
+
+    # An existing artifact either IS this run (then nothing is generated again) or is refused: results made with
+    # other settings, code or kernels are never silently reused or overwritten.
+    fingerprint = evaluation_fingerprint(
+        cases, backend, model_id=model_id, revision=revision, generation=generation, runtime=runtime,
+        prompt_version=prompt_version, calibration=calibration, coding_suite=getattr(coding_suite, "name", None),  # as run_quickeval
     )
+    if args.output.exists() and not args.replace_existing:
+        try:
+            existing = json.loads(args.output.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            existing = {}
+        recorded = (existing.get("execution") or {}).get("fingerprint_sha256")
+        if recorded == canonical_sha256(fingerprint):
+            print(f"{args.output} is already complete for exactly these settings; nothing to do")
+            return 0
+        why = "it was written before checkpointed execution (no fingerprint)" if recorded is None else "it was made with other settings"
+        print(
+            f"error: {args.output} exists and {why}. It is kept as it is. Move it to a history folder to run again, e.g.\n"
+            f"  mkdir -p {args.output.parent}/history && mv {args.output} {args.output.parent}/history/\n"
+            "or pass --replace-existing.",
+            file=sys.stderr,
+        )
+        return 4
+
+    checkpoint = None if args.no_checkpoint else EvalCheckpoint(args.checkpoint_dir or args.output.with_name(args.output.name + ".checkpoint"))
+    variant = args.progress_variant or " | ".join(
+        (
+            "adapter " + args.adapter.name if args.adapter else "foundation",
+            ("thinking" if generation.enable_thinking else "non-thinking") + " / " + ("sampled" if generation.do_sample else "greedy"),
+        )
+    )
+    progress = None if args.progress == "off" else ProgressReporter(
+        args.progress_title, variant, len(cases), mode=args.progress, heartbeat_seconds=args.heartbeat_seconds, hourly_usd=args.gpu_hourly_usd
+    )
+    try:
+        limits = RunLimits(
+            max_wall_seconds=args.max_wall_hours * 3600 if args.max_wall_hours is not None else None,
+            max_generated_tokens=args.max_generated_tokens,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+    try:
+        artifact = run_quickeval(
+            cases,
+            backend,
+            model_id=model_id,
+            revision=revision,
+            generation=generation,
+            runtime=runtime,
+            cases_path=display_path,
+            full_case_set=full_case_set,
+            bakeoff=bakeoff_meta,
+            coding_suite=coding_suite,
+            coding_not_run=coding_skipped,
+            prompt_version=prompt_version,
+            calibration=calibration,
+            checkpoint=checkpoint,
+            progress=progress,
+            stop=StopController(),
+            limits=limits,
+            allow_code_change=args.allow_code_change_on_resume,
+        )
+    except CheckpointError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 4
+    except EvaluationIncomplete as exc:
+        print(f"{exc}\nNo artifact was written. Run the same command again to resume.", file=sys.stderr)
+        return INCOMPLETE_EXIT_CODE
     write_artifact(args.output, artifact)
+    if checkpoint is not None and not args.keep_checkpoint:
+        checkpoint.remove()
 
     metrics = artifact["metrics"]
     print(f"wrote {args.output} ({artifact['cases']['count']} cases, reportable={artifact['reportable']})")
