@@ -209,6 +209,25 @@ def execution_environment(backend: ModelBackend) -> dict[str, Any]:
     }
 
 
+class _GuardedBackend:
+    """The backend as the coding-regression suite sees it: `before()` runs before every generation (it raises to
+    stop the run between tasks) and `after(result, seconds)` after it (accounting; it raises on an interrupted
+    generation, so a partial answer is never scored). Everything else is the wrapped backend."""
+
+    def __init__(self, backend: ModelBackend, before: Any, after: Any) -> None:
+        self._backend, self._before, self._after = backend, before, after
+
+    def generate(self, messages: list[dict[str, str]]) -> Any:
+        self._before()
+        start = time.perf_counter()
+        result = self._backend.generate(messages)
+        self._after(result, time.perf_counter() - start)
+        return result
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._backend, name)
+
+
 def run_quickeval(
     cases: list[dict[str, Any]],
     backend: ModelBackend,
@@ -283,6 +302,9 @@ def run_quickeval(
         "cases_generated": 0,
         "generated_tokens": 0,
         "generation_seconds": 0.0,
+        "coding_tasks_generated": 0,
+        "coding_generated_tokens": 0,
+        "coding_seconds": 0.0,
         "limits": limits.as_dict(),
         "stopped": None,
     }
@@ -350,22 +372,47 @@ def run_quickeval(
                 progress.case_finished(latency, result.generated_tokens, parsed.prediction["decision"] == "invalid", checkpoint is not None)
                 if checkpoint is not None:
                     checkpoint.write_progress(progress.snapshot())
+
+        final: list[dict[str, Any]] = [r for r in records if r is not None]
+        assert len(final) == len(cases)
+        predictions = [record["prediction"] for record in final]
+        validate_predictions(predictions)
+        metrics = score(cases, predictions).as_dict()
+
+        if coding_suite is not None:
+            # The session stays open through the coding regression: stop requests and the invocation's limits are
+            # checked before every coding task and its generation counts toward the token budget. Coding answers
+            # are not checkpointed; a run stopped here resumes with every security case restored and runs the
+            # coding regression again in full (same seed, so the same draws).
+            def coding_stopped(reason: str) -> EvaluationIncomplete:
+                finish_session(f"{reason} (during the coding regression)")
+                close_progress(f"stopped: {reason} during the coding regression (it runs again in full on resume; all security cases are kept)")
+                return EvaluationIncomplete(f"{reason} during the coding regression", len(cases), len(cases), str(checkpoint.directory) if checkpoint is not None else None)
+
+            def before_coding_task() -> None:
+                done = session["coding_tasks_generated"]
+                mean = session["coding_seconds"] / done if done else None
+                reason = stop.reason or limits.exceeded(time.perf_counter() - session_start, session["generated_tokens"], mean)
+                if reason:
+                    raise coding_stopped(reason)
+
+            def after_coding_task(result: Any, seconds: float) -> None:
+                if result.interrupted or stop.abort:  # a partial answer is never scored
+                    raise coding_stopped(stop.reason or "interrupted")
+                session["coding_tasks_generated"] += 1
+                session["coding_seconds"] += seconds
+                session["coding_generated_tokens"] += result.generated_tokens or 0
+                session["generated_tokens"] += result.generated_tokens or 0
+
+            if generation.do_sample:
+                # its own seed: coding answers must not depend on whether the security cases were generated or restored
+                backend.reseed(case_seed(generation.seed, f"coding-regression:{getattr(coding_suite, 'name', '')}", generation.seed_protocol))
+            notify(f"coding regression {getattr(coding_suite, 'name', '')}: all security cases are complete")
+            coding = coding_suite.run(_GuardedBackend(backend, before_coding_task, after_coding_task)).as_dict()
+        else:
+            coding = coding_not_run or not_run()
     finish_session(None)
     close_progress("complete")
-
-    final: list[dict[str, Any]] = [r for r in records if r is not None]
-    assert len(final) == len(cases)
-    predictions = [record["prediction"] for record in final]
-    validate_predictions(predictions)
-    metrics = score(cases, predictions).as_dict()
-
-    if coding_suite is not None:
-        if generation.do_sample:
-            # its own seed: coding answers must not depend on whether the security cases were generated or restored
-            backend.reseed(case_seed(generation.seed, f"coding-regression:{getattr(coding_suite, 'name', '')}", generation.seed_protocol))
-        coding = coding_suite.run(backend).as_dict()
-    else:
-        coding = coding_not_run or not_run()
 
     sessions = (checkpoint.sessions() if checkpoint is not None else []) or [session]
     generation_seconds = sum(float(r["latency_seconds"]) for r in final)

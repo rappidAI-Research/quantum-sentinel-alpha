@@ -474,6 +474,52 @@ def test_coding_regression_of_a_sampled_run_has_its_own_seed(tmp_path: Path) -> 
     assert fresh.seed_at_start == resumed_suite.seed_at_start == expected
 
 
+class GeneratingSuite:
+    """A coding-regression suite that generates one answer per task, as CodingV1 does."""
+
+    name = "coding-v1"
+
+    def __init__(self, tasks: int = 4) -> None:
+        self.tasks, self.generated, self.sigint = tasks, 0, None
+
+    def preflight(self) -> None:
+        return None
+
+    def run(self, backend: Any) -> Any:
+        self.sigint = signal.getsignal(signal.SIGINT)
+        for _ in range(self.tasks):
+            backend.generate([{"role": "user", "content": "write a function"}])
+            self.generated += 1
+        return type("R", (), {"as_dict": lambda self: {"status": "not_run", "reason": "test"}})()
+
+
+def test_the_invocation_limits_also_hold_during_the_coding_regression(tmp_path: Path) -> None:
+    # review round 5 (PR #24): 8 cases x 10 tokens exhaust a budget of 80, so no coding task may start; coding
+    # tokens count toward the budget; a run stopped there resumes with every security case restored
+    first = GeneratingSuite()
+    with pytest.raises(EvaluationIncomplete, match="token budget.*during the coding regression"):
+        run(Scripted(), EvalCheckpoint(tmp_path / "c"), coding_suite=first, limits=RunLimits(max_generated_tokens=80))
+    assert first.generated == 0
+    second = GeneratingSuite()
+    with pytest.raises(EvaluationIncomplete, match="during the coding regression"):
+        run(Scripted(), EvalCheckpoint(tmp_path / "c"), coding_suite=second, limits=RunLimits(max_generated_tokens=20))
+    assert second.generated == 2  # 2 x 10 coding tokens use the budget of this invocation
+    session = EvalCheckpoint(tmp_path / "c").sessions()[-1]
+    assert session["coding_generated_tokens"] == 20 and session["generated_tokens"] == 20 and "coding regression" in session["stopped"]
+    backend, last = Scripted(), GeneratingSuite()
+    artifact = run(backend, EvalCheckpoint(tmp_path / "c"), coding_suite=last)
+    assert backend.calls == 4 and last.generated == 4  # no security case again; the coding regression in full
+    assert artifact["execution"]["resumed_cases"] == len(CASES)
+
+
+def test_sigterm_during_the_coding_regression_discards_the_partial_answer(tmp_path: Path) -> None:
+    stop, suite = StopController(), GeneratingSuite()
+    with pytest.raises(EvaluationIncomplete, match="SIGTERM.*during the coding regression"):
+        run(Scripted(abort_at=len(CASES) + 2), EvalCheckpoint(tmp_path / "c"), coding_suite=suite, stop=stop)
+    assert suite.generated == 1 and suite.sigint == stop._on_sigint  # the handlers stay installed through it
+    assert len(EvalCheckpoint(tmp_path / "c").cases_path.read_text().splitlines()) == len(CASES)
+
+
 def test_kv_cache_mode_is_part_of_the_fingerprint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert _cli(tmp_path, monkeypatch, Scripted(), "--max-generated-tokens", "25") == 75
     assert _cli(tmp_path, monkeypatch, Scripted(), "--kv-cache", "off") == 4  # a run started with the cache never mixes with one without

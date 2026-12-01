@@ -174,6 +174,11 @@ How the numbers are made:
   - `--max-wall-hours H`: the run also stops early when the mean case would overrun the limit;
   - `--max-generated-tokens N`.
 - A budget stop is an ordinary resumable stop (exit 75).
+- **A run with a coding-regression suite** stays under the same signals and budgets until the suite ends:
+  - the budgets are checked before every coding task;
+  - coding tokens count toward `--max-generated-tokens`;
+  - a stop there or SIGTERM discards the coding answers (they are not checkpointed and a partial one is never scored);
+  - on resume every security case is restored and the coding regression runs again in full, with the same seed.
 - The token budget of a reply (`--max-new-tokens`, 4,096 for X2′ thinking) is never reduced to save time.
 
 ## 6. Performance preflight and cache equivalence
