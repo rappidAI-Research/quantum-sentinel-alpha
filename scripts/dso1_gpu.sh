@@ -110,8 +110,8 @@ x2_variant() {  # x2_variant SET A|B|C
   variant_args "$2"
   [ -n "${MAX_WALL_HOURS:-}" ] && limits+=(--max-wall-hours "$MAX_WALL_HOURS")
   [ -n "${MAX_GENERATED_TOKENS:-}" ] && limits+=(--max-generated-tokens "$MAX_GENERATED_TOKENS")
-  run python -m sentinel.eval.run_model --model "$M" --revision "$REV" --cases "$P2/probe-$set.jsonl" "${VARIANT_ARGS[@]}" \
-    --progress-title "DSO1 X2' ($set)" --progress-variant "$VARIANT_LABEL" --gpu-hourly-usd "$GPU_HOURLY_USD" "${limits[@]}" \
+  run python -m sentinel.eval.run_model --model "$M" --revision "$REV" --cases "$P2/probe-$set.jsonl" ${VARIANT_ARGS[@]+"${VARIANT_ARGS[@]}"} \
+    --progress-title "DSO1 X2' ($set)" --progress-variant "$VARIANT_LABEL" --gpu-hourly-usd "$GPU_HOURLY_USD" ${limits[@]+"${limits[@]}"} \
     --output "$P2/runs/$set-$VARIANT_FILE.json" < /dev/null || status=$?
   if [ "$status" -eq 75 ]; then
     echo "X2' stopped before $set/$VARIANT_FILE was complete; completed cases are kept. Resume: scripts/dso1_gpu.sh x2" >&2
@@ -160,7 +160,11 @@ x2_preflight() {
     echo "x2-preflight: at least one check needs attention (see the 'problems' in $F/*.json); do not start x2 yet" >&2
     exit 1
   fi
-  echo "x2-preflight: all checks passed ($F)" >&2
+  if dry; then
+    echo "x2-preflight: dry run complete" >&2
+  else
+    echo "x2-preflight: all checks passed ($F)" >&2
+  fi
 }
 
 # X2' artifacts written before checkpointed execution (no fingerprint; made without the inference cache, with other

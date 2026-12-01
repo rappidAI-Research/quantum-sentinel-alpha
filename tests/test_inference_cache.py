@@ -160,11 +160,13 @@ def test_stopped_means_ended_on_a_stop_token_not_on_the_budget() -> None:
 
 
 def test_kernel_resolution_and_versions_are_recorded() -> None:
+    from sentinel.eval.cache_validation import selected_kernels
+
     backend = tiny_backend()
     described = backend.describe()
-    implementations = kernel_implementations(backend._model)
+    implementations = selected_kernels(backend._model)
     assert implementations and set(implementations) == {"torch_chunk_gated_delta_rule", "torch_recurrent_gated_delta_rule", "causal_conv1d_fn", "causal_conv1d_update"}
-    assert described["kernel_implementations"] == implementations
+    assert described["kernel_implementations"] == kernel_implementations(backend._model)
     assert described["package_versions"]["transformers"] and "flash-linear-attention" in described["package_versions"]
     assert described["inference_cache"]["requested"] == "auto"
 
