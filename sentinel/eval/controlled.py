@@ -105,13 +105,14 @@ def generate_controlled(backend: HFBackend, inputs: Any, budget: ReasoningBudget
             turn_stop = stop == backend._stop_ids[0]
             final_exhausted = len(final) == budget.final_tokens and stop is None and not interrupted
             answer = final[:-1] if stop is not None else final
-            text = backend._tokenizer.decode(answer, skip_special_tokens=False).strip()
             if transition.opener in answer or transition.closer in answer:
                 failure = "unexpected thinking marker in final answer"
-            elif not text:
-                failure = "missing final answer"
-            elif not turn_stop:
-                failure = "final-answer token budget exhausted" if final_exhausted else "incorrect final stop token"
+            else:
+                text = backend._tokenizer.decode(answer, skip_special_tokens=False).strip()
+                if not text:
+                    failure = "missing final answer"
+                elif not turn_stop:
+                    failure = "final-answer token budget exhausted" if final_exhausted else "incorrect final stop token"
 
     return GenerationResult(
         text=text,

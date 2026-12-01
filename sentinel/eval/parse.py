@@ -138,6 +138,15 @@ def _validate(payload: dict[str, Any], line_count: int) -> tuple[dict[str, Any] 
     return finding, decision, _evidence(payload["evidence"], required=True)
 
 
+def _unique_json_fields(items: list[tuple[str, Any]]) -> dict[str, Any]:
+    values = {}
+    for key, value in items:
+        if key in values:
+            raise OutputError(f"duplicate JSON field: {key}")
+        values[key] = value
+    return values
+
+
 def parse_model_output(
     text: str, case: dict[str, Any], *, final_only: bool = False, generation_error: str | None = None,
 ) -> ParsedOutput:
@@ -150,7 +159,7 @@ def parse_model_output(
             raise OutputError("unterminated reasoning block (output truncated before an answer)")
         if final_only:
             try:
-                payload = json.loads(visible)
+                payload = json.loads(visible, object_pairs_hook=_unique_json_fields)
             except json.JSONDecodeError as exc:
                 raise OutputError(f"invalid final JSON: {exc.msg}") from exc
             if not isinstance(payload, dict):

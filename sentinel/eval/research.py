@@ -27,9 +27,10 @@ from sentinel.eval.io import case_set_sha256, validate_cases
 from sentinel.eval.metrics import score
 from sentinel.eval.preflight import PAIRED_LANGUAGES, environment, kernels_optimized, placement, read_cases
 from sentinel.eval.progress import ProgressReporter
+from sentinel.eval.prompt import PROMPT_VERSION
 from sentinel.eval.research_budget import BudgetExhausted, ExperimentBudget, locked_budget, write_json
 from sentinel.eval.run_model import reuse_problem
-from sentinel.eval.runner import PROMPT_VERSION, evaluation_fingerprint, execution_environment, git_state, load_artifact
+from sentinel.eval.runner import evaluation_fingerprint, execution_environment, git_state, load_artifact
 from sentinel.eval.runner import run_quickeval, write_artifact
 from sentinel.foundation_model import load_foundation
 
@@ -195,6 +196,7 @@ def summarize(artifact: dict[str, Any]) -> dict[str, Any]:
     exhausted = sum(item["reasoning_budget_exhausted"] for item in reasoning)
     final_exhausted = sum(item["final_budget_exhausted"] for item in reasoning)
     total_seconds = sum(latencies)
+    prompt_lengths = [row["prompt_tokens"] for row in rows]
     return {
         "cases": count, "invalid": invalid, "invalid_rate": invalid / count,
         "valid_structured_replies": count - invalid, "structured_output_valid_rate": (count - invalid) / count,
@@ -204,7 +206,11 @@ def summarize(artifact: dict[str, Any]) -> dict[str, Any]:
         "reasoning_tokens": sum(item["reasoning_tokens"] for item in reasoning),
         "final_tokens": sum(item["final_tokens"] for item in reasoning),
         "inserted_tokens": sum(item["inserted_tokens"] for item in reasoning),
-        "total_prompt_tokens": sum(row["prompt_tokens"] for row in rows),
+        "prompt_tokens": {"min": min(prompt_lengths), "median": statistics.median(prompt_lengths), "max": max(prompt_lengths)},
+        "mean_reasoning_tokens": statistics.mean(item["reasoning_tokens"] for item in reasoning),
+        "mean_final_tokens": statistics.mean(item["final_tokens"] for item in reasoning),
+        "max_reasoning_tokens": max(item["reasoning_tokens"] for item in reasoning),
+        "max_final_tokens": max(item["final_tokens"] for item in reasoning),
         "end_of_turn": sum(item["end_of_turn"] for item in reasoning),
         "natural_closures": sum(item["termination"] == "natural" for item in reasoning),
         "unclosed": sum(item["termination"] == "unclosed" for item in reasoning),
@@ -227,6 +233,8 @@ def pilot_problems(summary: dict[str, Any], artifact: dict[str, Any]) -> list[st
         reasons.append("the representative pilot must finish all 24 or 32 cases")
     if reason := reasons_to_stop(summary["invalid"], summary["forced"], summary["cases"]):
         reasons.append(reason)
+    if summary["reasoning_budget_exhausted"] > summary["cases"] * FORCED_PERCENT // 100:
+        reasons.append("reasoning-budget exhaustion exceeds 25%")
     if summary["final_budget_exhausted"] > summary["cases"] * INVALID_PERCENT // 100:
         reasons.append("final-answer budget exhaustion exceeds 5%")
     if summary["tokens_per_second"] <= 0 or summary["mean_seconds"] <= 0:
@@ -365,11 +373,11 @@ def full_evaluation(args: argparse.Namespace, budget: ExperimentBudget, train: l
     per_case = max(summary["mean_seconds"], summary["p90_seconds"]) * 1.15
     startup = max(60.0, pilot["efficiency"]["model_load_seconds"])
     plan = [(variant, split, args.root / f"{split}-{variant}.json") for variant in ("B", "A", "C") for split in sets]
-    remaining_seconds = 0.0
+    remaining = {}
     for variant, split, path in plan:
         count = unfinished(path, sets[split], variant, split, expected)
-        if not path.exists():
-            remaining_seconds += startup + count * (per_case if variant == "B" else CONTROL_SECONDS_PER_CASE)
+        remaining[path] = 0.0 if path.exists() else startup + count * (per_case if variant == "B" else CONTROL_SECONDS_PER_CASE)
+    remaining_seconds = sum(remaining.values())
     print(f"Full-evaluation estimate for remaining cases: {remaining_seconds / 3600:.2f} h"
           f" / USD {budget.usd(remaining_seconds):.2f}; available USD {budget.usd(budget.available('full')):.2f}", flush=True)
     if remaining_seconds > budget.available("full"):
@@ -382,9 +390,12 @@ def full_evaluation(args: argparse.Namespace, budget: ExperimentBudget, train: l
         before = reasons_to_stop(prior["b_invalid"], prior["b_forced"], TOTAL_PER_VARIANT)
         if before:
             raise EvaluationIncomplete(before, prior["b_done"], TOTAL_PER_VARIANT, str(args.root))
+        if not path.exists() and sum(remaining.values()) > budget.available("full"):
+            raise BudgetExhausted("actual worker time has made the remaining estimate exceed the budget; checkpoints retained")
         source = args.train_cases if split == "train" else args.validation_cases
         artifact = run_slice(args, budget, path, source, sets[split], variant, split, prior,
                              pilot_path, expected, per_case)
+        remaining.pop(path)
         if not artifact["reportable"] or environment_signature(artifact) != environment_signature(pilot):
             raise ValueError(f"{path} does not pass full-evaluation provenance checks; it is preserved")
         invalid = artifact["metrics"]["invalid_predictions"]
@@ -443,6 +454,8 @@ def workflow(args: argparse.Namespace, budget: ExperimentBudget) -> int:
         "experiment_id": EXPERIMENT, "stage": "pilot", "policy": POLICY, "scientific_result": False,
         "status": "blocked" if problems else "passed", "problems": problems,
         "selection_sha256": case_set_sha256(selection), "metrics_exploratory": summary,
+        "cases_by_language": {language: sum(case["language"] == language for case in selection)
+                              for language in PAIRED_LANGUAGES},
         "planning_estimate": {
             "bounded_variant_mean_seconds": likely_seconds, "bounded_variant_mean_usd": budget.usd(likely_seconds),
             "all_variants_conservative_seconds": conservative_seconds,

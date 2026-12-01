@@ -120,3 +120,12 @@ def test_committed_module_list_matches_the_model_built_from_the_pinned_config() 
     from scripts.inspect_foundation import main as inspect
 
     assert inspect(["--files-dir", str(FOUNDATION_DIR), "--check"]) == 0
+
+
+def test_controlled_reasoning_transition_uses_pinned_markers(tokenizer) -> None:
+    from sentinel.eval.backends import stop_token_ids
+    from sentinel.eval.controlled import ThinkingTransition
+
+    transition = ThinkingTransition.from_tokenizer(tokenizer, stop_token_ids(tokenizer, 248044))
+    assert transition.opener == 248068 and transition.closer == 248069
+    assert tokenizer.decode(transition.forced_suffix, skip_special_tokens=False) == "</think>\n\n"

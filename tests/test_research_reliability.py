@@ -88,16 +88,20 @@ def test_native_and_forced_transition_have_independent_budgets_and_counts():
     ([[6], [9, 3]], "invalid final JSON", 2),
     ([[6], [8, 4]], "incorrect final stop token", 2),
     ([[6], [8, 8]], "final-answer token budget exhausted", 2),
+    ([[6], [5, 3]], "unexpected thinking marker in final answer", 2),
 ])
 def test_bad_phases_remain_invalid(phases, error, counts):
     result, parsed, calls = generate(phases)
     assert len(calls) == counts and parsed.prediction["decision"] == "invalid" and error in parsed.error
     assert result.reasoning["final_budget_exhausted"] == ("budget exhausted" in error)
+    assert "<think>" not in parsed.visible_output
 
 
 def test_controlled_parser_rejects_prose_and_original_parser_remains_available():
     assert parse_model_output("Decision follows " + GOOD, CASE).prediction["decision"] == "no_finding"
     assert parse_model_output("Decision follows " + GOOD, CASE, final_only=True).prediction["decision"] == "invalid"
+    duplicate = parse_model_output('{"decision":"finding","decision":"no_finding"}', CASE, final_only=True)
+    assert duplicate.prediction["decision"] == "invalid" and "duplicate JSON" in duplicate.error
 
 
 def test_invalid_marker_configuration_fails_before_generation():
@@ -178,7 +182,8 @@ def test_pilot_failure_blocks_full_evaluation_even_when_approved(tmp_path, monke
     selection = probe_pairs(3)
     summary = {
         "cases": 24, "invalid": 2, "invalid_rate": 2 / 24, "forced": 0, "forced_rate": 0,
-        "final_budget_exhausted": 2, "tokens_per_second": 25, "mean_seconds": 10, "p90_seconds": 12,
+        "reasoning_budget_exhausted": 0, "final_budget_exhausted": 2, "tokens_per_second": 25,
+        "mean_seconds": 10, "p90_seconds": 12,
         "decision_quality": {"true_positive": 3, "true_negative": 4},
     }
     artifact = {"reportable_blockers": [], "efficiency": {"model_load_seconds": 10}}
@@ -245,3 +250,18 @@ def test_checkpoint_resume_preserves_seeds_and_forbids_reuse_under_native_protoc
     saved.write_text(json.dumps(resumed))
     with pytest.raises(ValueError, match="exploratory pilot"):
         runs_report([], {"pilot": saved})
+
+
+def test_script_dry_run_uses_separate_directory(tmp_path):
+    import os
+    import subprocess
+
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        ["bash", str(root / "scripts" / "dso1_gpu.sh"), "x2-controlled", "--gpu-budget-usd", "2"],
+        capture_output=True, text=True, cwd=tmp_path, env={**os.environ, "DRY_RUN": "1"}, check=True,
+    )
+    assert "--root runs/eval/dso1/dso1-x2-controlled-v1" in result.stderr
+    assert "--train-cases runs/eval/dso1/x2/probe-train.jsonl" in result.stderr
+    assert "--gpu-budget-usd 2" in result.stderr and "--approve-full" not in result.stderr
+    assert not list(tmp_path.iterdir())

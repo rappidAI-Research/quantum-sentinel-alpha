@@ -51,7 +51,7 @@ from sentinel.eval.parse import parse_model_output
 from sentinel.eval.prompt import PROMPT_VERSION, build_messages
 
 PREFLIGHT_VERSION = "2"
-PROTECTED_NAMES = ("final_test", "holdout_reserved", "holdout")
+PROTECTED_NAMES = ("final_test", "final-test", "holdout_reserved", "holdout")
 PAIRED_LANGUAGES = ("python", "javascript", "typescript", "go")
 MAX_DIAGNOSTIC_PROMPT_TOKENS = 4096
 FIXED_CONTINUATION = " Review the supplied source and check the available context before reporting evidence."
