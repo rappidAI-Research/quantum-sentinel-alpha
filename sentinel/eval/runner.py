@@ -121,6 +121,8 @@ def reportability_blockers(artifact: dict[str, Any], full_case_set: bool) -> lis
         blockers.append("run used a subset of the case file (--limit)")
     if (artifact.get("execution") or {}).get("resumed_across_code_commits"):
         blockers.append("run was resumed across different code commits (--allow-code-change-on-resume)")
+    if (artifact.get("execution") or {}).get("earlier_session_with_uncommitted_code"):
+        blockers.append("an earlier session of this run used uncommitted (or unknown) evaluation code")
     git = artifact["git"]
     if not git["commit"]:
         blockers.append("git commit of the evaluation code is unknown")
@@ -249,7 +251,7 @@ def run_quickeval(
     )
     completed: dict[str, dict[str, Any]] = {}
     if checkpoint is not None:
-        completed = checkpoint.open(fingerprint, cases, git["commit"], allow_code_change)  # before the model loads
+        completed = checkpoint.open(fingerprint, cases, git, allow_code_change)  # before the model loads
     started_at = datetime.now(timezone.utc)
     session_start = time.perf_counter()
 
@@ -360,7 +362,9 @@ def run_quickeval(
     token_counts = [r["generated_tokens"] for r in final]
     generated_tokens = None if any(t is None for t in token_counts) else sum(token_counts)
     peaks = [s.get("peak_vram_gib") for s in sessions if s.get("peak_vram_gib") is not None]
-    commits = {s.get("git_commit") for s in sessions}
+    # code provenance of every session, recorded when it opened the checkpoint (so a crashed session counts too)
+    code_states = checkpoint.code_states() if checkpoint is not None else [{"commit": git["commit"], "dirty": git["dirty"]}]
+    commits = {state.get("commit") for state in code_states}
     created_at = (checkpoint.manifest or {}).get("created_at") if checkpoint is not None else None
     artifact: dict[str, Any] = {
         "artifact_version": ARTIFACT_VERSION,
@@ -406,6 +410,8 @@ def run_quickeval(
             "sessions": sessions,
             "resumed_cases": resumed,  # cases of earlier sessions reused by the session that completed the run
             "resumed_across_code_commits": len(commits) > 1,
+            "code_states": code_states,
+            "earlier_session_with_uncommitted_code": any(state.get("dirty") is not False for state in code_states[:-1]),
         },
     }
     if calibration is not None:

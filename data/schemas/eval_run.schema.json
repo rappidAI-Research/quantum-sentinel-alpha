@@ -572,7 +572,9 @@
         "environment": {"type": "object"},
         "sessions": {"type": "array", "minItems": 1, "items": {"type": "object"}},
         "resumed_cases": {"type": "integer", "minimum": 0},
-        "resumed_across_code_commits": {"type": "boolean"}
+        "resumed_across_code_commits": {"type": "boolean"},
+        "code_states": {"type": "array", "items": {"type": "object"}},
+        "earlier_session_with_uncommitted_code": {"type": "boolean"}
       }
     }
   }

@@ -104,7 +104,8 @@ def decisions(artifact: dict[str, Any]) -> list[tuple[str, Any]]:
 # --------------------------------------------------------------------------------------------
 
 
-def test_a_resumed_sampled_run_equals_an_uninterrupted_one(tmp_path: Path) -> None:
+def test_a_resumed_sampled_run_equals_an_uninterrupted_one(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(runner, "git_state", lambda: {"commit": "a" * 40, "dirty": False})  # a clean, committed tree
     uninterrupted = run(Scripted())
     first = Scripted(stop_after=3)
     checkpoint = EvalCheckpoint(tmp_path / "run.checkpoint")
@@ -209,6 +210,29 @@ def test_a_code_change_needs_a_flag_and_makes_the_run_not_reportable(tmp_path: P
     assert artifact["execution"]["resumed_across_code_commits"] is True
     assert "run was resumed across different code commits (--allow-code-change-on-resume)" in artifact["reportable_blockers"]
     assert artifact["reportable"] is False
+
+
+def test_code_provenance_survives_a_crashed_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # review round 1 (PR #24): a session killed before it could record itself still counts
+    monkeypatch.setattr(runner, "git_state", lambda: {"commit": "a" * 40, "dirty": False})
+    checkpoint = _interrupted(tmp_path)
+    checkpoint.sessions_path.unlink()  # as if the process had been killed (no session line)
+    monkeypatch.setattr(runner, "git_state", lambda: {"commit": "b" * 40, "dirty": False})
+    artifact = run(Scripted(), EvalCheckpoint(tmp_path / "c"), allow_code_change=True)
+    assert artifact["execution"]["resumed_across_code_commits"] is True and artifact["reportable"] is False
+    assert [s["commit"] for s in artifact["execution"]["code_states"]] == ["a" * 40, "b" * 40]
+
+
+def test_cases_from_an_earlier_dirty_session_keep_the_run_unreportable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # review round 1 (PR #24): reverting uncommitted changes before the resume does not launder those cases
+    monkeypatch.setattr(runner, "git_state", lambda: {"commit": "a" * 40, "dirty": True})
+    _interrupted(tmp_path)
+    monkeypatch.setattr(runner, "git_state", lambda: {"commit": "a" * 40, "dirty": False})
+    artifact = run(Scripted(), EvalCheckpoint(tmp_path / "c"))
+    assert artifact["execution"]["earlier_session_with_uncommitted_code"] is True
+    assert "an earlier session of this run used uncommitted (or unknown) evaluation code" in artifact["reportable_blockers"]
+    clean = run(Scripted())
+    assert "earlier session" not in " ".join(clean["reportable_blockers"]) and clean["execution"]["earlier_session_with_uncommitted_code"] is False
 
 
 def test_a_checkpoint_directory_without_manifest_is_refused(tmp_path: Path) -> None:

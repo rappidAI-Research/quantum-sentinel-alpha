@@ -138,20 +138,27 @@ x2() {
   done
 }
 
-# bounded checks before the long run: nothing here is a scientific result
+# bounded checks before the long run: nothing here is a scientific result. They run EVERY time (a report from an
+# earlier invocation, or from another environment, never stands in for a check), all three run even if one finds a
+# problem, and the stage fails (exit 1) if any of them reports one.
 x2_preflight() {
-  local F=$P2/preflight
+  local F=$P2/preflight failed=0
   x2_cases
   run mkdir -p "$F"
   variant_args B
-  run_once "$F/perf-B.json" python -m sentinel.eval.preflight perf --model "$M" --revision "$REV" --cases "$P2/probe-train.jsonl" \
-    --case-limit 4 "${VARIANT_ARGS[@]}" --full-cases 316 --gpu-hourly-usd "$GPU_HOURLY_USD" --output "$F/perf-B.json"
+  run python -m sentinel.eval.preflight perf --model "$M" --revision "$REV" --cases "$P2/probe-train.jsonl" \
+    --case-limit 4 "${VARIANT_ARGS[@]}" --full-cases 316 --gpu-hourly-usd "$GPU_HOURLY_USD" --output "$F/perf-B.json" || failed=1
   variant_args A
-  run_once "$F/perf-A.json" python -m sentinel.eval.preflight perf --model "$M" --revision "$REV" --cases "$P2/probe-train.jsonl" \
-    --case-limit 4 --full-cases 316 --gpu-hourly-usd "$GPU_HOURLY_USD" --output "$F/perf-A.json"
+  run python -m sentinel.eval.preflight perf --model "$M" --revision "$REV" --cases "$P2/probe-train.jsonl" \
+    --case-limit 4 --full-cases 316 --gpu-hourly-usd "$GPU_HOURLY_USD" --output "$F/perf-A.json" || failed=1
   # protocol A (greedy, 384 tokens) with and without the cache: logits, tokens and parsed fields
-  run_once "$F/cache-equivalence.json" python -m sentinel.eval.preflight cache-equivalence --model "$M" --revision "$REV" \
-    --cases "$P2/probe-train.jsonl" --case-limit 4 --output "$F/cache-equivalence.json"
+  run python -m sentinel.eval.preflight cache-equivalence --model "$M" --revision "$REV" \
+    --cases "$P2/probe-train.jsonl" --case-limit 4 --output "$F/cache-equivalence.json" || failed=1
+  if [ "$failed" -ne 0 ]; then
+    echo "x2-preflight: at least one check needs attention (see the 'problems' in $F/*.json); do not start x2 yet" >&2
+    exit 1
+  fi
+  echo "x2-preflight: all checks passed ($F)" >&2
 }
 
 # X2' artifacts written before checkpointed execution (no fingerprint; made without the inference cache, with other

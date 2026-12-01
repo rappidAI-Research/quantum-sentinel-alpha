@@ -741,7 +741,7 @@ python -c "import json; c=json.load(open('runs/eval/dso1/x2/preflight/cache-equi
 python -c "import json; p=json.load(open('runs/eval/dso1/x2/preflight/perf-B.json')); print(p['status'], p['problems'], p['kernels'], p['inference_cache']['observed'], p['estimate'])"
 ```
 
-It runs three checks:
+It runs three checks, all of them every time (an earlier report never stands in for a check). The stage exits 1 if any check reports a problem:
 - `cache-equivalence` (protocol A on 4 train-probe cases, with and without the cache);
 - `perf-B` (4 cases with the exact thinking settings);
 - `perf-A`.

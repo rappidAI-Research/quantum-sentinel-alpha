@@ -96,10 +96,15 @@ class EvalCheckpoint:
     def exists(self) -> bool:
         return self.manifest_path.is_file()
 
-    def open(self, fingerprint: dict[str, Any], cases: list[dict[str, Any]], git_commit: str | None, allow_code_change: bool = False) -> dict[str, dict[str, Any]]:
+    def open(self, fingerprint: dict[str, Any], cases: list[dict[str, Any]], git: dict[str, Any], allow_code_change: bool = False) -> dict[str, dict[str, Any]]:
         """Create the checkpoint, or verify an existing one against `fingerprint` and return its completed records
-        (case_id -> record). Raises IncompatibleCheckpoint / CorruptCheckpoint."""
+        (case_id -> record). Raises IncompatibleCheckpoint / CorruptCheckpoint.
+
+        `git` ({"commit", "dirty"}) of this session is appended to the manifest's `code_states` BEFORE any case is
+        generated, so the code provenance of every session survives a crash and is aggregated into the artifact."""
         fingerprint_sha = canonical_sha256(fingerprint)
+        git_commit = git.get("commit")
+        state = {"commit": git_commit, "dirty": git.get("dirty"), "at": datetime.now(timezone.utc).isoformat()}
         if not self.exists():
             if self.directory.exists() and any(self.directory.iterdir()):
                 raise CorruptCheckpoint(f"{self.directory} exists but has no manifest.json; move it aside to start a new run")
@@ -109,6 +114,7 @@ class EvalCheckpoint:
                 "fingerprint_sha256": fingerprint_sha,
                 "fingerprint": fingerprint,
                 "git_commit": git_commit,
+                "code_states": [state],
                 "environment": None,
             }
             atomic_write_text(self.manifest_path, json.dumps(self.manifest, indent=2, sort_keys=True) + "\n")
@@ -134,7 +140,15 @@ class EvalCheckpoint:
                 "and is not reportable)."
             )
         self.manifest = manifest
-        return self._load_cases(cases)
+        completed = self._load_cases(cases)
+        manifest.setdefault("code_states", [{"commit": manifest.get("git_commit"), "dirty": None, "at": manifest.get("created_at")}])
+        manifest["code_states"].append(state)
+        atomic_write_text(self.manifest_path, json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        return completed
+
+    def code_states(self) -> list[dict[str, Any]]:
+        """The git commit and dirty flag of every session that opened this checkpoint (first one first)."""
+        return list((self.manifest or {}).get("code_states") or [])
 
     def _load_cases(self, cases: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         position = {case["case_id"]: index for index, case in enumerate(cases)}

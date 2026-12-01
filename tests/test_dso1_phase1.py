@@ -277,6 +277,36 @@ def test_x2_preflight_is_bounded_and_never_touches_test_sets() -> None:
     assert "cache-equivalence" in printed and "final_test" not in printed and "holdout" not in printed
 
 
+def test_x2_preflight_reruns_every_check_and_fails_on_any_problem(tmp_path: Path) -> None:
+    # review round 1 (PR #24): an earlier report (even a failed one) never stands in for a check
+    import shutil
+
+    (tmp_path / "scripts").mkdir()
+    for name in ("dso1_gpu.sh", "to1_gpu.sh"):
+        shutil.copy(ROOT / "scripts" / name, tmp_path / "scripts" / name)
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    log = tmp_path / "calls.log"
+    # a stand-in python: probe-case export succeeds, the cache-equivalence check reports a problem (exit 1)
+    (fake / "python").write_text(f"""#!/usr/bin/env bash
+echo "$*" >> {log}
+case "$*" in *cache-equivalence*) exit 1 ;; esac
+for a in "$@"; do last=$a; done
+case "$*" in *probe-cases*|*preflight*) touch "$last" ;; esac
+exit 0
+""")
+    (fake / "python").chmod(0o755)
+    preflight = tmp_path / "runs/eval/dso1/x2/preflight"
+    preflight.mkdir(parents=True)
+    for name in ("perf-A.json", "perf-B.json", "cache-equivalence.json"):
+        (preflight / name).write_text('{"status": "ok"}')  # stale reports from an earlier invocation
+    env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}"}
+    result = subprocess.run(["bash", str(tmp_path / "scripts/dso1_gpu.sh"), "x2-preflight"], capture_output=True, text=True, env=env)
+    calls = log.read_text()
+    assert result.returncode == 1 and "do not start x2" in result.stderr
+    assert calls.count("sentinel.eval.preflight perf") == 2 and calls.count("sentinel.eval.preflight cache-equivalence") == 1  # all three ran again
+
+
 def test_x2_resumes_through_run_model_and_reports_only_after_all_variants() -> None:
     env = {**os.environ, "DRY_RUN": "1", "MAX_WALL_HOURS": "6"}
     printed = subprocess.run(["bash", str(ROOT / "scripts/dso1_gpu.sh"), "x2"], capture_output=True, text=True, env=env, check=True).stderr
