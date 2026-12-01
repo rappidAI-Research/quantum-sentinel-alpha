@@ -572,7 +572,7 @@ class HFBackend:
             return output  # one forward pass shows nothing about decoding: observe the next generation
         lengths = [length for length, _ in calls]
         cache = next((c for _, c in calls[1:] if c is not None), None)
-        incremental = all(length == 1 for length in lengths[1:])
+        incremental = all(length == 1 and state is not None for length, state in calls[1:])
         self.inference_cache["observed"] = {
             "forward_calls": len(calls),
             "prefill_tokens": lengths[0],

@@ -183,36 +183,55 @@ How the numbers are made:
 
 ## 6. Performance preflight and cache equivalence
 
-`python -m sentinel.eval.preflight` (`sentinel/eval/preflight.py`) is bounded and runs only on the first `--case-limit` cases of an authorized case file. It refuses final-test and holdout files and writes no run artifact. Its report says `"scientific_evaluation": false`.
+`python -m sentinel.eval.preflight` writes diagnostic JSON with `"scientific_evaluation": false`.
+It rejects protected filenames before opening them and refuses protected case records.
 
-**`perf` records:**
-- CUDA, the GPU, capability, total and free memory;
-- package versions, and whether `fla` and `causal_conv1d` import;
-- the resolved kernel implementations;
-- CPU/disk offloading;
-- the verified revision;
-- model load and warm-up time, separately;
-- per case: latency, prompt and generated tokens, tok/s, stop on end-of-turn, hitting the token budget, invalid replies;
-- the effective cache;
-- peak VRAM.
+**Performance.** The A and B checks time four existing train probes under the planned generation settings.
+They verify the pinned model revision, all four optimized Gated DeltaNet and convolution callables, GPU-only
+placement, effective incremental decoding, parsed replies, end-of-turn stops and positive measured throughput.
+They report peak memory, mean and range of estimated full-run times, and the budget-based worst case.
 
-It estimates the full run in three ways:
-- the mean;
-- the range from the fastest and slowest preflight case;
-- a worst case in which every case uses the whole token budget at the measured speed;
+**Cache comparison v2.** All three numerical profiles replay the same fixed token prefixes. Each comparison
+prefills once, advances the hybrid cache one token at a time and checks its length at each step. The uncached
+forward receives the exact same history up to that step. This separates rounding on the same input from the
+effects of two greedy replies following different token histories. The fixed continuation includes the JSON
+decision prefix so the relative logits of finding, no-finding and abstention can be checked directly. The
+longest selected prompt also exercises the thinking template with a fixed continuation. Sampled reasoning
+generation and its output health are tested by performance B.
 
-and the cost. It flags problems: reference kernels, offloading, cache not used, invalid or truncated replies.
+The subset is one complete vulnerable/corrected pair per language. It takes the shortest Python and JavaScript
+pairs and the longest TypeScript and Go pairs by combined code length. It breaks ties by pair ID and uses the
+existing validation probes only for a language missing from train. The choice never uses model outputs or
+changes the X2′ selection seed. The report records selection, case IDs, input digest and prompt lengths. Replay
+samples positions 0, 1, 2, 4, 8, 16, 24, 32 and 48 plus the decision position. The cache diagnostic
+refuses prompts over 4,096 tokens. Only optimized BF16 runs free
+cached and uncached greedy completions on all eight cases, up to 384 generated tokens per completion. The
+two reference runs use fixed replay only, sequentially in separate processes to bound GPU use.
 
-**`cache-equivalence`** generates the same cases greedily with and without the cache and compares:
-- the step logits (tolerance per dtype: 0.5 in bfloat16, 1e-3 in float32);
-- the tokens;
-- the parsed decision, CWE and lines, the validity and the stop behaviour.
+| Profile | Fixed-prefix acceptance criteria |
+| --- | --- |
+| FP32 PyTorch reference, TF32 disabled | Every logit finite, max absolute error ≤ 0.001 at every sampled position, same argmax |
+| BF16 PyTorch reference and BF16 optimized | Every logit finite, centered RMS error ≤ 0.25, Jensen–Shannon divergence ≤ 0.005 nats, no argmax swap with a selected-token gap above ln(2) in either path, pairwise decision-logit differences change by at most ln(2) |
+| FP16, optional CLI diagnostic | Centered RMS ≤ 0.10, Jensen–Shannon divergence ≤ 0.0025 nats, argmax and decision margins bounded by ln(1.5), finite logits |
 
-A divergence is a *near-tie* only if all three hold:
-- every step logit up to the split is within the tolerance;
-- at the split, the two tokens the runs actually chose are within the tolerance of each other in both runs.
+The BF16 limits are provisional engineering guardrails set before running v2. Centering discounts a common
+logit shift, which leaves probabilities invariant, and RMS detects distributed error. A JSD limit of 0.005 nats
+implies a total-variation bound of 0.10. A difference of ln(2) in a pairwise logit margin represents a factor of
+two in the odds. The report still records maximum, mean, RMS and p99 absolute error, top-five overlap, argmax
+agreement and the gaps for the selected tokens. No limit comes from fitting the four historical BF16 maxima.
+The reference FP32 maximum retains the strict 0.001 limit. Its fixed-prefix test also requires argmax agreement.
 
-Anything else is *material*, including identical tokens whose logits differ beyond the tolerance. Material differences must be investigated before cached results are trusted.
+The free-run check requires both replies to parse, agree on decision, CWE and reported lines, and end on the same
+configured stop token. An incomplete or inconsistent reply makes a numerically clean result inconclusive.
+A numerical failure takes precedence. If FP32 also fails, inspect the replay, reference path and state handling.
+If FP32 passes and both BF16 profiles fail, investigate reduced-precision behaviour. A failure only in optimized
+BF16 focuses investigation on the optimized path. These patterns guide investigation without establishing a cause.
+A clean run supports only the sampled prefixes and cases.
+
+The owner's four historical cases had BF16 maximum errors of 0.65625–1.25 in the two kernel profiles and
+FP32 errors below 0.001, with aligned parsed fields. That pattern is consistent with precision-sensitive
+decoding. The earlier threshold rejected the largest logit error even when it did not alter a parsed field.
+Those reports precede this diagnostic and cannot establish the new acceptance criteria or a GPU pass.
 
 ## 7. What was validated, and where
 

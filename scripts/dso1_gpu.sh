@@ -5,7 +5,7 @@
 # Stages, in this order:
 #   scripts/dso1_gpu.sh x0                   # CPU: diagnostics on the saved TO1/TO2 scores, run data hashes (X0, X0b)
 #   scripts/dso1_gpu.sh xf                   # GPU about 0.3 h: foundation teacher-forced scores, development and validation (X-F)
-#   scripts/dso1_gpu.sh x2-preflight         # GPU about 15-25 min: kernels, cache, cache equivalence, throughput, runtime estimate
+#   scripts/dso1_gpu.sh x2-preflight         # bounded GPU diagnostics: performance and three cache comparisons
 #   scripts/dso1_gpu.sh x2-legacy            # CPU: move X2' artifacts made before checkpointed execution to a history folder
 #   scripts/dso1_gpu.sh x2                   # GPU about 4-5 h (worst case about 17 h): X2', resumable; rerun to resume
 #   scripts/dso1_gpu.sh train <seed2|half_data>     # GPU about 2.8 h / 1.4 h: X-S, X-L
@@ -138,11 +138,10 @@ x2() {
   done
 }
 
-# bounded checks before the long run: nothing here is a scientific result. They run EVERY time (a report from an
-# earlier invocation, or from another environment, never stands in for a check), all three run even if one finds a
-# problem, and the stage fails (exit 1) if any of them reports one.
+# Every invocation performs all checks in fresh model processes. Preserve the historical preflight reports.
 x2_preflight() {
-  local F=$P2/preflight failed=0
+  local F=$P2/preflight/v2 failed=0
+  local probes=(--cases "$P2/probe-train.jsonl" --fallback-cases "$P2/probe-validation.jsonl" --paired-diagnostics --thinking-probe)
   x2_cases
   run mkdir -p "$F"
   variant_args B
@@ -151,9 +150,12 @@ x2_preflight() {
   variant_args A
   run python -m sentinel.eval.preflight perf --model "$M" --revision "$REV" --cases "$P2/probe-train.jsonl" \
     --case-limit 4 --full-cases 316 --gpu-hourly-usd "$GPU_HOURLY_USD" --output "$F/perf-A.json" || failed=1
-  # protocol A (greedy, 384 tokens) with and without the cache: logits, tokens and parsed fields
-  run python -m sentinel.eval.preflight cache-equivalence --model "$M" --revision "$REV" \
-    --cases "$P2/probe-train.jsonl" --case-limit 4 --output "$F/cache-equivalence.json" || failed=1
+  run python -m sentinel.eval.preflight cache-equivalence --model "$M" --revision "$REV" "${probes[@]}" \
+    --output "$F/cache-optimized-bf16.json" || failed=1
+  run python -m sentinel.eval.preflight cache-equivalence --model "$M" --revision "$REV" "${probes[@]}" \
+    --reference-kernels --fixed-prefix-only --output "$F/cache-reference-bf16.json" || failed=1
+  run env NVIDIA_TF32_OVERRIDE=0 python -m sentinel.eval.preflight cache-equivalence --model "$M" --revision "$REV" "${probes[@]}" \
+    --dtype float32 --reference-kernels --fixed-prefix-only --output "$F/cache-reference-fp32.json" || failed=1
   if [ "$failed" -ne 0 ]; then
     echo "x2-preflight: at least one check needs attention (see the 'problems' in $F/*.json); do not start x2 yet" >&2
     exit 1
