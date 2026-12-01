@@ -600,13 +600,17 @@ def environment_signature(artifact: dict[str, Any]) -> dict[str, Any] | None:
     if not execution:
         return None
     runtime = artifact.get("runtime") or {}
+    git = artifact.get("git") or {}
+    # the DISTINCT code states, not one entry per session: a variant resumed at the same clean commit is the same
+    # code as one that ran uninterrupted; another commit or a dirty session still makes the signature differ
+    states = {(s.get("commit"), s.get("dirty")) for s in execution.get("code_states") or []} or {(git.get("commit"), git.get("dirty"))}
     return {
         "model": [artifact["model"].get("id"), artifact["model"].get("revision"), (artifact["model"].get("adapter") or {}).get("weights_sha256")],
         "precision": [runtime.get("dtype"), runtime.get("quantization")],
         "kv_cache": runtime.get("kv_cache"),
         "packages": runtime.get("package_versions"),
         "environment": execution.get("environment"),
-        "code": [[s.get("commit"), s.get("dirty")] for s in execution.get("code_states") or []] or [[(artifact.get("git") or {}).get("commit"), (artifact.get("git") or {}).get("dirty")]],
+        "code": sorted([list(state) for state in states], key=lambda state: (str(state[0]), str(state[1]))),
     }
 
 

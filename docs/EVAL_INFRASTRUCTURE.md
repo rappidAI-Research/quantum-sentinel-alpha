@@ -262,6 +262,9 @@ The comparisons are B − A, C − A and **B − C**.
 - `scripts/dso1_gpu.sh x2-legacy` moves such artifacts into `runs/eval/dso1/x2/legacy-<time>/` with a note; they are kept, not deleted.
 - A is generated again in the new environment, about 0.5 h, so that A, B and C come from one environment.
 - `dso1_audit runs` refuses to compare runs whose recorded environment differs, or that have none.
+  - The code part of that environment is the set of distinct commit/dirty states of a run's sessions.
+  - A variant resumed at the same clean commit therefore compares with one that ran uninterrupted.
+  - Another commit or a dirty session is still refused.
 
 Further changes:
 - **Variant order:** A and C run first (short), B last (long), each for both case sets. A stop or budget then leaves complete A and C runs rather than half of everything.

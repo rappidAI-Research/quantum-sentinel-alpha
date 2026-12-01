@@ -348,3 +348,26 @@ def test_generated_runs_of_different_code_are_not_combined(tmp_path: Path) -> No
         (tmp_path / f"{name}.json").write_text(json.dumps(a))
     with pytest.raises(ValueError, match="another environment"):
         audit.runs_report(cases, {"A": tmp_path / "old.json", "B": tmp_path / "new.json"})
+
+
+def test_a_resumed_run_of_the_same_clean_code_is_compared_with_an_uninterrupted_one(tmp_path: Path) -> None:
+    # review round 4 (PR #24): code_states has one entry per session; the signature compares the distinct states,
+    # so a variant resumed at the same clean commit is not refused, while another commit or a dirty session is
+    cases = [{"case_id": "v0", "pair_id": "p0", "expected_decision": "finding"}, {"case_id": "f0", "pair_id": "p0", "expected_decision": "no_finding"}]
+    expected = {c["case_id"]: c["expected_decision"] for c in cases}
+    decisions = {"v0": "finding", "f0": "no_finding"}
+    clean = {"commit": "a" * 40, "dirty": False}
+    for name, states in (
+        ("whole", [clean]),
+        ("resumed", [clean, dict(clean)]),
+        ("dirty", [clean, {**clean, "dirty": True}]),
+        ("other", [clean, {"commit": "b" * 40, "dirty": False}]),
+    ):
+        a = artifact(decisions, expected)
+        a["execution"]["code_states"] = states
+        (tmp_path / f"{name}.json").write_text(json.dumps(a))
+    report = audit.runs_report(cases, {"A": tmp_path / "whole.json", "C": tmp_path / "resumed.json", "B": tmp_path / "whole.json"})
+    assert report["environment"] == "identical"
+    for name in ("dirty", "other"):
+        with pytest.raises(ValueError, match="another environment"):
+            audit.runs_report(cases, {"A": tmp_path / "whole.json", "B": tmp_path / f"{name}.json"})
