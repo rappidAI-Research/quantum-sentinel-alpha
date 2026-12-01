@@ -322,3 +322,75 @@ def test_complete_pair_scoring_and_missingness_and_calibration():
                                                   "missing_score_reason": None}} for row in rows]}
     with pytest.raises(ValueError, match="missing region-conditioned"):
         choose_calibration(no_score, cohort)
+
+
+def test_adoption_uses_exact_eight_point_gain_and_complete_coverage():
+    cohorts, reference, candidate, regions = {}, {}, {}, {}
+    for split, pairs, wins, promoted in (("development", 92, 72, 8), ("validation", 58, 45, 4)):
+        cases, old_rows, new_rows = [], [], []
+        for i in range(pairs):
+            pair_id = f"{split}-{i}"
+            for expected, suffix in (("finding", "finding"), ("no_finding", "fixed")):
+                case_id = f"{pair_id}-{suffix}"
+                case = {"case_id": case_id, "expected_decision": expected, "pair_id": pair_id,
+                        "provenance": {"upstream": {"repository": f"example/repo-{i // 3}"}}}
+                cases.append(case)
+                value = -100 - 4 * i
+                for rows, strict_wins in ((old_rows, wins), (new_rows, wins + promoted)):
+                    finding = value + (1 if i < strict_wins else -1) if expected == "finding" else value
+                    rows.append({"case_id": case_id, "expected": expected, "pair_id": pair_id, "decision": expected,
+                                 "logprob": {"finding": finding, "no_finding": -1, "abstain": -5}})
+        cohorts[split] = compare.Cohort(split, Path(f"{split}.jsonl"), "dummy", cases)
+        reference[split], candidate[split] = old_rows, new_rows
+        regions[split] = {case["case_id"]: 1 for case in cases}
+
+    passed = compare.adoption(reference, candidate, cohorts, regions)
+    assert passed["passed"] and passed["combined_pairs"] == 150
+    assert passed["strict_ordering_improvement"] == pytest.approx(.08)
+    assert passed["paired_95_ci"][0] > 0
+    assert passed["cross_pair_auc_change"] == {"development": 0.0, "validation": 0.0}
+
+    candidate["development"][2 * 79] = reference["development"][2 * 79]
+    failed = compare.adoption(reference, candidate, cohorts, regions)
+    assert not failed["passed"] and failed["status"] == "threshold_not_met"
+    assert failed["strict_ordering_improvement"] == pytest.approx(11 / 150)
+
+    candidate["validation"][0]["logprob"] = None
+    blocked = compare.adoption(reference, candidate, cohorts, regions)
+    assert not blocked["passed"] and blocked["status"] == "inconclusive_missing_scores"
+    assert blocked["splits"]["validation"]["g1"]["unscored_pairs"] == 1
+
+
+def test_g1_ranking_uses_legacy_precision_and_calibration_uses_raw_scores():
+    cases = [{"case_id": "c", "expected_decision": "finding"}]
+    values = {"finding": -.23184478, "no_finding": -2., "abstain": -4.}
+    run = {"predictions": [{"prediction": {"decision": "finding"},
+                            "region_first": {"logprob": values, "missing_score_reason": None}}]}
+    assert compare.generated_rows(run, cases)[0]["logprob"]["finding"] == -.231845
+    assert compare.generated_rows(run, cases, round_for_ranking=False)[0]["logprob"] == values
+
+
+def test_read_only_reference_audit_reports_available_seed_split(monkeypatch):
+    bundle = SimpleNamespace(train=[], validation=[])
+    monkeypatch.setattr(compare, "read_cohort", lambda bundle, split: SimpleNamespace(name=split))
+
+    def checkpoint(seed, data, *, legacy):
+        assert legacy
+        if seed == 1234:
+            raise FileNotFoundError("missing E2 checkpoint")
+        return Path("seed2"), {"weights_sha256": "a" * 64}
+
+    def entry(seed, cohort, path, identity):
+        assert seed == 2 and path == Path("seed2")
+        if cohort.name == "development":
+            raise ValueError("invalid X-S development scores")
+        return {"sha256": "b" * 64, "adapter_sha256": identity["weights_sha256"], "metrics": {"strict_wins": 43}}
+
+    monkeypatch.setattr(compare, "_pinned_checkpoint", checkpoint)
+    monkeypatch.setattr(compare, "_reference_entry", entry)
+    audit = compare.reference_summary(bundle)
+    assert audit["1234"]["development"]["error"] == "missing E2 checkpoint"
+    assert audit["2"]["development"]["error"] == "invalid X-S development scores"
+    assert audit["2"]["validation"]["metrics"]["strict_wins"] == 43
+    with pytest.raises(FileNotFoundError, match="missing E2 checkpoint"):
+        compare.reference_documents(bundle)

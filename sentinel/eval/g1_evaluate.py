@@ -27,7 +27,7 @@ MAX_VALIDATION_FPR = 0.15
 def choose_calibration(run: dict[str, Any], cohort: compare.Cohort) -> dict[str, Any]:
     if cohort.name != "validation" or run.get("calibration") is not None:
         raise ValueError("G1 calibration requires the unadjusted training-validation run")
-    rows = compare.generated_rows(run, cohort.cases)
+    rows = compare.generated_rows(run, cohort.cases, round_for_ranking=False)
     if any(row["logprob"] is None for row in rows):
         raise ValueError("validation is missing region-conditioned scores; no calibrated run can be produced")
     if any(not row["region_first"]["greedy_in_decisions"] for row in run["predictions"]):
@@ -98,7 +98,9 @@ def main() -> int:
             raise ValueError("evaluation cohort differs from the frozen readiness receipt")
         path = compare.OUTPUT / f"seed{seed}-{stage}.json"
         if path.exists():
-            compare.model_run(path, cohort, seed, data, receipt, mode)
+            existing = compare.model_run(path, cohort, seed, data, receipt, mode)
+            if existing.get("calibration") != calibration_provenance:
+                raise ValueError("the completed artifact used a different calibration")
             print(f"{path} is complete and verified")
             return 0
 

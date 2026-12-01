@@ -175,52 +175,76 @@ def summaries(rows: list[dict[str, Any]], cases: list[dict[str, Any]]) -> dict[s
     }
 
 
-def reference_documents(bundle: VerifiedRecords, data: TrainingData | None = None) -> tuple[dict[str, Cohort], dict[int, Any]]:
-    cohorts = {split: read_cohort(bundle, split) for split in SPLIT_COUNTS}
+def _reference_entry(seed: int, cohort: Cohort, checkpoint: Path, identity: dict[str, Any]) -> dict[str, Any]:
+    cfg = config_for(seed, legacy=True)
+    path = reference_file(seed, cohort.name, cfg.run_name)
+    raw = path.read_bytes()
+    doc = json.loads(raw)
+    model, backend = doc["model"], doc.get("backend") or {}
+    adapter = model["adapter"] or {}
+    if (doc["scores_version"] != "1" or (model["id"], model["revision"], model["quantization"], model["dtype"]) !=
+            (cfg.model_id, cfg.revision, "none", "bfloat16")
+            or Path(adapter["path"]).parts[-4:] != checkpoint.parts[-4:]
+            or adapter["base_revision"] != cfg.revision or not (adapter.get("verification") or {}).get("ok")
+            or adapter["adapter_model_sha256"] != identity["weights_sha256"]
+            or backend.get("resolved_revision", cfg.revision) != cfg.revision):
+        raise ValueError(f"{path} is not the verified BF16 E2 seed-{seed} step-{STEP} artifact")
+    rows = _legacy_rows(doc, cohort)
+    metrics = summaries(rows, cohort.cases)
+    if seed == 1234:
+        expected = {"development": (72, 0.8424, 0.7305), "validation": (45, 0.8362, 0.7184)}[cohort.name]
+        observed = (metrics["strict_wins"], metrics["matched_pair_auc"], metrics["cross_pair_auc"])
+        if observed != expected:
+            raise ValueError(f"{cohort.name} E2 step-200 scores differ from the frozen reference measurements")
+    return {"sha256": hashlib.sha256(raw).hexdigest(), "metrics": metrics, "rows": rows,
+            "runtime": backend, "adapter_sha256": identity["weights_sha256"]}
+
+
+_REFERENCE_ERRORS = (OSError, ValueError, RuntimeError, KeyError, TypeError)
+
+
+def reference_documents(bundle: VerifiedRecords, data: TrainingData | None = None, *,
+                        diagnostic: bool = False) -> tuple[dict[str, Cohort], dict[int, Any]]:
+    cohorts, errors = {}, {}
+    for split in SPLIT_COUNTS:
+        try:
+            cohorts[split] = read_cohort(bundle, split)
+        except _REFERENCE_ERRORS as exc:
+            if not diagnostic:
+                raise
+            errors[split] = {"error": str(exc)}
     # The receipt binds v1 score artifacts to the train-manifest config and actual adapter weights.
     if data is None or data.supervision_layer:
         data = TrainingData([], [], g1_regions.BASE_DATA_SHA256,
                             tuple(sorted(row["record_id"] for row in bundle.train + bundle.validation)), 0)
     references = {}
     for seed in SEEDS:
-        cfg = config_for(seed, legacy=True)
-        checkpoint, expected = _pinned_checkpoint(seed, data, legacy=True)
-        items = {}
-        for split, cohort in cohorts.items():
-            path = reference_file(seed, split, cfg.run_name)
-            raw = path.read_bytes()
-            doc = json.loads(raw)
-            model, backend = doc["model"], doc.get("backend") or {}
-            adapter = model["adapter"] or {}
-            if (doc["scores_version"] != "1" or (model["id"], model["revision"], model["quantization"], model["dtype"]) !=
-                    (cfg.model_id, cfg.revision, "none", "bfloat16")
-                    or Path(adapter["path"]).parts[-4:] != checkpoint.parts[-4:]
-                    or adapter["base_revision"] != cfg.revision or not (adapter.get("verification") or {}).get("ok")
-                    or adapter["adapter_model_sha256"] != expected["weights_sha256"]
-                    or backend.get("resolved_revision", cfg.revision) != cfg.revision):
-                raise ValueError(f"{path} is not the verified BF16 E2 seed-{seed} step-{STEP} artifact")
-            rows = _legacy_rows(doc, cohort)
-            items[split] = {"sha256": hashlib.sha256(raw).hexdigest(), "metrics": summaries(rows, cohort.cases),
-                            "rows": rows, "runtime": backend, "adapter_sha256": expected["weights_sha256"]}
-        if seed == 1234:
-            for split, expected in {
-                "development": (72, 0.8424, 0.7305), "validation": (45, 0.8362, 0.7184),
-            }.items():
-                metrics = items[split]["metrics"]
-                observed = (metrics["strict_wins"], metrics["matched_pair_auc"], metrics["cross_pair_auc"])
-                if observed != expected:
-                    raise ValueError(f"{split} E2 step-200 scores differ from the frozen reference measurements")
+        items = dict(errors)
+        try:
+            checkpoint, identity = _pinned_checkpoint(seed, data, legacy=True)
+        except _REFERENCE_ERRORS as exc:
+            if not diagnostic:
+                raise
+            items.update({split: {"error": str(exc)} for split in cohorts})
+        else:
+            for split, cohort in cohorts.items():
+                try:
+                    items[split] = _reference_entry(seed, cohort, checkpoint, identity)
+                except _REFERENCE_ERRORS as exc:
+                    if not diagnostic:
+                        raise
+                    items[split] = {"error": str(exc)}
         references[seed] = items
     return cohorts, references
 
 
 def _reference_summary(documents: dict[int, Any]) -> dict[str, Any]:
-    return {str(seed): {split: {key: row[key] for key in ("sha256", "metrics", "adapter_sha256")}
+    return {str(seed): {split: row if "error" in row else {key: row[key] for key in ("sha256", "metrics", "adapter_sha256")}
                         for split, row in parts.items()} for seed, parts in documents.items()}
 
 
 def reference_summary(bundle: VerifiedRecords) -> dict[str, Any]:
-    return _reference_summary(reference_documents(bundle)[1])
+    return _reference_summary(reference_documents(bundle, diagnostic=True)[1])
 
 
 def receipt_for(data: TrainingData, cohorts: dict[str, Cohort], references: dict[int, Any]) -> dict[str, Any]:
@@ -249,17 +273,26 @@ def model_run(path: Path, cohort: Cohort, seed: int, data: TrainingData,
     artifact = load_artifact(path)
     config = config_for(seed)
     adapter, identity = _pinned_checkpoint(seed, data)
-    metadata = artifact["execution"]["fingerprint"].get("g1")
+    execution = artifact.get("execution") or {}
+    fingerprint = execution.get("fingerprint") or {}
     expected = {"protocol": PROTOCOL, "seed": seed, "split": cohort.name, "mode": mode,
                 "readiness_sha256": canonical_sha256(receipt), "data_sha256": data.sha256}
-    runtime = artifact["runtime"]
-    if (metadata != expected or not artifact["reportable"] or artifact["cases"]["sha256"] != case_set_sha256(cohort.cases)
-            or artifact["contract"] != {"prompt_version": contract.PROMPT_VERSION, "prompt_sha256": prompt_sha256(contract.PROMPT_VERSION),
-                                        "parser_version": contract.PARSER_VERSION, "scorer_version": SCORER_VERSION}
-            or runtime["dtype"] != "bfloat16" or runtime["quantization"] != "none"
+    expected_contract = {"prompt_version": contract.PROMPT_VERSION, "prompt_sha256": prompt_sha256(contract.PROMPT_VERSION),
+                         "parser_version": contract.PARSER_VERSION, "scorer_version": SCORER_VERSION}
+    runtime, model = artifact["runtime"], artifact["model"]
+    actual_adapter = model.get("adapter") or {}
+    case_sha = case_set_sha256(cohort.cases)
+    if (fingerprint.get("g1") != expected or execution.get("fingerprint_sha256") != canonical_sha256(fingerprint)
+            or not artifact["reportable"] or artifact["cases"]["sha256"] != case_sha
+            or fingerprint.get("cases") != {"sha256": case_sha, "count": len(cohort.cases)}
+            or artifact["contract"] != expected_contract or fingerprint.get("contract") != expected_contract
+            or artifact["generation"] != fingerprint.get("generation") or artifact.get("calibration") != fingerprint.get("calibration")
+            or (model["id"], model["revision"], model["backend"]) != (config.model_id, config.revision, "hf")
+            or (runtime["dtype"], runtime.get("loaded_dtype"), runtime["quantization"]) != ("bfloat16", "bfloat16", "none")
             or runtime.get("resolved_revision") != config.revision or not (runtime.get("adapter_verification") or {}).get("ok")
-            or artifact["model"]["adapter"]["weights_sha256"] != identity["weights_sha256"]
-            or Path(artifact["model"]["adapter"]["path"]).parts[-4:] != adapter.parts[-4:]):
+            or actual_adapter.get("config_sha256") != identity["config_sha256"]
+            or actual_adapter.get("weights_sha256") != identity["weights_sha256"]
+            or Path(actual_adapter.get("path", "")).parts[-4:] != adapter.parts[-4:]):
         raise ValueError(f"{path} is not a compatible, verified seed-{seed} G1 artifact")
     bias = artifact["generation"].get("finding_logit_bias", 0.0)
     expected_generation = GenerationSettings(max_new_tokens=contract.REGION_TOKEN_LIMIT + contract.ANSWER_TOKEN_LIMIT,
@@ -280,12 +313,18 @@ def model_run(path: Path, cohort: Cohort, seed: int, data: TrainingData,
     return artifact
 
 
-def generated_rows(artifact: dict[str, Any], cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [{
-        "case_id": case["case_id"], "expected": case["expected_decision"], "pair_id": case.get("pair_id"),
-        "decision": row["prediction"]["decision"], "logprob": row["region_first"]["logprob"],
-        "missing": row["region_first"]["missing_score_reason"],
-    } for case, row in zip(cases, artifact["predictions"], strict=True)]
+def generated_rows(artifact: dict[str, Any], cases: list[dict[str, Any]], *,
+                   round_for_ranking: bool = True) -> list[dict[str, Any]]:
+    rows = []
+    for case, row in zip(cases, artifact["predictions"], strict=True):
+        trace = row["region_first"]
+        logprob = trace["logprob"]
+        # Match the historical score export precision for ranking. Keep raw logits for validation bias.
+        if round_for_ranking and logprob is not None:
+            logprob = {decision: round(value, 6) for decision, value in logprob.items()}
+        rows.append({"case_id": case["case_id"], "expected": case["expected_decision"], "pair_id": case.get("pair_id"),
+                     "decision": row["prediction"]["decision"], "logprob": logprob, "missing": trace["missing_score_reason"]})
+    return rows
 
 
 def interval(groups: list[list[list[int]]], *, replicates: int = 10000) -> list[float]:
@@ -453,7 +492,7 @@ def main() -> None:
                 raise ValueError("a different G1 comparison report already exists; preserved")
             atomic_write_text(args.output, json.dumps(result, indent=2, sort_keys=True) + "\n")
             print(f"{args.output}: both seeds pass = {result['both_seeds_meet_preregistered_thresholds']}")
-    except (OSError, ValueError, RuntimeError) as exc:
+    except _REFERENCE_ERRORS as exc:
         parser.exit(2, f"G1 comparison refused: {exc}\n")
 
 
