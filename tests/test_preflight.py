@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from sentinel.eval import preflight
+from sentinel.eval import cache_validation, preflight
 from sentinel.eval.io import load_jsonl
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,28 +53,88 @@ def test_measuring_and_cache_equivalence_on_the_tiny_model() -> None:
     pytest.importorskip("torch")
     pytest.importorskip("transformers.models.qwen3_5.modeling_qwen3_5")
     from sentinel.eval.backends import GenerationSettings
-    from tests.tiny_qwen import tiny_backend
+    from tests.tiny_qwen import cpu_reference_kernels, tiny_backend
 
-    backend = tiny_backend(GenerationSettings(max_new_tokens=12))
-    rows = preflight.measure_cases(backend, CASES)
-    assert len(rows) == 3 and all(r["generated_tokens"] and r["latency_seconds"] >= 0 for r in rows)
-    assert backend.inference_cache["observed"]["incremental_decoding"] is True
-    assert preflight.placement(backend._model)["offloading"] is False
-    comparison = preflight.compare_cache(backend, CASES, tolerance=preflight.LOGIT_TOLERANCE["float32"])
-    assert comparison["verdict"] == "equivalent" and comparison["identical"] == 3
-    assert all(r["same_decision_cwe_lines"] and r["same_stop_behaviour"] and r["max_abs_logit_difference"] < 1e-3 for r in comparison["cases"])
+    with cpu_reference_kernels():
+        backend = tiny_backend(GenerationSettings(max_new_tokens=12))
+        rows = preflight.measure_cases(backend, CASES)
+        assert len(rows) == 3 and all(r["generated_tokens"] and r["latency_seconds"] >= 0 for r in rows)
+        assert backend.inference_cache["observed"]["incremental_decoding"] is True
+        assert preflight.placement(backend._model)["offloading"] is False
+        comparison = preflight.compare_cache(backend, CASES, fixed_prefix_only=True, thinking_probe=True)
+
+    assert comparison["verdict"] == "equivalent" and len(comparison["cases"]) == 4
+    assert comparison["cases"][-1]["thinking"]
+    for row in comparison["cases"]:
+        assert max(step["max_abs"] for step in row["fixed_prefix"]) < 1e-3
+    assert any("decision_margins" in step for step in comparison["cases"][0]["fixed_prefix"])
 
 
-def test_a_near_tie_needs_the_chosen_tokens_tied_and_the_logits_within_tolerance() -> None:
-    # review round 2 (PR #24): uncached [10, 9.9, 0] vs cached [10, 9.9, 20]: the leaders tie, but the cached run
-    # chose token 2, twenty logits away -> material, not a near-tie
+def test_logit_metrics_distinguish_tail_noise_and_decisive_changes() -> None:
     torch = pytest.importorskip("torch")
-    plain = torch.tensor([[10.0, 9.9, 0.0]])
-    cached = torch.tensor([[10.0, 9.9, 20.0]])
-    verdict = preflight.classify_divergence([2], [0], cached, plain, tolerance=0.5)
-    assert verdict["classification"] == "material divergence" and verdict["chosen_token_gap_uncached"] == 10.0
-    tie_cached = torch.tensor([[9.95, 10.0, 0.0]])  # a real tie between the two chosen tokens, logits within tolerance
-    assert preflight.classify_divergence([1], [0], tie_cached, plain, tolerance=0.5)["classification"] == "near-tie divergence"
-    same_tokens_far_logits = torch.tensor([[10.0, 9.9, 3.0]])
-    assert preflight.classify_divergence([0], [0], same_tokens_far_logits, plain, tolerance=0.5)["classification"] == "material divergence"
-    assert preflight.classify_divergence([0], [0], plain + 0.01, plain, tolerance=0.5)["classification"] == "identical"
+    plain = torch.full((256,), -16.0)
+    plain[:3] = torch.tensor([2.0, 1.875, 0.0])
+    cached = plain.clone()
+    cached[100] += 1.25  # a distant tail logit is irrelevant to both top tokens and the distribution
+    cached[1] += 0.25
+    report = cache_validation.logit_metrics(cached, plain, "bfloat16")
+    assert report["max_abs"] == 1.25 and not report["argmax_agrees"] and not report["failures"]
+    assert cache_validation.logit_metrics(cached, plain, "float32")["failures"]
+    cached[0] += 4.0
+    report = cache_validation.logit_metrics(cached, plain, "bfloat16", {"finding": 0, "no_finding": 2})
+    assert "jsd" in report["failures"] and "decision_margin:finding/no_finding" in report["failures"]
+    cached[50] = float("nan")
+    assert cache_validation.logit_metrics(cached, plain, "bfloat16")["failures"] == ["nonfinite_logits"]
+
+
+def test_fixed_prefix_detects_wrong_recurrent_state_and_dropped_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    torch = pytest.importorskip("torch")
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(cache_validation, "CHECKPOINTS", (0, 1, 2))
+
+    class HistoryModel:
+        drop_cache = False
+
+        def forward(self, input_ids, use_cache, logits_to_keep, cache=None):
+            length = input_ids.shape[1] + (cache.get_seq_length() if cache else 0)
+            history_sum = int(input_ids.sum())  # intentionally drops recurrent history during incremental decode
+            state = SimpleNamespace(get_seq_length=lambda: length) if use_cache and not self.drop_cache else None
+            return SimpleNamespace(logits=torch.tensor([[[history_sum, 0.0]]]), cache=state)
+
+        __call__ = forward
+
+    model = HistoryModel()
+    backend = SimpleNamespace(_model=model)
+    prompt = torch.tensor([[2, 3]])
+    rows = cache_validation.fixed_prefix(backend, prompt, [2, 4], None, None, dtype="float32")
+    assert not rows[0]["failures"]
+    assert all("max_abs" in row["failures"] for row in rows[1:])
+    model.drop_cache = True
+    with pytest.raises(RuntimeError, match="cache did not retain"):
+        cache_validation.fixed_prefix(backend, prompt, [2, 4], None, None, dtype="float32")
+
+
+def test_matching_invalid_or_unterminated_outputs_are_inconclusive() -> None:
+    invalid = {"tokens": [1], "fields": {"decision": "invalid"}, "stop_id": None, "seconds": 0}
+    assert preflight._behaviour(invalid, invalid, "bfloat16")["failures"] == ["invalid_response", "missing_stop"]
+    valid = {**invalid, "fields": {"decision": "no_finding"}, "stop_id": 3}
+    assert not preflight._behaviour(valid, {**valid, "tokens": [2]}, "bfloat16")["failures"]
+    assert preflight._behaviour(valid, {**valid, "tokens": [2]}, "float32")["failures"] == ["fp32_tokens_changed"]
+
+
+def test_paired_diagnostics_are_deterministic_and_keep_complete_pairs() -> None:
+    def pair(language, pair_id, size):
+        return [{"case_id": f"{pair_id}/{decision}", "language": language, "pair_id": pair_id,
+                 "code": "x" * size, "expected_decision": decision, "source_kind": preflight.PROBE_SOURCE_KIND}
+                for decision in ("finding", "no_finding")]
+
+    primary = sum((pair(lang, f"{lang}-short", 5) + pair(lang, f"{lang}-long", 50)
+                   for lang in preflight.PAIRED_LANGUAGES[:-1]), [])
+    fallback = pair("go", "go-short", 5) + pair("go", "go-long", 50) + pair("python", "py-shorter", 1)
+    selected = preflight.paired_diagnostics(primary, fallback)
+    assert selected == preflight.paired_diagnostics(list(reversed(primary)), list(reversed(fallback)))
+    assert [c["pair_id"] for c in selected[::2]] == ["python-short", "javascript-short", "typescript-long", "go-long"]
+    assert [c["expected_decision"] for c in selected[1::2]] == ["no_finding"] * 4
+    with pytest.raises(preflight.PreflightRefused, match="go"):
+        preflight.paired_diagnostics(primary, [])

@@ -10,10 +10,9 @@ implementations transformers resolved, CPU offloading, the pinned revision and t
 then it times the model load, a warm-up and the first `--case-limit` cases of the case file (file order: a
 predetermined subset), with the exact generation settings of the planned run, and estimates the full run.
 
-`cache-equivalence` generates the same cases with and without the inference cache (greedy) and compares the
-step logits (within a tolerance for the dtype), the tokens, and the parsed decision, CWE, lines, validity and stop
-behaviour. A divergence is classified as a near-tie (the two best tokens were within the tolerance where they
-split) or a material difference, which must be investigated before trusting cached results.
+`cache-equivalence` replays identical token prefixes through one-token cached decoding and full uncached
+forwards. Its separate greedy comparison checks whether valid decisions and stopping survive free-running
+decoding, where a near-tie can send the two replies down different paths.
 
 Both refuse final-test and reserved-holdout files. Neither writes a run artifact.
 """
@@ -22,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import importlib
 import importlib.util
 import json
@@ -29,6 +29,7 @@ import math
 import statistics
 import sys
 import time
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -39,18 +40,21 @@ from sentinel.eval.backends import (
     GenerationSettings,
     HFBackend,
     RuntimeSettings,
-    kernel_implementations,
     package_versions,
+    truncate_at_stop,
 )
+from sentinel.eval.cache_validation import CHECKPOINTS, LIMITS, fixed_prefix, reference_kernels, selected_kernels, strict_fp32
+from sentinel.eval.decision_scores import PROBE_SOURCE_KIND, decision_token_ids
 from sentinel.eval.io import load_jsonl
+from sentinel.train.data import DECISION_PREFIX
 from sentinel.eval.parse import parse_model_output
 from sentinel.eval.prompt import PROMPT_VERSION, build_messages
 
-PREFLIGHT_VERSION = "1"
+PREFLIGHT_VERSION = "2"
 PROTECTED_NAMES = ("final_test", "holdout_reserved", "holdout")
-# Step-logit tolerance per dtype: one bfloat16 ulp near |logit| 10-30 is 0.06-0.125, and accumulation over 32
-# layers by different kernels (chunked prefill vs recurrent decode) adds to it.
-LOGIT_TOLERANCE = {"bfloat16": 0.5, "float16": 0.1, "float32": 1e-3}
+PAIRED_LANGUAGES = ("python", "javascript", "typescript", "go")
+MAX_DIAGNOSTIC_PROMPT_TOKENS = 4096
+FIXED_CONTINUATION = " Review the supplied source and check the available context before reporting evidence."
 
 
 class PreflightRefused(ValueError):
@@ -58,9 +62,42 @@ class PreflightRefused(ValueError):
 
 
 def refuse_protected(path: Path, cases: list[dict[str, Any]]) -> None:
-    if any(name in path.name for name in PROTECTED_NAMES) or any(c.get("source_kind") == "private_holdout" for c in cases):
+    paths = (*path.parts, *path.resolve().parts)
+    if any(name in part.lower() for part in paths for name in PROTECTED_NAMES) or any(
+        c.get("source_kind") == "private_holdout" for c in cases
+    ):
         raise PreflightRefused(f"{path} holds final-test or reserved-holdout cases: preflight uses authorized diagnostic cases only")
 
+
+def read_cases(path: Path) -> list[dict[str, Any]]:
+    refuse_protected(path, [])  # reject protected filenames and symlinks before opening them
+    cases = load_jsonl(path)
+    refuse_protected(path, cases)
+    return cases
+
+
+def paired_diagnostics(primary: list[dict[str, Any]], fallback: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One complete pair per language. Prefer train and choose by input length, without model outcomes."""
+    pools = []
+    for source in (primary, fallback):
+        pairs: dict[tuple[str, str], dict[str, dict[str, Any]]] = {}
+        for case in source:
+            if case.get("source_kind") != PROBE_SOURCE_KIND:
+                raise PreflightRefused("paired diagnostics require authorized zero-shot probe exports")
+            if case.get("pair_id") and case["expected_decision"] in ("finding", "no_finding"):
+                pairs.setdefault((case["language"], case["pair_id"]), {})[case["expected_decision"]] = case
+        pools.append(pairs)
+    selection = []
+    for index, language in enumerate(PAIRED_LANGUAGES):
+        candidates = [(pid, pair) for (lang, pid), pair in pools[0].items() if lang == language and len(pair) == 2]
+        if not candidates:
+            candidates = [(pid, pair) for (lang, pid), pair in pools[1].items() if lang == language and len(pair) == 2]
+        if not candidates:
+            raise PreflightRefused(f"no complete authorized diagnostic pair for {language}")
+        direction = 1 if index < 2 else -1
+        _, pair = min(candidates, key=lambda item: (direction * sum(len(c["code"]) for c in item[1].values()), item[0]))
+        selection.extend(pair[label] for label in ("finding", "no_finding"))
+    return selection
 
 def environment() -> dict[str, Any]:
     """CUDA, GPU, memory and optional kernel packages (import-tested, not just installed)."""
@@ -104,7 +141,7 @@ def placement(model: Any) -> dict[str, Any]:
 def kernels_optimized(implementations: dict[str, str] | None) -> bool | None:
     if not implementations:
         return None
-    return all(not impl.startswith("transformers.") for impl in implementations.values())
+    return all(not impl.startswith(("transformers.", "torch.")) for impl in implementations.values())
 
 
 def warmup(backend: HFBackend, tokens: int = 8) -> float:
@@ -182,34 +219,35 @@ def estimate(rows: list[dict[str, Any]], full_cases: int, max_new_tokens: int, h
 # --------------------------------------------------------------------------------------------
 
 
-def _generate_with_logits(backend: HFBackend, case: dict[str, Any], use_cache: bool, prompt_version: str) -> dict[str, Any]:
+def _encode(backend: HFBackend, case: dict[str, Any], thinking: bool, prompt_version: str) -> tuple[str, Any]:
+    rendered = backend._tokenizer.apply_chat_template(
+        build_messages(case, prompt_version), tokenize=False, add_generation_prompt=True, enable_thinking=thinking
+    )
+    inputs = backend._tokenizer(rendered, return_tensors="pt", add_special_tokens=False)
+    if inputs["input_ids"].shape[1] > MAX_DIAGNOSTIC_PROMPT_TOKENS:
+        raise PreflightRefused(f"{case['case_id']} exceeds the {MAX_DIAGNOSTIC_PROMPT_TOKENS}-token diagnostic prompt bound")
+    return rendered, inputs.to(backend._model.device)
+
+
+def _greedy(backend: HFBackend, case: dict[str, Any], rendered: str, inputs: Any, use_cache: bool) -> dict[str, Any]:
     import torch
 
-    rendered = backend._tokenizer.apply_chat_template(
-        build_messages(case, prompt_version), tokenize=False, add_generation_prompt=True, enable_thinking=backend.generation.enable_thinking
-    )
-    inputs = backend._tokenizer(rendered, return_tensors="pt", add_special_tokens=False).to(backend._model.device)
     config = copy.deepcopy(backend._generation_config)
     config.use_cache = use_cache
     config.do_sample = False
     config.temperature = config.top_p = config.top_k = None
-    config.return_dict_in_generate = True
-    config.output_logits = True
     start = time.perf_counter()
     with torch.inference_mode():
-        out = backend._model.generate(**inputs, generation_config=config)
+        output = backend._model.generate(**inputs, generation_config=config)
+    tokens = output[0, inputs["input_ids"].shape[1]:].tolist()
     seconds = time.perf_counter() - start
-    prompt = int(inputs["input_ids"].shape[1])
-    tokens = [int(t) for t in out.sequences[0, prompt:].tolist()]
-    logits = torch.stack([step[0].float().cpu() for step in out.logits]) if out.logits else torch.empty(0)
-    from sentinel.eval.backends import truncate_at_stop
-
     answer = truncate_at_stop(tokens, backend._stop_ids)
-    text = backend._tokenizer.decode(answer, skip_special_tokens=True)
+    response = backend._tokenizer.decode(answer, skip_special_tokens=True)
     if rendered.rstrip().endswith("<think>"):
-        text = "<think>" + text
-    parsed = parse_model_output(text, case)
-    return {"tokens": tokens, "logits": logits, "parsed": parsed.prediction, "stopped": len(answer) < len(tokens), "seconds": seconds, "input_ids": out.sequences}
+        response = "<think>" + response
+    parsed = parse_model_output(response, case).prediction
+    stop_id = tokens[len(answer)] if len(answer) < len(tokens) else None
+    return {"tokens": tokens, "fields": _finding_fields(parsed), "stop_id": stop_id, "seconds": seconds}
 
 
 def _finding_fields(prediction: dict[str, Any]) -> dict[str, Any]:
@@ -217,76 +255,69 @@ def _finding_fields(prediction: dict[str, Any]) -> dict[str, Any]:
     return {"decision": prediction.get("decision"), "cwe": finding.get("cwe"), "start_line": finding.get("start_line"), "end_line": finding.get("end_line")}
 
 
-def classify_divergence(cached_tokens: list[int], plain_tokens: list[int], cached_logits: Any, plain_logits: Any, tolerance: float) -> dict[str, Any]:
-    """How a cached and an uncached greedy reply relate.
-
-    - identical: same tokens, and every step logit within `tolerance`;
-    - near-tie divergence: the replies split at step t, every step logit up to and including t is within
-      `tolerance`, and the two tokens the runs chose at t (not just any two leaders) are within `tolerance` of
-      each other in BOTH runs' logits: a numerical tie that rounding can flip;
-    - material divergence: anything else, including identical tokens with step logits beyond the tolerance."""
-    common = 0
-    for a, b in zip(cached_tokens, plain_tokens):
-        if a != b:
-            break
-        common += 1
-    diverged = cached_tokens != plain_tokens
-    steps = min(common + 1, len(cached_logits), len(plain_logits))
-    max_diff = float((cached_logits[:steps] - plain_logits[:steps]).abs().max()) if steps else 0.0
-    logits_ok = max_diff <= tolerance
-    gap_plain = gap_cached = None
-    if diverged and common < min(len(cached_logits), len(plain_logits), len(cached_tokens), len(plain_tokens)):
-        a, b = cached_tokens[common], plain_tokens[common]
-        gap_plain = abs(float(plain_logits[common][a] - plain_logits[common][b]))
-        gap_cached = abs(float(cached_logits[common][a] - cached_logits[common][b]))
-    if not diverged:
-        classification = "identical" if logits_ok else "material divergence"
-    elif logits_ok and gap_plain is not None and gap_plain <= tolerance and gap_cached is not None and gap_cached <= tolerance:
-        classification = "near-tie divergence"
-    else:
-        classification = "material divergence"
+def _behaviour(cached: dict[str, Any], plain: dict[str, Any], dtype: str) -> dict[str, Any]:
+    a, b = cached["tokens"], plain["tokens"]
+    first = next((index for index, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b))) if a != b else None
+    both_valid = all(result["fields"]["decision"] in ("finding", "no_finding", "abstain") for result in (cached, plain))
+    same_stop = cached["stop_id"] == plain["stop_id"]
+    same_fields = cached["fields"] == plain["fields"]
+    failures = []
+    if not both_valid:
+        failures.append("invalid_response")
+    if cached["stop_id"] is None or plain["stop_id"] is None:
+        failures.append("missing_stop")
+    if not same_stop:
+        failures.append("stop_token_changed")
+    if not same_fields:
+        failures.append("parsed_fields_changed")
+    if dtype == "float32" and first is not None:
+        failures.append("fp32_tokens_changed")
     return {
-        "classification": classification,
-        "first_divergence_step": common if diverged else None,
-        "chosen_token_gap_uncached": round(gap_plain, 5) if gap_plain is not None else None,
-        "chosen_token_gap_cached": round(gap_cached, 5) if gap_cached is not None else None,
-        "max_abs_logit_difference": round(max_diff, 6),
-        "argmax_agreement_before_divergence": bool((cached_logits[:common].argmax(-1) == plain_logits[:common].argmax(-1)).all()) if common else True,
+        "tokens_cached": len(a), "tokens_uncached": len(b), "first_divergence_step": first,
+        "both_valid": both_valid, "same_stop_behaviour": same_stop, "same_decision_cwe_lines": same_fields,
+        "stop_token_cached": cached["stop_id"], "stop_token_uncached": plain["stop_id"],
+        "fields_cached": cached["fields"], "fields_uncached": plain["fields"],
+        "seconds_cached": round(cached["seconds"], 2), "seconds_uncached": round(plain["seconds"], 2),
+        "failures": failures,
     }
 
 
-def compare_cache(backend: HFBackend, cases: list[dict[str, Any]], tolerance: float, prompt_version: str = PROMPT_VERSION) -> dict[str, Any]:
-    """Greedy generation with and without the inference cache, case by case."""
+def compare_cache(backend: HFBackend, cases: list[dict[str, Any]], prompt_version: str = PROMPT_VERSION,
+                  *, fixed_prefix_only: bool = False, thinking_probe: bool = False) -> dict[str, Any]:
+    """Record fixed-prefix metrics and, separately, decisions and stops from greedy completions."""
+    dtype = backend.runtime.dtype
+    tokenizer = backend._tokenizer
+    decision_ids = decision_token_ids(tokenizer)
+    decision_prefix = tokenizer(DECISION_PREFIX, add_special_tokens=False)["input_ids"]
+    suffix = tokenizer(FIXED_CONTINUATION * 6, add_special_tokens=False)["input_ids"][: max(CHECKPOINTS)]
     rows = []
     for case in cases:
-        cached = _generate_with_logits(backend, case, True, prompt_version)
-        plain = _generate_with_logits(backend, case, False, prompt_version)
-        verdict = classify_divergence(cached["tokens"], plain["tokens"], cached["logits"], plain["logits"], tolerance)
-        same_fields = _finding_fields(cached["parsed"]) == _finding_fields(plain["parsed"])
-        rows.append(
-            {
-                "case_id": case["case_id"],
-                **verdict,
-                "tokens_cached": len(cached["tokens"]),
-                "tokens_uncached": len(plain["tokens"]),
-                "same_decision_cwe_lines": same_fields,
-                "same_validity": (cached["parsed"]["decision"] == "invalid") == (plain["parsed"]["decision"] == "invalid"),
-                "same_stop_behaviour": cached["stopped"] == plain["stopped"],
-                "fields_cached": _finding_fields(cached["parsed"]),
-                "fields_uncached": _finding_fields(plain["parsed"]),
-                "seconds_cached": round(cached["seconds"], 2),
-                "seconds_uncached": round(plain["seconds"], 2),
-            }
-        )
-    material = [r["case_id"] for r in rows if r["classification"] == "material divergence"]
+        rendered, inputs = _encode(backend, case, backend.generation.enable_thinking, prompt_version)
+        # A forced decision anchor measures relative scores without relying on what greedy happened to emit.
+        anchor = [] if backend.generation.enable_thinking else decision_prefix
+        checkpoints = fixed_prefix(backend, inputs["input_ids"], (anchor + suffix)[:max(CHECKPOINTS)],
+                                   len(anchor) or None, decision_ids, dtype=dtype)
+        row = {"case_id": case["case_id"], "language": case["language"], "prompt_tokens": int(inputs["input_ids"].shape[1]),
+               "fixed_prefix": checkpoints}
+        if not fixed_prefix_only:
+            cached = _greedy(backend, case, rendered, inputs, True)
+            plain = _greedy(backend, case, rendered, inputs, False)
+            row["behaviour"] = _behaviour(cached, plain, dtype)
+        rows.append(row)
+    if thinking_probe:
+        # Longest rendered prompt, with a deterministic tie-break. Fixed replay under the thinking template
+        # exercises the recurrent state beyond the opener. The sampled perf-B check observes a full reply.
+        case = max(zip(cases, rows), key=lambda pair: (pair[1]["prompt_tokens"], pair[0]["case_id"]))[0]
+        _, inputs = _encode(backend, case, True, prompt_version)
+        rows.append({"case_id": case["case_id"], "language": case["language"], "thinking": True,
+                     "prompt_tokens": int(inputs["input_ids"].shape[1]),
+                     "fixed_prefix": fixed_prefix(backend, inputs["input_ids"], suffix, None, None, dtype=dtype)})
+    numerical_failure = [r["case_id"] for r in rows if any(step["failures"] for step in r["fixed_prefix"])]
+    behaviour_failure = [r["case_id"] for r in rows if r.get("behaviour", {}).get("failures")]
     return {
-        "tolerance": tolerance,
-        "cases": rows,
-        "identical": sum(r["classification"] == "identical" for r in rows),
-        "near_tie_divergences": sum(r["classification"] == "near-tie divergence" for r in rows),
-        "material": material,
-        "same_parsed_fields": sum(r["same_decision_cwe_lines"] for r in rows),
-        "verdict": "equivalent" if not material else "investigate",
+        "limits": LIMITS[dtype], "mode": "fixed-prefix-only" if fixed_prefix_only else "fixed-prefix-and-greedy",
+        "cases": rows, "numerical_failures": numerical_failure, "behaviour_failures": behaviour_failure,
+        "verdict": "investigate" if numerical_failure else "inconclusive" if behaviour_failure else "equivalent",
     }
 
 
@@ -317,6 +348,12 @@ def _parser() -> argparse.ArgumentParser:
         p.add_argument("--device", default="cuda")
         p.add_argument("--kv-cache", choices=KV_CACHE_MODES, default="auto")
         p.add_argument("--output", type=Path, required=True)
+        if name == "cache-equivalence":
+            p.add_argument("--paired-diagnostics", action="store_true", help="one complete authorized pair per language")
+            p.add_argument("--fallback-cases", type=Path, help="authorized validation probe export for languages absent from train")
+            p.add_argument("--reference-kernels", action="store_true", help="explicitly use PyTorch kernels for this comparison")
+            p.add_argument("--fixed-prefix-only", action="store_true", help="omit free-running output checks in reference runs")
+            p.add_argument("--thinking-probe", action="store_true", help="also replay the longest case with the thinking template")
         if name == "perf":
             p.add_argument("--full-cases", type=int, required=True, help="cases of the planned run, for the runtime estimate")
             p.add_argument("--gpu-hourly-usd", type=float)
@@ -324,10 +361,28 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
-    cases = load_jsonl(args.cases)
-    refuse_protected(args.cases, cases)
-    cases = cases[: args.case_limit]
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.case_limit < 1:
+        parser.error("--case-limit must be positive")
+    is_comparison = args.command == "cache-equivalence"
+    reference = is_comparison and args.reference_kernels
+    if is_comparison and args.fallback_cases and not args.paired_diagnostics:
+        parser.error("--fallback-cases requires --paired-diagnostics")
+    try:
+        cases = read_cases(args.cases)
+        if is_comparison and args.paired_diagnostics:
+            fallback = read_cases(args.fallback_cases) if args.fallback_cases else []
+            cases = paired_diagnostics(cases, fallback)
+        else:
+            cases = cases[: args.case_limit]
+        if args.adapter and any(case.get("source_kind") == PROBE_SOURCE_KIND for case in cases):
+            raise PreflightRefused("zero-shot diagnostics must run on the foundation")
+        if not cases:
+            raise PreflightRefused("the diagnostic subset is empty")
+    except (OSError, ValueError) as exc:
+        return _finish(args.output, {"kind": "quantum-sentinel-alpha.preflight", "preflight_version": PREFLIGHT_VERSION,
+                                    "scientific_evaluation": False, "environment": {}}, [str(exc)])
     if args.command == "cache-equivalence" and args.do_sample:
         print("cache-equivalence compares greedy decoding; --do-sample is ignored for it", file=sys.stderr)
     generation = GenerationSettings(
@@ -345,7 +400,12 @@ def main(argv: list[str] | None = None) -> int:
         "preflight_version": PREFLIGHT_VERSION,
         "scientific_evaluation": False,
         "model": {"id": args.model, "revision": args.revision, "adapter": str(args.adapter) if args.adapter else None},
-        "cases": {"path": str(args.cases), "first": len(cases)},
+        "cases": {
+            "path": str(args.cases), "count": len(cases), "case_ids": [c["case_id"] for c in cases],
+            "content_sha256": hashlib.sha256(json.dumps(cases, sort_keys=True).encode()).hexdigest(),
+            "selection": "paired-language-context-v1" if is_comparison and args.paired_diagnostics else "first",
+            "fallback_path": str(args.fallback_cases) if is_comparison and args.fallback_cases else None,
+        },
         "generation": generation.as_dict(),
         "runtime": runtime.as_dict(),
         "environment": environment(),
@@ -355,22 +415,43 @@ def main(argv: list[str] | None = None) -> int:
         problems.append("CUDA is not available")
         return _finish(args.output, report, problems)
     backend = HFBackend(args.model, args.revision, runtime, generation, adapter=args.adapter)
-    start = time.perf_counter()
-    backend.load()
-    report["model_load_seconds"] = round(time.perf_counter() - start, 2)
+    try:
+        with strict_fp32(args.dtype == "float32"):
+            start = time.perf_counter()
+            backend.load()
+            report["model_load_seconds"] = round(time.perf_counter() - start, 2)
+            with reference_kernels(backend._model) if reference else nullcontext():
+                _check(backend, args, cases, report, problems, reference)
+    except (RuntimeError, ValueError) as exc:
+        problems.append(f"{type(exc).__name__}: {exc}")
+    return _finish(args.output, report, problems)
+
+
+def _check(backend: HFBackend, args: argparse.Namespace, cases: list[dict[str, Any]], report: dict[str, Any],
+           problems: list[str], reference: bool) -> None:
     described = backend.describe()
-    report["revision"] = {"verified": described.get("resolved_revision"), "matches": described.get("resolved_revision") == args.revision}
-    implementations = kernel_implementations(backend._model)
-    report["kernels"] = {"implementations": implementations, "optimized": kernels_optimized(implementations)}
+    resolved = described.get("resolved_revision")
+    report["revision"] = {"verified": resolved, "matches": resolved == args.revision}
+    implementations = selected_kernels(backend._model)
+    optimized = kernels_optimized(implementations)
+    report["kernels"] = {"implementations": implementations, "optimized": optimized,
+                         "requested": "pytorch-reference" if reference else "optimized"}
     report["placement"] = placement(backend._model)
-    report["warmup_seconds"] = round(warmup(backend), 3)
+    report["tf32_disabled"] = args.dtype == "float32"
     if not report["revision"]["matches"]:
         problems.append("the loaded files are not the pinned revision")
-    if report["kernels"]["optimized"] is False:
-        problems.append("transformers resolved the PyTorch reference kernels, not flash-linear-attention / causal-conv1d")
-    if report["placement"]["offloading"]:
-        problems.append(f"parameters are offloaded ({report['placement']['offloaded_to'] or report['placement']['parameters_by_device']})")
+    if reference and (len(implementations or {}) != 4 or optimized is not False
+                      or not all(impl.startswith(("transformers.", "torch.")) for impl in implementations.values())):
+        problems.append("could not verify the PyTorch reference kernels")
+    if not reference and args.device.startswith("cuda") and (optimized is not True or len(implementations or {}) != 4):
+        problems.append("could not verify all four optimized Qwen3.5 kernel implementations")
+    if report["placement"]["offloading"] or (args.device.startswith("cuda") and
+                                              set(report["placement"]["parameters_by_device"]) != {"cuda"}):
+        problems.append(f"unexpected model placement: {report['placement']}")
+    if problems:
+        return
     if args.command == "perf":
+        report["warmup_seconds"] = round(warmup(backend), 3)
         rows = measure_cases(backend, cases)
         report["inference_cache"] = backend.inference_cache
         report["cases_measured"] = rows
@@ -380,15 +461,18 @@ def main(argv: list[str] | None = None) -> int:
             problems.append("the inference cache was not used during decoding")
         if any(r["invalid"] for r in rows):
             problems.append(f"{sum(r['invalid'] for r in rows)} invalid replies in the preflight cases")
-        if any(r["hit_token_budget"] for r in rows):
-            problems.append(f"{sum(r['hit_token_budget'] for r in rows)} replies hit the token budget (truncated)")
-        report["peak_vram_gib"] = backend.peak_vram_gib()
+        if any(not r["stopped_on_end_of_turn"] for r in rows):
+            problems.append("one or more replies did not stop on an end-of-turn token")
+        if not report["estimate"]["decoding_tokens_per_second"]:
+            problems.append("no positive throughput measurement")
     else:
-        tolerance = LOGIT_TOLERANCE[args.dtype]
-        report["comparison"] = compare_cache(backend, cases, tolerance)
-        if report["comparison"]["verdict"] != "equivalent":
-            problems.append(f"material cache/no-cache differences in {report['comparison']['material']}")
-    return _finish(args.output, report, problems)
+        comparison = compare_cache(backend, cases, fixed_prefix_only=args.fixed_prefix_only, thinking_probe=args.thinking_probe)
+        report["comparison"] = comparison
+        if comparison["numerical_failures"]:
+            problems.append(f"fixed-prefix numerical differences in {comparison['numerical_failures']}")
+        if comparison["behaviour_failures"]:
+            problems.append(f"free-running validation inconclusive in {comparison['behaviour_failures']}")
+    report["peak_vram_gib"] = backend.peak_vram_gib()
 
 
 def _finish(output: Path, report: dict[str, Any], problems: list[str]) -> int:
@@ -405,7 +489,7 @@ def _finish(output: Path, report: dict[str, Any], problems: list[str]) -> int:
         print(f"  {e['decoding_tokens_per_second']} tok/s, mean case {e['mean_case_seconds']} s; full run about {_hours(e['estimated_seconds'])} (range {_hours((e['range_seconds'] or [None])[0])}-{_hours((e['range_seconds'] or [None, None])[-1])}, worst case {_hours(e['worst_case_seconds'])})")
     if "comparison" in report:
         c = report["comparison"]
-        print(f"  cache vs no cache: {c['identical']} identical, {c['near_tie_divergences']} near-tie divergences, material: {c['material'] or 'none'}; parsed fields equal in {c['same_parsed_fields']}/{len(c['cases'])}")
+        print(f"  {c['mode']}: {c['verdict']}; {len(c['cases'])} diagnostic rows")
     for problem in problems:
         print(f"  attention: {problem}", file=sys.stderr)
     return 0 if not problems else 1

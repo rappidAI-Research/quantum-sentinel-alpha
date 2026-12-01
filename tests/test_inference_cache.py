@@ -19,7 +19,13 @@ from sentinel.eval.backends import (  # noqa: E402
     configure_inference_cache,
     kernel_implementations,
 )
-from tests.tiny_qwen import tiny_backend, tiny_model  # noqa: E402
+from tests.tiny_qwen import cpu_reference_kernels, tiny_backend, tiny_model  # noqa: E402
+
+@pytest.fixture(autouse=True)
+def _cpu_reference_dispatch():
+    with cpu_reference_kernels():
+        yield
+
 
 MESSAGES = [{"role": "system", "content": "review"}, {"role": "user", "content": "def f(x):\n    return eval(x)"}]
 OTHER = [{"role": "system", "content": "review"}, {"role": "user", "content": "func g(p *int) { *p = 1 }"}]
@@ -154,11 +160,13 @@ def test_stopped_means_ended_on_a_stop_token_not_on_the_budget() -> None:
 
 
 def test_kernel_resolution_and_versions_are_recorded() -> None:
+    from sentinel.eval.cache_validation import selected_kernels
+
     backend = tiny_backend()
     described = backend.describe()
-    implementations = kernel_implementations(backend._model)
+    implementations = selected_kernels(backend._model)
     assert implementations and set(implementations) == {"torch_chunk_gated_delta_rule", "torch_recurrent_gated_delta_rule", "causal_conv1d_fn", "causal_conv1d_update"}
-    assert described["kernel_implementations"] == implementations
+    assert described["kernel_implementations"] == kernel_implementations(backend._model)
     assert described["package_versions"]["transformers"] and "flash-linear-attention" in described["package_versions"]
     assert described["inference_cache"]["requested"] == "auto"
 
@@ -236,3 +244,33 @@ def test_a_checkpointed_sampled_thinking_run_resumes_to_the_uninterrupted_result
     assert resumed_raw == reference_raw  # each case drew exactly the random numbers of the uninterrupted run
     assert resumed["execution"]["resumed_cases"] == 2 and resumed["runtime"]["inference_cache"]["observed"]["incremental_decoding"]
     validate_run_artifact(resumed)
+
+
+def test_cpu_reference_scope_overrides_resolved_cuda_wrappers_and_restores_them(monkeypatch):
+    from functools import wraps
+    from inspect import unwrap
+
+    from transformers.models.qwen3_5 import modeling_qwen3_5 as qwen
+
+    from sentinel.eval.cache_validation import selected_kernels
+
+    legacy = hasattr(qwen, "torch_causal_conv1d_update")
+    names = ("causal_conv1d_fn", "causal_conv1d_update")
+    simulated = {}
+    for name in names:
+        original = getattr(qwen, name)
+
+        @wraps(unwrap(original) if original else qwen.torch_causal_conv1d_update)
+        def cuda_only(*args, **kwargs):
+            raise RuntimeError("Expected x.is_cuda() to be true, but got false.")
+
+        simulated[name] = cuda_only
+        monkeypatch.setattr(qwen, name, cuda_only)
+
+    with cpu_reference_kernels():
+        patched = selected_kernels(tiny_model())
+        assert len(patched) == 4 and all(fn.startswith(("torch.", "transformers.")) for fn in patched.values())
+        assert tiny_backend(GenerationSettings(max_new_tokens=3)).generate(MESSAGES).generated_tokens
+        if legacy:
+            assert qwen.causal_conv1d_fn is None
+    assert all(getattr(qwen, name) is fn for name, fn in simulated.items())

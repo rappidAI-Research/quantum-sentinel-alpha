@@ -726,33 +726,38 @@ What changed and why: `docs/EVAL_INFRASTRUCTURE.md`.
 
 Nothing in this section trains anything or reads a final test or holdout.
 
-**1. Deploy** (no reinstall of the kernels: flash-linear-attention 0.6.0 and causal-conv1d 1.7.0 stay as they are):
+**1. Deploy the checked commit.** From a clean checkout, detach at the verified remote main revision.
+This works from an already detached HEAD and reuses the installed GPU libraries.
 
 ```bash
-cd ~/quantum-sentinel-alpha && git pull --ff-only && . .venv/bin/activate && pip install -e '.[dev]' --no-deps
+cd ~/quantum-sentinel-alpha
+git status --short
+git fetch origin main
+git switch --detach FETCH_HEAD
+. .venv/bin/activate
 python -m pytest -q tests/test_inference_cache.py tests/test_eval_execution.py tests/test_preflight.py tests/test_dso1_phase1.py
 ```
 
-**2. Bounded GPU validation before X2′** (about 15–25 min, about USD 0.5–0.8). This step is required: nothing on the GPU has validated the permanent implementation yet.
+**2. Run bounded GPU validation before X2′.**
 
 ```bash
 scripts/dso1_gpu.sh x2-preflight
-python -c "import json; c=json.load(open('runs/eval/dso1/x2/preflight/cache-equivalence.json')); print(c['status'], c['comparison']['verdict'], c['comparison']['identical'], c['comparison']['material'])"
-python -c "import json; p=json.load(open('runs/eval/dso1/x2/preflight/perf-B.json')); print(p['status'], p['problems'], p['kernels'], p['inference_cache']['observed'], p['estimate'])"
+python - <<'PY'
+import json
+from pathlib import Path
+for path in sorted(Path("runs/eval/dso1/x2/preflight/v2").glob("*.json")):
+    report = json.loads(path.read_text())
+    print(path.name, report["status"], report.get("comparison", {}).get("verdict", ""), report["problems"])
+PY
 ```
 
-It runs three checks, all of them every time (an earlier report never stands in for a check). The stage exits 1 if any check reports a problem:
-- `cache-equivalence` (protocol A on 4 train-probe cases, with and without the cache);
-- `perf-B` (4 cases with the exact thinking settings);
-- `perf-A`.
-
-Go on only if all of these hold:
-- `cache-equivalence` says `equivalent`. Near-tie divergences are acceptable; a material one must be investigated first.
-- The kernels report `optimized: true`.
-- `observed.incremental_decoding` is `true`.
-- There is no offloading.
-
-The reports are diagnostics, not results.
+The script runs the A/B throughput checks and three fixed-prefix profiles (optimized BF16, reference BF16,
+and TF32-disabled reference FP32). Only the optimized profile checks complete cached and uncached greedy
+responses. All five commands run on every invocation, sequentially, with fresh model processes. The previous
+preflight reports stay in their original directory. A missing language pair, failed numerical guardrail, or
+inconclusive output causes a nonzero exit. Continue only after a successful run. Read
+`docs/EVAL_INFRASTRUCTURE.md` § 6 for case selection, metrics and interpretation. The runtime of this version
+must be measured on the L40S.
 
 **3. Move the X2′ artifacts made before this change into a history folder** (kept, never combined with the new runs):
 

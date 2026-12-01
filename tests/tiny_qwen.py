@@ -66,3 +66,10 @@ def tiny_backend(generation: Any = None, kv_cache: str = "auto", model: Any = No
     backend._tokenizer = CharTokenizer()
     backend._configure_generation(backend._model)
     return backend
+
+
+def cpu_reference_kernels():
+    """Scope the reference dispatch to the test, even when GPU extensions are already imported."""
+    from sentinel.eval.cache_validation import reference_kernels
+
+    return reference_kernels()

@@ -273,7 +273,11 @@ def test_x2_preflight_is_bounded_and_never_touches_test_sets() -> None:
     env = {**os.environ, "DRY_RUN": "1"}
     printed = subprocess.run(["bash", str(ROOT / "scripts/dso1_gpu.sh"), "x2-preflight"], capture_output=True, text=True, env=env, check=True).stderr
     commands = [line for line in printed.splitlines() if "sentinel.eval.preflight" in line]
-    assert len(commands) == 3 and all("--case-limit 4" in c and "probe-train.jsonl" in c and "--adapter" not in c for c in commands)
+    assert len(commands) == 5 and all("probe-train.jsonl" in c and "--adapter" not in c for c in commands)
+    assert sum("--case-limit 4" in c for c in commands) == 2
+    assert sum("--paired-diagnostics" in c and "--thinking-probe" in c for c in commands) == 3
+    assert sum("--reference-kernels" in c and "--fixed-prefix-only" in c for c in commands) == 2
+    assert any("NVIDIA_TF32_OVERRIDE=0" in c and "--dtype float32" in c for c in commands)
     assert "cache-equivalence" in printed and "final_test" not in printed and "holdout" not in printed
 
 
@@ -296,15 +300,15 @@ case "$*" in *probe-cases*|*preflight*) touch "$last" ;; esac
 exit 0
 """)
     (fake / "python").chmod(0o755)
-    preflight = tmp_path / "runs/eval/dso1/x2/preflight"
+    preflight = tmp_path / "runs/eval/dso1/x2/preflight/v2"
     preflight.mkdir(parents=True)
-    for name in ("perf-A.json", "perf-B.json", "cache-equivalence.json"):
+    for name in ("perf-A.json", "perf-B.json", "cache-optimized-bf16.json", "cache-reference-bf16.json", "cache-reference-fp32.json"):
         (preflight / name).write_text('{"status": "ok"}')  # stale reports from an earlier invocation
     env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}"}
     result = subprocess.run(["bash", str(tmp_path / "scripts/dso1_gpu.sh"), "x2-preflight"], capture_output=True, text=True, env=env)
     calls = log.read_text()
     assert result.returncode == 1 and "do not start x2" in result.stderr
-    assert calls.count("sentinel.eval.preflight perf") == 2 and calls.count("sentinel.eval.preflight cache-equivalence") == 1  # all three ran again
+    assert calls.count("sentinel.eval.preflight perf") == 2 and calls.count("sentinel.eval.preflight cache-equivalence") == 3  # all five ran again
 
 
 def test_x2_resumes_through_run_model_and_reports_only_after_all_variants() -> None:
