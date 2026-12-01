@@ -217,42 +217,58 @@ def _finding_fields(prediction: dict[str, Any]) -> dict[str, Any]:
     return {"decision": prediction.get("decision"), "cwe": finding.get("cwe"), "start_line": finding.get("start_line"), "end_line": finding.get("end_line")}
 
 
+def classify_divergence(cached_tokens: list[int], plain_tokens: list[int], cached_logits: Any, plain_logits: Any, tolerance: float) -> dict[str, Any]:
+    """How a cached and an uncached greedy reply relate.
+
+    - identical: same tokens, and every step logit within `tolerance`;
+    - near-tie divergence: the replies split at step t, every step logit up to and including t is within
+      `tolerance`, and the two tokens the runs chose at t (not just any two leaders) are within `tolerance` of
+      each other in BOTH runs' logits: a numerical tie that rounding can flip;
+    - material divergence: anything else, including identical tokens with step logits beyond the tolerance."""
+    common = 0
+    for a, b in zip(cached_tokens, plain_tokens):
+        if a != b:
+            break
+        common += 1
+    diverged = cached_tokens != plain_tokens
+    steps = min(common + 1, len(cached_logits), len(plain_logits))
+    max_diff = float((cached_logits[:steps] - plain_logits[:steps]).abs().max()) if steps else 0.0
+    logits_ok = max_diff <= tolerance
+    gap_plain = gap_cached = None
+    if diverged and common < min(len(cached_logits), len(plain_logits), len(cached_tokens), len(plain_tokens)):
+        a, b = cached_tokens[common], plain_tokens[common]
+        gap_plain = abs(float(plain_logits[common][a] - plain_logits[common][b]))
+        gap_cached = abs(float(cached_logits[common][a] - cached_logits[common][b]))
+    if not diverged:
+        classification = "identical" if logits_ok else "material divergence"
+    elif logits_ok and gap_plain is not None and gap_plain <= tolerance and gap_cached is not None and gap_cached <= tolerance:
+        classification = "near-tie divergence"
+    else:
+        classification = "material divergence"
+    return {
+        "classification": classification,
+        "first_divergence_step": common if diverged else None,
+        "chosen_token_gap_uncached": round(gap_plain, 5) if gap_plain is not None else None,
+        "chosen_token_gap_cached": round(gap_cached, 5) if gap_cached is not None else None,
+        "max_abs_logit_difference": round(max_diff, 6),
+        "argmax_agreement_before_divergence": bool((cached_logits[:common].argmax(-1) == plain_logits[:common].argmax(-1)).all()) if common else True,
+    }
+
+
 def compare_cache(backend: HFBackend, cases: list[dict[str, Any]], tolerance: float, prompt_version: str = PROMPT_VERSION) -> dict[str, Any]:
     """Greedy generation with and without the inference cache, case by case."""
-    import torch
-
     rows = []
     for case in cases:
         cached = _generate_with_logits(backend, case, True, prompt_version)
         plain = _generate_with_logits(backend, case, False, prompt_version)
-        common = 0
-        for a, b in zip(cached["tokens"], plain["tokens"]):
-            if a != b:
-                break
-            common += 1
-        steps = min(common + 1, len(cached["logits"]), len(plain["logits"]))
-        diff = (cached["logits"][:steps] - plain["logits"][:steps]).abs() if steps else torch.zeros(1)
-        diverged = cached["tokens"] != plain["tokens"]
-        tie_margin = None
-        if diverged and common < min(len(cached["logits"]), len(plain["logits"])):
-            top2 = torch.topk(plain["logits"][common], 2).values
-            tie_margin = float(top2[0] - top2[1])
+        verdict = classify_divergence(cached["tokens"], plain["tokens"], cached["logits"], plain["logits"], tolerance)
         same_fields = _finding_fields(cached["parsed"]) == _finding_fields(plain["parsed"])
-        classification = (
-            "identical" if not diverged
-            else "near-tie divergence" if tie_margin is not None and tie_margin <= tolerance
-            else "material divergence"
-        )
         rows.append(
             {
                 "case_id": case["case_id"],
-                "classification": classification,
+                **verdict,
                 "tokens_cached": len(cached["tokens"]),
                 "tokens_uncached": len(plain["tokens"]),
-                "first_divergence_step": common if diverged else None,
-                "top2_margin_at_divergence": round(tie_margin, 5) if tie_margin is not None else None,
-                "max_abs_logit_difference": round(float(diff.max()), 6),
-                "argmax_agreement_before_divergence": bool((cached["logits"][:common].argmax(-1) == plain["logits"][:common].argmax(-1)).all()) if common else True,
                 "same_decision_cwe_lines": same_fields,
                 "same_validity": (cached["parsed"]["decision"] == "invalid") == (plain["parsed"]["decision"] == "invalid"),
                 "same_stop_behaviour": cached["stopped"] == plain["stopped"],
@@ -262,7 +278,7 @@ def compare_cache(backend: HFBackend, cases: list[dict[str, Any]], tolerance: fl
                 "seconds_uncached": round(plain["seconds"], 2),
             }
         )
-    material = [r["case_id"] for r in rows if r["classification"] == "material divergence" or (r["classification"] == "identical" and r["max_abs_logit_difference"] > tolerance)]
+    material = [r["case_id"] for r in rows if r["classification"] == "material divergence"]
     return {
         "tolerance": tolerance,
         "cases": rows,

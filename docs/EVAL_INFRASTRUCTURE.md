@@ -90,7 +90,12 @@ The token counts differ, so the two runs did not produce the same replies. The p
 - package versions;
 - checkpoint, artifact and execution-protocol versions.
 
-After the model loads, the environment must also match: GPU name, CUDA version, resolved kernel implementations, effective cache. Any difference is refused with the list of differences (exit 4).
+After the model loads, the environment must also match:
+- the verified revision (proven from the files), the loaded dtype and the adapter verification;
+- the GPU name and CUDA version;
+- the resolved kernel implementations and the effective cache.
+
+So the cases of a session whose model verification failed are never reused by a session whose verification passed. Any difference is refused with the list of differences (exit 4).
 
 **Git commit.**
 - Every session appends its git commit and dirty flag to the manifest's `code_states` BEFORE it generates anything. A session that is killed still counts.
@@ -192,7 +197,11 @@ and the cost. It flags problems: reference kernels, offloading, cache not used, 
 - the tokens;
 - the parsed decision, CWE and lines, the validity and the stop behaviour.
 
-A divergence is a *near-tie* if the two best tokens were within the tolerance at the step where the runs split; otherwise it is *material*. Material differences must be investigated before cached results are trusted.
+A divergence is a *near-tie* only if all three hold:
+- every step logit up to the split is within the tolerance;
+- at the split, the two tokens the runs actually chose are within the tolerance of each other in both runs.
+
+Anything else is *material*, including identical tokens whose logits differ beyond the tolerance. Material differences must be investigated before cached results are trusted.
 
 ## 7. What was validated, and where
 

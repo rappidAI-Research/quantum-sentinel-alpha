@@ -200,6 +200,22 @@ def test_other_settings_or_environment_refuse_the_checkpoint(tmp_path: Path) -> 
         run(Scripted(gpu="NVIDIA A100"), EvalCheckpoint(tmp_path / "c"))
 
 
+def test_cases_of_an_unverified_model_are_not_reused_after_the_model_is_repaired(tmp_path: Path) -> None:
+    # review round 2 (PR #24): a session whose revision verification failed is another environment
+    class Unverified(Scripted):
+        def describe(self) -> dict[str, Any]:
+            return {**super().describe(), "resolved_revision": None}
+
+    checkpoint = EvalCheckpoint(tmp_path / "c")
+    stop = StopController()
+    first = Unverified(stop_after=3)
+    first.controller = stop
+    with pytest.raises(EvaluationIncomplete):
+        run(first, checkpoint, stop=stop)
+    with pytest.raises(IncompatibleCheckpoint, match="verified_revision"):
+        run(Scripted(), EvalCheckpoint(tmp_path / "c"))
+
+
 def test_a_code_change_needs_a_flag_and_makes_the_run_not_reportable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(runner, "git_state", lambda: {"commit": "a" * 40, "dirty": False})
     _interrupted(tmp_path)

@@ -190,10 +190,17 @@ def evaluation_fingerprint(
 
 
 def execution_environment(backend: ModelBackend) -> dict[str, Any]:
-    """What only the loaded backend knows and a resumed session must reproduce (GPU, CUDA, kernels, cache)."""
+    """What only the loaded backend knows and a resumed session must reproduce: GPU, CUDA, kernels, cache, and the
+    verified identity of the loaded model (revision proven from the files, adapter parameters, loaded dtype). A
+    session whose verification failed and a later one whose verification passed are different environments, so
+    cases of an unverified model never end up in a reportable artifact."""
     described = backend.describe()
     cache = described.get("inference_cache") or {}
+    adapter = described.get("adapter_verification")
     return {
+        "verified_revision": described.get("resolved_revision"),
+        "loaded_dtype": described.get("loaded_dtype"),
+        "adapter_verified": adapter.get("ok") if isinstance(adapter, dict) else None,
         "gpu_name": described.get("gpu_name"),
         "cuda_version": described.get("cuda_version"),
         "kernel_implementations": described.get("kernel_implementations"),
