@@ -138,13 +138,25 @@ def _validate(payload: dict[str, Any], line_count: int) -> tuple[dict[str, Any] 
     return finding, decision, _evidence(payload["evidence"], required=True)
 
 
-def parse_model_output(text: str, case: dict[str, Any]) -> ParsedOutput:
-    visible, truncated = strip_reasoning(text)
+def parse_model_output(
+    text: str, case: dict[str, Any], *, final_only: bool = False, generation_error: str | None = None,
+) -> ParsedOutput:
+    visible, truncated = (text.strip(), False) if final_only else strip_reasoning(text)
     base = {"schema_version": "1.0", "case_id": case["case_id"], "patch_verification": None}
     try:
+        if generation_error:
+            raise OutputError(generation_error)
         if truncated:
             raise OutputError("unterminated reasoning block (output truncated before an answer)")
-        payload = _extract_object(visible)
+        if final_only:
+            try:
+                payload = json.loads(visible)
+            except json.JSONDecodeError as exc:
+                raise OutputError(f"invalid final JSON: {exc.msg}") from exc
+            if not isinstance(payload, dict):
+                raise OutputError("final answer is not a JSON object")
+        else:
+            payload = _extract_object(visible)
         finding, decision, evidence = _validate(payload, len(case["code"].splitlines()))
     except OutputError as exc:
         prediction = {**base, "decision": "invalid", "finding": None, "error": str(exc)}

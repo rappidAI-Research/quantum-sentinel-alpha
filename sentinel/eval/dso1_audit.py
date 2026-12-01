@@ -623,6 +623,8 @@ def runs_report(cases: list[dict[str, Any]], runs: dict[str, Path], allow_mixed_
     signatures = {}
     for name, path in runs.items():
         artifact = json.loads(path.read_text(encoding="utf-8"))
+        if (artifact.get("research") or {}).get("stage") == "pilot":
+            raise ValueError(f"{path} is an exploratory pilot, not a scientific evaluation")
         decisions, expected, tokens = run_decisions(artifact)
         if set(decisions) != ids:
             raise ValueError(f"{path} was not run on exactly these cases")

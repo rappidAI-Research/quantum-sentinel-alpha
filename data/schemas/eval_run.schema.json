@@ -224,6 +224,18 @@
         }
       }
     },
+    "research": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "stage", "variant", "split", "policy"],
+      "properties": {
+        "id": {"const": "dso1-x2-controlled-v1"},
+        "stage": {"enum": ["pilot", "full"]},
+        "variant": {"enum": ["A", "B", "C"]},
+        "split": {"enum": ["pilot", "train", "validation"]},
+        "policy": {"const": "operational-v1"}
+      }
+    },
     "generation": {
       "type": "object",
       "additionalProperties": false,
@@ -267,6 +279,16 @@
           "type": "number",
           "minimum": -20,
           "maximum": 20
+        },
+        "controlled_reasoning": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["protocol", "reasoning_tokens", "final_tokens"],
+          "properties": {
+            "protocol": {"const": "ornith-bounded-v1"},
+            "reasoning_tokens": {"type": "integer", "minimum": 1},
+            "final_tokens": {"type": "integer", "minimum": 1}
+          }
         },
         "seed_protocol": {
           "description": "Sampled decoding only: how torch is seeded before each case (per-case-v1: from generation.seed and the case id, independent of order and interruptions). Absent for greedy decoding.",
@@ -496,6 +518,31 @@
           },
           "prompt_tokens": {
             "$ref": "#/$defs/nullable_count"
+          },
+          "generation_status": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["stopped", "budget_exhausted"],
+            "properties": {
+              "stopped": {"type": "boolean"},
+              "budget_exhausted": {"type": "boolean"}
+            }
+          },
+          "reasoning": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["termination", "reasoning_tokens", "final_tokens", "inserted_tokens",
+                         "reasoning_budget_exhausted", "final_budget_exhausted", "end_of_turn", "failure"],
+            "properties": {
+              "termination": {"enum": ["natural", "forced", "unclosed"]},
+              "reasoning_tokens": {"type": "integer", "minimum": 0},
+              "final_tokens": {"type": "integer", "minimum": 0},
+              "inserted_tokens": {"type": "integer", "minimum": 0},
+              "reasoning_budget_exhausted": {"type": "boolean"},
+              "final_budget_exhausted": {"type": "boolean"},
+              "end_of_turn": {"type": "boolean"},
+              "failure": {"type": ["string", "null"]}
+            }
           }
         }
       }

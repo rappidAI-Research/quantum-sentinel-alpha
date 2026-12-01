@@ -6,6 +6,7 @@
 #   scripts/dso1_gpu.sh x0                   # CPU: diagnostics on the saved TO1/TO2 scores, run data hashes (X0, X0b)
 #   scripts/dso1_gpu.sh xf                   # GPU about 0.3 h: foundation teacher-forced scores, development and validation (X-F)
 #   scripts/dso1_gpu.sh x2-preflight         # bounded GPU diagnostics: performance and three cache comparisons
+#   scripts/dso1_gpu.sh x2-controlled --gpu-budget-usd 2   # separate controlled pilot, see GPU_RUNBOOK § 20
 #   scripts/dso1_gpu.sh x2-legacy            # CPU: move X2' artifacts made before checkpointed execution to a history folder
 #   scripts/dso1_gpu.sh x2                   # GPU about 4-5 h (worst case about 17 h): X2', resumable; rerun to resume
 #   scripts/dso1_gpu.sh train <seed2|half_data>     # GPU about 2.8 h / 1.4 h: X-S, X-L
@@ -229,6 +230,11 @@ case "${1:-}" in
   xf) xf ;;
   x2) x2 ;;
   x2-preflight) x2_preflight ;;
+  x2-controlled)
+    shift
+    run python -m sentinel.eval.research --train-cases "$P2/probe-train.jsonl" --validation-cases "$P2/probe-validation.jsonl" \
+      --root "$O/dso1-x2-controlled-v1" --hourly "$GPU_HOURLY_USD" "$@"
+    ;;
   x2-legacy) x2_legacy ;;
   train)
     one_experiment "${2:-}" train

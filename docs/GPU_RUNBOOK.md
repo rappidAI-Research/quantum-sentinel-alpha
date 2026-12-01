@@ -791,3 +791,29 @@ Watching and stopping:
 
 **5. Results.** The two reports `runs/eval/dso1/x2/report-{train,validation}.json` appear only after all six runs are complete. They are read against the pre-registered rule in `docs/DSO1_AUDIT.md` § 8 (B − A, C − A, B − C). Backup as in § 18 step 5; checkpoints and run artifacts contain upstream code and stay private.
 
+## 20. Controlled reasoning pilot and approval gate
+
+Keep the original X2′ B run paused. Use a clean checkout of the merged controlled-reasoning commit, including from detached HEAD. The existing AWS dependencies are sufficient for this workflow. The existing X2′ probe files are input only.
+
+```bash
+cd ~/quantum-sentinel-alpha
+git fetch origin main
+git switch --detach FETCH_HEAD
+. .venv/bin/activate
+```
+
+Run bounded validation with the following command. This includes the light live technical preflight and the checkpointed 24- or 32-case pilot. The defaults cap pilot worker time at 45 minutes and use `GPU_HOURLY_USD=1.861` unless configured otherwise.
+
+```bash
+scripts/dso1_gpu.sh x2-controlled --gpu-budget-usd 2
+```
+
+Read `runs/eval/dso1/dso1-x2-controlled-v1/pilot-report.json` and confirm `status` is `passed`. It is an exploratory artifact. The conservative full-run estimate covers B and both matched controls. After approving the new intervention and its gates, supply a total budget that covers already consumed worker time and the remaining estimate. The example uses USD 25 and 12 worker-hours; substitute limits you authorize.
+
+```bash
+scripts/dso1_gpu.sh x2-controlled --approve-full --gpu-budget-usd 25 --max-hours 12
+```
+
+Rerun the same approved command to resume after a recoverable interruption. A cutoff returns exit 75 with the checkpoint and stop reason. For a budget stop, the ledger counts prior worker time; raise the total allowance only after reviewing the estimate. A failed gate does not write a full comparison. Reported spend is an estimate and the EC2 instance continues billing until stopped in AWS.
+
+To resume the original X2′ instead, switch back to the commit in its checkpoint manifest, match its recorded environment, and use `scripts/dso1_gpu.sh x2`. The new controlled workflow does not use or overwrite those checkpoints. See [protocol, failure audit and recovery](RESEARCH_RELIABILITY.md).
