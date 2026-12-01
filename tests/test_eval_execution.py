@@ -380,7 +380,17 @@ def _cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, backend: Scripted, *ex
     ])
 
 
+def clean_tree(monkeypatch: pytest.MonkeyPatch, commit: str = "a" * 40, dirty: bool = False) -> None:
+    from sentinel.eval import run_model
+
+    state = {"commit": commit, "dirty": dirty}
+    monkeypatch.setattr(runner, "git_state", lambda: state)
+    monkeypatch.setattr(run_model, "git_state", lambda: state)
+    monkeypatch.setattr(run_model, "current_gpu_name", lambda: "NVIDIA L40S")
+
+
 def test_run_model_skips_a_matching_artifact_and_refuses_others(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    clean_tree(monkeypatch)
     first = Scripted()
     assert _cli(tmp_path, monkeypatch, first) == 0
     assert (tmp_path / "run.json").is_file() and not (tmp_path / "run.json.checkpoint").exists()
@@ -411,6 +421,57 @@ def test_run_model_refuses_an_incompatible_checkpoint_with_exit_4(tmp_path: Path
     assert _cli(tmp_path, monkeypatch, Scripted(), "--max-generated-tokens", "25") == 75
     assert _cli(tmp_path, monkeypatch, Scripted(), "--max-new-tokens", "99") == 4
     assert "different settings" in capsys.readouterr().err
+
+
+def test_an_artifact_of_other_code_or_another_gpu_is_not_reused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    # review round 3 (PR #24): equal settings are not enough; a rerun must not mix variants of older code or hardware
+    from sentinel.eval import run_model
+
+    clean_tree(monkeypatch)
+    assert _cli(tmp_path, monkeypatch, Scripted()) == 0
+    clean_tree(monkeypatch, commit="b" * 40)
+    again = Scripted()
+    assert _cli(tmp_path, monkeypatch, again) == 4 and again.calls == 0
+    assert "other or uncommitted evaluation code" in capsys.readouterr().err
+    clean_tree(monkeypatch, dirty=True)
+    assert _cli(tmp_path, monkeypatch, Scripted()) == 4
+    assert "uncommitted changes" in capsys.readouterr().err
+    clean_tree(monkeypatch)
+    monkeypatch.setattr(run_model, "current_gpu_name", lambda: "NVIDIA A100")
+    assert _cli(tmp_path, monkeypatch, Scripted()) == 4
+    assert "this machine has 'NVIDIA A100'" in capsys.readouterr().err
+    clean_tree(monkeypatch)
+    assert _cli(tmp_path, monkeypatch, Scripted()) == 0  # same code, clean tree, same GPU: reused
+
+
+def test_coding_regression_of_a_sampled_run_has_its_own_seed(tmp_path: Path) -> None:
+    # review round 3 (PR #24): its answers must not depend on whether security cases were generated or restored
+    class Suite:
+        name = "coding-v1"
+
+        def __init__(self) -> None:
+            self.seed_at_start: int | None = None
+
+        def preflight(self) -> None:
+            return None
+
+        def run(self, backend: Scripted) -> Any:
+            self.seed_at_start = backend.seed
+            return type("R", (), {"as_dict": lambda self: {"status": "not_run", "reason": "test"}})()
+
+    class Crashing(Suite):
+        def run(self, backend: Scripted) -> Any:
+            raise RuntimeError("killed during the coding regression")
+
+    fresh, resumed_suite = Suite(), Suite()
+    run(Scripted(), coding_suite=fresh)
+    with pytest.raises(RuntimeError, match="coding regression"):
+        run(Scripted(), EvalCheckpoint(tmp_path / "c"), coding_suite=Crashing())  # every case checkpointed, no artifact
+    second = Scripted()
+    run(second, EvalCheckpoint(tmp_path / "c"), coding_suite=resumed_suite)
+    assert second.calls == 0  # every security case restored, none generated
+    expected = case_seed(SAMPLED.seed, "coding-regression:coding-v1")
+    assert fresh.seed_at_start == resumed_suite.seed_at_start == expected
 
 
 def test_kv_cache_mode_is_part_of_the_fingerprint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

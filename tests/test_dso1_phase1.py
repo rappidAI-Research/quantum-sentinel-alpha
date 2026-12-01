@@ -335,3 +335,16 @@ def test_x2_legacy_moves_unfingerprinted_artifacts_and_keeps_new_ones(tmp_path: 
     legacy = list((tmp_path / "runs/eval/dso1/x2").glob("legacy-*"))
     assert len(legacy) == 1 and (legacy[0] / "train-nothink-greedy.json").is_file() and (legacy[0] / "README.txt").is_file()
     assert not (runs / "train-nothink-greedy.json").exists() and (runs / "train-nothink-sampled.json").exists()
+
+
+def test_generated_runs_of_different_code_are_not_combined(tmp_path: Path) -> None:
+    # review round 3 (PR #24): the evaluation code is part of the environment a comparison requires to be equal
+    cases = [{"case_id": "v0", "pair_id": "p0", "expected_decision": "finding"}, {"case_id": "f0", "pair_id": "p0", "expected_decision": "no_finding"}]
+    expected = {c["case_id"]: c["expected_decision"] for c in cases}
+    decisions = {"v0": "finding", "f0": "no_finding"}
+    for name, commit in (("old", "a" * 40), ("new", "b" * 40)):
+        a = artifact(decisions, expected)
+        a["execution"]["code_states"] = [{"commit": commit, "dirty": False}]
+        (tmp_path / f"{name}.json").write_text(json.dumps(a))
+    with pytest.raises(ValueError, match="another environment"):
+        audit.runs_report(cases, {"A": tmp_path / "old.json", "B": tmp_path / "new.json"})

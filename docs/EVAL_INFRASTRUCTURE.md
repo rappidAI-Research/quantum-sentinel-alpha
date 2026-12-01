@@ -115,7 +115,12 @@ So the cases of a session whose model verification failed are never reused by a 
 - `run_model` exits with **75** ("run the same command again to resume").
 
 **Existing outputs.**
-- An `--output` that already holds an artifact with exactly this fingerprint is skipped (exit 0, nothing generated).
+- An `--output` is skipped (exit 0, nothing generated) only if all of these hold:
+  - its fingerprint is exactly this one;
+  - every one of its sessions ran the current, committed code;
+  - the working tree is clean now;
+  - it was made on this GPU.
+- So rerunning an experiment after a code update never mixes finished variants of the old code with new ones. `dso1_audit runs` also refuses runs whose code, GPU, kernels or packages differ.
 - An artifact with another fingerprint, or one written before this change, is refused (exit 4) and left untouched. Move it to a history folder, or pass `--replace-existing`.
 
 ## 3. Reproducibility of sampled runs
@@ -123,6 +128,7 @@ So the cases of a session whose model verification failed are never reused by a 
 - Sampled decoding now reseeds torch (CPU and every GPU) **before each case** with a seed derived from `(generation.seed, case_id)`: seed protocol `per-case-v1`, recorded as `generation.seed_protocol`.
 - A resumed run therefore draws for each case exactly the random numbers an uninterrupted run would, independent of order, interruptions and earlier cases.
 - Greedy runs record no seed protocol, so their generation record is unchanged.
+- A coding-regression suite of a sampled run is reseeded with its own seed before it starts. Its answers do not depend on whether the security cases were generated or restored.
 
 **Limitations:**
 - Bit-identical sampled tokens also need bit-identical logits.

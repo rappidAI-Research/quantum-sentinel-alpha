@@ -594,8 +594,8 @@ def compare_generated(a: dict[str, str], b: dict[str, str], expected: dict[str, 
 
 def environment_signature(artifact: dict[str, Any]) -> dict[str, Any] | None:
     """What must be equal for generated runs to be compared: the model, the precision, the libraries, the GPU,
-    the kernels and the inference cache. None for an artifact written before checkpointed execution, whose
-    environment was not recorded completely."""
+    the kernels, the inference cache and the evaluation code (git commit and dirty state of every session). None
+    for an artifact written before checkpointed execution, whose environment was not recorded completely."""
     execution = artifact.get("execution")
     if not execution:
         return None
@@ -606,6 +606,7 @@ def environment_signature(artifact: dict[str, Any]) -> dict[str, Any] | None:
         "kv_cache": runtime.get("kv_cache"),
         "packages": runtime.get("package_versions"),
         "environment": execution.get("environment"),
+        "code": [[s.get("commit"), s.get("dirty")] for s in execution.get("code_states") or []] or [[(artifact.get("git") or {}).get("commit"), (artifact.get("git") or {}).get("dirty")]],
     }
 
 

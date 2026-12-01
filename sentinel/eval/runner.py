@@ -360,6 +360,9 @@ def run_quickeval(
     metrics = score(cases, predictions).as_dict()
 
     if coding_suite is not None:
+        if generation.do_sample:
+            # its own seed: coding answers must not depend on whether the security cases were generated or restored
+            backend.reseed(case_seed(generation.seed, f"coding-regression:{getattr(coding_suite, 'name', '')}", generation.seed_protocol))
         coding = coding_suite.run(backend).as_dict()
     else:
         coding = coding_not_run or not_run()

@@ -40,7 +40,7 @@ from sentinel.eval.prompt import PROMPT_VERSION, PROMPTS
 from sentinel.eval.checkpoint import CheckpointError, EvalCheckpoint, canonical_sha256
 from sentinel.eval.execution import INCOMPLETE_EXIT_CODE, EvaluationIncomplete, RunLimits, StopController
 from sentinel.eval.progress import PROGRESS_MODES, ProgressReporter
-from sentinel.eval.runner import check_adapter_prompt, evaluation_fingerprint, is_immutable_revision, run_quickeval, write_artifact
+from sentinel.eval.runner import check_adapter_prompt, evaluation_fingerprint, git_state, is_immutable_revision, run_quickeval, write_artifact
 from sentinel.eval.sandbox import IsolationUnavailable
 
 # Flags that would change the shared bake-off setup; rejected together with --bakeoff.
@@ -75,6 +75,31 @@ def load_calibration(path: Path, model_id: str, revision: str | None, runtime: R
         "cases": {k: document["cases"][k] for k in ("path", "sha256", "count", "kind")},
     }
     return provenance, bias
+
+
+def current_gpu_name() -> str | None:
+    try:
+        import torch
+    except ImportError:
+        return None
+    return torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+
+
+def reuse_problem(existing: dict[str, Any], fingerprint_sha256: str, git: dict[str, Any], backend_name: str) -> str | None:
+    """Why an existing artifact does NOT stand for the requested run (None: it does). Besides the settings
+    fingerprint it must come from the same, clean evaluation code in every session, and from the same GPU, so a
+    rerun of an experiment never mixes finished variants of older code or hardware with new ones."""
+    execution = existing.get("execution") or {}
+    if execution.get("fingerprint_sha256") != fingerprint_sha256:
+        return "it was made with other settings"
+    states = execution.get("code_states") or [existing.get("git") or {}]
+    if {s.get("commit") for s in states} != {git.get("commit")} or any(s.get("dirty") is not False for s in states):
+        return f"it was made by other or uncommitted evaluation code (sessions at {sorted({str(s.get('commit'))[:12] for s in states})}, now {str(git.get('commit'))[:12]})"
+    if git.get("dirty") is not False:
+        return "the evaluation code now has uncommitted changes, so a reused result could not be combined with new ones"
+    if backend_name == "hf" and (existing.get("runtime") or {}).get("gpu_name") != current_gpu_name():
+        return f"it was made on {existing.get('runtime', {}).get('gpu_name')!r}, this machine has {current_gpu_name()!r}"
+    return None
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -287,10 +312,11 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, json.JSONDecodeError):
             existing = {}
         recorded = (existing.get("execution") or {}).get("fingerprint_sha256")
-        if recorded == canonical_sha256(fingerprint):
-            print(f"{args.output} is already complete for exactly these settings; nothing to do")
+        mismatch = reuse_problem(existing, canonical_sha256(fingerprint), git_state(), backend.name)
+        if mismatch is None:
+            print(f"{args.output} is already complete for exactly these settings, code and GPU; nothing to do")
             return 0
-        why = "it was written before checkpointed execution (no fingerprint)" if recorded is None else "it was made with other settings"
+        why = "it was written before checkpointed execution (no fingerprint)" if recorded is None else mismatch
         print(
             f"error: {args.output} exists and {why}. It is kept as it is. Move it to a history folder to run again, e.g.\n"
             f"  mkdir -p {args.output.parent}/history && mv {args.output} {args.output.parent}/history/\n"
