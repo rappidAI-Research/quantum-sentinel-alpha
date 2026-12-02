@@ -469,18 +469,40 @@ def test_g1_audit_validates_real_calibration_case_path(garden, monkeypatch, caps
         assert cohort.source_sha256 == reference["cases"]["sha256"]
 
 
-def test_g1_calibration_cases_and_bias_provenance_pass_artifact_schema(garden, tmp_path):
+def test_g1_calibration_cases_and_bias_provenance_pass_artifact_schema(garden, tmp_path, monkeypatch):
     cases = calibration_cases(garden.validation)
     cohort = compare.Cohort("validation", garden.workdir / "validation.jsonl", "fixture", cases)
     generation = runner.GenerationSettings(max_new_tokens=contract.REGION_TOKEN_LIMIT + contract.ANSWER_TOKEN_LIMIT)
+    cfg = compare.config_for(2)
+    adapter = cfg.output_dir / "checkpoints/step-000200/adapter"
     backend = ScriptedG1()
+    backend.adapter_info = {**backend.adapter_info, "path": str(adapter), "base_revision": cfg.revision}
+    data = SimpleNamespace(sha256="c" * 64)
+    receipt = {"fixture": True}
+    backend.g1_provenance = {"protocol": compare.PROTOCOL, "seed": 2, "split": "validation", "mode": "greedy",
+                             "readiness_sha256": compare.canonical_sha256(receipt), "data_sha256": data.sha256}
+    monkeypatch.setattr(runner, "git_state", lambda: {"commit": "d" * 40, "dirty": False})
+    monkeypatch.setattr(compare, "_pinned_checkpoint", lambda *args: (adapter, backend.adapter_info))
+    runtime_description = {**backend.describe(), "resolved_revision": cfg.revision,
+                           "foundation_parameter_dtypes": {"bfloat16": 100},
+                           "adapter_verification": {"ok": True, "expected_tensors": 2, "loaded_tensors": 2,
+                                                    "expected_parameters": 4, "loaded_parameters": 4}}
+    monkeypatch.setattr(backend, "describe", lambda: runtime_description)
     runtime = runner.RuntimeSettings()
     validation = runner.run_quickeval(
-        cases, backend, model_id="fixture", revision=None, generation=generation, runtime=runtime,
+        cases, backend, model_id=cfg.model_id, revision=cfg.revision, generation=generation, runtime=runtime,
         cases_path=str(cohort.path), prompt_version=contract.PROMPT_VERSION,
     )
     assert validation["cases"]["by_source_kind"] == {"calibration": len(cases)}
     assert validation["cases"]["sha256"] == case_set_sha256(cases)
+    validation_path = tmp_path / "validation-run.json"
+    runner.write_artifact(validation_path, validation)
+    assert compare.model_run(validation_path, cohort, 2, data, receipt) == validation
+
+    wrong_summary = {**validation["cases"], "by_source_kind": {"development": len(cases)}}
+    runner.write_artifact(validation_path, {**validation, "cases": wrong_summary})
+    with pytest.raises(ValueError, match="not a compatible, verified seed-2 G1 artifact"):
+        compare.model_run(validation_path, cohort, 2, data, receipt)
 
     chosen = choose_calibration(validation, cohort)
     raw = json.dumps(chosen).encode()
