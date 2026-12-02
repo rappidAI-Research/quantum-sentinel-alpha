@@ -830,7 +830,21 @@ git switch --detach FETCH_HEAD
 scripts/dso1_gpu.sh g1 audit
 ```
 
-The audit is read-only and prints no source. If it reports unresolved regions, use `g1 audit --review-queue` locally and attach verified spans in the private ledger. If step-200 references are missing, recover the original score and checkpoint files from your backup. The scores are available at `runs/eval/to1/decision_w10/{dev-bf16,cal-bf16}/` and `runs/eval/dso1/seed2/{dev-bf16,cal-bf16}/`. Preserve the original X-S run instead of repeating it.
+The audit is read-only and prints no source. Run the review command in a private interactive AWS terminal with the same virtual environment active.
+
+```bash
+bash scripts/dso1_gpu.sh g1 review
+```
+
+Provide your reviewer identity. Use `a` to select a suggestion when available or `r` to enter inclusive excerpt ranges such as `12-15,18` and choose a basis. Type `confirm` only after verifying that the visible lines support the review. Use `s` to leave a case unresolved and give a reason, or `q` to pause. Confirmations are saved immediately in the private `artifacts/g1/region-reviews.json` ledger. Run the same command to continue. Add `--case <record-id>` to revisit one unresolved record.
+
+The audit command below checks the remaining counts and reasons after at least one confirmation is saved.
+
+```bash
+G1_REGION_REVIEWS=artifacts/g1/region-reviews.json bash scripts/dso1_gpu.sh g1 audit --review-queue
+```
+
+If step-200 references are missing, recover the original score and checkpoint files from your backup. The scores are available at `runs/eval/to1/decision_w10/{dev-bf16,cal-bf16}/` and `runs/eval/dso1/seed2/{dev-bf16,cal-bf16}/`. Preserve the original X-S run instead of repeating it. Any unresolved record continues to block the full cohort.
 
 ```bash
 export G1_REGION_REVIEWS=artifacts/g1/region-reviews.json

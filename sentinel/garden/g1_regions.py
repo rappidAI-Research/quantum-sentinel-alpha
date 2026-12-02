@@ -19,6 +19,13 @@ from sentinel.garden import code, render, supervision
 BASE_DATA_SHA256 = "51ab4c9d54ea8139311877533a9aadf8b831ce4e70337279effa16cef7a12e9a"
 BASE_MANIFEST_SHA256 = "ca7b9cd43c4c99515ecf269d842cb99d4a5f1ab39de3a436eb38febc41ffee54"
 REVIEW_BASES = {"visible_deletion_site", "visible_control", "visible_decision_context"}
+REVIEWABLE_REASONS = {
+    "no approved vulnerable sibling",
+    "deletion-only or no visible changed lines",
+    "no visible changed code lines after excluding noise",
+    "visible excerpts are identical",
+    "visible excerpts are identical after normalization",
+}
 
 
 @dataclass(frozen=True)
@@ -161,10 +168,7 @@ def derive_regions(records: list[dict[str, Any]], manifest: dict[str, Any], revi
             # Review can establish visible evidence in a fixed excerpt, not repair corruption
             # or contradict two literally indistinguishable labelled inputs.
             identical_input = sibling is not None and sibling["input"] == record["input"]
-            reasons = {"no approved vulnerable sibling", "deletion-only or no visible changed lines",
-                       "no visible changed code lines after excluding noise", "visible excerpts are identical",
-                       "visible excerpts are identical after normalization"}
-            if review and record["kind"] == "post_fix" and str(exc) in reasons and not identical_input:
+            if review and record["kind"] == "post_fix" and str(exc) in REVIEWABLE_REASONS and not identical_input:
                 if review["input_sha256"] != row["supervision"]["input_sha256"]:
                     raise RegionTargetError("review input digest does not match the manifest")
                 ranges = contract.checked_regions(review["region"], len(record["input"]["code"].splitlines()))

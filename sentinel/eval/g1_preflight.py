@@ -16,7 +16,7 @@ from sentinel.eval.dso1_audit import pair_profile
 from sentinel.eval.g1_contract import valid_span
 from sentinel.garden import supervision
 from sentinel.garden.g1_regions import BASE_DATA_SHA256, BASE_MANIFEST_SHA256, derive_regions, fixed_changed_ranges, load_reviews
-from sentinel.train.data import load_training_data
+from sentinel.train.data import TrainingData, VerifiedRecords, load_training_data
 
 
 def inspect_records(records: list[dict[str, Any]]) -> dict[str, Any]:
@@ -65,12 +65,7 @@ def inspect_records(records: list[dict[str, Any]]) -> dict[str, Any]:
     return {"records": len(records), "counts": dict(sorted(counts.items()))}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--region-reviews", type=Path)
-    parser.add_argument("--review-queue", action="store_true", help="include local ID, reason and input digest; still no code")
-    parser.add_argument("--references", action="store_true", help="also read existing E2/X-S step-200 scores")
-    args = parser.parse_args()
+def load_frozen_audit_data() -> tuple[TrainingData, VerifiedRecords]:
     data = load_training_data(Path("configs/garden/seed_v6.yaml"), tasks=("detection", "patch"), retain_records=True)
     if data.sha256 != BASE_DATA_SHA256:
         raise SystemExit("STOP: Garden v6 identity differs from E2.")
@@ -78,6 +73,16 @@ def main() -> None:
     assert bundle is not None
     if bundle.manifest_sha256 != BASE_MANIFEST_SHA256:
         raise SystemExit("STOP: Garden v6 committed manifest differs from the frozen G1 baseline.")
+    return data, bundle
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--region-reviews", type=Path)
+    parser.add_argument("--review-queue", action="store_true", help="include local ID, reason and input digest; still no code")
+    parser.add_argument("--references", action="store_true", help="also read existing E2/X-S step-200 scores")
+    args = parser.parse_args()
+    data, bundle = load_frozen_audit_data()
     reviews = load_reviews(args.region_reviews, data.sha256, bundle.manifest_sha256)
     report: dict[str, Any] = {
         "status": "diagnostic_only_not_training_authorization",

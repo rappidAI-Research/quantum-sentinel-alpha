@@ -10,6 +10,7 @@
 #   scripts/dso1_gpu.sh x2-legacy            # CPU: move X2' artifacts made before checkpointed execution to a history folder
 #   scripts/dso1_gpu.sh x2                   # GPU about 4-5 h (worst case about 17 h): X2', resumable; rerun to resume
 #   scripts/dso1_gpu.sh g1 audit               # read-only G1 regions and matched E2/X-S reference metadata
+#   scripts/dso1_gpu.sh g1 review              # CPU: verify unresolved fixed regions in the local terminal
 #   scripts/dso1_gpu.sh train <seed2|half_data>     # GPU about 2.8 h / 1.4 h: X-S, X-L
 #   scripts/dso1_gpu.sh evaluate <seed2|half_data>  # GPU about 1 h each: scores, plateau, comparison with E2 (no generation)
 #   DRY_RUN=1 scripts/dso1_gpu.sh x2         # print the commands, run nothing
@@ -234,6 +235,9 @@ g1() {
     audit)
       run python -m sentinel.eval.g1_preflight --references ${reviews[@]+"${reviews[@]}"} "$@"
       return ;;
+    review)
+      run python -m sentinel.garden.g1_review ${reviews[@]+"${reviews[@]}"} "$@"
+      return ;;
     references|report)
       run python -m sentinel.eval.g1_compare "$stage" ${reviews[@]+"${reviews[@]}"} "$@"
       return ;;
@@ -245,7 +249,7 @@ g1() {
         return 2
       fi ;;
     *)
-      echo "usage: $0 g1 audit|references|preflight|tokens|smoke|train|evaluate|report [seed] [arguments]" >&2
+      echo "usage: $0 g1 audit|review|references|preflight|tokens|smoke|train|evaluate|report [arguments]" >&2
       return 2 ;;
   esac
   config="configs/train/qlora_ornith15_9b_v7_dso1_g1_seed$seed.yaml"
