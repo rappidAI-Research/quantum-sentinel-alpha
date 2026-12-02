@@ -38,7 +38,8 @@ def token_report(config, data, tokenizer_dir: Path | None) -> str:  # type: igno
     lines = []
 
     for split, examples in (("train", data.train), ("validation", data.validation)):
-        kept, dropped = encode_all(tokenizer, examples, config.data.max_seq_len, config.data.end_of_turn)
+        kept, dropped = encode_all(tokenizer, examples, config.data.max_seq_len, config.data.end_of_turn,
+                                   region_budget=data.region_budget)
         lengths = [len(e.input_ids) for e in kept]
         supervised = sum(sum(1 for t in e.labels if t >= 0) for e in kept)
         lines.append(
@@ -104,6 +105,15 @@ def main(argv: list[str] | None = None) -> int:
     except (GovernanceError, OSError, ValueError) as exc:
         print(f"refused (governance): {exc}", file=sys.stderr)
         return 2
+    if controlled and (not args.dry_run or (data.cohort and args.check_tokens)):
+        from sentinel.eval.g1_compare import bind_readiness, check_receipt
+
+        if args.g1_readiness is None:
+            parser.error("G1 needs --g1-readiness from the frozen CPU preflight")
+        try:
+            data = bind_readiness(data, check_receipt(args.g1_readiness, data))
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+            parser.error(str(exc))
     print(
         f"foundation {config.model_id}@{config.revision}; train {len(data.train)} / validation {len(data.validation)} "
         f"approved examples from {data.repositories} repositories (tasks {', '.join(data.tasks)}: {data.examples_by_task}); "
@@ -126,17 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"initial adapter {info['checkpoint']} (step {info['step']}, weights sha256 {info['weights_sha256'][:12]}); new optimizer and schedule")
     if data.supervision_layer:
         print("G1 supervision " + json.dumps(data.supervision_layer, sort_keys=True))
-    if controlled:
-        if not args.dry_run:
-            from sentinel.eval.g1_compare import check_receipt
-
-            if args.g1_readiness is None:
-                parser.error("G1 GPU work requires the frozen --g1-readiness receipt")
-            try:
-                check_receipt(args.g1_readiness, data)
-            except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
-                parser.error(str(exc))
-    elif args.g1_smoke or args.g1_readiness or args.g1_smoke_report:
+    if not controlled and (args.g1_smoke or args.g1_readiness or args.g1_smoke_report):
         parser.error("G1 options require a G1 configuration")
     if args.g1_smoke and (args.dry_run or args.resume):
         parser.error("--g1-smoke is a standalone stage")

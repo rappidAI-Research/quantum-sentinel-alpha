@@ -886,13 +886,15 @@ Planning estimates for the verified L40S are 10–15 minutes for smoke, 3–3.5 
 
 ## 22. DSO1 G1 matched reduced cohort
 
-Use the reviewed PR branch commit from a clean detached checkout with the existing virtual environment active and the original authorized AWS exports in place. The single CPU command derives the exact exclusions, validates both unchanged evaluation splits and all four configs, and tokenizes both prompt variants.
+Use the reviewed PR branch commit from a clean detached checkout with the existing virtual environment active and the original authorized AWS exports in place. The single CPU command derives the exact exclusions and runs the compatibility audit for the training and evaluation path.
 
 ```bash
 bash scripts/dso1_gpu.sh g1 reduced preflight
 ```
 
-The command writes the code-free `exclusions.json` in `runs/eval/dso1/g1-reduced-v1/`. It writes `readiness.json` only after both tokenizations pass. Both files are verified on subsequent runs. If an identity, exclusion or token check fails, resolve that mismatch before GPU work. An optional `--tokenizer-dir <pinned-snapshot>` uses an existing local pinned tokenizer.
+The command writes `exclusions.json` and `compatibility.json` in `runs/eval/dso1/g1-reduced-v1/`. The diagnostic lists region and answer maxima, counts above the old phase caps, and complete sequence maxima and overlength counts for both arms and both in-scope splits. It checks tokenizer and parser boundaries, evaluation prompt space, the pinned foundation cache and installed package metadata. Cache verification streams the existing weight files to check their hashes. It does not instantiate the model or use CUDA. An optional `--tokenizer-dir <pinned-snapshot>` uses an existing local pinned tokenizer and still checks the model cache.
+
+The preflight freezes the measured two-phase budget in `readiness.json` only after every CPU gate passes. A failed gate leaves the diagnostic available and names the blocker. Preflight reruns preserve a different existing readiness receipt. Smoke tests require the same receipt and verify the live training encodings against it. They remain necessary for device placement, GPU kernels, memory and forward/backward execution.
 
 Each later GPU invocation requires separate operator approval. Set `G1_GPU_APPROVED=1` for the individual invocation only after approval. Run the E2 and G1 zero-step smoke stages independently. Each smoke receipt applies to the matching arm on the same live environment across both seeds.
 
@@ -936,4 +938,4 @@ The L40S planning estimate is based on the observed E2 schedule and prior G1 est
 | Four G1 generation splits at step 200 | 1.0–2.0 |
 | **Total** | **about 13–16** |
 
-At the prior rate of USD 1.861/hour, budget about **USD 24–30** for the listed GPU work. Retries, optional calibration and the EC2 instance's idle time are additional. Timeouts bound the command invocation. EC2 billing continues until the instance is stopped.
+At the prior rate of USD 1.861/hour, the listed planning scenario costs about **USD 24–30**. The previously estimated generation time is provisional. The CPU audit reports the reserved output budget and worst-case G1 token count per split. Use the actual caps and measured L40S throughput to revise the generation allowance. The model can stop well before a cap, and longer completions can require resume. Retries, optional calibration and the EC2 instance's idle time are additional. Timeouts bound the command invocation. EC2 billing continues until the instance is stopped.

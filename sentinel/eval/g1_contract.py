@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from typing import Any
 
 PROMPT_VERSION = "quickeval-review-region-v1"
@@ -18,6 +19,32 @@ DECISIONS = ("finding", "no_finding", "abstain")
 Region = tuple[tuple[int, int], ...]
 _REGION_KEY = re.compile(r'^\s*\{\s*"region"\s*:\s*')
 _DECISION_STEM = re.compile(r'\s*,\s*"decision"\s*:\s*"')
+
+
+@dataclass(frozen=True)
+class GenerationBudget:
+    region_tokens: int
+    answer_tokens: int
+    context_tokens: int
+
+    def __post_init__(self) -> None:
+        if (any(type(n) is not int or n <= 0 for n in (self.region_tokens, self.answer_tokens, self.context_tokens))
+                or self.total >= self.context_tokens):
+            raise ValueError("invalid G1 phase or context budget")
+
+    @property
+    def total(self) -> int:
+        return self.region_tokens + self.answer_tokens
+
+
+def measured_budget(region_max: int, answer_max: int, context: int) -> GenerationBudget:
+    """Keep the original floors, add 25% headroom per phase and round up to 32 tokens."""
+    def cap(maximum: int, floor: int) -> int:
+        if type(maximum) is not int or maximum <= 0:
+            raise ValueError("both G1 phases require complete target-length measurements")
+        return max(floor, ((5 * maximum + 127) // 128) * 32)
+
+    return GenerationBudget(cap(region_max, REGION_TOKEN_LIMIT), cap(answer_max, ANSWER_TOKEN_LIMIT), context)
 
 
 def valid_span(start: Any, end: Any, lines: int | None) -> bool:

@@ -13,12 +13,14 @@ from typing import Any
 from sentinel.eval.backends import package_versions
 from sentinel.hf_revision import pinned_digests
 from sentinel.train.config import TrainConfig
-from sentinel.train.data import TrainingData, encode_all
+from sentinel.train.data import TrainingData, encode_all, encoding_sha256
+
+TOKENIZER_FILES = ("config.json", "tokenizer.json", "tokenizer_config.json", "chat_template.jinja", "vocab.json", "merges.txt")
 
 
 def verify_tokenizer_directory(path: Path, config: TrainConfig) -> None:
     expected = pinned_digests(config.model_id, config.revision) or {}
-    for name in ("config.json", "tokenizer.json", "tokenizer_config.json", "chat_template.jinja", "vocab.json", "merges.txt"):
+    for name in TOKENIZER_FILES:
         if (name not in expected or not (path / name).is_file()
                 or hashlib.sha256((path / name).read_bytes()).hexdigest() != expected[name].sha256):
             raise ValueError(f"{name} in the tokenizer directory does not match the pinned revision")
@@ -31,6 +33,8 @@ def gpu_smoke(config: TrainConfig, data: TrainingData) -> dict[str, Any]:
     from sentinel.eval.preflight import kernels_optimized, placement
     from sentinel.train.trainer import _to_tensors, apply_lora, load_foundation_model, objective_loss, seed_everything, verify_foundation
 
+    if data.cohort and (not data.readiness_sha256 or not data.region_budget or not data.encoding_digests):
+        raise ValueError("the reduced smoke requires the frozen CPU readiness receipt")
     if not torch.cuda.is_available():
         raise RuntimeError("G1 smoke needs a CUDA GPU")
     free, _ = torch.cuda.mem_get_info()
@@ -49,9 +53,15 @@ def gpu_smoke(config: TrainConfig, data: TrainingData) -> dict[str, Any]:
     if kernels_optimized(kernels) is not True or len(kernels or {}) != 4:
         raise RuntimeError("G1 smoke needs the verified optimized Gated DeltaNet kernels")
 
-    examples, dropped = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn)
+    examples, dropped = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn,
+                                   region_budget=data.region_budget)
     if dropped:
         raise ValueError(f"G1 smoke would drop {len(dropped)} examples")
+    if data.cohort:
+        validation, excluded = encode_all(tokenizer, data.validation, config.data.max_seq_len, config.data.end_of_turn,
+                                          region_budget=data.region_budget)
+        if excluded or data.encoding_digests != {"train": encoding_sha256(examples), "validation": encoding_sha256(validation)}:
+            raise ValueError("live smoke tokenization differs from the frozen CPU audit")
     model, targets = apply_lora(base, config, config.training.gradient_checkpointing)
     model.train()
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
@@ -69,6 +79,7 @@ def gpu_smoke(config: TrainConfig, data: TrainingData) -> dict[str, Any]:
         losses[task] = {"tokens": len(example.input_ids), "loss": float(loss.detach())}
         model.zero_grad(set_to_none=True)
     return {"status": "passed", "optimizer_steps": 0, "data_sha256": data.sha256, "revision": config.revision,
+            **({"readiness_sha256": data.readiness_sha256} if data.cohort else {}),
             "packages": package_versions(), "cuda": torch.version.cuda,
             "gpu": torch.cuda.get_device_name(), "peak_gib": torch.cuda.max_memory_allocated() / 2**30,
             "lora_modules": len(targets), "tasks": losses, "kernels": kernels}
@@ -82,6 +93,8 @@ def check_gpu_smoke(path: Path, config: TrainConfig, data: TrainingData) -> None
         "passed", 0, data.sha256, config.revision,
     ):
         raise ValueError("the G1 smoke report does not match the authorized training setup")
+    if data.cohort and (not data.readiness_sha256 or run.get("readiness_sha256") != data.readiness_sha256):
+        raise ValueError("the G1 smoke report belongs to a different CPU readiness receipt")
     if (not torch.cuda.is_available() or run.get("gpu") != torch.cuda.get_device_name()
             or run.get("packages") != package_versions() or run.get("cuda") != torch.version.cuda):
         raise ValueError("run the G1 smoke on the current GPU and software environment")

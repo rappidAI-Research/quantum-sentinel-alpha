@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from sentinel.eval import g1_compare as compare
+from sentinel.eval import g1_compare as compare, g1_compatibility
 from sentinel.eval.checkpoint import atomic_write_text
 from sentinel.eval.g1_preflight import load_frozen_audit_data
 from sentinel.eval.preflight import refuse_protected
@@ -27,19 +27,29 @@ def write_once(path: Path, value: dict[str, Any]) -> None:
 
 
 def preflight(tokenizer_dir: Path | None) -> None:
-    from sentinel.train.__main__ import token_report
     from sentinel.train.data import _apply_regions
 
     base, _ = load_frozen_audit_data()
     control, exclusions = reduced.build_cohort(base)
     candidate = _apply_regions(control, control.verified_records, None)
-    cohorts = {name: compare.read_cohort(control.verified_records, name) for name in compare.SPLIT_COUNTS}
-    receipt = compare.reduced_receipt_for(control, cohorts, {"e2": control.sha256, "g1": candidate.sha256})
-    # Freeze that exact list of IDs before GPU work. A receipt is issued only after both tokenizations pass.
     write_once(reduced.MANIFEST, exclusions)
-    for arm, view in (("e2", control), ("g1", candidate)):
-        print(f"{arm.upper()} reduced", flush=True)
-        print(token_report(reduced.config_for(arm, 1234), view, tokenizer_dir), flush=True)
+    cohorts, blockers = {}, []
+    for name in compare.SPLIT_COUNTS:
+        try:
+            cohorts[name] = compare.read_cohort(control.verified_records, name)
+        except compare._REFERENCE_ERRORS as exc:
+            blockers.append(f"{name} case export: {exc}")
+    audit = g1_compatibility.audit(control, candidate, cohorts, tokenizer_dir)
+    audit["blockers"].extend(blockers)
+    diagnostic_path = reduced.ROOT / "compatibility.json"
+    atomic_write_text(diagnostic_path, json.dumps(audit, indent=2, sort_keys=True, allow_nan=False) + "\n")
+    print(json.dumps({"compatibility_report": str(diagnostic_path), "generation_budget": audit["generation_budget"],
+                      "tokenizer": audit["tokenizer"], "host": audit["host"],
+                      "arms": {arm: {split: {**summary, "issues": {key: item["count"] for key, item in summary["issues"].items()}}
+                                     for split, summary in splits.items()} for arm, splits in audit["arms"].items()},
+                      "evaluation": audit["evaluation"], "blockers": audit["blockers"]}, indent=2), flush=True)
+    g1_compatibility.verify_report(audit, control.cohort, cohorts)
+    receipt = compare.reduced_receipt_for(control, cohorts, {"e2": control.sha256, "g1": candidate.sha256}, audit)
     write_once(reduced.READINESS, receipt)
     print(json.dumps({"exclusions": str(reduced.MANIFEST), "readiness": str(reduced.READINESS),
                       "sample_counts": exclusions["sample_counts"], "optimizer_schedule": reduced.SCHEDULE,
@@ -71,6 +81,9 @@ def score_control(seed: int, cohort: compare.Cohort, control: TrainingData, rece
     if not verified.get("ok"):
         raise ValueError("loaded E2 adapter differs from its verified step-200 checkpoint")
     scorer = HFDecisionScorer(backend)
+    tokenizer_proof = receipt["token_audit"]["tokenizer"]
+    if scorer.ids != tokenizer_proof["e2_decision_token_ids"] or backend._stop_ids != tokenizer_proof["stop_ids"]:
+        raise ValueError("loaded E2 scoring tokens differ from the frozen CPU audit")
     rows = score_rows(cohort.cases, scorer)
     document = {
         "scores_version": SCORES_VERSION, "git": git, "backend": runtime,
@@ -110,10 +123,12 @@ def main(argv: list[str] | None = None) -> None:
                 return
             control, candidate = reduced.load_matched_views(reduced.MANIFEST)
             receipt = compare.check_receipt(reduced.READINESS, control)
+            control = compare.bind_readiness(control, receipt)
             if args.stage == "score":
                 score_control(args.seed, compare.read_cohort(control.verified_records, args.split), control, receipt)
                 return
             compare.check_receipt(reduced.READINESS, candidate)
+            candidate = compare.bind_readiness(candidate, receipt)
             cohorts = {name: compare.read_cohort(control.verified_records, name) for name in compare.SPLIT_COUNTS}
             refs = {seed: {name: compare.reduced_reference(seed, cohort, control, receipt)
                            for name, cohort in cohorts.items()} for seed in reduced.SEEDS}

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.eval import g1_contract as contract, g1_compare as compare
-from sentinel.eval.backends import GenerationSettings, RuntimeSettings
+from sentinel.eval.backends import RuntimeSettings
 from sentinel.eval.checkpoint import CheckpointError, EvalCheckpoint, atomic_write_text, canonical_sha256
 from sentinel.eval.decision_scores import best_bias
 from sentinel.eval.execution import INCOMPLETE_EXIT_CODE, EvaluationIncomplete, RunLimits, StopController
@@ -83,6 +83,7 @@ def main() -> int:
         data = compare.load_data(args.region_reviews, cohort_manifest=args.cohort_manifest)
         output = reduced.ROOT if data.cohort else compare.OUTPUT
         receipt = compare.check_receipt(args.readiness or output / "readiness.json", data)
+        data = compare.bind_readiness(data, receipt)
         calibration = None
         bias = 0.0
         if stage in ("calibrate", "calibrated"):
@@ -120,10 +121,13 @@ def main() -> int:
             raise ValueError("G1 evaluation needs a clean, committed checkout")
         config = compare.config_for(seed, matched=bool(data.cohort))
         adapter, _ = compare._pinned_checkpoint(seed, data)
-        settings = GenerationSettings(max_new_tokens=contract.REGION_TOKEN_LIMIT + contract.ANSWER_TOKEN_LIMIT,
-                                      finding_logit_bias=bias)
+        settings = compare.generation_for(receipt, bias)
         runtime = RuntimeSettings()
         backend = G1Backend(config.model_id, config.revision, runtime, settings, adapter=adapter)
+        if data.cohort:
+            audit = receipt["token_audit"]
+            backend.expected_stop_ids = audit["tokenizer"]["stop_ids"]
+            backend.expected_decision_ids = audit["arms"]["g1"]["train"]["decision_token_ids"]
         backend.g1_provenance = {"protocol": receipt["protocol"], "seed": seed, "split": split, "mode": mode,
                                  "readiness_sha256": canonical_sha256(receipt), "data_sha256": data.sha256}
         limits = RunLimits(max_wall_seconds=args.max_wall_hours * 3600, max_generated_tokens=args.max_generated_tokens)

@@ -8,7 +8,7 @@ import json
 import math
 import random
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +21,7 @@ from sentinel.eval.decision_scores import calibration_cases, finding_score
 from sentinel.eval.dso1_audit import pair_scores
 from sentinel.eval.io import PROJECT_ROOT, case_set_sha256, case_set_summary, validate_cases
 from sentinel.eval.metrics import SCORER_VERSION, score
+from sentinel.eval.parse import parse_region_output
 from sentinel.eval.preflight import refuse_protected
 from sentinel.eval.prompt import PROMPT_VERSION, prompt_sha256
 from sentinel.eval.runner import load_artifact
@@ -36,7 +37,7 @@ STEP = 200
 SEEDS = (1234, 2)
 SPLIT_COUNTS = {"development": (239, 92), "validation": (146, 58)}
 PROTOCOL = "dso1-g1-step200-v1"
-REDUCED_PROTOCOL = "dso1-g1-reduced-step200-v1"
+REDUCED_PROTOCOL = "dso1-g1-reduced-step200-v2"
 MIN_ORDERING_GAIN_POINTS = 8
 MAX_SPLIT_AUC_LOSS = 0.01
 BOOTSTRAP_REPLICATES = 10000
@@ -163,9 +164,13 @@ def _pinned_checkpoint(seed: int, data: TrainingData, *, legacy: bool = False) -
     if (run["status"] != "completed" or run["seed"] != seed or run["config"]["sha256"] != config.sha256
             or run["data"]["sha256"] != data.sha256 or state["step"] != STEP):
         raise ValueError(f"step-{STEP} checkpoint is not from the completed frozen seed-{seed} run")
-    if data.cohort and (run["data"].get("cohort") != data.cohort or run["schedule"] != reduced.SCHEDULE
-                        or run["state"]["step"] != reduced.SCHEDULE["total_steps"]):
-        raise ValueError("run cohort or completed optimizer schedule differs from the matched experiment")
+    if data.cohort:
+        if not data.readiness_sha256 or not data.region_budget:
+            raise ValueError("matched checkpoint requires the frozen CPU readiness receipt")
+        if (run["data"].get("cohort") != data.cohort or run["schedule"] != reduced.SCHEDULE
+                or run["state"]["step"] != reduced.SCHEDULE["total_steps"]
+                or run["data"].get("readiness_sha256") != data.readiness_sha256):
+            raise ValueError("run cohort, readiness or completed optimizer schedule differs from the matched experiment")
     check_resume_provenance(directory, checkpoint_provenance(config, data))
     path = directory / "adapter"
     if not (directory / "checksums.json").is_file():
@@ -173,8 +178,8 @@ def _pinned_checkpoint(seed: int, data: TrainingData, *, legacy: bool = False) -
     identity = describe_adapter(path, config.model_id, config.revision)
     if data.cohort:
         attached = identity.get("training_run") or {}
-        if (attached.get("cohort"), attached.get("data_sha256"), attached.get("prompt_version")) != (
-            data.cohort, data.sha256, PROMPT_VERSION if legacy else contract.PROMPT_VERSION,
+        if (attached.get("cohort"), attached.get("data_sha256"), attached.get("prompt_version"), attached.get("readiness_sha256")) != (
+            data.cohort, data.sha256, PROMPT_VERSION if legacy else contract.PROMPT_VERSION, data.readiness_sha256,
         ):
             raise ValueError("adapter metadata differs from the frozen reduced arm")
     return path, identity
@@ -315,11 +320,13 @@ def receipt_for(data: TrainingData, cohorts: dict[str, Cohort], references: dict
     }
 
 
-def reduced_receipt_for(data: TrainingData, cohorts: dict[str, Cohort], arm_data_sha256: dict[str, str]) -> dict[str, Any]:
+def reduced_receipt_for(data: TrainingData, cohorts: dict[str, Cohort], arm_data_sha256: dict[str, str],
+                        token_audit: dict[str, Any]) -> dict[str, Any]:
     return {
         "protocol": REDUCED_PROTOCOL, "checkpoint_step": STEP, "training_cohort": data.cohort,
         "optimizer_schedule": reduced.SCHEDULE,
         "arm_data_sha256": arm_data_sha256,
+        "token_audit": token_audit,
         "adoption_policy": {
             "minimum_ordering_gain_points": MIN_ORDERING_GAIN_POINTS, "maximum_split_auc_loss": MAX_SPLIT_AUC_LOSS,
             "bootstrap_replicates": BOOTSTRAP_REPLICATES, "bootstrap_seed": BOOTSTRAP_SEED,
@@ -340,18 +347,39 @@ def check_receipt(path: Path, data: TrainingData) -> dict[str, Any]:
     refuse_protected(path, [])
     actual = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=contract.unique_fields)
     if data.cohort:
+        from sentinel.eval.g1_compatibility import verify_report
+
         hashes = actual.get("arm_data_sha256")
         arm = "g1" if data.supervision_layer else "e2"
         if (not isinstance(hashes, dict) or set(hashes) != {"e2", "g1"} or hashes[arm] != data.sha256
                 or not all(isinstance(digest, str) and len(digest) == 64 for digest in hashes.values())):
             raise ValueError(f"{arm.upper()} training view differs from the frozen readiness receipt")
-        expected = reduced_receipt_for(data, {name: read_cohort(bundle, name) for name in SPLIT_COUNTS}, hashes)
+        if "token_audit" not in actual:
+            raise ValueError("run the reduced CPU preflight to freeze the measured token budget")
+        cohorts = {name: read_cohort(bundle, name) for name in SPLIT_COUNTS}
+        verify_report(actual["token_audit"], data.cohort, cohorts)
+        expected = reduced_receipt_for(data, cohorts, hashes, actual["token_audit"])
     else:
         cohorts, references = reference_documents(bundle, data)
         expected = receipt_for(data, cohorts, references)
     if actual != expected:
         raise ValueError("G1 receipt differs from the verified cohort, splits or comparison policy")
     return actual
+
+
+def bind_readiness(data: TrainingData, receipt: dict[str, Any]) -> TrainingData:
+    if not data.cohort:
+        return data
+    budget = contract.GenerationBudget(**receipt["token_audit"]["generation_budget"])
+    arm = "g1" if data.supervision_layer else "e2"
+    digests = {split: summary["encoding_sha256"] for split, summary in receipt["token_audit"]["arms"][arm].items()}
+    return replace(data, region_budget=budget, readiness_sha256=canonical_sha256(receipt), encoding_digests=digests)
+
+
+def generation_for(receipt: dict[str, Any], bias: float = 0.0) -> GenerationSettings:
+    budget = contract.GenerationBudget(**receipt["token_audit"]["generation_budget"]) if receipt.get("protocol") == REDUCED_PROTOCOL else None
+    return GenerationSettings(max_new_tokens=budget.total if budget else contract.REGION_TOKEN_LIMIT + contract.ANSWER_TOKEN_LIMIT,
+                              region_first_budget=budget, finding_logit_bias=bias)
 
 
 def model_run(path: Path, cohort: Cohort, seed: int, data: TrainingData,
@@ -386,8 +414,7 @@ def model_run(path: Path, cohort: Cohort, seed: int, data: TrainingData,
             or Path(actual_adapter.get("path", "")).parts[-4:] != adapter.parts[-4:]):
         raise ValueError(f"{path} is not a compatible, verified seed-{seed} G1 artifact")
     bias = artifact["generation"].get("finding_logit_bias", 0.0)
-    expected_generation = GenerationSettings(max_new_tokens=contract.REGION_TOKEN_LIMIT + contract.ANSWER_TOKEN_LIMIT,
-                                             finding_logit_bias=bias if mode == "calibrated" else 0.0).as_dict()
+    expected_generation = generation_for(receipt, bias if mode == "calibrated" else 0.0).as_dict()
     if artifact["generation"] != expected_generation or bool(artifact.get("calibration")) != (mode == "calibrated"):
         raise ValueError("G1 generation or calibration provenance differs from the frozen protocol")
     predictions = artifact["predictions"]
@@ -395,12 +422,21 @@ def model_run(path: Path, cohort: Cohort, seed: int, data: TrainingData,
         (case["case_id"], case["expected_decision"]) for case in cohort.cases
     ] or artifact["metrics"] != score(cohort.cases, [row["prediction"] for row in predictions]).as_dict():
         raise ValueError("G1 case order or generated metrics do not match the expected cohort")
-    for row in predictions:
+    for row, case in zip(predictions, cohort.cases, strict=True):
         trace = row.get("region_first")
         if (not trace or row["generated_tokens"] != trace["region_tokens"] + trace["answer_tokens"]
                 or (trace["logprob"] is None) != bool(trace["missing_score_reason"])
                 or (trace["logprob"] is not None and not all(math.isfinite(v) for v in trace["logprob"].values()))):
             raise ValueError("G1 result has incomplete or inconsistent decision-boundary provenance")
+        if matched:
+            parsed = parse_region_output(row["output"], case, generation_error=trace["failure"])
+            if (parsed.prediction != row["prediction"] or parsed.evidence != row["evidence"]
+                    or (contract.region_objects(parsed.region) if parsed.region else None) != trace["parsed_region"]):
+                raise ValueError("stored G1 response does not reproduce its parsed prediction")
+            if trace["logprob"] is not None:
+                ranges = contract.checked_regions(trace["ranges"], len(case["code"].splitlines()))
+                if parsed.region is not None and parsed.region != ranges:
+                    raise ValueError("scored G1 region differs from the parsed response")
     return artifact
 
 

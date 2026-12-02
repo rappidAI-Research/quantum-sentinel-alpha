@@ -17,6 +17,7 @@ from typing import Any, Protocol
 
 from sentinel.eval.baseline import detect
 from sentinel.eval.controlled import OPEN, ReasoningBudget, ThinkingTransition, generate_controlled
+from sentinel.eval.g1_contract import GenerationBudget
 from sentinel.hf_revision import RevisionUnverified, reset_cuda_peak_memory, verify_loaded_revision
 
 # Calibrated decoding: the largest finding bias generation accepts (and calibration may choose).
@@ -104,6 +105,7 @@ class GenerationSettings:
     # development set it is selected on or on a final test (sentinel.eval.decision_scores calibrate).
     finding_logit_bias: float = 0.0
     controlled_reasoning: ReasoningBudget | None = None
+    region_first_budget: GenerationBudget | None = None
 
     def __post_init__(self) -> None:
         if self.max_new_tokens < 1:
@@ -122,6 +124,11 @@ class GenerationSettings:
             or self.max_new_tokens != self.controlled_reasoning.reasoning_tokens + self.controlled_reasoning.final_tokens
         ):
             raise ValueError("controlled reasoning requires sampled thinking and max_new_tokens equal to the two budgets")
+        if self.region_first_budget is not None and (
+            self.do_sample or self.enable_thinking or self.controlled_reasoning is not None
+            or self.max_new_tokens != self.region_first_budget.total
+        ):
+            raise ValueError("G1 phase budgets require greedy non-thinking generation and their exact token sum")
         if self.seed_protocol not in SEED_PROTOCOLS:
             raise ValueError(f"seed_protocol must be one of {SEED_PROTOCOLS}")
 
@@ -129,6 +136,8 @@ class GenerationSettings:
         settings = asdict(self)
         if self.controlled_reasoning is None:
             del settings["controlled_reasoning"]  # preserve native-thinking and non-thinking fingerprints
+        if self.region_first_budget is None:
+            del settings["region_first_budget"]
         if settings["finding_logit_bias"] == 0.0:
             del settings["finding_logit_bias"]  # plain decoding keeps the generation record of every earlier run
         if not self.do_sample:

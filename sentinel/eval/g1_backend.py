@@ -87,6 +87,8 @@ class DecisionStep:
 
 class G1Backend(HFBackend):
     region_first = True
+    expected_stop_ids: list[int] | None = None
+    expected_decision_ids: dict[str, int] | None = None
 
     def load(self) -> None:
         from sentinel.eval.research import host_ready, live_readiness
@@ -95,6 +97,11 @@ class G1Backend(HFBackend):
         super().load()
         if not self._parameter_verification.get("adapter_verification", {}).get("ok"):
             raise ValueError("loaded LoRA parameters differ from the frozen G1 adapter")
+        budget = self.generation.region_first_budget
+        if budget and self._model.config.get_text_config().max_position_embeddings != budget.context_tokens:
+            raise ValueError("loaded text context differs from the frozen G1 budget")
+        if self.expected_stop_ids is not None and self._stop_ids != self.expected_stop_ids:
+            raise ValueError("loaded G1 stop tokens differ from the frozen CPU audit")
         live_readiness(self, None)
 
     def generate(self, messages: list[dict[str, str]]) -> GenerationResult:
@@ -109,15 +116,22 @@ class G1Backend(HFBackend):
             raise ValueError("the tokenizer did not close the disabled thinking block")
         inputs = self._tokenizer(rendered, return_tensors="pt", add_special_tokens=False).to(self._model.device)
         prompt_tokens = int(inputs["input_ids"].shape[1])
+        budget = self.generation.region_first_budget
+        region_limit = budget.region_tokens if budget else contract.REGION_TOKEN_LIMIT
+        answer_limit = budget.answer_tokens if budget else contract.ANSWER_TOKEN_LIMIT
+        if budget and prompt_tokens + budget.total > budget.context_tokens:
+            raise ValueError("G1 prompt and reserved output exceed the verified text context")
 
         region_config = copy.deepcopy(self._generation_config)
-        region_config.max_new_tokens = contract.REGION_TOKEN_LIMIT
+        region_config.max_new_tokens = region_limit
         boundary = RegionBoundary(self._tokenizer, prompt_tokens, self._stop_ids)
         prefix = self._generate_sequence(inputs, region_config, stop_after=boundary)
         region_tokens = int(prefix.shape[1]) - prompt_tokens
         missing = boundary.error
         if boundary.ids is None and not missing:
             missing = "region token limit reached without a valid decision boundary"
+        elif not missing and self.expected_decision_ids is not None and boundary.ids != self.expected_decision_ids:
+            missing = "generated decision token IDs differ from the frozen CPU audit"
         trace = {
             "ranges": contract.region_objects(boundary.ranges) if boundary.ranges else None,
             "region_tokens": region_tokens, "answer_tokens": 0, "ended_on_turn": False,
@@ -130,7 +144,7 @@ class G1Backend(HFBackend):
             return GenerationResult("", region_tokens, prompt_tokens, stopped=False, region_generation=trace)
         assert boundary.ids is not None
         answer_config = copy.deepcopy(self._generation_config)
-        answer_config.max_new_tokens = contract.ANSWER_TOKEN_LIMIT
+        answer_config.max_new_tokens = answer_limit
         decision = DecisionStep(int(prefix.shape[1]), boundary.ids, self.generation.finding_logit_bias)
         try:
             full = self._generate_sequence({"input_ids": prefix, "attention_mask": torch.ones_like(prefix)},
@@ -146,7 +160,7 @@ class G1Backend(HFBackend):
         visible = truncate_at_stop(suffix, self._stop_ids)
         ended = len(visible) < len(suffix) and suffix[len(visible)] == self._stop_ids[0]
         if not ended:
-            trace["failure"] = ("answer token limit reached" if len(visible) == contract.ANSWER_TOKEN_LIMIT
+            trace["failure"] = ("answer token limit reached" if len(visible) == answer_limit
                                 else "reply did not stop on the native end-of-turn token")
         generated = boundary.tokens + visible
         response = self._tokenizer.decode(generated, skip_special_tokens=False, clean_up_tokenization_spaces=False)

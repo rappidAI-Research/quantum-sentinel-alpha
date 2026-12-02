@@ -138,6 +138,27 @@ def validate_run_artifact(artifact: dict[str, Any]) -> None:
     with RUN_SCHEMA_PATH.open("r", encoding="utf-8") as handle:
         schema = json.load(handle)
     Draft202012Validator(schema).validate(artifact)
+    budget = artifact["generation"].get("region_first_budget")
+    if budget:
+        settings = g1_contract.GenerationBudget(**budget)
+        if (settings.total != artifact["generation"]["max_new_tokens"]
+                or artifact["contract"]["prompt_version"] != g1_contract.PROMPT_VERSION
+                or artifact["generation"]["do_sample"] or artifact["generation"]["enable_thinking"]
+                or artifact["generation"].get("controlled_reasoning")):
+            raise ValueError("artifact generation does not match its G1 phase budget")
+    for row in artifact["predictions"]:
+        trace = row.get("region_first")
+        if trace is None:
+            if budget:
+                raise ValueError("G1 budgeted prediction lacks phase counts")
+            continue
+        region_limit = budget["region_tokens"] if budget else g1_contract.REGION_TOKEN_LIMIT
+        answer_limit = budget["answer_tokens"] if budget else g1_contract.ANSWER_TOKEN_LIMIT
+        if trace["region_tokens"] > region_limit or trace["answer_tokens"] > answer_limit:
+            raise ValueError("prediction exceeds its recorded G1 phase budget")
+        if budget and (row["prompt_tokens"] is None or row["prompt_tokens"] + settings.total > settings.context_tokens
+                       or row["generated_tokens"] != trace["region_tokens"] + trace["answer_tokens"]):
+            raise ValueError("prediction has inconsistent G1 token accounting")
 
 
 def check_adapter_prompt(backend: ModelBackend, prompt_version: str) -> None:
@@ -394,7 +415,7 @@ def run_quickeval(
                 "expected_decision": case["expected_decision"],
                 "prediction": parsed.prediction,
                 "evidence": parsed.evidence,
-                "output": parsed.visible_output[:MAX_STORED_OUTPUT_CHARS],
+                "output": parsed.visible_output if generation.region_first_budget else parsed.visible_output[:MAX_STORED_OUTPUT_CHARS],
                 "latency_seconds": latency,
                 "generated_tokens": result.generated_tokens,
                 "prompt_tokens": result.prompt_tokens,

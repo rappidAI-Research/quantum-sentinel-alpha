@@ -33,6 +33,7 @@ from sentinel.train.data import (
     TrainingData,
     batches,
     encode_all,
+    encoding_sha256,
     example_windows,
     pad_batch,
     pair_batches,
@@ -214,6 +215,7 @@ def checkpoint_provenance(config: TrainConfig, data: TrainingData, init_adapter:
         provenance["supervision_layer"] = data.supervision_layer
     if data.cohort is not None:
         provenance["cohort"] = data.cohort
+        provenance["readiness_sha256"] = data.readiness_sha256
     if init_adapter is not None:  # a continued run: its checkpoints descend from this adapter
         provenance["init_adapter_weights_sha256"] = init_adapter["weights_sha256"]
     return provenance
@@ -348,7 +350,7 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
             "data_sha256": provenance["data_sha256"],
             "prompt_version": g1_contract.PROMPT_VERSION if "supervision_layer" in provenance else PROMPT_VERSION,
             "patch_prompt_version": PATCH_PROMPT_VERSION,
-            **{key: provenance[key] for key in ("supervision_layer", "cohort") if key in provenance},
+            **{key: provenance[key] for key in ("supervision_layer", "cohort", "readiness_sha256") if key in provenance},
         }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     torch.save(
         {
@@ -593,6 +595,8 @@ def train(
         raise ValueError("configuration and training data disagree on the supervision contract")
     if config.data.cohort != (data.cohort or {}).get("version"):
         raise ValueError("configuration and training data disagree on the cohort")
+    if data.cohort and (not data.readiness_sha256 or not data.region_budget or not data.encoding_digests):
+        raise ValueError("the matched run requires the frozen CPU readiness receipt")
     controlled = region_first or data.cohort is not None
     output_dir = config.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -615,7 +619,7 @@ def train(
             "record_ids_sha256": hashlib.sha256("\n".join(data.record_ids).encode()).hexdigest(),
             **({"train_fraction": data.train_fraction, "subset_seed": data.subset_seed} if data.train_fraction < 1.0 else {}),
             **({"supervision_layer": data.supervision_layer} if region_first else {}),
-            **({"cohort": data.cohort} if data.cohort else {}),
+            **({"cohort": data.cohort, "readiness_sha256": data.readiness_sha256} if data.cohort else {}),
         },
         "foundation": {"model_id": config.model_id, "requested_revision": config.revision, "loaded_revision": None},
         "versions": _versions(),
@@ -649,8 +653,10 @@ def train(
             raise FoundationMismatch(f"loaded revision {verification['revision']}, expected pinned {config.revision}")
         run["model_load_seconds"] = round(time.monotonic() - load_started, 3)
 
-        train_examples, dropped_train = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn)
-        validation_examples, dropped_validation = encode_all(tokenizer, data.validation, config.data.max_seq_len, config.data.end_of_turn)
+        train_examples, dropped_train = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn,
+                                                  region_budget=data.region_budget)
+        validation_examples, dropped_validation = encode_all(tokenizer, data.validation, config.data.max_seq_len, config.data.end_of_turn,
+                                                            region_budget=data.region_budget)
         run["data"].update(
             train_encoded=len(train_examples),
             train_dropped_overlength=dropped_train,
@@ -661,6 +667,10 @@ def train(
         )
         if controlled and (dropped_train or dropped_validation):
             raise ValueError("G1 protocol refuses to drop overlength examples; run the pinned CPU token check")
+        if data.cohort and data.encoding_digests != {
+            "train": encoding_sha256(train_examples), "validation": encoding_sha256(validation_examples),
+        }:
+            raise ValueError("live training tokenization differs from the frozen CPU audit")
         if region_first:
             run["data"]["region_decision_weight"] = {
                 "train": region_weight_report(train_examples, 10.0),
@@ -823,7 +833,7 @@ def train(
                     # evaluate this adapter with the prompt it was trained on (checked by the eval runner)
                     "prompt_version": g1_contract.PROMPT_VERSION if region_first else PROMPT_VERSION,
                     **({"supervision_layer": data.supervision_layer} if region_first else {}),
-                    **({"cohort": data.cohort} if data.cohort else {}),
+                    **({"cohort": data.cohort, "readiness_sha256": data.readiness_sha256} if data.cohort else {}),
                     "patch_prompt_version": PATCH_PROMPT_VERSION if "patch" in data.tasks else None,
                 },
                 indent=2,

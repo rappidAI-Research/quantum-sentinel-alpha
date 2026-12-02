@@ -218,7 +218,8 @@ def test_boundary_does_not_accept_preselected_decision_inside_last_token():
     assert merged.observe(100) and merged.ids is None and "inside" in merged.error
 
 
-def test_native_generated_region_is_the_exact_prefix_entering_answer_phase():
+@pytest.mark.parametrize("budget", [None, contract.GenerationBudget(256, 512, 8192)])
+def test_native_generated_region_is_the_exact_prefix_entering_answer_phase(budget):
     torch = pytest.importorskip("torch")
 
     class TensorTokenizer(DecodeTokenizer):
@@ -237,9 +238,9 @@ def test_native_generated_region_is_the_exact_prefix_entering_answer_phase():
                 for token in region:
                     ids = torch.cat((ids, torch.tensor([[token]])), dim=1)
                     done = bool(stop_after(ids, None))
-                assert done and config.max_new_tokens == contract.REGION_TOKEN_LIMIT
+                assert done and config.max_new_tokens == (budget.region_tokens if budget else contract.REGION_TOKEN_LIMIT)
             else:
-                assert config.max_new_tokens == contract.ANSWER_TOKEN_LIMIT
+                assert config.max_new_tokens == (budget.answer_tokens if budget else contract.ANSWER_TOKEN_LIMIT)
                 assert self._tokenizer.decode(ids[0, -token_offset:].tolist()) == STEM
                 scores = torch.zeros(1, 256)
                 scores[0, first_token_processor.decision_ids["no_finding"]] = 2.0
@@ -248,7 +249,8 @@ def test_native_generated_region_is_the_exact_prefix_entering_answer_phase():
                 ids = torch.cat((ids, torch.tensor([suffix])), dim=1)
             return ids
 
-    backend = Script("m", None, runner.RuntimeSettings(device="cpu"), runner.GenerationSettings())
+    settings = runner.GenerationSettings(max_new_tokens=budget.total, region_first_budget=budget) if budget else runner.GenerationSettings()
+    backend = Script("m", None, runner.RuntimeSettings(device="cpu"), settings)
     backend._tokenizer, backend._model, backend._stop_ids = TensorTokenizer(), SimpleNamespace(device="cpu"), [2, 1]
     backend._generation_config = SimpleNamespace(max_new_tokens=1)
     result = backend.generate(build_messages({**CASE, "ground_truth": {"region": [{"marker":"hidden"}]}}, contract.PROMPT_VERSION))

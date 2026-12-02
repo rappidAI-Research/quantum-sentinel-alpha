@@ -74,6 +74,9 @@ class TrainingData:
     supervision_layer: dict[str, Any] | None = None
     verified_records: VerifiedRecords | None = field(default=None, repr=False, compare=False)
     cohort: dict[str, Any] | None = None
+    region_budget: g1_contract.GenerationBudget | None = None
+    readiness_sha256: str | None = None
+    encoding_digests: dict[str, str] | None = None
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -383,6 +386,22 @@ class EncodedExample:
     # detection only: the vulnerable/fixed pair this example belongs to (TrainingData.pairs), else None
     pair_id: str | None = None
     legacy_supervised_tokens: int | None = None  # G1 only: same E2 target, without the region
+    prompt_tokens: int = 0
+
+    @property
+    def region_first_lengths(self) -> tuple[int, int] | None:
+        if self.legacy_supervised_tokens is None or self.decision_index is None:
+            return None
+        return self.decision_index - self.prompt_tokens, len(self.input_ids) - self.decision_index
+
+
+def encoding_sha256(examples: list[EncodedExample]) -> str:
+    """Bind the example order, token IDs, loss-mask boundary and weighted decision position."""
+    digest = hashlib.sha256()
+    for example in examples:
+        payload = [example.task, example.record_id, example.prompt_tokens, example.decision_index, example.input_ids]
+        digest.update((json.dumps(payload, separators=(",", ":")) + "\n").encode())
+    return digest.hexdigest()
 
 
 def with_pairs(examples: list[EncodedExample], pairs: dict[str, str]) -> list[EncodedExample]:
@@ -395,12 +414,9 @@ def with_pairs(examples: list[EncodedExample], pairs: dict[str, str]) -> list[En
     return [replace(e, pair_id=None) if e.pair_id and sizes[e.pair_id] != 2 else e for e in tagged]
 
 
-def encode_example(tokenizer: ChatTokenizer, example: dict[str, Any], max_seq_len: int, end_of_turn: str) -> EncodedExample | None:
-    """Prompt rendered exactly as at evaluation time; loss only on the assistant reply + end of turn.
-
-    Returns None when the example does not fit: examples are dropped, never truncated, so a
-    truncated code excerpt can never be paired with its full label.
-    """
+def encode_target(tokenizer: ChatTokenizer, example: dict[str, Any], end_of_turn: str, *,
+                  verify_boundary: bool = False) -> EncodedExample:
+    """Encode the complete target so CPU diagnostics can measure it before applying limits."""
     *prompt_messages, reply = example["messages"]
     if reply["role"] != "assistant":
         raise ValueError(f"{example['record_id']}: last message must be the assistant reply")
@@ -412,14 +428,17 @@ def encode_example(tokenizer: ChatTokenizer, example: dict[str, Any], max_seq_le
         raise ValueError("chat template ignored enable_thinking=False (generation prompt ends inside <think>)")
     prompt_ids = list(tokenizer(prompt_text, add_special_tokens=False)["input_ids"])
     reply_ids = list(tokenizer(reply["content"] + end_of_turn, add_special_tokens=False)["input_ids"])
-    if len(prompt_ids) + len(reply_ids) > max_seq_len:
-        return None
+    region_first = example.get("prompt_version") == g1_contract.PROMPT_VERSION
+    if region_first or verify_boundary:
+        joint = tokenizer(prompt_text + reply["content"] + end_of_turn, add_special_tokens=False)["input_ids"]
+        if list(joint) != prompt_ids + reply_ids:
+            raise ValueError("tokenization merges the assistant boundary")
     task = example.get("task", "detection")
     decision = decision_index = legacy_tokens = None
     if task == "detection":
         payload = json.loads(reply["content"])
         decision = str(payload["decision"])
-        if example.get("prompt_version") == g1_contract.PROMPT_VERSION:
+        if region_first:
             boundary = g1_contract.decision_boundary(reply["content"])
             if boundary is None:
                 raise ValueError("G1 target does not have a region-first decision boundary")
@@ -429,11 +448,6 @@ def encode_example(tokenizer: ChatTokenizer, example: dict[str, Any], max_seq_le
             if (reply_ids[:len(prefix)] != prefix or len(reply_ids) <= len(prefix)
                     or reply_ids[len(prefix)] != ids[decision]):
                 raise ValueError("G1 target's first decision token does not match the proven boundary")
-            joint = tokenizer(prompt_text + reply["content"] + end_of_turn, add_special_tokens=False)["input_ids"]
-            if list(joint) != prompt_ids + reply_ids:
-                raise ValueError("G1 tokenization merges the assistant boundary")
-            if len(prefix) > g1_contract.REGION_TOKEN_LIMIT or len(reply_ids) - len(prefix) > g1_contract.ANSWER_TOKEN_LIMIT:
-                raise ValueError("a G1 target exceeds the frozen region or answer token budget")
             decision_index = len(prompt_ids) + len(prefix)
             del payload["region"]
             legacy_reply = json.dumps(payload, ensure_ascii=False) + end_of_turn
@@ -450,16 +464,33 @@ def encode_example(tokenizer: ChatTokenizer, example: dict[str, Any], max_seq_le
         decision=decision,
         decision_index=decision_index,
         legacy_supervised_tokens=legacy_tokens,
+        prompt_tokens=len(prompt_ids),
     )
 
 
-def encode_all(tokenizer: ChatTokenizer, examples: list[dict[str, Any]], max_seq_len: int, end_of_turn: str) -> tuple[list[EncodedExample], list[str]]:
+def encode_example(tokenizer: ChatTokenizer, example: dict[str, Any], max_seq_len: int, end_of_turn: str, *,
+                   region_budget: g1_contract.GenerationBudget | None = None) -> EncodedExample | None:
+    """Mask the prompt and retain a complete sequence or refuse it."""
+    encoded = encode_target(tokenizer, example, end_of_turn, verify_boundary=region_budget is not None)
+    if len(encoded.input_ids) > max_seq_len:
+        return None
+    if encoded.region_first_lengths is not None:
+        region, answer = encoded.region_first_lengths
+        max_region = region_budget.region_tokens if region_budget else g1_contract.REGION_TOKEN_LIMIT
+        max_answer = region_budget.answer_tokens if region_budget else g1_contract.ANSWER_TOKEN_LIMIT
+        if region > max_region or answer > max_answer:
+            raise ValueError(f"{encoded.record_id}: G1 target needs region {region}/{max_region} and answer {answer}/{max_answer} tokens")
+    return encoded
+
+
+def encode_all(tokenizer: ChatTokenizer, examples: list[dict[str, Any]], max_seq_len: int, end_of_turn: str, *,
+               region_budget: g1_contract.GenerationBudget | None = None) -> tuple[list[EncodedExample], list[str]]:
     eot = tokenizer.convert_tokens_to_ids(end_of_turn)
     if eot is None or (isinstance(eot, int) and eot < 0) or isinstance(eot, list):
         raise ValueError(f"end-of-turn marker {end_of_turn!r} is not a single token of this tokenizer")
     kept, dropped = [], []
     for example in examples:
-        encoded = encode_example(tokenizer, example, max_seq_len, end_of_turn)
+        encoded = encode_example(tokenizer, example, max_seq_len, end_of_turn, region_budget=region_budget)
         if encoded is None:
             task = example.get("task", "detection")
             dropped.append(example["record_id"] if task == "detection" else f"{task}:{example['record_id']}")

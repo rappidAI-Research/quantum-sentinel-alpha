@@ -304,6 +304,16 @@
             "final_tokens": {"type": "integer", "minimum": 1}
           }
         },
+        "region_first_budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["region_tokens", "answer_tokens", "context_tokens"],
+          "properties": {
+            "region_tokens": {"type": "integer", "minimum": 1},
+            "answer_tokens": {"type": "integer", "minimum": 1},
+            "context_tokens": {"type": "integer", "minimum": 1}
+          }
+        },
         "seed_protocol": {
           "description": "Sampled decoding only: how torch is seeded before each case (per-case-v1: from generation.seed and the case id, independent of order and interruptions). Absent for greedy decoding.",
           "enum": ["per-case-v1"]
@@ -541,8 +551,8 @@
             "properties": {
               "ranges": {"$ref": "#/$defs/region_ranges"},
               "parsed_region": {"$ref": "#/$defs/region_ranges"},
-              "region_tokens": {"type": "integer", "minimum": 0, "maximum": 192},
-              "answer_tokens": {"type": "integer", "minimum": 0, "maximum": 384},
+              "region_tokens": {"type": "integer", "minimum": 0},
+              "answer_tokens": {"type": "integer", "minimum": 0},
               "ended_on_turn": {"type": "boolean"},
               "logprob": {
                 "type": ["object", "null"],

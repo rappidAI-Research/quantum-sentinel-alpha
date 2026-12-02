@@ -7,11 +7,13 @@ from dataclasses import replace
 
 import pytest
 
-from sentinel.eval import g1_compare as compare, g1_reduced as workflow
+from sentinel.eval import g1_compare as compare, g1_compatibility, g1_reduced as workflow
+from sentinel.eval.decision_scores import decision_token_ids
 from sentinel.garden import g1_regions, supervision
 from sentinel.train import reduced
 from sentinel.train.data import GovernanceError, load_training_data
 from tests.test_g1_review import pair
+from tests.test_g1_pipeline import DecodeTokenizer
 from tests.train_fixtures import GardenWorkdir
 
 
@@ -120,26 +122,46 @@ def test_cpu_preflight_freezes_both_training_views_without_historical_references
     monkeypatch.setattr(workflow, "load_frozen_audit_data", lambda: (base, base.verified_records))
     monkeypatch.setattr(reduced, "MANIFEST", tmp_path / "exclusions.json")
     monkeypatch.setattr(reduced, "READINESS", tmp_path / "readiness.json")
+    monkeypatch.setattr(reduced, "ROOT", tmp_path)
     monkeypatch.setattr(compare, "WORK", garden.workdir)
     monkeypatch.setattr(compare, "SPLIT_COUNTS", {"validation": (len(base.verified_records.validation), 1)})
-    seen = []
-
-    def token_report(config, data, tokenizer_dir):
-        seen.append((config.data.supervision_layer, data.sha256))
-        return "fixture tokenization"
-
-    monkeypatch.setattr("sentinel.train.__main__.token_report", token_report)
+    tokenizer = DecodeTokenizer()
+    monkeypatch.setattr(g1_compatibility, "load_tokenizer", lambda _: (
+        tokenizer, {"revision": reduced.config_for("g1", 1234).revision, "context_tokens": 8192, "stop_ids": [2, 1],
+                    "e2_decision_token_ids": decision_token_ids(tokenizer)},
+    ))
+    monkeypatch.setattr(g1_compatibility, "audit_host", lambda: (
+        {"packages": {name: "fixture" for name in g1_compatibility.REQUIRED_PACKAGES},
+         "foundation_revision": reduced.config_for("g1", 1234).revision, "cached_file_count": 10}, [],
+    ))
     monkeypatch.setattr(compare, "reference_documents", lambda *args: pytest.fail("used historical references"))
     workflow.preflight(None)
     e2, g1 = reduced.load_matched_views(reduced.MANIFEST)
-    assert seen == [(None, e2.sha256), (compare.contract.SUPERVISION_LAYER, g1.sha256)]
     receipt = compare.check_receipt(reduced.READINESS, e2)
     assert compare.check_receipt(reduced.READINESS, g1) == receipt
     assert receipt["checkpoint_step"] == 200 and receipt["optimizer_schedule"] == reduced.SCHEDULE
     assert receipt["arm_data_sha256"] == {"e2": e2.sha256, "g1": g1.sha256}
+    assert receipt["token_audit"] == json.loads((tmp_path / "compatibility.json").read_text())
+    bound = compare.bind_readiness(g1, receipt)
+    assert bound.region_budget == compare.generation_for(receipt).region_first_budget
+    assert bound.readiness_sha256 == compare.canonical_sha256(receipt)
     assert receipt["training_cohort"]["exclusion_manifest_sha256"] == supervision.canonical_sha256(json.loads(reduced.MANIFEST.read_text()))
     with pytest.raises(ValueError, match="training view differs"):
         compare.check_receipt(reduced.READINESS, replace(g1, sha256="0" * 64))
+    tampered = json.loads(reduced.READINESS.read_text())
+    tampered["token_audit"]["generation_budget"]["region_tokens"] += 32
+    reduced.READINESS.write_text(json.dumps(tampered))
+    with pytest.raises(ValueError, match="frozen G1 phase budget"):
+        compare.check_receipt(reduced.READINESS, g1)
+
+    failed_readiness = tmp_path / "failed-readiness.json"
+    monkeypatch.setattr(reduced, "READINESS", failed_readiness)
+    monkeypatch.setattr(g1_compatibility, "audit_host", lambda: ({"packages": {}}, ["fixture host blocker"]))
+    with pytest.raises(ValueError, match="passing pinned CPU compatibility audit"):
+        workflow.preflight(None)
+    failed_report = json.loads((tmp_path / "compatibility.json").read_text())
+    assert "fixture host blocker" in failed_report["blockers"] and failed_report["generation_budget"] is not None
+    assert not failed_readiness.exists()
 
 
 def test_reduced_reference_requires_new_seed_split_and_cohort_provenance(verified, monkeypatch, tmp_path):
@@ -181,10 +203,11 @@ def test_reduced_checkpoint_binds_completed_schedule_and_adapter_metadata(verifi
 
     _, base = verified
     data, _ = reduced.build_cohort(base)
+    data = replace(data, readiness_sha256="b" * 64, region_budget=compare.contract.GenerationBudget(256, 512, 8192))
     cfg = replace(reduced.config_for("e2", 2), output_dir=tmp_path)
     monkeypatch.setattr(compare, "config_for", lambda seed, **kwargs: cfg)
     run = {"status": "completed", "seed": 2, "config": {"sha256": cfg.sha256},
-           "data": {"sha256": data.sha256, "cohort": data.cohort},
+           "data": {"sha256": data.sha256, "cohort": data.cohort, "readiness_sha256": data.readiness_sha256},
            "schedule": reduced.SCHEDULE, "state": {"step": 340}}
     checkpoint = tmp_path / "checkpoints/step-000200"
     adapter = checkpoint / "adapter"
@@ -198,9 +221,12 @@ def test_reduced_checkpoint_binds_completed_schedule_and_adapter_metadata(verifi
         f"adapter/{name}": hashlib.sha256((adapter / name).read_bytes()).hexdigest()
         for name in ("adapter_config.json", "adapter_model.safetensors")
     }))
-    metadata = {"cohort": data.cohort, "data_sha256": data.sha256, "prompt_version": compare.PROMPT_VERSION}
+    metadata = {"cohort": data.cohort, "data_sha256": data.sha256, "prompt_version": compare.PROMPT_VERSION,
+                "readiness_sha256": data.readiness_sha256}
     (adapter / "training_run.json").write_text(json.dumps(metadata))
     assert compare._pinned_checkpoint(2, data, legacy=True)[0] == adapter
+    with pytest.raises(ValueError, match="readiness or completed"):
+        compare._pinned_checkpoint(2, replace(data, readiness_sha256="z" * 64), legacy=True)
     (adapter / "training_run.json").write_text(json.dumps({**metadata, "prompt_version": compare.contract.PROMPT_VERSION}))
     with pytest.raises(ValueError, match="adapter metadata"):
         compare._pinned_checkpoint(2, data, legacy=True)
