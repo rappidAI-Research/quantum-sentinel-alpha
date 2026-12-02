@@ -820,6 +820,8 @@ To resume the original X2′ instead, switch back to the commit in its checkpoin
 
 ## 21. DSO1 G1 region-first
 
+This section covers the separate full-cohort protocol. The owner's approved reduced experiment uses § 22.
+
 Use a clean detached checkout of the reviewed G1 commit. The stages assume the existing pinned Ornith cache, AWS environment, Garden v6 exports and E2/X-S artifacts. See [the frozen G1 protocol](DSO1_G1_PROTOCOL.md) for what each stage verifies.
 
 ```bash
@@ -881,3 +883,57 @@ G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 2 calibrated
 The report and evaluation checkpoints are under `runs/eval/dso1/g1/`; adapters are under the separate seed directories in `runs/train/`. Each evaluation split has a one-hour soft wall budget by default, carries per-case checkpoints, and accepts `--max-wall-hours` and `--max-generated-tokens`. An interrupted split resumes with the same command. The wrapper sends Ctrl+C at `G1_SMOKE_TIMEOUT` (15 minutes), `G1_TRAIN_TIMEOUT` (4 hours), or `G1_EVAL_TIMEOUT` (75 minutes), then sends a hard stop after 60 seconds. A case or optimizer window already running can finish during that grace period. Set a longer ceiling explicitly if the measured run needs it. Estimated spend uses `GPU_HOURLY_USD`, historically 1.861 USD/hour. The command deadline does not stop AWS billing.
 
 Planning estimates for the verified L40S are 10–15 minutes for smoke, 3–3.5 hours of training per seed, and roughly 0.5–1 hour of raw evaluation per seed assuming most replies use fewer than 200 generated tokens. Optional calibrated dev adds roughly 15–40 minutes per seed. The two-seed core plan is roughly 7–9.25 GPU-hours (USD 13–17.25 at the historical rate), before retries and optional calibration. Recalculate from measured G1 latency and token use; the two-stage decode and the cases reaching both caps can run longer.
+
+## 22. DSO1 G1 matched reduced cohort
+
+Use the reviewed PR branch commit from a clean detached checkout with the existing virtual environment active and the original authorized AWS exports in place. The single CPU command derives the exact exclusions, validates both unchanged evaluation splits and all four configs, and tokenizes both prompt variants.
+
+```bash
+bash scripts/dso1_gpu.sh g1 reduced preflight
+```
+
+The command writes the code-free `exclusions.json` in `runs/eval/dso1/g1-reduced-v1/`. It writes `readiness.json` only after both tokenizations pass. Both files are verified on subsequent runs. If an identity, exclusion or token check fails, resolve that mismatch before GPU work. An optional `--tokenizer-dir <pinned-snapshot>` uses an existing local pinned tokenizer.
+
+Each later GPU invocation requires separate operator approval. Set `G1_GPU_APPROVED=1` for the individual invocation only after approval. Run the E2 and G1 zero-step smoke stages independently. Each smoke receipt applies to the matching arm on the same live environment across both seeds.
+
+```bash
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced smoke e2 1234
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced smoke g1 1234
+```
+
+The four training invocations each run 340 optimizer steps. Add `--resume` after a recoverable interruption.
+
+```bash
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced train e2 1234
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced train e2 2
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced train g1 1234
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced train g1 2
+```
+
+For each seed `1234` and `2`, and each split `validation` and `development`, run the corresponding invocations separately after the arm's completed training. Set `seed` and `split` to those values.
+
+```bash
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced score "$seed" "$split"
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced evaluate "$seed" "$split"
+```
+
+The first invocation scores the new E2 checkpoint in BF16. The second runs the independently resumable G1 generation and boundary scoring. A completed E2 score file is committed atomically. Rerunning an interrupted E2 split scores that split again. Defaults are 20 minutes for each E2 score split, 75 minutes hard and 60 minutes soft for G1 evaluation, 15 minutes for smoke, and four hours per training invocation. After all eight split files are available, run the CPU comparison.
+
+```bash
+bash scripts/dso1_gpu.sh g1 reduced report
+```
+
+The adoption result is `runs/eval/dso1/g1-reduced-v1/adoption.json`. Optional G1 calibration uses the same `reduced evaluate` stage with `calibrate` followed by separately approved `calibrated` for a seed. Adoption always uses the uncalibrated scores.
+
+The L40S planning estimate is based on the observed E2 schedule and prior G1 estimates. Actual G1 generation time depends on token use.
+
+| Work | Estimated GPU hours |
+|---|---:|
+| Two E2 training runs | 5.4–6.0 |
+| Two G1 training runs | 6.0–7.0 |
+| Two smoke runs | 0.33–0.5 |
+| Four E2 score splits at step 200 | 0.2–0.4 |
+| Four G1 generation splits at step 200 | 1.0–2.0 |
+| **Total** | **about 13–16** |
+
+At the prior rate of USD 1.861/hour, budget about **USD 24–30** for the listed GPU work. Retries, optional calibration and the EC2 instance's idle time are additional. Timeouts bound the command invocation. EC2 billing continues until the instance is stopped.

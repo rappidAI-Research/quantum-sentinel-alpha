@@ -11,6 +11,7 @@
 #   scripts/dso1_gpu.sh x2                   # GPU about 4-5 h (worst case about 17 h): X2', resumable; rerun to resume
 #   scripts/dso1_gpu.sh g1 audit               # read-only G1 regions and matched E2/X-S reference metadata
 #   scripts/dso1_gpu.sh g1 review              # CPU: verify unresolved fixed regions in the local terminal
+#   scripts/dso1_gpu.sh g1 reduced preflight    # CPU: freeze and tokenize the approved matched training cohort
 #   scripts/dso1_gpu.sh train <seed2|half_data>     # GPU about 2.8 h / 1.4 h: X-S, X-L
 #   scripts/dso1_gpu.sh evaluate <seed2|half_data>  # GPU about 1 h each: scores, plateau, comparison with E2 (no generation)
 #   DRY_RUN=1 scripts/dso1_gpu.sh x2         # print the commands, run nothing
@@ -227,11 +228,61 @@ one_experiment() {
   EXPERIMENTS=("$E")
 }
 
+g1_reduced() {
+  local stage=${1:-} arm seed config root=$O/g1-reduced-v1
+  [ "$#" -eq 0 ] || shift
+  case "$stage" in
+    preflight|report)
+      run python -m sentinel.eval.g1_reduced "$stage" "$@"
+      return ;;
+    smoke|train)
+      arm=${1:-}
+      seed=${2:-}
+      if [[ "$arm" != e2 && "$arm" != g1 ]] || [[ "$seed" != 2 && "$seed" != 1234 ]]; then
+        echo "usage: $0 g1 reduced $stage <e2|g1> <1234|2>" >&2
+        return 2
+      fi
+      shift 2 ;;
+    score|evaluate) ;;
+    *)
+      echo "usage: $0 g1 reduced preflight|smoke|train|score|evaluate|report [arguments]" >&2
+      return 2 ;;
+  esac
+  if [ "$stage" = evaluate ] && [ "${2:-}" = calibrate ]; then
+    run python -m sentinel.eval.g1_evaluate --cohort-manifest "$root/exclusions.json" "$@"
+    return
+  fi
+  if ! dry && [ "${G1_GPU_APPROVED:-0}" != 1 ]; then
+    echo "G1 GPU stages require separate owner approval (G1_GPU_APPROVED=1)" >&2
+    return 2
+  fi
+  case "$stage" in
+    smoke|train)
+      config="configs/train/qlora_ornith15_9b_dso1_g1_reduced_${arm}_seed$seed.yaml"
+      local limit=${G1_TRAIN_TIMEOUT:-4h} smoke=()
+      if [ "$stage" = smoke ]; then
+        limit=${G1_SMOKE_TIMEOUT:-15m}
+        smoke=(--g1-smoke)
+      fi
+      run timeout --foreground --signal=INT --kill-after=60s "$limit" python -m sentinel.train \
+        --config "$config" --cohort-manifest "$root/exclusions.json" --g1-readiness "$root/readiness.json" \
+        --g1-smoke-report "$root/smoke-$arm.json" ${smoke[@]+"${smoke[@]}"} "$@" ;;
+    score)
+      run timeout --foreground --signal=INT --kill-after=60s "${G1_SCORE_TIMEOUT:-20m}" python -m sentinel.eval.g1_reduced score "$@" ;;
+    evaluate)
+      run timeout --foreground --signal=INT --kill-after=60s "${G1_EVAL_TIMEOUT:-75m}" \
+        python -m sentinel.eval.g1_evaluate --cohort-manifest "$root/exclusions.json" --gpu-hourly-usd "$GPU_HOURLY_USD" "$@" ;;
+  esac
+}
+
 g1() {
   local stage=${1:-} seed=1234 reviews=() config readiness=$O/g1/readiness.json
   [ -n "${G1_REGION_REVIEWS:-}" ] && reviews=(--region-reviews "$G1_REGION_REVIEWS")
   [ "$#" -eq 0 ] || shift
   case "$stage" in
+    reduced)
+      g1_reduced "$@"
+      return ;;
     audit)
       run python -m sentinel.eval.g1_preflight --references ${reviews[@]+"${reviews[@]}"} "$@"
       return ;;
@@ -249,7 +300,7 @@ g1() {
         return 2
       fi ;;
     *)
-      echo "usage: $0 g1 audit|review|references|preflight|tokens|smoke|train|evaluate|report [arguments]" >&2
+      echo "usage: $0 g1 audit|review|reduced|references|preflight|tokens|smoke|train|evaluate|report [arguments]" >&2
       return 2 ;;
   esac
   config="configs/train/qlora_ornith15_9b_v7_dso1_g1_seed$seed.yaml"

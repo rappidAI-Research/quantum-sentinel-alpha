@@ -20,6 +20,7 @@ from sentinel.eval.g1_backend import G1Backend
 from sentinel.eval.io import case_set_sha256
 from sentinel.eval.progress import ProgressReporter
 from sentinel.eval.runner import git_state, run_quickeval, write_artifact
+from sentinel.train import reduced
 
 CALIBRATION = "g1-validation-bias-v1"
 MAX_VALIDATION_FPR = 0.15
@@ -52,7 +53,8 @@ def calibration_provenance(path: Path, raw: bytes, chosen: dict[str, Any]) -> di
 
 def _verified_greedy_validation(seed: int, data: Any, receipt: dict[str, Any]) -> tuple[dict[str, Any], compare.Cohort]:
     cohort = compare.read_cohort(data.verified_records, "validation")
-    run = compare.model_run(compare.OUTPUT / f"seed{seed}-validation.json", cohort, seed, data, receipt)
+    output = reduced.ROOT if data.cohort else compare.OUTPUT
+    run = compare.model_run(output / f"seed{seed}-validation.json", cohort, seed, data, receipt)
     return run, cohort
 
 
@@ -68,7 +70,8 @@ def main() -> int:
     parser.add_argument("seed", type=int, choices=compare.SEEDS)
     parser.add_argument("stage", choices=("development", "validation", "calibrate", "calibrated"))
     parser.add_argument("--region-reviews", type=Path)
-    parser.add_argument("--readiness", type=Path, default=compare.OUTPUT / "readiness.json")
+    parser.add_argument("--cohort-manifest", type=Path)
+    parser.add_argument("--readiness", type=Path)
     parser.add_argument("--max-wall-hours", type=_positive, default=1.0, help="per GPU invocation including model load")
     parser.add_argument("--max-generated-tokens", type=int, help="per GPU invocation before the next case")
     parser.add_argument("--gpu-hourly-usd", type=_positive, default=1.861)
@@ -77,14 +80,15 @@ def main() -> int:
     if stage != "calibrate" and os.environ.get("G1_GPU_APPROVED") != "1":
         parser.error("G1 GPU stages require separate owner approval (G1_GPU_APPROVED=1)")
     try:
-        data = compare.load_data(args.region_reviews)
-        receipt = compare.check_receipt(args.readiness, data)
+        data = compare.load_data(args.region_reviews, cohort_manifest=args.cohort_manifest)
+        output = reduced.ROOT if data.cohort else compare.OUTPUT
+        receipt = compare.check_receipt(args.readiness or output / "readiness.json", data)
         calibration = None
         bias = 0.0
         if stage in ("calibrate", "calibrated"):
             run, validation = _verified_greedy_validation(seed, data, receipt)
             chosen = choose_calibration(run, validation)
-            calibration_file = compare.OUTPUT / f"seed{seed}-calibration.json"
+            calibration_file = output / f"seed{seed}-calibration.json"
             if stage == "calibrate":
                 if calibration_file.exists() and json.loads(calibration_file.read_text(encoding="utf-8")) != chosen:
                     raise ValueError("a different calibration file exists; it is preserved")
@@ -103,7 +107,7 @@ def main() -> int:
         expected = receipt["cohorts"][split]
         if expected != {"source_sha256": cohort.source_sha256, "cases_sha256": case_set_sha256(cohort.cases)}:
             raise ValueError("evaluation cohort differs from the frozen readiness receipt")
-        path = compare.OUTPUT / f"seed{seed}-{stage}.json"
+        path = output / f"seed{seed}-{stage}.json"
         if path.exists():
             existing = compare.model_run(path, cohort, seed, data, receipt, mode)
             if existing.get("calibration") != calibration:
@@ -114,13 +118,13 @@ def main() -> int:
         git = git_state()
         if not git["commit"] or git["dirty"] is not False:
             raise ValueError("G1 evaluation needs a clean, committed checkout")
-        config = compare.config_for(seed)
+        config = compare.config_for(seed, matched=bool(data.cohort))
         adapter, _ = compare._pinned_checkpoint(seed, data)
         settings = GenerationSettings(max_new_tokens=contract.REGION_TOKEN_LIMIT + contract.ANSWER_TOKEN_LIMIT,
                                       finding_logit_bias=bias)
         runtime = RuntimeSettings()
         backend = G1Backend(config.model_id, config.revision, runtime, settings, adapter=adapter)
-        backend.g1_provenance = {"protocol": compare.PROTOCOL, "seed": seed, "split": split, "mode": mode,
+        backend.g1_provenance = {"protocol": receipt["protocol"], "seed": seed, "split": split, "mode": mode,
                                  "readiness_sha256": canonical_sha256(receipt), "data_sha256": data.sha256}
         limits = RunLimits(max_wall_seconds=args.max_wall_hours * 3600, max_generated_tokens=args.max_generated_tokens)
         checkpoint = EvalCheckpoint(path.with_suffix(".json.checkpoint"))

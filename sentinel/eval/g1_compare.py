@@ -22,9 +22,10 @@ from sentinel.eval.dso1_audit import pair_scores
 from sentinel.eval.io import PROJECT_ROOT, case_set_sha256, case_set_summary, validate_cases
 from sentinel.eval.metrics import SCORER_VERSION, score
 from sentinel.eval.preflight import refuse_protected
-from sentinel.eval.prompt import prompt_sha256
+from sentinel.eval.prompt import PROMPT_VERSION, prompt_sha256
 from sentinel.eval.runner import load_artifact
 from sentinel.garden import g1_regions, supervision
+from sentinel.train import reduced
 from sentinel.train.config import load_train_config
 from sentinel.train.data import TrainingData, VerifiedRecords, load_training_data
 
@@ -35,6 +36,11 @@ STEP = 200
 SEEDS = (1234, 2)
 SPLIT_COUNTS = {"development": (239, 92), "validation": (146, 58)}
 PROTOCOL = "dso1-g1-step200-v1"
+REDUCED_PROTOCOL = "dso1-g1-reduced-step200-v1"
+MIN_ORDERING_GAIN_POINTS = 8
+MAX_SPLIT_AUC_LOSS = 0.01
+BOOTSTRAP_REPLICATES = 10000
+BOOTSTRAP_SEED = 1234
 
 
 @dataclass(frozen=True)
@@ -45,16 +51,23 @@ class Cohort:
     cases: list[dict[str, Any]]
 
 
-def config_for(seed: int, *, legacy: bool = False):
+def config_for(seed: int, *, legacy: bool = False, matched: bool = False):
     if seed not in SEEDS:
         raise ValueError(f"G1 seed must be one of {SEEDS}")
+    if matched:
+        return reduced.config_for("e2" if legacy else "g1", seed)
     suffix = "v7_dso1_g1_seed" + str(seed)
     if legacy:
         suffix = "v6_to1_decision_w10" if seed == 1234 else "v6_dso1_seed2"
     return load_train_config(PROJECT_ROOT / f"configs/train/qlora_ornith15_9b_{suffix}.yaml")
 
 
-def load_data(reviews: Path | None, *, legacy: bool = False) -> TrainingData:
+def load_data(reviews: Path | None, *, legacy: bool = False, cohort_manifest: Path | None = None) -> TrainingData:
+    if cohort_manifest is not None:
+        if reviews is not None:
+            raise ValueError("the matched cohort cannot consume a review ledger")
+        control, candidate = reduced.load_matched_views(cohort_manifest)
+        return control if legacy else candidate
     data = load_training_data(GARDEN, tasks=("detection", "patch"), retain_records=True,
                               supervision_layer=None if legacy else contract.SUPERVISION_LAYER, region_reviews=reviews)
     identity = data.sha256 if legacy else data.supervision_layer["base_data_sha256"]
@@ -124,37 +137,46 @@ def _legacy_rows(document: dict[str, Any], cohort: Cohort) -> list[dict[str, Any
     provenance = document["cases"]
     kind = "development" if cohort.name == "development" else "calibration"
     if (provenance["kind"], provenance["sha256"], provenance["count"]) != (kind, cohort.source_sha256, len(cohort.cases)):
-        raise ValueError(f"historical scores do not bind to the exact {cohort.name} case export")
+        raise ValueError(f"scores do not bind to the exact {cohort.name} case export")
     indexed = {row["case_id"]: row for row in document["rows"]}
     if len(indexed) != len(document["rows"]) or set(indexed) != {case["case_id"] for case in cohort.cases}:
-        raise ValueError("historical score rows are incomplete or duplicated")
+        raise ValueError("score rows are incomplete or duplicated")
     for case in cohort.cases:
         row = indexed[case["case_id"]]
         if (row["expected"], row["language"], row["pair_id"], row["cwe"]) != (
             case["expected_decision"], case["language"], case.get("pair_id"), case["ground_truth"]["cwe"]
         ):
-            raise ValueError("historical labels or pair identities differ")
+            raise ValueError("score labels or pair identities differ")
         if (set(row["logprob"]) != set(contract.DECISIONS)
                 or not all(type(v) in (float, int) and math.isfinite(v) for v in row["logprob"].values())):
-            raise ValueError("historical score row has missing or non-finite decision logits")
+            raise ValueError("score row has missing or non-finite decision logits")
     return [indexed[case["case_id"]] for case in cohort.cases]
 
 
 def _pinned_checkpoint(seed: int, data: TrainingData, *, legacy: bool = False) -> tuple[Path, dict[str, Any]]:
     from sentinel.train.trainer import check_resume_provenance, checkpoint_provenance
 
-    config = config_for(seed, legacy=legacy)
+    config = config_for(seed, legacy=legacy, matched=bool(data.cohort))
     directory = config.output_dir / f"checkpoints/step-{STEP:06d}"
     run = json.loads((config.output_dir / "run.json").read_text(encoding="utf-8"))
     state = json.loads((directory / "state.json").read_text(encoding="utf-8"))
     if (run["status"] != "completed" or run["seed"] != seed or run["config"]["sha256"] != config.sha256
             or run["data"]["sha256"] != data.sha256 or state["step"] != STEP):
         raise ValueError(f"step-{STEP} checkpoint is not from the completed frozen seed-{seed} run")
+    if data.cohort and (run["data"].get("cohort") != data.cohort or run["schedule"] != reduced.SCHEDULE
+                        or run["state"]["step"] != reduced.SCHEDULE["total_steps"]):
+        raise ValueError("run cohort or completed optimizer schedule differs from the matched experiment")
     check_resume_provenance(directory, checkpoint_provenance(config, data))
     path = directory / "adapter"
     if not (directory / "checksums.json").is_file():
         raise ValueError(f"expected a checksummed adapter in {directory}")
     identity = describe_adapter(path, config.model_id, config.revision)
+    if data.cohort:
+        attached = identity.get("training_run") or {}
+        if (attached.get("cohort"), attached.get("data_sha256"), attached.get("prompt_version")) != (
+            data.cohort, data.sha256, PROMPT_VERSION if legacy else contract.PROMPT_VERSION,
+        ):
+            raise ValueError("adapter metadata differs from the frozen reduced arm")
     return path, identity
 
 
@@ -181,9 +203,9 @@ def summaries(rows: list[dict[str, Any]], cases: list[dict[str, Any]]) -> dict[s
     }
 
 
-def _reference_entry(seed: int, cohort: Cohort, checkpoint: Path, identity: dict[str, Any]) -> dict[str, Any]:
-    cfg = config_for(seed, legacy=True)
-    path = reference_file(seed, cohort.name, cfg.run_name)
+def _read_reference(seed: int, cohort: Cohort, checkpoint: Path, identity: dict[str, Any],
+                    path: Path, matched_provenance: dict[str, Any] | None = None) -> dict[str, Any]:
+    cfg = config_for(seed, legacy=True, matched=matched_provenance is not None)
     raw = path.read_bytes()
     doc = json.loads(raw)
     model, backend = doc["model"], doc.get("backend") or {}
@@ -195,15 +217,45 @@ def _reference_entry(seed: int, cohort: Cohort, checkpoint: Path, identity: dict
             or adapter["adapter_model_sha256"] != identity["weights_sha256"]
             or backend.get("resolved_revision", cfg.revision) != cfg.revision):
         raise ValueError(f"{path} is not the verified BF16 E2 seed-{seed} step-{STEP} artifact")
+    if matched_provenance is not None and (doc.get("matched") != matched_provenance
+                                          or backend.get("resolved_revision") != cfg.revision
+                                          or backend.get("loaded_dtype") != "bfloat16"):
+        raise ValueError(f"{path} differs from the frozen matched E2 score provenance")
     rows = _legacy_rows(doc, cohort)
     metrics = summaries(rows, cohort.cases)
-    if seed == 1234:
+    if matched_provenance is None and seed == 1234:
         expected = {"development": (72, 0.8424, 0.7305), "validation": (45, 0.8362, 0.7184)}[cohort.name]
         observed = (metrics["strict_wins"], metrics["matched_pair_auc"], metrics["cross_pair_auc"])
         if observed != expected:
             raise ValueError(f"{cohort.name} E2 step-200 scores differ from the frozen reference measurements")
     return {"sha256": hashlib.sha256(raw).hexdigest(), "metrics": metrics, "rows": rows,
             "runtime": backend, "adapter_sha256": identity["weights_sha256"]}
+
+
+def _reference_entry(seed: int, cohort: Cohort, checkpoint: Path, identity: dict[str, Any]) -> dict[str, Any]:
+    cfg = config_for(seed, legacy=True)
+    return _read_reference(seed, cohort, checkpoint, identity, reference_file(seed, cohort.name, cfg.run_name))
+
+
+def reduced_reference_path(seed: int, split: str) -> Path:
+    return reduced.ROOT / f"e2-seed{seed}-{split}-scores.json"
+
+
+def reduced_reference_provenance(seed: int, cohort: Cohort, data: TrainingData, receipt: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "protocol": REDUCED_PROTOCOL, "checkpoint_step": STEP, "seed": seed, "split": cohort.name,
+        "cohort_manifest_sha256": data.cohort["exclusion_manifest_sha256"],
+        "readiness_sha256": canonical_sha256(receipt), "data_sha256": data.sha256,
+        "cases_sha256": case_set_sha256(cohort.cases), "scoring": "e2-teacher-forced-bf16-v1",
+    }
+
+
+def reduced_reference(seed: int, cohort: Cohort, control: TrainingData, receipt: dict[str, Any]) -> dict[str, Any]:
+    if not control.cohort or control.supervision_layer:
+        raise ValueError("matched scoring requires the reduced decision-first E2 control")
+    adapter, identity = _pinned_checkpoint(seed, control, legacy=True)
+    return _read_reference(seed, cohort, adapter, identity, reduced_reference_path(seed, cohort.name),
+                           reduced_reference_provenance(seed, cohort, control, receipt))
 
 
 _REFERENCE_ERRORS = (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError)
@@ -263,14 +315,42 @@ def receipt_for(data: TrainingData, cohorts: dict[str, Cohort], references: dict
     }
 
 
+def reduced_receipt_for(data: TrainingData, cohorts: dict[str, Cohort], arm_data_sha256: dict[str, str]) -> dict[str, Any]:
+    return {
+        "protocol": REDUCED_PROTOCOL, "checkpoint_step": STEP, "training_cohort": data.cohort,
+        "optimizer_schedule": reduced.SCHEDULE,
+        "arm_data_sha256": arm_data_sha256,
+        "adoption_policy": {
+            "minimum_ordering_gain_points": MIN_ORDERING_GAIN_POINTS, "maximum_split_auc_loss": MAX_SPLIT_AUC_LOSS,
+            "bootstrap_replicates": BOOTSTRAP_REPLICATES, "bootstrap_seed": BOOTSTRAP_SEED,
+            "minimum_paired_ci_lower_bound_exclusive": 0.0, "required_seeds": list(SEEDS),
+            "requires_full_scores": True, "ties_count_as_strict_wins": False,
+        },
+        "config_sha256": {f"{arm}-seed{seed}": reduced.config_for(arm, seed).sha256
+                          for arm in ("e2", "g1") for seed in SEEDS},
+        "cohorts": {name: {"source_sha256": cohort.source_sha256, "cases_sha256": case_set_sha256(cohort.cases)}
+                    for name, cohort in cohorts.items()},
+    }
+
+
 def check_receipt(path: Path, data: TrainingData) -> dict[str, Any]:
     bundle = data.verified_records
     if bundle is None:
         raise ValueError("G1 needs the original, verified training and validation records")
-    actual = json.loads(path.read_text(encoding="utf-8"))
-    cohorts, references = reference_documents(bundle, data)
-    if actual != receipt_for(data, cohorts, references):
-        raise ValueError("G1 receipt differs from the verified Garden layer, splits or seed-matched reference scores")
+    refuse_protected(path, [])
+    actual = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=contract.unique_fields)
+    if data.cohort:
+        hashes = actual.get("arm_data_sha256")
+        arm = "g1" if data.supervision_layer else "e2"
+        if (not isinstance(hashes, dict) or set(hashes) != {"e2", "g1"} or hashes[arm] != data.sha256
+                or not all(isinstance(digest, str) and len(digest) == 64 for digest in hashes.values())):
+            raise ValueError(f"{arm.upper()} training view differs from the frozen readiness receipt")
+        expected = reduced_receipt_for(data, {name: read_cohort(bundle, name) for name in SPLIT_COUNTS}, hashes)
+    else:
+        cohorts, references = reference_documents(bundle, data)
+        expected = receipt_for(data, cohorts, references)
+    if actual != expected:
+        raise ValueError("G1 receipt differs from the verified cohort, splits or comparison policy")
     return actual
 
 
@@ -280,11 +360,12 @@ def model_run(path: Path, cohort: Cohort, seed: int, data: TrainingData,
         artifact = load_artifact(path)
     except ValidationError as exc:
         raise ValueError(f"{path}: run schema validation failed at {exc.json_path} ({exc.validator})") from None
-    config = config_for(seed)
+    matched = bool(getattr(data, "cohort", None))
+    config = config_for(seed, matched=True) if matched else config_for(seed)
     adapter, identity = _pinned_checkpoint(seed, data)
     execution = artifact.get("execution") or {}
     fingerprint = execution.get("fingerprint") or {}
-    expected = {"protocol": PROTOCOL, "seed": seed, "split": cohort.name, "mode": mode,
+    expected = {"protocol": REDUCED_PROTOCOL if matched else PROTOCOL, "seed": seed, "split": cohort.name, "mode": mode,
                 "readiness_sha256": canonical_sha256(receipt), "data_sha256": data.sha256}
     expected_contract = {"prompt_version": contract.PROMPT_VERSION, "prompt_sha256": prompt_sha256(contract.PROMPT_VERSION),
                          "parser_version": contract.PARSER_VERSION, "scorer_version": SCORER_VERSION}
@@ -337,9 +418,9 @@ def generated_rows(artifact: dict[str, Any], cases: list[dict[str, Any]], *,
     return rows
 
 
-def interval(groups: list[list[list[int]]], *, replicates: int = 10000) -> list[float]:
+def interval(groups: list[list[list[int]]], *, replicates: int = BOOTSTRAP_REPLICATES) -> list[float]:
     """Resample paired differences within split; groups are singleton pairs or repository clusters."""
-    rng = random.Random(1234)
+    rng = random.Random(BOOTSTRAP_SEED)
     draws = []
     for _ in range(replicates):
         sample = [delta for group in groups for _ in group for delta in rng.choice(group)]
@@ -379,7 +460,8 @@ def adoption(reference: dict[str, list[dict[str, Any]]], candidate: dict[str, li
     ci = interval(differences)
     auc = {name: round(values["g1"]["cross_pair_auc"] - values["reference"]["cross_pair_auc"], 4)
            for name, values in split_metrics.items()}
-    passed = 100 * sum(deltas) >= 8 * len(deltas) and ci[0] > 0 and all(d >= -0.01 for d in auc.values())
+    passed = (100 * sum(deltas) >= MIN_ORDERING_GAIN_POINTS * len(deltas) and ci[0] > 0
+              and all(d >= -MAX_SPLIT_AUC_LOSS for d in auc.values()))
     return {
         "passed": passed, "status": "passed" if passed else "threshold_not_met", "splits": split_metrics,
         "combined_pairs": len(deltas), "strict_ordering_improvement": delta, "paired_95_ci": ci,
@@ -441,23 +523,24 @@ def overlap_report(artifact: dict[str, Any], cohort: Cohort, targets: dict[str, 
 def report(data: TrainingData, cohorts: dict[str, Cohort], references: dict[int, Any], receipt: dict[str, Any],
            reviews: Path | None) -> dict[str, Any]:
     seeds = {}
+    output = reduced.ROOT if data.cohort else OUTPUT
     bundle = data.verified_records
     for seed in SEEDS:
         generated, scored, sizes = {}, {}, {}
         for split, cohort in cohorts.items():
-            run = model_run(OUTPUT / f"seed{seed}-{split}.json", cohort, seed, data, receipt)
+            run = model_run(output / f"seed{seed}-{split}.json", cohort, seed, data, receipt)
             scored[split] = generated_rows(run, cohort.cases)
             sizes[split] = {row["case_id"]: len(row["region_first"]["ranges"] or []) for row in run["predictions"]}
             targets = _verified_targets(cohort, bundle, reviews, data.supervision_layer["base_data_sha256"])
             generated[split] = {"metrics": run["metrics"], "region_overlap": overlap_report(run, cohort, targets),
                                 "actual_runtime": run["runtime"]}
-        calibrated_path = OUTPUT / f"seed{seed}-calibrated.json"
+        calibrated_path = output / f"seed{seed}-calibrated.json"
         if calibrated_path.exists():
             from sentinel.eval.g1_evaluate import calibration_provenance, choose_calibration
 
-            val = model_run(OUTPUT / f"seed{seed}-validation.json", cohorts["validation"], seed, data, receipt)
+            val = model_run(output / f"seed{seed}-validation.json", cohorts["validation"], seed, data, receipt)
             chosen = choose_calibration(val, cohorts["validation"])
-            path = OUTPUT / f"seed{seed}-calibration.json"
+            path = output / f"seed{seed}-calibration.json"
             raw = path.read_bytes()
             if json.loads(raw) != chosen:
                 raise ValueError("the calibrated output is not bound to the recorded validation scores")
@@ -472,8 +555,12 @@ def report(data: TrainingData, cohorts: dict[str, Cohort], references: dict[int,
             **decision, "generated": generated,
             "reference_runtime": {split: doc["runtime"] for split, doc in references[seed].items()},
         }
-    return {"protocol": PROTOCOL, "both_seeds_meet_preregistered_thresholds": all(seed["passed"] for seed in seeds.values()),
-            "seeds": seeds, "checkpoint_step": STEP, "minimum_combined_gain": 0.08, "maximum_split_auc_loss": 0.01,
+    return {"protocol": REDUCED_PROTOCOL if data.cohort else PROTOCOL,
+            **({"matched_reference": "reduced-e2", "exclusion_manifest_sha256": data.cohort["exclusion_manifest_sha256"],
+                "reference_artifacts": _reference_summary(references)} if data.cohort else {}),
+            "both_seeds_meet_preregistered_thresholds": all(seed["passed"] for seed in seeds.values()),
+            "seeds": seeds, "checkpoint_step": STEP, "minimum_combined_gain": MIN_ORDERING_GAIN_POINTS / 100,
+            "maximum_split_auc_loss": MAX_SPLIT_AUC_LOSS,
             "reference_receipt_sha256": canonical_sha256(receipt)}
 
 

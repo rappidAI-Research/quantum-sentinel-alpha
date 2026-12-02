@@ -212,6 +212,8 @@ def checkpoint_provenance(config: TrainConfig, data: TrainingData, init_adapter:
     }
     if data.supervision_layer is not None:
         provenance["supervision_layer"] = data.supervision_layer
+    if data.cohort is not None:
+        provenance["cohort"] = data.cohort
     if init_adapter is not None:  # a continued run: its checkpoints descend from this adapter
         provenance["init_adapter_weights_sha256"] = init_adapter["weights_sha256"]
     return provenance
@@ -332,7 +334,7 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
     import torch
 
     path = output_dir / "checkpoints" / f"step-{state.step:06d}"
-    if "supervision_layer" in provenance and path.exists():
+    if ("supervision_layer" in provenance or "cohort" in provenance) and path.exists():
         verify_checkpoint_files(path)
         check_resume_provenance(path, provenance)
         return path
@@ -340,11 +342,13 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
     if tmp.exists():
         shutil.rmtree(tmp)
     save_adapter(model, tmp / "adapter")
-    if "supervision_layer" in provenance:
+    if "supervision_layer" in provenance or "cohort" in provenance:
         (tmp / "adapter" / "training_run.json").write_text(json.dumps({
             "base_model": provenance["base_model"], "base_revision": provenance["base_revision"],
-            "data_sha256": provenance["data_sha256"], "supervision_layer": provenance["supervision_layer"],
-            "prompt_version": g1_contract.PROMPT_VERSION, "patch_prompt_version": PATCH_PROMPT_VERSION,
+            "data_sha256": provenance["data_sha256"],
+            "prompt_version": g1_contract.PROMPT_VERSION if "supervision_layer" in provenance else PROMPT_VERSION,
+            "patch_prompt_version": PATCH_PROMPT_VERSION,
+            **{key: provenance[key] for key in ("supervision_layer", "cohort") if key in provenance},
         }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     torch.save(
         {
@@ -587,6 +591,9 @@ def train(
     region_first = config.data.supervision_layer == g1_contract.SUPERVISION_LAYER
     if region_first != (data.supervision_layer is not None):
         raise ValueError("configuration and training data disagree on the supervision contract")
+    if config.data.cohort != (data.cohort or {}).get("version"):
+        raise ValueError("configuration and training data disagree on the cohort")
+    controlled = region_first or data.cohort is not None
     output_dir = config.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     run_path = output_dir / "run.json"
@@ -608,6 +615,7 @@ def train(
             "record_ids_sha256": hashlib.sha256("\n".join(data.record_ids).encode()).hexdigest(),
             **({"train_fraction": data.train_fraction, "subset_seed": data.subset_seed} if data.train_fraction < 1.0 else {}),
             **({"supervision_layer": data.supervision_layer} if region_first else {}),
+            **({"cohort": data.cohort} if data.cohort else {}),
         },
         "foundation": {"model_id": config.model_id, "requested_revision": config.revision, "loaded_revision": None},
         "versions": _versions(),
@@ -618,7 +626,7 @@ def train(
         run["elapsed_seconds"] = round(time.monotonic() - started, 3)
         run["peak_vram_gib"] = _peak_vram_gib()
         body = json.dumps(run, indent=2, sort_keys=True, default=str) + "\n"
-        if region_first:
+        if controlled:
             from sentinel.eval.checkpoint import atomic_write_text
 
             atomic_write_text(run_path, body)
@@ -651,9 +659,9 @@ def train(
             train_tokens=sum(len(e.input_ids) for e in train_examples),
             train_supervised_tokens=sum(sum(1 for t in e.labels if t != -100) for e in train_examples),
         )
+        if controlled and (dropped_train or dropped_validation):
+            raise ValueError("G1 protocol refuses to drop overlength examples; run the pinned CPU token check")
         if region_first:
-            if dropped_train or dropped_validation:
-                raise ValueError("G1 refuses to drop overlength examples; run the pinned CPU token check")
             run["data"]["region_decision_weight"] = {
                 "train": region_weight_report(train_examples, 10.0),
                 "validation": region_weight_report(validation_examples, 10.0),
@@ -709,6 +717,11 @@ def train(
         if config.training.max_steps is not None:
             total_steps = min(total_steps, config.training.max_steps)
         run["schedule"] = {"steps_per_epoch": steps_per_epoch, "total_steps": total_steps}
+        if data.cohort:
+            from sentinel.train.reduced import SCHEDULE
+
+            if run["schedule"] != SCHEDULE:
+                raise ValueError("optimizer schedule differs from the frozen reduced cohort")
 
         optimizer = torch.optim.AdamW(
             [p for p in model.parameters() if p.requires_grad], lr=config.training.learning_rate, weight_decay=config.training.weight_decay
@@ -810,6 +823,7 @@ def train(
                     # evaluate this adapter with the prompt it was trained on (checked by the eval runner)
                     "prompt_version": g1_contract.PROMPT_VERSION if region_first else PROMPT_VERSION,
                     **({"supervision_layer": data.supervision_layer} if region_first else {}),
+                    **({"cohort": data.cohort} if data.cohort else {}),
                     "patch_prompt_version": PATCH_PROMPT_VERSION if "patch" in data.tasks else None,
                 },
                 indent=2,
@@ -821,7 +835,7 @@ def train(
         return run
     except KeyboardInterrupt:
         run["status"] = "interrupted"
-        if region_first and not at_optimizer_boundary:
+        if controlled and not at_optimizer_boundary:
             checkpoints = _checkpoints(output_dir)
             if checkpoints:
                 run["interrupt_checkpoint"] = str(checkpoints[-1])

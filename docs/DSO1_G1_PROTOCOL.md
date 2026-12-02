@@ -2,6 +2,8 @@
 
 G1 precedes G0 at the owner's direction. The question is whether generating a visible region before making a decision improves discrimination of vulnerable and corrected code, while retaining cross-function detection. The scientific gates in [DSO1 audit § 8](DSO1_AUDIT.md#8-revised-dso1-plan) apply. The experiment is frozen at step 200 for both seeds before any G1 runs. The unresolved region review, the reference receipt and the owner-approved L40S smoke are execution gates.
 
+The owner approved a **separate matched reduced-cohort run** because qualified region adjudication is unavailable. The active workflow is described in [Matched reduced cohort](#matched-reduced-cohort). The full-cohort procedure remains available as a separate protocol.
+
 ## Cohort and governance
 
 Garden v7 is the opt-in `garden-v7-region-v1` supervision layer. The loader first verifies the normal Garden v6 manifest membership, training rights and revocations, roles, repository boundaries, input/target/rendering hashes, patch pairing, and export checksums. Then G1 additionally checks the full E2 data hash and exact committed manifest before deriving targets in memory. A separate layer digest records the base hash, manifest hash, region targets, local review attestations and derived examples. Checkpoints, resume, adapter metadata and evaluation receipts bind to that digest.
@@ -25,7 +27,26 @@ Use the read-only, code-free `scripts/dso1_gpu.sh g1 audit` to print remaining c
 
 The private ledger `artifacts/g1/region-reviews.json` retains the existing `g1-region-reviews-v1` schema. The program saves only explicit confirmations under the human-supplied reviewer identity. Each entry binds inclusive region coordinates, basis, reviewer and date to the exact input digest, base data hash and manifest hash. The terminal review neither uploads nor exports source. Confirmed entries persist immediately and are skipped when the same command is resumed. Deferred explanations are displayed for the current session.
 
-If a defensible region cannot be established, leave the experiment blocked. A reduced cohort would require explicit approval, two E2 controls matched on the reduced train cohort and schedule, and a new receipt. The full-cohort code refuses subsampling, truncation and silent exclusions. A decision-only fallback for unresolved negatives would change the supervision intervention and could leak the class, so it is unsuitable.
+An unresolved region blocks the full-cohort protocol. The separate reduced protocol uses the owner's approved exclusions and new E2 controls on the identical reduced train cohort and schedule.
+
+## Matched reduced cohort
+
+The AWS CPU preflight starts with the complete authorized Garden v6 materialization and verifies its existing checksums, rights, manifest and frozen data identities. It regenerates the region audit without a human ledger and requires the exact owner-reported training reason counts and zero unresolved validation regions. It excludes the 31 unresolved training negatives. Ten of these negatives are in distinct complete approved pairs with eligible patches in the frozen manifest. For each of those ten pairs it also excludes the vulnerable finding record and the patch training example keyed to that record. The other 21 negatives have no approved sibling. The preflight rejects unexpected pair members, patch removals, counts or region failures.
+
+The total exclusion is **41 training records and 51 training examples**. The private, code-free `runs/eval/dso1/g1-reduced-v1/exclusions.json` includes record and pair IDs, reasons, triggering negatives, input and target hashes, and hashes of each removed sample. It binds the original manifest and dataset, ordered retained training IDs, retained E2 training examples, and validation. Every reduced arm regenerates and checks the exact exclusion document. Source data and manifests stay in place. Validation and development retain their original cases and split identities. The protected splits remain outside both training and evaluation. The region-first arm derives regions using the same existing rules and the retained approved records.
+
+| Arm | Seed | Train detection | Train patch | Total train | Validation detection + patch | Steps per epoch | Total steps |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Reduced E2 | 1234 | 1,983 | 724 | 2,707 | 146 + 58 | 170 | 340 |
+| Reduced E2 | 2 | 1,983 | 724 | 2,707 | 146 + 58 | 170 | 340 |
+| Reduced G1 | 1234 | 1,983 | 724 | 2,707 | 146 + 58 | 170 | 340 |
+| Reduced G1 | 2 | 1,983 | 724 | 2,707 | 146 + 58 | 170 | 340 |
+
+Both arms use fresh adapters, the pinned foundation and the original E2 optimizer, LoRA and sequence settings. With micro-batch 1 and accumulation 16, an epoch has 169 full windows and one partial window of three examples. The schedule has two epochs and ten warmup steps. Same-seed arms train the examples in the same order. The CPU tokenizer preflight checks both prompt variants against the 4,096-token limit. A dropped or truncated example would invalidate the match, so the protocol refuses to train if the data do not fit. The receipt binds both arm data digests, all four config hashes, both evaluation cohorts, and the checkpoint and adoption policy.
+
+Use the **absolute optimizer step 200** of each completed 340-step run. Each new E2 adapter scores the decision-first prefix in BF16. Each G1 adapter scores its own generated region boundary in BF16. The adoption comparison uses the uncalibrated scores on the same 92 development and 58 validation twins, with a gain of at least eight percentage points, a stratified paired 95% bootstrap lower bound above zero, and cross-pair AUC loss no greater than 0.01 on each split. Complete score coverage and both seed passes are required. The report retains the repository-cluster and equal-region-count sensitivity checks and region IoU. Full-cohort E2 and X-S remain contextual evidence. The reduced comparison accepts only scores bound to the corresponding new seed, cohort, receipt, split and checkpoint.
+
+Run `bash scripts/dso1_gpu.sh g1 reduced preflight` on AWS to freeze the exclusions and tokenize both views without loading model weights. [Reduced GPU stages and budget](GPU_RUNBOOK.md#22-dso1-g1-matched-reduced-cohort).
 
 ## Response and training
 

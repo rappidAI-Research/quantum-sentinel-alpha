@@ -73,6 +73,7 @@ class TrainingData:
     subset_seed: int = 0
     supervision_layer: dict[str, Any] | None = None
     verified_records: VerifiedRecords | None = field(default=None, repr=False, compare=False)
+    cohort: dict[str, Any] | None = None
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -315,7 +316,8 @@ def load_training_data(
 
 
 def _apply_regions(data: TrainingData, records: VerifiedRecords, path: Path | None) -> TrainingData:
-    if data.sha256 != g1_regions.BASE_DATA_SHA256 or records.manifest_sha256 != g1_regions.BASE_MANIFEST_SHA256:
+    base_sha = data.cohort["base_data_sha256"] if data.cohort else data.sha256
+    if base_sha != g1_regions.BASE_DATA_SHA256 or records.manifest_sha256 != g1_regions.BASE_MANIFEST_SHA256:
         raise GovernanceError("authorized Garden v6 content or manifest differs from the frozen E2 data identity")
     try:
         reviews = g1_regions.load_reviews(path, data.sha256, records.manifest_sha256)
@@ -337,9 +339,10 @@ def _apply_regions(data: TrainingData, records: VerifiedRecords, path: Path | No
     validation = replace_detection(data.validation, "validation")
     provenance = {
         "layer": g1_contract.SUPERVISION_LAYER, "prompt_version": g1_contract.PROMPT_VERSION,
-        "base_data_sha256": data.sha256, "manifest_sha256": records.manifest_sha256,
+        "base_data_sha256": base_sha, "manifest_sha256": records.manifest_sha256,
         "targets_sha256": supervision.canonical_sha256(targets),
         "review_sha256": supervision.canonical_sha256(reviews), "reviewed_records": len(used),
+        **({"cohort": data.cohort} if data.cohort else {}),
     }
     digest = supervision.canonical_sha256({"layer": provenance, "tasks": data.tasks, "train": train, "validation": validation})
     return replace(data, train=train, validation=validation, sha256=digest, supervision_layer=provenance)

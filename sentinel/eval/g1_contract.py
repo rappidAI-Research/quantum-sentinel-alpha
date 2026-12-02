@@ -10,6 +10,7 @@ PROMPT_VERSION = "quickeval-review-region-v1"
 PARSER_VERSION = "region-first-v1"
 RENDER_VERSION = "detection-region-v1"
 SUPERVISION_LAYER = "garden-v7-region-v1"
+REDUCED_COHORT = "dso1-g1-reduced-v1"
 REGION_TOKEN_LIMIT = 192
 ANSWER_TOKEN_LIMIT = 384
 DECISIONS = ("finding", "no_finding", "abstain")

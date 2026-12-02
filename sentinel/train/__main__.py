@@ -30,7 +30,7 @@ def token_report(config, data, tokenizer_dir: Path | None) -> str:  # type: igno
     from sentinel.train.data import encode_all, region_weight_report
 
     source = str(tokenizer_dir) if tokenizer_dir else config.model_id
-    if data.supervision_layer and tokenizer_dir:
+    if (data.supervision_layer or data.cohort) and tokenizer_dir:
         from sentinel.train.g1 import verify_tokenizer_directory
 
         verify_tokenizer_directory(tokenizer_dir, config)
@@ -46,9 +46,9 @@ def token_report(config, data, tokenizer_dir: Path | None) -> str:  # type: igno
             f"median {median(lengths) if lengths else 0:g}, max {max(lengths, default=0)}, total {sum(lengths):,}, "
             f"supervised {supervised:,}" + (f"; dropped {dropped[:5]}" if dropped else "")
         )
+        if dropped and (data.supervision_layer or data.cohort):
+            raise ValueError(f"G1 protocol refuses to drop {len(dropped)} {split} examples at max_seq_len")
         if data.supervision_layer:
-            if dropped:
-                raise ValueError(f"G1 refuses to drop {len(dropped)} {split} examples at max_seq_len")
             lines.append(f"{split} decision weight: " + json.dumps(region_weight_report(kept, 10.0), sort_keys=True))
     return "\n".join(lines)
 
@@ -64,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--tokenizer-dir", type=Path, help="local copy of the pinned tokenizer files for --check-tokens (offline)")
     parser.add_argument("--region-reviews", type=Path, help="local reviewer attestations for unresolved G1 regions")
+    parser.add_argument("--cohort-manifest", type=Path, help="frozen AWS exclusions for the matched reduced cohort")
     parser.add_argument("--g1-readiness", type=Path, help="frozen G1 data and existing E2/X-S reference receipt")
     parser.add_argument("--g1-smoke", action="store_true", help="authorized G1 GPU forward/backward smoke without optimizer steps")
     parser.add_argument("--g1-smoke-report", type=Path, help="write or verify the G1 smoke receipt")
@@ -76,19 +77,31 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, ValueError) as exc:
         print(f"invalid training config: {exc}", file=sys.stderr)
         return 1
-    if config.data.supervision_layer is not None and not args.dry_run and os.environ.get("G1_GPU_APPROVED") != "1":
+    controlled = config.data.supervision_layer is not None or config.data.cohort is not None
+    if controlled and not args.dry_run and os.environ.get("G1_GPU_APPROVED") != "1":
         parser.error("G1 GPU stages require separate owner approval (G1_GPU_APPROVED=1)")
+    if bool(config.data.cohort) != bool(args.cohort_manifest) or (config.data.cohort and args.region_reviews):
+        parser.error("reduced configs require their frozen --cohort-manifest and cannot use region reviews")
     try:
-        data = load_training_data(
-            PROJECT_ROOT / config.data.garden_config,
-            tasks=config.data.tasks,
-            train_fraction=config.data.train_fraction,
-            subset_seed=config.data.subset_seed,
-            supervision_layer=config.data.supervision_layer,
-            region_reviews=args.region_reviews,
-            retain_records=config.data.supervision_layer is not None,
-        )
-    except GovernanceError as exc:
+        if args.cohort_manifest:
+            from sentinel.train import reduced
+
+            arm = "g1" if config.data.supervision_layer else "e2"
+            if config.sha256 != reduced.config_for(arm, config.training.seed).sha256:
+                raise GovernanceError("use the frozen reduced-arm training configuration")
+            control, candidate = reduced.load_matched_views(args.cohort_manifest)
+            data = candidate if arm == "g1" else control
+        else:
+            data = load_training_data(
+                PROJECT_ROOT / config.data.garden_config,
+                tasks=config.data.tasks,
+                train_fraction=config.data.train_fraction,
+                subset_seed=config.data.subset_seed,
+                supervision_layer=config.data.supervision_layer,
+                region_reviews=args.region_reviews,
+                retain_records=config.data.supervision_layer is not None,
+            )
+    except (GovernanceError, OSError, ValueError) as exc:
         print(f"refused (governance): {exc}", file=sys.stderr)
         return 2
     print(
@@ -113,11 +126,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"initial adapter {info['checkpoint']} (step {info['step']}, weights sha256 {info['weights_sha256'][:12]}); new optimizer and schedule")
     if data.supervision_layer:
         print("G1 supervision " + json.dumps(data.supervision_layer, sort_keys=True))
+    if controlled:
         if not args.dry_run:
             from sentinel.eval.g1_compare import check_receipt
 
             if args.g1_readiness is None:
-                parser.error("G1 GPU work requires --g1-readiness from the CPU references stage")
+                parser.error("G1 GPU work requires the frozen --g1-readiness receipt")
             try:
                 check_receipt(args.g1_readiness, data)
             except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
@@ -136,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
         print("refused: uncommitted changes; commit them or pass --allow-dirty (recorded in run.json)", file=sys.stderr)
         return 1
     guard = nullcontext()
-    if data.supervision_layer and not args.g1_smoke:
+    if controlled and not args.g1_smoke:
         from sentinel.train.g1 import check_gpu_smoke, exclusive_training_run
 
         if args.g1_smoke_report is None:
