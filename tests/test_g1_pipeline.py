@@ -10,16 +10,19 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from jsonschema.exceptions import ValidationError
 
-from sentinel.eval import g1_compare as compare, g1_contract as contract, runner
+from sentinel.eval import g1_compare as compare, g1_contract as contract, g1_preflight, runner
 from sentinel.eval.backends import GenerationResult
 from sentinel.eval.checkpoint import EvalCheckpoint, IncompatibleCheckpoint
+from sentinel.eval.decision_scores import calibration_cases
 from sentinel.eval.execution import EvaluationIncomplete
 from sentinel.eval.g1_backend import DecisionStep, G1Backend, NonfiniteDecision, RegionBoundary
-from sentinel.eval.g1_evaluate import choose_calibration
+from sentinel.eval.g1_evaluate import calibration_provenance, choose_calibration
+from sentinel.eval.io import case_set_sha256
 from sentinel.eval.parse import parse_model_output, parse_region_output
 from sentinel.eval.prompt import PROMPT_VERSION, build_messages
-from sentinel.garden import g1_regions, supervision
+from sentinel.garden import g1_regions, render, supervision
 from sentinel.train.data import GovernanceError, IGNORE_INDEX, encode_example, load_training_data, region_weight_report
 from tests.test_eval_execution import Scripted, run
 from tests.train_fixtures import CharTokenizer, GardenWorkdir
@@ -394,6 +397,107 @@ def test_read_only_reference_audit_reports_available_seed_split(monkeypatch):
     assert audit["2"]["validation"]["metrics"]["strict_wins"] == 43
     with pytest.raises(FileNotFoundError, match="missing E2 checkpoint"):
         compare.reference_documents(bundle)
+
+
+@pytest.mark.parametrize("failure", [None, "schema", "score_kind", "malformed_metadata"])
+def test_g1_audit_validates_real_calibration_case_path(garden, monkeypatch, capsys, tmp_path, failure):
+    # Match the shell's `g1 audit` entry point with a small, approved Garden export.
+    def load_fixture(config, **kwargs):
+        return load_training_data(garden.config_path, approvals=garden.approvals, **kwargs)
+
+    data = load_fixture(None, tasks=("detection", "patch"), retain_records=True)
+    bundle = data.verified_records
+    records_file = garden.workdir / "validation.jsonl"
+    monkeypatch.setattr(g1_preflight, "load_training_data", load_fixture)
+    monkeypatch.setattr(g1_preflight, "BASE_DATA_SHA256", data.sha256)
+    monkeypatch.setattr(g1_preflight, "BASE_MANIFEST_SHA256", bundle.manifest_sha256)
+    monkeypatch.setattr(compare, "WORK", garden.workdir)
+    monkeypatch.setitem(compare.SPLIT_COUNTS, "validation", (len(bundle.validation), 1))
+    monkeypatch.setattr("sys.argv", ["g1_preflight", "--references"])
+
+    cfg = compare.config_for(2, legacy=True)
+    adapter = cfg.output_dir / "checkpoints/step-000200/adapter"
+    weights = "a" * 64
+    monkeypatch.setattr(compare, "_pinned_checkpoint", lambda *args, **kwargs: (adapter, {"weights_sha256": weights}))
+    scores = tmp_path / "seed2-validation-scores.json"
+    monkeypatch.setattr(compare, "reference_file", lambda seed, *args: scores if seed == 2 else tmp_path / "missing-e2.json")
+    reference = {
+        "scores_version": "1",
+        "model": {"id": cfg.model_id, "revision": cfg.revision, "quantization": "none", "dtype": "bfloat16",
+                  "adapter": {"path": str(adapter), "base_revision": cfg.revision,
+                              "adapter_model_sha256": weights, "verification": {"ok": True}}},
+        "cases": {"kind": "development" if failure == "score_kind" else "calibration",
+                  "sha256": hashlib.sha256(records_file.read_bytes()).hexdigest(), "count": len(bundle.validation)},
+        "rows": [
+            {"case_id": row["record_id"], "expected": row["target"]["decision"], "decision": row["target"]["decision"],
+             "language": row["input"]["language"], "pair_id": row["pair_id"], "cwe": row["target"].get("cwe"),
+             "logprob": {"finding": -1. if row["target"]["decision"] == "finding" else -3.,
+                         "no_finding": -2., "abstain": -4.}}
+            for row in bundle.validation
+        ],
+    }
+    if failure == "malformed_metadata":
+        reference["backend"] = ["malformed"]
+    scores.write_text(json.dumps(reference), encoding="utf-8")
+
+    if failure == "schema":
+        to_eval_case = render.to_eval_case
+
+        def malformed_case(record):
+            return {**to_eval_case(record), "unexpected_field": "private-content-marker"}
+
+        monkeypatch.setattr(render, "to_eval_case", malformed_case)
+
+    g1_preflight.main()
+    stdout = capsys.readouterr().out
+    report = json.loads(stdout)
+    assert report["splits"]["validation"]["resolved"] == len(bundle.validation)
+    assert report["splits"]["train"]["records"] == len(bundle.train)
+    assert "private-content-marker" not in stdout
+    result = report["step_200_references"]["2"]["validation"]
+    if failure == "schema":
+        assert "case schema" in result["error"]
+    elif failure == "score_kind":
+        assert "do not bind to the exact validation case export" in result["error"]
+    elif failure == "malformed_metadata":
+        assert "error" in result
+    else:
+        assert result["metrics"]["coverage"] == 1
+        assert result["metrics"]["strict_wins"] == 1
+        cohort = compare.read_cohort(bundle, "validation")
+        assert {case["source_kind"] for case in cohort.cases} == {"calibration"}
+        assert cohort.source_sha256 == reference["cases"]["sha256"]
+
+
+def test_g1_calibration_cases_and_bias_provenance_pass_artifact_schema(garden, tmp_path):
+    cases = calibration_cases(garden.validation)
+    cohort = compare.Cohort("validation", garden.workdir / "validation.jsonl", "fixture", cases)
+    generation = runner.GenerationSettings(max_new_tokens=contract.REGION_TOKEN_LIMIT + contract.ANSWER_TOKEN_LIMIT)
+    backend = ScriptedG1()
+    runtime = runner.RuntimeSettings()
+    validation = runner.run_quickeval(
+        cases, backend, model_id="fixture", revision=None, generation=generation, runtime=runtime,
+        cases_path=str(cohort.path), prompt_version=contract.PROMPT_VERSION,
+    )
+    assert validation["cases"]["by_source_kind"] == {"calibration": len(cases)}
+    assert validation["cases"]["sha256"] == case_set_sha256(cases)
+
+    chosen = choose_calibration(validation, cohort)
+    raw = json.dumps(chosen).encode()
+    provenance = calibration_provenance(tmp_path / "calibration.json", raw, chosen)
+    assert provenance["sha256"] == hashlib.sha256(raw).hexdigest()
+    assert provenance["cases"] == {
+        "path": str(cohort.path), "sha256": validation["cases"]["sha256"], "count": len(cases), "kind": "calibration",
+    }
+    calibrated = run(ScriptedG1(), generation=replace(generation, finding_logit_bias=chosen["bias"]),
+                     prompt_version=contract.PROMPT_VERSION, calibration=provenance)
+    path = tmp_path / "run.json"
+    runner.write_artifact(path, calibrated)
+    assert runner.load_artifact(path)["calibration"] == provenance
+
+    calibrated["calibration"]["cases"]["kind"] = "development"
+    with pytest.raises(ValidationError):
+        runner.validate_run_artifact(calibrated)
 
 
 def test_g1_direct_gpu_entry_points_require_operator_approval(monkeypatch, capsys):

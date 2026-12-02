@@ -12,12 +12,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from jsonschema.exceptions import ValidationError
+
 from sentinel.eval import g1_contract as contract
 from sentinel.eval.backends import GenerationSettings, describe_adapter
 from sentinel.eval.checkpoint import atomic_write_text, canonical_sha256
 from sentinel.eval.decision_scores import calibration_cases, finding_score
 from sentinel.eval.dso1_audit import pair_scores
-from sentinel.eval.io import PROJECT_ROOT, case_set_sha256, validate_cases
+from sentinel.eval.io import PROJECT_ROOT, case_set_sha256, case_set_summary, validate_cases
 from sentinel.eval.metrics import SCORER_VERSION, score
 from sentinel.eval.preflight import refuse_protected
 from sentinel.eval.prompt import prompt_sha256
@@ -101,7 +103,11 @@ def read_cohort(bundle: VerifiedRecords, name: str) -> Cohort:
                 raise ValueError(f"unverified development case {case['case_id']}")
     else:
         raise ValueError(f"unknown G1 cohort {name!r}")
-    validate_cases(cases)
+    try:
+        validate_cases(cases)
+    except ValidationError as exc:
+        # A jsonschema traceback can contain the entire private case. The audit needs only the failed rule.
+        raise ValueError(f"{name} case schema validation failed at {exc.json_path} ({exc.validator})") from None
     if (len(cases), len(complete_pairs(cases))) != SPLIT_COUNTS[name]:
         raise ValueError(f"{name} must contain {SPLIT_COUNTS[name][0]} cases and {SPLIT_COUNTS[name][1]} complete pairs")
     return Cohort(name, path, source_sha, cases)
@@ -200,7 +206,7 @@ def _reference_entry(seed: int, cohort: Cohort, checkpoint: Path, identity: dict
             "runtime": backend, "adapter_sha256": identity["weights_sha256"]}
 
 
-_REFERENCE_ERRORS = (OSError, ValueError, RuntimeError, KeyError, TypeError)
+_REFERENCE_ERRORS = (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError)
 
 
 def reference_documents(bundle: VerifiedRecords, data: TrainingData | None = None, *,
@@ -270,7 +276,10 @@ def check_receipt(path: Path, data: TrainingData) -> dict[str, Any]:
 
 def model_run(path: Path, cohort: Cohort, seed: int, data: TrainingData,
               receipt: dict[str, Any], mode: str = "greedy") -> dict[str, Any]:
-    artifact = load_artifact(path)
+    try:
+        artifact = load_artifact(path)
+    except ValidationError as exc:
+        raise ValueError(f"{path}: run schema validation failed at {exc.json_path} ({exc.validator})") from None
     config = config_for(seed)
     adapter, identity = _pinned_checkpoint(seed, data)
     execution = artifact.get("execution") or {}
@@ -284,6 +293,7 @@ def model_run(path: Path, cohort: Cohort, seed: int, data: TrainingData,
     case_sha = case_set_sha256(cohort.cases)
     if (fingerprint.get("g1") != expected or execution.get("fingerprint_sha256") != canonical_sha256(fingerprint)
             or not artifact["reportable"] or artifact["cases"]["sha256"] != case_sha
+            or any(artifact["cases"][key] != value for key, value in case_set_summary(cohort.cases).items())
             or fingerprint.get("cases") != {"sha256": case_sha, "count": len(cohort.cases)}
             or artifact["contract"] != expected_contract or fingerprint.get("contract") != expected_contract
             or artifact["generation"] != fingerprint.get("generation") or artifact.get("calibration") != fingerprint.get("calibration")
@@ -443,7 +453,7 @@ def report(data: TrainingData, cohorts: dict[str, Cohort], references: dict[int,
                                 "actual_runtime": run["runtime"]}
         calibrated_path = OUTPUT / f"seed{seed}-calibrated.json"
         if calibrated_path.exists():
-            from sentinel.eval.g1_evaluate import choose_calibration
+            from sentinel.eval.g1_evaluate import calibration_provenance, choose_calibration
 
             val = model_run(OUTPUT / f"seed{seed}-validation.json", cohorts["validation"], seed, data, receipt)
             chosen = choose_calibration(val, cohorts["validation"])
@@ -453,9 +463,8 @@ def report(data: TrainingData, cohorts: dict[str, Cohort], references: dict[int,
                 raise ValueError("the calibrated output is not bound to the recorded validation scores")
             dev = cohorts["development"]
             calibrated = model_run(calibrated_path, dev, seed, data, receipt, "calibrated")
-            if (calibrated["calibration"]["sha256"] != hashlib.sha256(raw).hexdigest()
-                    or calibrated["calibration"]["bias"] != chosen["bias"]):
-                raise ValueError("the calibrated output used a different operating point")
+            if calibrated["calibration"] != calibration_provenance(path, raw, chosen):
+                raise ValueError("the calibrated output used different validation provenance")
             generated["development_calibrated"] = {"metrics": calibrated["metrics"],
                                                  "validation_operating_point": chosen["validation_operating_point"]}
         decision = adoption({split: doc["rows"] for split, doc in references[seed].items()}, scored, cohorts, sizes)

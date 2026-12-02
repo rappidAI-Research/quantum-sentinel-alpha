@@ -45,6 +45,11 @@ def choose_calibration(run: dict[str, Any], cohort: compare.Cohort) -> dict[str,
     }
 
 
+def calibration_provenance(path: Path, raw: bytes, chosen: dict[str, Any]) -> dict[str, Any]:
+    return {"path": str(path), "sha256": hashlib.sha256(raw).hexdigest(),
+            **{key: chosen[key] for key in ("calibration_version", "bias", "max_fpr", "cases")}}
+
+
 def _verified_greedy_validation(seed: int, data: Any, receipt: dict[str, Any]) -> tuple[dict[str, Any], compare.Cohort]:
     cohort = compare.read_cohort(data.verified_records, "validation")
     run = compare.model_run(compare.OUTPUT / f"seed{seed}-validation.json", cohort, seed, data, receipt)
@@ -74,7 +79,7 @@ def main() -> int:
     try:
         data = compare.load_data(args.region_reviews)
         receipt = compare.check_receipt(args.readiness, data)
-        calibration_provenance = None
+        calibration = None
         bias = 0.0
         if stage in ("calibrate", "calibrated"):
             run, validation = _verified_greedy_validation(seed, data, receipt)
@@ -90,8 +95,7 @@ def main() -> int:
             if json.loads(raw) != chosen:
                 raise ValueError("calibration does not match the current verified validation artifact")
             bias = chosen["bias"]
-            calibration_provenance = {key: chosen[key] for key in ("calibration_version", "bias", "max_fpr", "cases")}
-            calibration_provenance.update(path=str(calibration_file), sha256=hashlib.sha256(raw).hexdigest())
+            calibration = calibration_provenance(calibration_file, raw, chosen)
 
         split = "development" if stage == "calibrated" else stage
         mode = "calibrated" if stage == "calibrated" else "greedy"
@@ -102,7 +106,7 @@ def main() -> int:
         path = compare.OUTPUT / f"seed{seed}-{stage}.json"
         if path.exists():
             existing = compare.model_run(path, cohort, seed, data, receipt, mode)
-            if existing.get("calibration") != calibration_provenance:
+            if existing.get("calibration") != calibration:
                 raise ValueError("the completed artifact used a different calibration")
             print(f"{path} is complete and verified")
             return 0
@@ -131,7 +135,7 @@ def main() -> int:
                 raise ValueError("another invocation already saved this artifact")
             result = run_quickeval(cohort.cases, backend, model_id=config.model_id, revision=config.revision,
                                    generation=settings, runtime=runtime, cases_path=str(cohort.path),
-                                   prompt_version=contract.PROMPT_VERSION, calibration=calibration_provenance,
+                                   prompt_version=contract.PROMPT_VERSION, calibration=calibration,
                                    checkpoint=checkpoint, progress=progress, stop=StopController(), limits=limits)
             write_artifact(path, result)
         print(f"{path}: {len(cohort.cases)} generated cases, invalid rate {result['metrics']['invalid_rate']:.1%}; checkpoint retained")

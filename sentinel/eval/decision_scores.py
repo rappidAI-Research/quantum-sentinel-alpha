@@ -33,6 +33,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Callable
 
+from sentinel.eval.io import validate_cases
 from sentinel.train.data import DECISION_PREFIX
 
 DECISIONS = ("finding", "no_finding", "abstain")
@@ -433,6 +434,7 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
 
 # evaluation roles a calibration set may never come from: what selection or the final test is measured on
 PROTECTED_ROLES = {"development", "final_test", "previous_holdout", "external_benchmark", "temporal_quarantine"}
+CALIBRATION_SOURCE_KIND = "calibration"
 
 
 def calibration_cases(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -443,7 +445,7 @@ def calibration_cases(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     refused = sorted({r["record_id"] for r in records if r.get("split") != "validation" or r.get("evaluation_role") in PROTECTED_ROLES})
     if refused:
         raise ValueError(f"{len(refused)} records are not training-validation records (first: {refused[:3]}); calibrate on validation.jsonl only")
-    return [{**render.to_eval_case(r), "source_kind": "calibration"} for r in records]
+    return [{**render.to_eval_case(r), "source_kind": CALIBRATION_SOURCE_KIND} for r in records]
 
 
 PROBE_SOURCE_KIND = "zero_shot_probe"
@@ -654,14 +656,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "cases":
         cases = calibration_cases(_read_jsonl(args.records))
+        validate_cases(cases)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text("".join(json.dumps(c, sort_keys=True) + "\n" for c in cases), encoding="utf-8")
         print(f"{args.output}: {len(cases)} calibration cases")
         return 0
     if args.command == "probe-cases":
         cases = probe_cases(_read_jsonl(args.records), args.pairs, args.seed)
-        from sentinel.eval.io import validate_cases
-
         validate_cases(cases)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text("".join(json.dumps(c, sort_keys=True) + "\n" for c in cases), encoding="utf-8")
@@ -681,6 +682,10 @@ def main(argv: list[str] | None = None) -> int:
         source = args.cases or args.records
         cases = _read_jsonl(args.cases) if args.cases else calibration_cases(_read_jsonl(args.records))
         refuse_protected_cases(cases)
+        if args.cases and any(case.get("source_kind") == CALIBRATION_SOURCE_KIND for case in cases):
+            parser.error("calibration scores require --records <workdir>/validation.jsonl to verify the split")
+        if args.records:
+            validate_cases(cases)
         adapters: list[Path | None] = list(args.adapter) or [None]
         if any(a is not None for a in adapters) and any(c.get("source_kind") == PROBE_SOURCE_KIND for c in cases):
             raise SystemExit("zero-shot probe cases include training records: score the foundation on them, never an adapter")

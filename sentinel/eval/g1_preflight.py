@@ -106,7 +106,7 @@ def main() -> None:
 
         try:
             report["step_200_references"] = reference_summary(bundle)
-        except (OSError, ValueError, RuntimeError) as exc:
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError) as exc:
             report["reference_blocker"] = str(exc)
     print(json.dumps(report, indent=2, sort_keys=True))
 
