@@ -376,8 +376,8 @@ def historical_backend(cfg, identity=None):
     return backend
 
 
-@pytest.mark.parametrize("cli_format", [False, True])
-def test_historical_calibration_checkpoint_and_source_binding(scientific_archive, tmp_path, cli_format):
+@pytest.mark.parametrize("cli_format,pre_source", [(False, False), (True, False), (True, True)])
+def test_historical_calibration_checkpoint_and_source_binding(scientific_archive, tmp_path, monkeypatch, cli_format, pre_source):
     import shutil
     from sentinel.eval.dso2_history import generated
     _, validation, data, _, _, configs = scientific_archive
@@ -394,6 +394,10 @@ def test_historical_calibration_checkpoint_and_source_binding(scientific_archive
         # with the CLI-added calibration source link (not only the pure helper).
         raw.pop("git")
         raw.pop("matched")
+    if pre_source:
+        for row in raw["rows"]:
+            del row["source"]
+        del raw["summary"]["by_source"]
     name = f"{cfg.run_name}__step-000200.json"
     folder = tmp_path / "historical"
     put(folder / "cal-bf16" / name, raw)
@@ -413,9 +417,28 @@ def test_historical_calibration_checkpoint_and_source_binding(scientific_archive
         generation=runner.GenerationSettings(finding_logit_bias=calibration["bias"]),
         runtime=runner.RuntimeSettings(), cases_path=str(cohort.path),
         calibration=provenance, prompt_version=compare.PROMPT_VERSION)
-    path = folder / "generated.json"
+    if pre_source:
+        # TO1 predates the inference-cache/resume writer. No execution envelope
+        # or seed_protocol existed; the original schema/runtime proof remains.
+        del doc["execution"]
+        doc["generation"].pop("seed_protocol", None)
+    path = folder / "runs/generated.json"
+    path.parent.mkdir()
     runner.write_artifact(path, doc)
     assert generated(path, cohort, cfg, data, validation, folder)["step"] == 200
+    # Exercise the actual downstream P2 timing lookup, including old summaries,
+    # CLI calibration binding, generated schema, parser and metric checks.
+    from sentinel.eval import dso2_p2 as p2
+    monkeypatch.setattr(p2.compare, "PROJECT_ROOT", tmp_path)
+    timing_folder = tmp_path / "runs/eval/to1/decision_w10"
+    shutil.copytree(folder, timing_folder)
+    proof = p2.historical_timing({"cfg": cfg, "data": data, "cohort": validation})
+    assert proof["measurement"] is not None and not proof["rejected"]
+    bad_doc = copy.deepcopy(doc)
+    bad_doc["metrics"]["recall"] = .123
+    runner.write_artifact(timing_folder / "runs/generated.json", bad_doc)
+    refused = p2.historical_timing({"cfg": cfg, "data": data, "cohort": validation})
+    assert refused["measurement"] is None and len(refused["rejected"]) == 1
     bad = copy.deepcopy(calibration)
     bad["bias"] += 1
     put(cal_path, bad)
@@ -433,6 +456,77 @@ def test_archive_mismatch_still_fails_cli(scientific_archive, monkeypatch, tmp_p
     assert dso2.main() == 2
     public = json.loads(next((tmp_path / "runs/eval/dso2").glob("diagnostic-*/shareable.json")).read_text())
     assert public["matched_complete"] and public["target_regions"]["validation"]["target_coverage"] == 1
+
+
+@pytest.fixture
+def historical_to1_scores():
+    fixture = json.loads((Path(__file__).parent / "fixtures/decision_scores_to1_pre_source_v1.json").read_text())
+    cohort = compare.Cohort("validation", Path("synthetic-validation.jsonl"), "a" * 64, fixture["cases"])
+    return fixture["document"], cohort
+
+
+def test_golden_pre_source_writer_preserves_absence_and_exact_summary(historical_to1_scores):
+    doc, cohort = historical_to1_scores
+    before = copy.deepcopy(doc)
+    rows = dso2.verify_score_semantics(doc, cohort)
+    assert rows == doc["rows"] and doc == before
+    assert all("source" not in row for row in rows) and "by_source" not in doc["summary"]
+    assert dso2.score_source_diagnostics(doc, cohort)["layout"] == "to1-v1-pre-source"
+    current = scores.summarize(rows)
+    assert current.pop("by_source") is None
+    assert current == doc["summary"]  # literal golden metrics from be9d6d2 writer
+
+
+@pytest.mark.parametrize("mutation", ["null", "conflict", "partial", "modern_summary", "source_alias", "matched", "git", "version", "summary", "hash", "label", "decision"])
+def test_legacy_layout_never_relaxes_present_claims_or_core_proofs(historical_to1_scores, mutation):
+    doc, cohort = historical_to1_scores
+    if mutation == "null":
+        for row in doc["rows"]:
+            row["source"] = None
+        doc["summary"] = scores.summarize(doc["rows"])
+    elif mutation in ("conflict", "partial"):
+        for row in doc["rows"]:
+            row["source"] = "synthetic-approved"
+        if mutation == "conflict":
+            doc["rows"][0]["source"] = "private-source-must-not-leak"
+        else:
+            del doc["rows"][0]["source"]
+        doc["summary"] = scores.summarize(doc["rows"])
+    elif mutation == "modern_summary":
+        doc["summary"]["by_source"] = None
+    elif mutation == "source_alias":
+        for row in doc["rows"]:
+            row["source_id"] = "synthetic-approved"
+    elif mutation in ("matched", "git"):
+        doc[mutation] = {}
+    elif mutation == "version":
+        doc["scores_version"] = "unknown"
+    elif mutation == "summary":
+        doc["summary"]["greedy"]["recall"] = .123
+    elif mutation == "hash":
+        doc["cases"]["sha256"] = "b" * 64
+    elif mutation == "label":
+        doc["rows"][0]["expected"] = "no_finding"
+    elif mutation == "decision":
+        doc["rows"][0]["decision"] = "abstain"
+    before = copy.deepcopy(doc)
+    with pytest.raises(ValueError):
+        dso2.verify_score_semantics(doc, cohort)
+    assert doc == before
+    assert "private-source-must-not-leak" not in json.dumps(dso2.score_source_diagnostics(doc, cohort))
+
+
+def test_source_aware_writer_checks_actual_garden_source_mapping(historical_to1_scores):
+    doc, cohort = historical_to1_scores
+    for row, case in zip(doc["rows"], cohort.cases):
+        row["source"] = case["provenance"]["upstream"]["source_id"]
+    doc["summary"] = scores.summarize(doc["rows"])
+    assert dso2.verify_score_semantics(doc, cohort) == doc["rows"]
+    assert dso2.score_source_diagnostics(doc, cohort)["source_fields"]["matching"] == 3
+    doc["rows"][0]["source"] = "different-approved-source"
+    doc["summary"] = scores.summarize(doc["rows"])
+    with pytest.raises(ValueError, match="score source"):
+        dso2.verify_score_semantics(doc, cohort)
 
 def test_paired_cwe_keeps_negative_labels_and_generated_error_breakdown(scientific_archive):
     _, cohort, data, *_ = scientific_archive

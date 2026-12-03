@@ -36,6 +36,30 @@ def checked_hourly(plan):
     return hourly
 
 
+def budget_state(ledger, hourly):
+    """Validate an existing ledger without recovering or rewriting it."""
+    from sentinel.eval.dso2_p2_protocol import VERSION
+    if (type(hourly) not in (int, float) or not math.isfinite(hourly) or hourly <= 0
+            or ledger.get("version") != 1 or ledger.get("hourly_usd") != hourly
+            or not isinstance(ledger.get("attempts"), list)
+            or any(not isinstance(attempt, dict) or type(attempt.get("seconds")) not in (int, float)
+                   or not math.isfinite(attempt["seconds"]) or not 0 <= attempt["seconds"] <= CEILING_SECONDS
+                   for attempt in ledger["attempts"])):
+        raise ValueError("invalid P2 persistent runtime ledger")
+    active = ledger.get("active")
+    if active is not None:
+        if (not isinstance(active, dict) or active.get("stage") != "pilot"
+                or active.get("name") != VERSION
+                or any(type(active.get(k)) not in (int, float) or not math.isfinite(active[k])
+                       for k in ("limit_seconds", "started_unix"))
+                or not 0 < active["limit_seconds"] <= CEILING_SECONDS or active["started_unix"] < 0):
+            raise ValueError("invalid P2 active supervisor runtime reservation")
+    elapsed = sum(attempt["seconds"] for attempt in ledger["attempts"])
+    return {"recorded_seconds": elapsed, "remaining_seconds_upper_bound": max(0., CEILING_SECONDS - elapsed),
+            "reservation_pending_recovery": active is not None,
+            "recovery_performed": False}
+
+
 def validate_observation(row, job, plan):
     """Reject identity, coverage, token, or numerical inconsistencies on replay."""
     required = {"missing", "logprob", "input_sha256", "prompt_tokens", "prefix_tokens", "generated_tokens",
@@ -214,11 +238,7 @@ def worker(args):
         raise ValueError("P2 worker exceeds the cumulative two-hour ceiling")
     ledger = dso2.archive.read(p2.private_root() / "budget.json")
     active = ledger.get("active") or {}
-    if (ledger.get("version") != 1 or not isinstance(ledger.get("attempts"), list)
-            or any(type(attempt.get("seconds")) not in (int, float)
-                   or not math.isfinite(attempt["seconds"]) or not 0 <= attempt["seconds"] <= CEILING_SECONDS
-                   for attempt in ledger["attempts"])):
-        raise ValueError("invalid P2 persistent runtime ledger")
+    budget_state(ledger, ledger.get("hourly_usd"))
     if (active.get("stage") != "pilot" or active.get("name") != protocol.VERSION
             or active.get("limit_seconds") != args.seconds
             or abs(sum(attempt["seconds"] for attempt in ledger["attempts"]) - args.elapsed_before) > .01):

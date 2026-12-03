@@ -998,9 +998,17 @@ This command resumes completed outputs using the same immutable plan, environmen
 
 ## 26. DSO2-P2: original E2 semantic-context feasibility
 
+**Historical compatibility correction:** if the previous preflight failed with `score source differs from verified cases`, deploy the reviewed correction and run the consolidated read-only diagnosis first:
+
+```bash
+CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p2 diagnose
+```
+
+This verifies all independent CPU gates and reports dependent checks as blocked. It never activates/replaces a plan or rewrites history. Share only the printed `diagnostics/<digest>/shareable.json`. Early TO1 v1 scores omitted both `source` and `by_source`; later v1 writers added them. The diagnostic distinguishes the exact old layout from null/mixed/contradictory claims. [Writer reconstruction, strict compatibility rules and gate-by-gate audit](DSO2_P2_COMPATIBILITY.md). Do not edit historical JSON or recalibrate to make the check pass.
+
 P2 uses the **original full-cohort E2 seed-1234 step-200 adapter**, original calibration and BF16; it does not retrain or substitute the reduced control. Start from the reviewed PR commit in the existing AWS checkout and environment. Do not reinstall dependencies, rebuild datasets, delete receipts or acquire source/model files to force a pass.
 
-The one next command is CPU-only:
+After the diagnostic has been reviewed, the normal CPU-only freeze uses the same checks:
 
 ```bash
 CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p2 preflight

@@ -2,6 +2,8 @@
 
 Protocol: `dso2-p2-semantic-context-v1`. This is a new, exploratory mechanism pilot, not a G1 adoption retry, a new training experiment or an independent release evaluation. Original full-cohort E2 step 200 calibrated remains the reference. G1 is preserved as a research artifact; G0, G2 and G1 seed 2 remain suspended. GPU execution requires a separate owner decision after the CPU feasibility report. An implementation or a passed CPU check is not that authorization.
 
+Operational compatibility addendum: [DSO2_P2_COMPATIBILITY.md](DSO2_P2_COMPATIBILITY.md) reconstructs the historical v1 score layouts and adds consolidated read-only CPU diagnosis. It changes no case selection, input construction, token/time budget, scoring, calibration, statistical calculation or advancement criterion. Absent historical metadata remains absent; contradictory provenance is still rejected.
+
 ## Question and strongest alternative
 
 Does independently recovered, relevant program information improve the existing E2 adapter more than its original input and an equal-length irrelevant addition? P1 did not establish a viable independently proposed region policy. It does not show that semantic context will help. Added code can distract the model, introduce source shortcuts, alter answerability, or expose a real weakness in the historical supervision. A gain under irrelevant context is evidence against a relevance-specific explanation.

@@ -51,7 +51,10 @@ def test_historical_writer_v1_no_git_and_cli_source(scientific_archive, tmp_path
     path = tmp_path / f"{cfg.run_name}__step-000200.json"
     put(path, doc)
     result = dso2.history_scores(path, cohort, cfg, data)
-    assert result["historical_provenance"] == {"format": "decision-scores-v1", "evaluation_commit": None, "evaluation_code_verified": False}
+    assert result["historical_provenance"] == {"format": "decision-scores-v1", "evaluation_commit": None, "evaluation_code_verified": False,
+        "score_writer_layout": {"layout": "v1-source-recorded", "rows": len(cohort.cases),
+            "source_fields": {"absent": 0, "null": 0, "matching": len(cohort.cases), "conflicting": 0, "unknown_case": 0},
+            "summary_by_source_present": True, "source_recorded": True, "source_reconstructed": False}}
     assert result["rows"] == original["rows"]
     doc["git"] = {"dirty": True, "commit": "d" * 40}
     put(path, doc)

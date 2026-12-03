@@ -57,11 +57,50 @@ def guard_data(config_path=None):
         archive.safe_path(path)
 
 
+def score_source_diagnostics(doc, cohort):
+    """Code-free evidence, not an integrity verdict. Never fill absent row fields.
+
+    TO1 through be9d6d2 omitted both source fields; 874e815 added them without
+    changing scores_version=1. Garden's code_source_id -> upstream.source_id
+    projection did not change. Explicit nulls/conflicts are not that old format.
+    """
+    rows = doc.get("rows")
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        return {"layout": "malformed_rows"}
+    expected = {case["case_id"]: case["provenance"]["upstream"]["source_id"] for case in cohort.cases}
+    counts = Counter(absent=0, null=0, matching=0, conflicting=0, unknown_case=0)
+    for row in rows:
+        if not isinstance(row.get("case_id"), str) or row["case_id"] not in expected:
+            counts["unknown_case"] += 1
+        elif "source" not in row:
+            counts["absent"] += 1
+        elif row["source"] is None:
+            counts["null"] += 1
+        elif row["source"] == expected[row["case_id"]]:
+            counts["matching"] += 1
+        else:
+            counts["conflicting"] += 1
+    summary = doc.get("summary")
+    has_summary_source = isinstance(summary, dict) and "by_source" in summary
+    old_fields = {"case_id", "expected", "language", "pair_id", "cwe", "logprob", "greedy_in_decisions", "prefix_greedy", "decision"}
+    legacy = (doc.get("scores_version") == "1" and bool(rows) and counts["absent"] == len(rows)
+              and all(set(row) == old_fields for row in rows)
+              and isinstance(summary, dict) and not has_summary_source and "matched" not in doc and "git" not in doc)
+    modern = bool(rows) and counts["matching"] == len(rows) and has_summary_source
+    return {"layout": "to1-v1-pre-source" if legacy else "v1-source-recorded" if modern else "unsupported-or-conflicting",
+            "rows": len(rows), "source_fields": dict(counts), "summary_by_source_present": has_summary_source,
+            "source_recorded": modern, "source_reconstructed": False}
+
+
 def verify_score_semantics(doc, cohort):
+    if doc.get("scores_version") != scores.SCORES_VERSION:
+        raise ValueError("unsupported historical score version")
     if [r["case_id"] for r in doc["rows"]] != [c["case_id"] for c in cohort.cases]:
         raise ValueError("recorded score order differs from frozen cohort")
     rows = compare._legacy_rows(doc, cohort)
-    indexed = {c["case_id"]: c for c in cohort.cases}
+    source = score_source_diagnostics(doc, cohort)
+    if source["layout"] not in ("to1-v1-pre-source", "v1-source-recorded"):
+        raise ValueError("score source differs from verified cases or uses an unsupported historical layout")
     for row in rows:
         analysis.validate_logits(row["logprob"])
         decision = row["decision"]
@@ -69,9 +108,12 @@ def verify_score_semantics(doc, cohort):
             raise ValueError("recorded decision contradicts its rounded logits")
         if any(type(row[key]) is not bool for key in ("prefix_greedy", "greedy_in_decisions")):
             raise ValueError("missing decision coverage evidence")
-        if row.get("source") != indexed[row["case_id"]]["provenance"]["upstream"]["source_id"]:
-            raise ValueError("score source differs from verified cases")
-    if doc.get("summary") != scores.summarize(rows):
+    expected_summary = scores.summarize(rows)
+    if source["layout"] == "to1-v1-pre-source":
+        # Exact pre-874e815 writer projection. Compare every historical metric;
+        # do not mutate the artifact, enrich rows, or relax a present claim.
+        del expected_summary["by_source"]
+    if doc.get("summary") != expected_summary:
         raise ValueError("recorded score summary differs")
     return rows
 
@@ -178,6 +220,7 @@ def history_scores(path, cohort, cfg=None, data=None, quantization="none"):
             or any(type(v) is not int or v < 0 for v in token_ids.values())):
         raise ValueError("historical decision token contract malformed")
     rows = verify_score_semantics(doc, cohort)
+    provenance["score_writer_layout"] = score_source_diagnostics(doc, cohort)
     if cfg is None:
         if model.get("adapter") is not None:
             raise ValueError("foundation contains an adapter")

@@ -4,6 +4,8 @@ This review covers the new P2 path, not a claim that private AWS context is avai
 
 ## Findings resolved before inference
 
+Follow-up after the real AWS score-source failure: [historical writer reconstruction and complete preflight compatibility audit](DSO2_P2_COMPATIBILITY.md). The exact pre-source TO1 v1 layout is now tested using a literal historical-writer fixture. Independent CPU gates produce a consolidated, code-free diagnostic even when one fails. The actual AWS discrepancy must be classified from that report; the traceback alone does not distinguish absent from contradictory metadata.
+
 | Severity | Finding and correction | Regression evidence |
 |---|---|---|
 | High | P1 prose used a different ranking formula from its frozen implementation. Retain the original formula as a disclosed discrepancy; report the actual executed `finding - no_finding` result. Do not select a more favorable statistic after results. | P1 source/report inspection; P2 test explicitly distinguishes both formulas. No historical artifacts rewritten. |

@@ -1,0 +1,171 @@
+{
+  "cases": [
+    {
+      "case_id": "synthetic-finding",
+      "expected_decision": "finding",
+      "ground_truth": {
+        "cwe": "CWE-89"
+      },
+      "language": "python",
+      "pair_id": "synthetic-pair",
+      "provenance": {
+        "upstream": {
+          "source_id": "synthetic-approved"
+        }
+      }
+    },
+    {
+      "case_id": "synthetic-fixed",
+      "expected_decision": "no_finding",
+      "ground_truth": {
+        "cwe": null
+      },
+      "language": "python",
+      "pair_id": "synthetic-pair",
+      "provenance": {
+        "upstream": {
+          "source_id": "synthetic-approved"
+        }
+      }
+    },
+    {
+      "case_id": "synthetic-abstain",
+      "expected_decision": "abstain",
+      "ground_truth": {
+        "cwe": null
+      },
+      "language": "go",
+      "provenance": {
+        "upstream": {
+          "source_id": "synthetic-approved"
+        }
+      }
+    }
+  ],
+  "description": "Public synthetic values emitted by the inspected historical TO1 writer; not AWS measurements. No source code or model involved.",
+  "document": {
+    "cases": {
+      "count": 3,
+      "kind": "calibration",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "rows": [
+      {
+        "case_id": "synthetic-finding",
+        "cwe": "CWE-89",
+        "decision": "finding",
+        "expected": "finding",
+        "greedy_in_decisions": true,
+        "language": "python",
+        "logprob": {
+          "abstain": -3.0,
+          "finding": -0.5,
+          "no_finding": -2.0
+        },
+        "pair_id": "synthetic-pair",
+        "prefix_greedy": true
+      },
+      {
+        "case_id": "synthetic-fixed",
+        "cwe": null,
+        "decision": "no_finding",
+        "expected": "no_finding",
+        "greedy_in_decisions": true,
+        "language": "python",
+        "logprob": {
+          "abstain": -3.0,
+          "finding": -2.0,
+          "no_finding": -0.5
+        },
+        "pair_id": "synthetic-pair",
+        "prefix_greedy": true
+      },
+      {
+        "case_id": "synthetic-abstain",
+        "cwe": null,
+        "decision": "abstain",
+        "expected": "abstain",
+        "greedy_in_decisions": true,
+        "language": "go",
+        "logprob": {
+          "abstain": -0.5,
+          "finding": -3.0,
+          "no_finding": -2.0
+        },
+        "pair_id": null,
+        "prefix_greedy": true
+      }
+    ],
+    "scores_version": "1",
+    "summary": {
+      "by_language": {
+        "go": {
+          "cases": 1,
+          "decision_accuracy": 1.0,
+          "false_positive_rate": null,
+          "recall": null
+        },
+        "python": {
+          "cases": 2,
+          "decision_accuracy": 1.0,
+          "false_positive_rate": 0.0,
+          "recall": 1.0
+        }
+      },
+      "findings_by_family": {
+        "sql_injection": {
+          "cases": 1,
+          "decision_accuracy": 1.0,
+          "false_positive_rate": null,
+          "recall": 1.0
+        }
+      },
+      "greedy": {
+        "abstention_recall": 1.0,
+        "cases": 3,
+        "confusion": {
+          "abstain->abstain": 1,
+          "finding->finding": 1,
+          "no_finding->no_finding": 1
+        },
+        "decision_accuracy": 1.0,
+        "false_positive_rate": 0.0,
+        "precision": 1.0,
+        "predicted": {
+          "abstain": 1,
+          "finding": 1,
+          "no_finding": 1
+        },
+        "recall": 1.0
+      },
+      "pairs": {
+        "both_flagged": 0,
+        "both_missed": 0,
+        "discriminated": 1,
+        "inverted": 0,
+        "pairs": 1,
+        "score_margin_vulnerable_minus_fixed": {
+          "median": 3.0,
+          "share_positive": 1.0
+        }
+      },
+      "scores": {
+        "auc_finding_vs_no_finding": 1.0,
+        "best_bias_at_fpr_0.2": {
+          "abstention_recall": 1.0,
+          "bias": 0.0,
+          "decision_accuracy": 1.0,
+          "false_positive_rate": 0.0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "greedy_matches_generation_conditions": 1.0,
+        "mean_finding_score": -0.3333,
+        "mean_finding_score_on_findings": 1.5,
+        "mean_finding_score_on_negatives": -1.5
+      }
+    }
+  },
+  "writer_commit": "be9d6d228b6e90e9f757189deab238f9f94499a3",
+  "writer_file_sha256": "e03cb3a90bab7748da01ad1ba990a0d9596e01d3a1a28dc0480fe7350bdba179"
+}

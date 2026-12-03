@@ -290,7 +290,8 @@ def prepared_e2(original_e2, monkeypatch):
         "blocks": [{"text": "def helper():\n    return 17\n", "start_line": 30, "end_line": 31}],
         "missing": None, "source_sha256": "a" * 64, "method": "fixture-independent-definition",
     } for c in cases}
-    audit = {"cases": len(cases), "with_context": len(cases), "missing_reasons": {}}
+    audit = {"cases": len(cases), "with_context": len(cases), "missing_reasons": {},
+             "isolation_available": True, "parser_probe_passed": True}
     timing = {"measurement": {"sha256": "c" * 64, "p90_seconds": 1., "max_seconds": 2.,
                               "median_prompt_tokens": 1000}, "rejected": []}
     monkeypatch.setattr(context, "retrieve_context", lambda *a, **k: (copy.deepcopy(retrieved), copy.deepcopy(audit)))
@@ -353,6 +354,116 @@ def test_new_context_cannot_silently_replace_an_active_plan(prepared_e2):
     path = p2.root() / "plan.json"
     before = path.read_bytes()
     next(iter(retrieved.values()))["source_sha256"] = "0" * 64
-    with pytest.raises(ValueError, match="existing P2 plan differs"):
-        p2.preflight(1.861)
+    assert p2.preflight(1.861) == 2
     assert path.read_bytes() == before
+
+
+def historical_to1_layout(fixture):
+    """The two-field delta proven by the literal be9d6d2 golden fixture."""
+    raw = json.loads(fixture["raw_path"].read_text())
+    for row in raw["rows"]:
+        del row["source"]
+    del raw["summary"]["by_source"]
+    put(fixture["raw_path"], raw)
+    cal = json.loads(fixture["cal_path"].read_text())
+    cal["scores"]["sha256"] = dso2.archive.digest(fixture["raw_path"])
+    put(fixture["cal_path"], cal)
+
+
+def test_actual_to1_pre_source_format_through_complete_p2_reference_path(original_e2):
+    historical_to1_layout(original_e2)
+    before = _snapshot(original_e2)
+    inputs = p2.verified_inputs()
+    layout = inputs["historical_score_provenance"]["score_writer_layout"]
+    assert layout["layout"] == "to1-v1-pre-source" and not layout["source_recorded"]
+    assert inputs["historical_score_provenance"]["evaluation_commit"] is None
+    assert inputs["bias"] == original_e2["calibration"]["bias"]
+    assert all(path.read_bytes() == value for path, value in before.items())
+
+
+def test_legacy_scores_pass_all_preflight_and_resume_proofs(prepared_e2, capsys):
+    f, *_ = prepared_e2
+    historical_to1_layout(f)
+    before = _snapshot(f)
+    assert p2.preflight(1.861) == 0
+    plan = dso2.archive.read(p2.root() / "plan.json")
+    assert plan["historical_score_provenance"]["score_writer_layout"]["layout"] == "to1-v1-pre-source"
+    assert p2.verify_plan(plan, p2.verified_inputs())
+    assert p2.preflight(1.861, diagnostic_only=True) == 0
+    assert all(path.read_bytes() == value for path, value in before.items())
+    assert "Code-free diagnostic report:" in capsys.readouterr().out
+
+
+def test_diagnostics_collect_multiple_independent_failures_without_private_leakage(prepared_e2, monkeypatch, capsys):
+    from sentinel.eval.dso2_p2_preflight import collect, publish
+    f, *_ = prepared_e2
+    raw = json.loads(f["raw_path"].read_text())
+    raw["rows"][0]["source"] = "PRIVATE-BOGUS-SOURCE"
+    raw["summary"] = scores.summarize(raw["rows"])
+    put(f["raw_path"], raw)
+    cal = json.loads(f["cal_path"].read_text())
+    cal["bias"] += 1
+    put(f["cal_path"], cal)
+    monkeypatch.setattr(p2, "historical_timing", lambda _: {"measurement": None, "rejected": []})
+    before = _snapshot(f)
+    plan, public, private = collect(1.861)
+    assert plan is None and not public["ready"]
+    assert public["evidence"]["historical_score_source"]["source_fields"]["conflicting"] == 1
+    assert public["checks"]["score_semantics"]["status"] == "rejected"
+    assert public["checks"]["calibration_consistency"]["status"] == "rejected"
+    assert public["checks"]["two_hour_feasibility"]["status"] == "rejected"
+    assert public["checks"]["context_token_matching"]["status"] == "verified"
+    destination = publish(public, private)
+    serialized = (destination / "shareable.json").read_text() + capsys.readouterr().out
+    assert "PRIVATE-BOGUS-SOURCE" not in serialized
+    for record in f["data"].verified_records.validation:
+        assert record["record_id"] not in serialized and record["input"]["code"] not in serialized
+    assert not (p2.root() / "plan.json").exists()
+    assert not (p2.root() / "budget.json").exists()
+    assert all(path.read_bytes() == value for path, value in before.items())
+    assert all(path.stat().st_mode & 0o077 == 0 for path in (destination, *destination.iterdir()))
+
+
+def test_diagnose_never_activates_or_replaces_a_plan(prepared_e2):
+    old_error = p2.private_root() / "private-error.json"
+    old_error.write_text('{"historical_error":"preserve this evidence"}\n')
+    error_bytes = old_error.read_bytes()
+    assert p2.main(["diagnose"]) == 0
+    assert not (p2.root() / "plan.json").exists()
+    assert not (p2.root() / "budget.json").exists()
+    assert p2.main(["preflight"]) == 0
+    path = p2.root() / "plan.json"
+    before = path.read_bytes()
+    assert p2.main(["diagnose"]) == 0
+    assert path.read_bytes() == before
+    assert old_error.read_bytes() == error_bytes
+
+
+def test_identical_diagnostics_reuse_existing_bytes_and_changed_file_is_refused(prepared_e2):
+    from sentinel.eval.dso2_p2_preflight import collect, publish
+    _, public, private = collect(1.861)
+    destination = publish(public, private)
+    stats = {p: (p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) for p in destination.iterdir()}
+    assert publish(public, private) == destination
+    assert all((p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) == value for p, value in stats.items())
+    path = destination / "shareable.json"
+    path.write_text('{"tampered":true}\n')
+    with pytest.raises(ValueError, match="existing P2 diagnostic"):
+        publish(public, private)
+    assert path.read_text() == '{"tampered":true}\n'
+
+
+def test_failed_governance_blocks_context_reads_but_reports_tokenizer_failure(original_e2, monkeypatch):
+    from sentinel.eval.dso2_p2_preflight import collect
+    original_e2["garden"].approvals.clear()
+    monkeypatch.setattr(context, "retrieve_context", lambda *a: pytest.fail("must not read source after governance rejection"))
+    def missing(*a, **k):
+        raise FileNotFoundError("PRIVATE-TOKENIZER-PATH")
+    monkeypatch.setattr(g1_compatibility, "load_tokenizer", missing)
+    plan, public, private = collect(1.861)
+    assert plan is None
+    assert public["checks"]["governed_full_cohort"]["status"] == "rejected"
+    assert public["checks"]["pinned_tokenizer"]["status"] == "missing"
+    assert public["checks"]["authorized_context"]["status"] == "blocked"
+    assert "PRIVATE-TOKENIZER-PATH" not in json.dumps(public)
+    assert "PRIVATE-TOKENIZER-PATH" in json.dumps(private)

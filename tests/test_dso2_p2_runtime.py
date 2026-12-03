@@ -100,8 +100,41 @@ def row_for(job, plan):
 def reserve(fixture, elapsed=0, seconds=100):
     write_json(fixture.folder / "budget.json", {"version": 1, "hourly_usd": 1.861,
         "attempts": [{"stage": "pilot", "seconds": elapsed}] if elapsed else [],
-        "active": {"stage": "pilot", "name": fixture.policy.VERSION, "limit_seconds": seconds}})
+        "active": {"stage": "pilot", "name": fixture.policy.VERSION, "limit_seconds": seconds, "started_unix": 0.}})
     return SimpleNamespace(seconds=seconds, elapsed_before=elapsed)
+
+
+@pytest.mark.parametrize("mutation", ["negative", "nonfinite", "price", "missing_start", "wrong_name", "active_limit"])
+def test_cpu_budget_inspection_rejects_bad_ledger_without_recovery(prepared, mutation):
+    reserve(prepared, elapsed=12)
+    path = prepared.folder / "budget.json"
+    raw = path.read_bytes()
+    ledger = json.loads(raw)
+    if mutation == "negative":
+        ledger["attempts"][0]["seconds"] = -1
+    elif mutation == "nonfinite":
+        ledger["attempts"][0]["seconds"] = float("nan")
+    elif mutation == "price":
+        ledger["hourly_usd"] = 2.0
+    elif mutation == "missing_start":
+        del ledger["active"]["started_unix"]
+    elif mutation == "wrong_name":
+        ledger["active"]["name"] = "other"
+    else:
+        ledger["active"]["limit_seconds"] = 7201
+    with pytest.raises(ValueError):
+        runtime.budget_state(ledger, 1.861)
+    assert path.read_bytes() == raw
+
+
+def test_cpu_budget_inspection_does_not_close_interrupted_reservation(prepared):
+    reserve(prepared, elapsed=12)
+    path = prepared.folder / "budget.json"
+    raw = path.read_bytes()
+    state = runtime.budget_state(json.loads(raw), 1.861)
+    assert state == {"recorded_seconds": 12, "remaining_seconds_upper_bound": 7188,
+                     "reservation_pending_recovery": True, "recovery_performed": False}
+    assert path.read_bytes() == raw
 
 
 @pytest.mark.parametrize("entry,value", [("source_case_id", "wrong"), ("condition", "wrong"),
