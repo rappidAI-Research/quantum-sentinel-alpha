@@ -182,3 +182,19 @@ The owner supplied the completed P1 aggregate: **1,280 observations, 100% score 
 The owner selected **original full-cohort E2 step 200**, unchanged BF16 scoring and original calibration for P2; the reduced E2 control is not substituted. [DSO2_P2_PROTOCOL.md](DSO2_P2_PROTOCOL.md) freezes the three conditions, 64-case selection, 1,024 added-token ceiling, 4,096 operational input limit, missing-data handling, paired gates and two-hour shared budget. P2 has no measured outcome yet. Generated strict recall is unmeasured in its initial score-only implementation.
 
 The single next action is the AWS CPU preflight in [GPU_RUNBOOK.md](GPU_RUNBOOK.md), section 26. It determines real authorized context availability and runtime feasibility before separate GPU approval. G1 is preserved without further tuning of the tested region policy; G0, G2, G1 seed 2 and new training remain suspended. A conditional Garden v7 semantic-supervision plan exists, but no new labels, approvals or training targets have been produced.
+
+## P2 CPU outcome and v7 disposition — 2026-12-03
+
+Owner-supplied real AWS preflight: 21/22 gates verified; all 146 historical validation
+score rows lacked the legacy-optional source field, with no conflicts. All 64 original
+tokenization checks and the isolation/parser probe passed. Only 14/64 cases had usable
+independent context and token-matched controls: finding 5/24, negative 5/24, abstention
+4/16. Forty-nine lacked an independent definition; one failed parsing. This fails
+52/64 overall coverage and binary-class coverage. No P2 GPU observation exists.
+
+The original same-file-callee P2 policy is suspended, not retuned. The result establishes
+insufficient coverage under that policy, not the uselessness of semantic context.
+The next authorized work is CPU-only Garden v7 semantic-supervision preparation;
+[the consolidated evidence record](GARDEN_V7_EVIDENCE.md) reconciles earlier documents
+and the supplied aggregate artifacts. Qualified semantic review, protocol freeze and
+any GPU work remain pending. Historical experiments and adoption criteria are unchanged.

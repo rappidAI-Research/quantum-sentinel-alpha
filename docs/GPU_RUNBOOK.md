@@ -1033,3 +1033,41 @@ Do not run this second command as part of the current CPU handoff. Its approval 
 The final aggregate is `runs/eval/dso2/p2-semantic-context-v1/shareable.json`; CPU `report` reconstruction loads no model. P2's 192 observations are **teacher-forced decision scores**, not complete generated security replies. Report recall, FPR, precision, abstention, AUC, pair ordering, coverage and paired uncertainty; generated strict recall stays unavailable. With 24 positives/24 negatives, the frozen +10-point recall / <=2-point FPR proposal requires at least three net extra TPs and no net extra FPs against **both** controls, plus paired recall intervals above zero and complete scores. A passed pilot only supports independent confirmation, never automatic training or model adoption.
 
 [Frozen protocol, statistical limitations and conditional Garden v7 strategy](DSO2_P2_PROTOCOL.md). Until the real AWS preflight is reviewed, actual context coverage and GPU feasibility remain unverified. G0, G2, G1 seed 2, new training and merging PR #27 remain suspended.
+
+## 27. Garden v7 semantic candidate preparation (CPU only)
+
+Original P2 is suspended after the real 14/64 context/control coverage result. E2
+full-cohort step 200 calibrated remains the reference. No new training or GPU inference
+is authorized. Read [Garden v7](GARDEN_V7.md) and its
+[prospective protocol](GARDEN_V7_PROTOCOL.md) before interpreting this readiness report.
+
+From the existing AWS repository and its existing environment, run one command:
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.garden.v7 preflight
+```
+
+The command uses the exact original governed v6 export, the cached SHA-pinned tokenizer
+and the existing pinned offline sandbox. It does not install dependencies, fetch source
+or weights, execute scanned code, alter v6, load CUDA or touch historical adapters.
+It aggregates independent errors instead of hiding later checks behind the first one.
+Missing tokenizer or sandbox is a visible dependency blocker, never a fallback to an
+unverified tokenizer or host execution. All original tasks are tokenized with exact
+boundaries and masks; semantic views are tested only after qualified review exists.
+
+Outputs are immutable private files under
+`runs/garden/v7-semantic-v1/preflights/<digest>/`. The terminal prints the exact path to
+`shareable.json`: this aggregate file alone is suitable to share. Private candidates,
+numbered source review packages, original labels, error details and token records stay
+on AWS. Exit code 2 is expected while review/authorization gates are pending, even
+when all available engineering checks pass. No receipt is replaced on rerun.
+
+The initial cohort contains **zero approved semantic training examples**. Review the
+stratified package locally with a qualified independent reviewer; do not approve its
+mechanical fact inventory as a semantic explanation. Use the `v7_review` module's
+one-form immutable ledger workflow, then the same preflight with the bound sidecar
+and ledger paths. Final semantic counts, exclusions, tokens and optimizer steps are
+reported before owner freeze. Newly prepared control/candidate YAMLs are gated
+prospective configurations, not executable authorization. There is intentionally no
+GPU execution command in this handoff. CPU/GPU process termination does not stop AWS
+instance billing.

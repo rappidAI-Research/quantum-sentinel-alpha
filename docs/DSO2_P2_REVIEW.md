@@ -44,3 +44,13 @@ The new tests cover realistic original-E2 formats, governance, calibration, sour
 | GPU pilot, new training, merge | Not executed; outside current authorization. |
 
 The preflight is allowed to return **blocked**. That is a useful outcome when genuine authorized context, a valid control, model provenance or a defensible runtime estimate is missing. It must not be repaired by fabrication, silent exclusions, weaker checks or another unbounded experiment.
+
+## Disposition after the real CPU preflight — 2026-12-03
+
+The owner reports 21/22 verified gates and 14/64 joint relevant/control coverage
+(5/24 findings, 5/24 negatives, 4/16 abstentions), with 49 missing independent
+definitions and one parser failure. Source-schema compatibility is no longer the
+blocker: 146 legacy rows omit source, with zero conflicts. The original P2 protocol
+is suspended without GPU execution. Do not silently relax retrieval or coverage.
+Garden v7's optional same-file fact availability audit is a separately versioned,
+train-only CPU extension, not a resumption or successful result of P2.
