@@ -1,0 +1,352 @@
+"""Scientific archive integration: actual governance, receipt, checkpoint and parser paths."""
+import builtins
+import copy
+import hashlib
+import json
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from sentinel.eval import dso2, dso2_analysis as analysis, dso2_baselines as baselines
+from sentinel.eval import g1_compare as compare, g1_compatibility, g1_reduced, runner
+from sentinel.eval import decision_scores as scores
+from sentinel.eval.backends import describe_adapter
+from sentinel.eval.metrics import score
+from sentinel.garden import render, supervision, g1_regions
+from sentinel.garden.pipeline import manifest_row
+from sentinel.train import reduced
+from sentinel.train.trainer import _file_digests, checkpoint_provenance, decision_summary
+from tests.test_dso2_archive import put
+from tests.test_g1_pipeline import DecodeTokenizer, ScriptedG1
+from tests.test_g1_reduced import verified
+from tests.train_fixtures import _records
+
+PRIVATE = "PRIVATE-DO-NOT-SHARE"
+
+
+@pytest.fixture
+def scientific_archive(verified, tmp_path, monkeypatch):
+    garden, base = verified
+    development = _records("example/development", "GHSA-8888-9999-2222", "development")
+    pairs = supervision.pairs_by_id(development)
+    garden.extra_manifest = [{**manifest_row(row, pairs), "evaluation_role": "development"} for row in development]
+    garden.write()
+    devdir = garden.workdir / "development"
+    devdir.mkdir()
+    devcases = [{**render.to_eval_case(row), "source_kind": "development"} for row in development]
+    (devdir / "dev.eval_cases.jsonl").write_text("".join(json.dumps(row) + "\n" for row in devcases))
+    base = reduced.load_training_data(garden.config_path, tasks=("detection", "patch"), retain_records=True)
+    monkeypatch.setattr(g1_regions, "BASE_DATA_SHA256", base.sha256)
+    monkeypatch.setattr(g1_regions, "BASE_MANIFEST_SHA256", base.verified_records.manifest_sha256)
+    monkeypatch.setattr(compare, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(compare, "WORK", garden.workdir)
+    monkeypatch.setattr(compare, "GARDEN", garden.config_path)
+    monkeypatch.setattr(compare, "SPLIT_COUNTS", {"validation": (len(base.verified_records.validation), 1),
+                                                "development": (len(development), 1)})
+    monkeypatch.setattr(reduced, "ROOT", tmp_path / "eval")
+    monkeypatch.setattr(reduced, "MANIFEST", tmp_path / "eval/exclusions.json")
+    monkeypatch.setattr(reduced, "READINESS", tmp_path / "eval/readiness.json")
+    configs = {(arm, seed): replace(reduced.config_for(arm, seed), output_dir=tmp_path / f"train/{arm}-{seed}")
+               for arm in ("e2", "g1") for seed in reduced.SEEDS}
+    monkeypatch.setattr(reduced, "config_for", lambda arm, seed: configs[arm, seed])
+    monkeypatch.setattr(g1_reduced, "load_frozen_audit_data", lambda: (base, base.verified_records))
+    tokenizer = DecodeTokenizer()
+    proof = {"revision": configs["g1", 1234].revision, "context_tokens": 8192, "stop_ids": [2, 1],
+             "e2_decision_token_ids": scores.decision_token_ids(tokenizer)}
+    monkeypatch.setattr(g1_compatibility, "load_tokenizer", lambda _: (tokenizer, proof))
+    monkeypatch.setattr(g1_compatibility, "audit_host", lambda: (
+        {"packages": {name: "fixture" for name in g1_compatibility.REQUIRED_PACKAGES},
+         "foundation_revision": proof["revision"], "cached_file_count": 10}, []))
+    g1_reduced.preflight(None)
+    e2, g1 = reduced.load_matched_views(reduced.MANIFEST)
+    receipt = compare.check_receipt(reduced.READINESS, e2)
+    e2, g1 = (compare.bind_readiness(data, receipt) for data in (e2, g1))
+    validation = compare.read_cohort(e2.verified_records, "validation")
+    git = {"commit": "d" * 40, "dirty": False}
+    monkeypatch.setattr(runner, "git_state", lambda: git)
+    monkeypatch.setattr(dso2, "HISTORY", {})
+    monkeypatch.setattr(dso2.archive, "BASE_DATA_SHA256", base.sha256)
+    monkeypatch.setattr(dso2.archive, "BASE_MANIFEST_SHA256", base.verified_records.manifest_sha256)
+    for arm, data in (("e2", e2), ("g1", g1)):
+        cfg = configs[arm, 1234]
+        evaluations = [{"step": step, "validation": {
+            "oracle_region_decision" if arm == "g1" else "decision":
+                decision_summary([(c["expected_decision"], "no_finding", -1.) for c in validation.cases])}}
+            for step in (200, 340)]
+        put(cfg.output_dir / "run.json", {"git": git, "status": "completed", "seed": 1234, "config": {"sha256": cfg.sha256},
+            "foundation": {"loaded_revision": cfg.revision}, "schedule": reduced.SCHEDULE,
+            "state": {"step": 340, "evaluations": evaluations},
+            "data": {"sha256": data.sha256, "cohort": data.cohort, "readiness_sha256": data.readiness_sha256}})
+        for step in (200, 340):
+            root = cfg.output_dir / f"checkpoints/step-{step:06d}"
+            adapter = root / "adapter"
+            provenance = checkpoint_provenance(cfg, data)
+            put(root / "state.json", {"step": step, "evaluations": [e for e in evaluations if e["step"] <= step]})
+            put(root / "provenance.json", provenance)
+            put(adapter / "adapter_config.json", {"base_model_name_or_path": cfg.model_id, "revision": cfg.revision})
+            put(adapter / "training_run.json", {**provenance, "prompt_version": compare.contract.PROMPT_VERSION if arm == "g1" else compare.PROMPT_VERSION})
+            (adapter / "adapter_model.safetensors").write_bytes(b"not a tensor; CPU must only hash this")
+            (root / "optimizer.pt").write_bytes(b"not a pickle; never deserialize")
+            put(root / "checksums.json", _file_digests(root))
+            identity = describe_adapter(adapter, cfg.model_id, cfg.revision)
+            for split in compare.SPLIT_COUNTS:
+                cohort = compare.read_cohort(e2.verified_records, split)
+                if arm == "e2":
+                    rows = scores.score_rows(cohort.cases, lambda _: {"logprob": {"finding": -2., "no_finding": -1., "abstain": -3.}, "greedy_token": "no_finding"})
+                    put(compare.reduced_reference_path(1234, split, step), {
+                        "scores_version": "1", "git": git, "model": {"id": cfg.model_id, "revision": cfg.revision, "dtype": "bfloat16", "quantization": "none",
+                            "adapter": {"path": str(adapter), "base_revision": cfg.revision, "adapter_model_sha256": identity["weights_sha256"], "verification": {"ok": True}}},
+                        "backend": {"resolved_revision": cfg.revision, "loaded_dtype": "bfloat16", "effective_generation_config": {"eos_token_id": [2, 1]}},
+                        "matched": compare.reduced_reference_provenance(1234, cohort, data, receipt, step),
+                        "cases": {"kind": "calibration" if split == "validation" else "development", "count": len(cohort.cases), "sha256": cohort.source_sha256},
+                        "decision_token_ids": proof["e2_decision_token_ids"], "rows": rows, "summary": scores.summarize(rows)})
+                else:
+                    class Backend(ScriptedG1):
+                        def generate(self, messages):
+                            original = super().generate(messages)
+                            return replace(original, text=json.dumps({"region": self.bounds, "decision": "no_finding", "evidence": PRIVATE}))
+
+                    backend = Backend()
+                    backend.adapter_info = identity
+                    backend.g1_provenance = compare.generated_provenance(1234, cohort, data, receipt, "greedy", step)
+                    facts = {**backend.describe(), "resolved_revision": cfg.revision, "effective_generation_config": {"eos_token_id": [2, 1]},
+                             "foundation_parameter_dtypes": {"bfloat16": 100},
+                             "adapter_verification": {"ok": True, "expected_tensors": 2, "loaded_tensors": 2, "expected_parameters": 4, "loaded_parameters": 4}}
+                    backend.describe = lambda: facts
+                    doc = runner.run_quickeval(cohort.cases, backend, model_id=cfg.model_id, revision=cfg.revision,
+                        generation=compare.generation_for(receipt), runtime=runner.RuntimeSettings(),
+                        cases_path=str(cohort.path), prompt_version=compare.contract.PROMPT_VERSION)
+                    runner.write_artifact(compare.evaluation_output(True, step) / f"seed1234-{split}.json", doc)
+    return garden, validation, e2, g1, receipt, configs
+
+
+def test_real_governance_eight_artifacts_parser_receipts_and_cpu_only(scientific_archive, tmp_path, monkeypatch, capsys):
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    original = builtins.__import__
+
+    def no_gpu(name, *args, **kwargs):
+        if name.split(".")[0] in {"torch", "transformers", "peft", "huggingface_hub"}:
+            pytest.fail("CPU diagnostic imported a model package")
+        return original(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", no_gpu)
+    capsys.readouterr()
+    assert dso2.main() == 0
+    assert dso2.main() == 0
+    directories = list((tmp_path / "runs/eval/dso2").glob("diagnostic-*"))
+    assert len(directories) == 2
+    public = (directories[0] / "shareable.json").read_text()
+    assert public == (directories[1] / "shareable.json").read_text()
+    assert PRIVATE not in public + capsys.readouterr().out
+    data = json.loads(public)
+    assert data["matched_complete"]
+    assert len([k for k in data["runs"] if k.startswith("matched/")]) == 8
+    assert data["runs"]["matched/e2/200/validation"]["generated"]["status"] == "unavailable"
+    assert data["runs"]["matched/g1/340/validation"]["generated"]["metrics"]["cases"] > 0
+    assert data["oracle_training_logs"]["g1/340"]["false_positive_rate"] == 0
+    assert data["primary_seed1234_original_gate"]["passed"] is False
+    assert all(p.read_bytes() == raw for p, raw in before.items())
+    assert all(p.stat().st_mode & 0o077 == 0 for folder in directories for p in (folder, *folder.iterdir()))
+
+
+@pytest.mark.parametrize("mutation", ["id_only", "summary", "decision", "nan", "source", "seed", "step", "stop", "duplicate"])
+def test_e2_real_path_rejects_bad_scores_preserves_regions(scientific_archive, mutation):
+    path = compare.reduced_reference_path(1234, "validation", 200)
+    doc = json.loads(path.read_bytes())
+    if mutation == "id_only":
+        doc["rows"] = [{"case_id": r["case_id"]} for r in doc["rows"]]
+    elif mutation == "summary":
+        doc["summary"]["greedy"]["recall"] = 1
+    elif mutation == "decision":
+        doc["rows"][0]["decision"] = "finding"
+    elif mutation == "nan":
+        doc["rows"][0]["logprob"]["finding"] = float("nan")
+    elif mutation == "source":
+        doc["rows"][0]["source"] = PRIVATE
+    elif mutation == "seed":
+        doc["matched"]["seed"] = 2
+    elif mutation == "step":
+        doc["matched"]["checkpoint_step"] = 340
+    elif mutation == "stop":
+        doc["backend"]["effective_generation_config"]["eos_token_id"] = [999]
+    else:
+        doc["rows"][1] = doc["rows"][0]
+    put(path, doc)
+    result = dso2.collect()
+    assert result.public["checks"]["matched/e2/200/validation"]["status"] == "rejected"
+    assert result.public["target_regions"]["validation"]["target_coverage"] == 1
+    assert PRIVATE not in json.dumps(result.public)
+
+
+@pytest.mark.parametrize("mutation", ["metrics", "output", "scorekeys", "tokens", "decision", "readiness", "schema"])
+def test_g1_real_path_rejects_bad_answers(scientific_archive, mutation):
+    path = compare.evaluation_output(True, 200) / "seed1234-validation.json"
+    doc = json.loads(path.read_bytes())
+    row = doc["predictions"][0]
+    if mutation == "metrics":
+        doc["metrics"]["true_positive"] += 1
+    elif mutation == "output":
+        row["output"] = "{}"
+    elif mutation == "scorekeys":
+        row["region_first"]["logprob"]["extra"] = -1.
+    elif mutation == "tokens":
+        row["region_first"]["answer_tokens"] = -1
+    elif mutation == "decision":
+        row["region_first"]["logprob"]["finding"] = 0.
+    elif mutation == "readiness":
+        doc["execution"]["fingerprint"]["g1"]["readiness_sha256"] = "0" * 64
+    else:
+        del row["prediction"]
+    put(path, doc)
+    report = dso2.collect()
+    assert report.public["checks"]["matched/g1/200/validation"]["status"] == "rejected"
+    assert report.public["target_regions"]["validation"]["target_coverage"] == 1
+
+
+def test_revoked_approval_blocks(scientific_archive):
+    garden, *_ = scientific_archive
+    garden.approvals.clear()
+    result = dso2.collect()
+    assert result.public["checks"]["governance/matched"]["status"] == "rejected"
+    assert not result.public["runs"]
+
+
+def test_corrupt_checkpoint_and_protected_symlink(scientific_archive, tmp_path):
+    *_, configs = scientific_archive
+    root = configs["e2", 1234].output_dir / "checkpoints/step-000200"
+    (root / "optimizer.pt").write_bytes(b"corrupted")
+    assert dso2.collect().public["checks"]["matched/e2/200/validation"]["status"] == "rejected"
+    forbidden = tmp_path / "holdout_reserved.json"
+    forbidden.write_text(PRIVATE)
+    path = compare.reduced_reference_path(1234, "validation", 340)
+    path.unlink()
+    path.symlink_to(forbidden)
+    assert dso2.collect().public["checks"]["matched/e2/340/validation"]["status"] == "rejected"
+
+
+def test_original_regions_and_train_only_probes(scientific_archive):
+    report = dso2.collect()
+    assert report.public["original_garden_v6"]["region_unresolved_count"] == 2
+    assert report.public["original_garden_v6"]["composition"]["train"]["n"] > report.public["dataset"]["train"]["n"]
+    assert set(report.public["baselines"]["probes"]) == {"geometry", "lexical", "metadata", "structural"}
+    assert report.public["supervision_evidence"]["train"]["pairs"] > 0
+    for value in report.public["decision_weight"]["g1"]["train"].values():
+        assert value["g1_mean_decision_weight_share"] < value["e2_mean_decision_weight_share"]
+
+
+def test_baseline_does_not_fit_on_test_labels():
+    fit = [{"case_id": str(i), "expected": label, "features": {label}} for i, label in enumerate(scores.DECISIONS)]
+    held = [{"case_id": "h", "expected": "finding", "features": {"no_finding"}}]
+    before = baselines.predict(fit, held)[0]["decision"]
+    held[0]["expected"] = "abstain"
+    assert baselines.predict(fit, held)[0]["decision"] == before == "no_finding"
+
+
+def test_repository_advisory_components_and_geometry_blindness():
+    groups = baselines.components({"a": {"repository": "r1", "advisory": "a1"},
+        "b": {"repository": "r2", "advisory": "a1"}, "c": {"repository": "r2", "advisory": "a2"},
+        "d": {"repository": "r3", "advisory": "a3"}})
+    assert groups["a"] == groups["b"] == groups["c"] != groups["d"]
+    assert baselines.geometry_features(((2, 3), (6, 6)), 10) == baselines.geometry_features(((2, 3), (6, 6)), 10)
+
+
+def test_ties_missing_scores_and_abstention_denominators():
+    rows = [{"case_id": str(i), "expected": label, "decision": "invalid",
+             "logprob": dict.fromkeys(scores.DECISIONS, -2.)} for i, label in enumerate(scores.DECISIONS)]
+    assert analysis.curves(rows)["global_auc"] == .5
+    rows[0]["logprob"] = None
+    curve = analysis.curves(rows)
+    assert not curve["full_coverage"] and curve["global_auc"] is None
+    matrix = analysis.confusion(rows)
+    assert matrix["invalid"] == 3 and matrix["fn"] == 1 and matrix["fp"] == 0 and matrix["tn"] == 0
+    assert matrix["precision"] is None
+
+
+def test_duplicate_predictions_and_streamed_checksum(scientific_archive, tmp_path, monkeypatch):
+    _, cohort, *_ = scientific_archive
+    predictions = [{"case_id": c["case_id"], "decision": "no_finding", "finding": None,
+                    "patch_verification": None, "schema_version": "1.0"} for c in cohort.cases]
+    with pytest.raises(ValueError, match="duplicate"):
+        score(cohort.cases, predictions + predictions[:1])
+    folder = tmp_path / "stream"
+    folder.mkdir()
+    raw = b"weights" * 100
+    (folder / "blob").write_bytes(raw)
+    monkeypatch.setattr(Path, "read_bytes", lambda self: pytest.fail("checksum must stream"))
+    assert _file_digests(folder) == {"blob": hashlib.sha256(raw).hexdigest()}
+
+
+def test_historical_generated_real_schema_parser_metrics(scientific_archive, tmp_path):
+    from sentinel.eval.dso2_history import generated
+    from tests.test_eval_execution import Scripted
+    _, _, e2, _, _, configs = scientific_archive
+    cohort = compare.read_cohort(e2.verified_records, "development")
+    cfg = configs["e2", 1234]
+    doc = runner.run_quickeval(cohort.cases, Scripted(), model_id=cfg.model_id, revision=cfg.revision,
+        generation=runner.GenerationSettings(), runtime=runner.RuntimeSettings(), cases_path=str(cohort.path))
+    path = tmp_path / "foundation.json"
+    runner.write_artifact(path, doc)
+    assert generated(path, cohort, None, None, None)["document"]["metrics"] == doc["metrics"]
+    for key in ("metrics", "output", "order", "schema", "hash", "precision"):
+        bad = copy.deepcopy(doc)
+        if key == "metrics":
+            bad["metrics"]["true_positive"] += 1
+        elif key == "output":
+            bad["predictions"][0]["output"] = "{}"
+        elif key == "order":
+            bad["predictions"].reverse()
+        elif key == "schema":
+            del bad["predictions"][0]["prediction"]
+        elif key == "hash":
+            bad["cases"]["sha256"] = "0" * 64
+        else:
+            bad["runtime"]["loaded_dtype"] = "float32"
+        put(path, bad)
+        with pytest.raises(dso2.ERRORS):
+            generated(path, cohort, None, None, None)
+
+
+def test_historical_score_semantics(scientific_archive, tmp_path):
+    _, cohort, *_ = scientific_archive
+    doc = json.loads(compare.reduced_reference_path(1234, "validation", 200).read_bytes())
+    doc["model"]["adapter"] = None
+    path = tmp_path / "foundation-score.json"
+    put(path, doc)
+    assert dso2.history_scores(path, cohort)["rows"] == doc["rows"]
+    doc["rows"][0]["logprob"]["extra"] = -5.
+    put(path, doc)
+    with pytest.raises(ValueError):
+        dso2.history_scores(path, cohort)
+
+
+def test_atomic_output_interruption(monkeypatch, tmp_path):
+    monkeypatch.setattr(compare, "PROJECT_ROOT", tmp_path)
+    report = dso2.Diagnostic()
+    original = dso2.json.dump
+
+    def interrupted(*args, **kwargs):
+        raise OSError("simulated interruption")
+
+    monkeypatch.setattr(dso2.json, "dump", interrupted)
+    with pytest.raises(OSError):
+        dso2.publish(report)
+    assert not list((tmp_path / "runs/eval/dso2").glob("diagnostic-*"))
+    monkeypatch.setattr(dso2.json, "dump", original)
+    first = dso2.publish(report)
+    raw = (first / "shareable.json").read_bytes()
+    assert dso2.publish(report) != first and (first / "shareable.json").read_bytes() == raw
+
+
+def test_private_error_and_unknown_missing_reason(scientific_archive):
+    report = dso2.Diagnostic()
+    report.attempt("private-error", lambda: (_ for _ in ()).throw(ValueError(PRIVATE)))
+    assert PRIVATE not in json.dumps(report.public) and PRIVATE in json.dumps(report.private)
+    _, cohort, e2, *_ = scientific_archive
+    rows = json.loads(compare.reduced_reference_path(1234, "validation", 200).read_bytes())["rows"]
+    rows[0].update(logprob=None, missing=PRIVATE)
+    meta = analysis.features(cohort.cases, e2.verified_records.manifest)
+    assert PRIVATE not in json.dumps(analysis.score_report(rows, cohort.cases, meta))
+    with pytest.raises(ValueError):
+        dso2.numeric_weight({"finding": dict.fromkeys(("examples", "median_added_supervised_tokens",
+            "e2_mean_decision_weight_share", "g1_mean_decision_weight_share"), PRIVATE)})

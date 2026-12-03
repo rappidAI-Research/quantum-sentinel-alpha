@@ -85,3 +85,6 @@ The primary metric is the fraction of strictly ordered verified twins across 92 
 The dedicated comparison binds to the same source bytes, case identities, foundation, adapter step and declared BF16 settings while explicitly recognizing E2's fixed-prefix score version and G1's generated-region contract. It reports recorded environment differences where available. The generic historical comparator still requires matching prompt and scorer contracts. G1 combines an output-order change with a supervision change, so the comparison cannot isolate those two effects. G0, G2, native-thinking and final evaluation remain outside this experiment.
 
 The [GPU runbook](GPU_RUNBOOK.md#21-dso1-g1-region-first) gives the independent stages, budgets and recovery commands.
+
+
+**DSO2 follow-up.** The original criteria above remain unchanged. The owner suspended G0, G2 and the second G1 seed after the seed-1234 outcome. [Independent CPU diagnosis](DSO2_REVIEW.md) reuses the completed adapters/checkpoints and keeps step 200 primary and step 340 exploratory. [New pilot proposals](DSO2_ROADMAP.md) require a separate owner decision after the diagnostic report; they confer no training or inference authorization.

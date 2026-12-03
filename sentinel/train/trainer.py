@@ -225,11 +225,12 @@ CHECKSUMS = "checksums.json"
 
 
 def _file_digests(directory: Path) -> dict[str, str]:
-    return {
-        str(path.relative_to(directory)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in sorted(directory.rglob("*"))
-        if path.is_file() and path.name != CHECKSUMS
-    }
+    result = {}
+    for path in sorted(directory.rglob("*")):
+        if path.is_file() and path.name != CHECKSUMS:
+            with path.open("rb") as stream:
+                result[str(path.relative_to(directory))] = hashlib.file_digest(stream, "sha256").hexdigest()
+    return result
 
 
 def verify_checkpoint_files(path: Path) -> None:

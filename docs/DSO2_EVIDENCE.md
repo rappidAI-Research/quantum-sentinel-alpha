@@ -2,7 +2,7 @@
 
 The project retains calibrated full-cohort E2 step 200 as its reference. The owner suspended G0, G2 and the second matched G1 seed. The reduced E2 control answers a separate question about the matched cohort.
 
-The owner supplied the AWS results below. Counts marked as inferred use the documented denominators and rounded percentages. The private artifacts have yet to be independently reconciled. The protocol and code references use PR #27 at `00008f56892ff30f99635ead438d02f94bbcbffc`.
+The owner supplied the AWS results below. Counts marked as inferred use the documented denominators and rounded percentages. The private artifacts have yet to be independently reconciled. This independent extension starts from PR #27 at `1091602ed8cb78592f6dba96a17b5e7116312909`. Source-artifact measurements remain pending the AWS CPU diagnostic. See [technical review](DSO2_REVIEW.md), [literature/foundations](DSO2_LITERATURE.md), and [ranked roadmap](DSO2_ROADMAP.md).
 
 ## Decision record
 
@@ -28,13 +28,14 @@ The validation split contains 70 positives, 58 negatives and 18 abstention targe
 | Step 340 validation quantity | Inferred count | Interpretation |
 |---|---:|---|
 | Oracle recall 82.86% | 58/70 | Training-time decision under the supplied target prefix |
+| Oracle FPR approximately 20.69% | approximately 12/58 | Owner-supplied training screenshot; reconcile with checksummed checkpoint and final run logs |
 | Autonomous recall 45.71% | 32/70 | 38 positives received another decision |
 | Autonomous FPR 25.86% | 15/58 | The remaining 43 include any abstentions on negatives |
 | Autonomous precision 68.09% | 32/47 | The scorer omits abstention targets from this denominator |
 | Strict recall 12.86% | 9/70 | 9/32 detected positives satisfy both strict conditions |
 | Invalid replies 0% | 0/146 | Recorded response validity |
 
-The two recalls differ by 26 net positives, or 37.14 percentage points using integer counts. Between 20 and 32 positives could be correct under both procedures. Consequently 26–38 may be oracle-only and 0–12 autonomous-only. The raw gap conceals disagreement in both directions. A larger positive prediction rate alone can raise recall. The supplied oracle figure lacks its accompanying false-positive rate.
+The two recalls differ by 26 net positives, or 37.14 percentage points using integer counts. Between 20 and 32 positives could be correct under both procedures. Consequently 26–38 may be oracle-only and 0–12 autonomous-only. The raw gap conceals disagreement in both directions. A larger positive prediction rate alone can raise recall. The later supplied oracle FPR is approximately 20.69%, implying about three fewer false positives than autonomous generation if the negative denominator is the same. This weakens a simple 'flagged more of everything' explanation but does not remove procedure/precision confounding.
 
 The trainer supplies the target prefix, uses the training-time model representation and selects the largest of three decision logits. Autonomous evaluation runs the BF16 model, generates the prefix, decodes freely and parses a complete reply. The comparison changes information access, numerical representation and the decision rule together. The magnitude attributable to each is unidentified. Zero invalid replies removes logged format rejection as a numerical explanation for these 38 misses. It leaves semantic disagreement open. [Training measurement](../sentinel/train/trainer.py) · [Metric denominators](../sentinel/eval/metrics.py)
 
@@ -52,7 +53,7 @@ The 23 detected positives missing at least one strict condition could reflect cl
 | Are labels independently established? | Historical v6 checks rejected 160 previously accepted v5 negatives. Advisory evidence and scoped post-fix labels have different meanings. X1 human adjudication is outstanding. | The historical exclusion fraction cannot estimate residual v6 label error. Excerpt sufficiency, ambiguity and evidence accuracy remain unquantified. |
 | Are duplicates and dependence resolved? | The prior full-cohort audit found one normalized identical training pair, zero such validation/development pairs and zero shared training/development repositories or advisories under recorded identities. | Near-duplicate sensitivity, pretraining exposure and the status of the specific pair in the reduced cohort are unknown here. Repository clustering can reduce effective sample size. |
 | Is confidence reliable? | AUC measures ranking. Precision and recall describe particular decision behavior. | Calibration, margin distributions, ties and subgroup reliability require information absent from the supplied aggregates. |
-| Is the foundation the limiting factor? | The matched arms share Ornith. The project reports X-F completed. Its aligned numerical results were unavailable for this record. | Neither a causal foundation effect nor a comparative license, compute or capability advantage follows from these arms. |
+| Is the foundation the limiting factor? | The matched arms share Ornith. The project reports X-F completed. The owner now supplies aligned X-F numbers in the register below; they have not yet been recomputed from AWS files. | Neither a causal foundation effect nor a comparative license, compute or capability advantage follows from these arms. |
 
 The previous dataset audit describes the full authorized cohort. The matched experiment retained 2,707 training examples after 51 exclusions. Carrying full-cohort percentages over to that subset requires independent evidence. [Earlier analysis §§2–4](DSO1_ANALYSIS.md) · [Garden v6 scope and exclusions](GARDEN_V6.md) · [Matched cohort](DSO1_G1_PROTOCOL.md)
 
@@ -74,7 +75,7 @@ These are external findings and methodological precedents. The numerical effects
 | [Kapoor and Narayanan](https://arxiv.org/abs/2207.07048) | Across scientific applications they documented reproducibility failures related to leakage. | Document what information existed at each measurement and when selection decisions occurred. |
 | [Gebru et al., Datasheets for Datasets](https://arxiv.org/abs/1803.09010) | The authors propose structured documentation of collection, composition and intended uses. | Explicit scope and unresolved adjudication belong alongside reported results. This is a reporting framework. |
 
-## Local archive inventory
+## Legacy local archive inventory
 
 From the existing AWS checkout with its project environment, run
 
@@ -95,3 +96,58 @@ This establishes internal consistency within the stated scope. Independent authe
 3. Resolve the status of independent adjudication and rights review. Report denominators for reviewed, disputed, indeterminate and unreviewed items separately. Human effort is the cost driver. At an illustrative 10 minutes per package, a single pass over 147 packages takes 24.5 person-hours, before dispute resolution. Qualified reviewer availability remains open.
 
 These activities require zero GPU hours. An already running EC2 instance still incurs its ordinary charges. At the project's historical planning rate of USD 1.861 per instance-hour, 10 minutes of additional uptime would cost about USD 0.31. Actual elapsed time and billing rate determine expenditure. Any claims about unobserved model behavior require additional evidence and separate authorization. The current record supports the G1 disposition but leaves the dominant cause of the plateau unresolved.
+
+
+## Unified register: preserve metric identity
+
+Status **O** = supplied by owner, **D** = existing documentation, **A** = arithmetic from those values, **V** = independently recomputed from verified source artifacts. There are currently no new V model measurements in this checkout. CPU tests verify software, not the AWS numerical results. Historical source files, when available, are inspected by the diagnostic under their own protocol; incompatible or missing files remain explicit.
+
+| Model / experiment | Metric and checkpoint | Development | Validation | Status / original source |
+|---|---|---:|---:|---|
+| Foundation, X-F | BF16 fixed-foundation global AUC | 0.4827 | 0.5367 | O; `runs/eval/dso1/foundation/{dev,cal}-bf16.json` |
+| Original E2, X-F | BF16 global AUC, step 200 | 0.7314 | 0.7201 | O/D; original `to1/decision_w10/{dev,cal}-bf16` |
+| Original E2 | BF16 plateau-averaged global AUC | 0.7347 | Not supplied here | O/D; all preregistered plateau checkpoints, not the best checkpoint |
+| F1 | BF16 plateau-averaged global AUC | 0.7339 | Not supplied here | O/D; `to2/pair_rank` |
+| F2 | BF16 plateau-averaged global AUC | 0.7097 | Not supplied here | O/D; `to2/lr5e-5` |
+| X-S seed 2 | BF16 plateau-averaged global AUC | 0.7285 | 0.7137 | O; `dso1/seed2`. One seed contrast is not a variance estimate. |
+| X-L half data | BF16 plateau-averaged global AUC | 0.7128 | 0.7085 | O; completed 168 steps; original conclusion inconclusive |
+| E2 | Recall at empirical 10% FPR | 24.78% | 21.43% | O; checkpoint/averaging identity must be reconciled, not assumed |
+| F1 | Recall at empirical 10% FPR | 33.63% | 28.57% | O; same unresolved checkpoint identity |
+| V3 step 200 | Generated detection counts | TP 29, FP 8; strict hits 11 | Not supplied | D; [DSO1 analysis](DSO1_ANALYSIS.md), historical development run |
+| V3 step 200 calibrated | Generated detection counts | TP 48, FP 19; strict hits 14 | Not supplied | D; same source; calibration and case identity required |
+| V6 step 346 | Generated detection counts | TP 19, FP 4; strict hits 9 | Not supplied | D; same source |
+| E0 / V6 step 275 | Generated detection counts | TP 37, FP 17; strict hits 13 | Not supplied | D; V6's later calibration/screening is not a new training arm |
+| Original E2 step 200 calibrated | Generated accuracy/precision/recall/FPR/F1/strict recall | 60.3% / 75.8% / 41.6% / 15.2% / 53.7% / 14.2% | Not supplied | O/D; 239 cases, TP 47, FP 15, strict hits 16 |
+| E3 step 200 calibrated | Generated detection counts | TP 34, FP 14; strict hits 14 | Not supplied | D; `to1/detection_only` |
+| F1 step 200 greedy | Generated detection | TP 58, FP 18; recall 51.3%, FPR 18.2%, F1 61.4% | Not supplied | D; `to2/pair_rank/runs`; different abstention behavior matters |
+| F0 | Same-E2-checkpoint NF4 versus BF16 sensitivity | Documented 30–44/239 decisions differ; AUC difference up to 0.018 | Not supplied | D; checkpoints 160/200/240/330, not interchangeable with G1's BF16 oracle intervention |
+| Original E2 seed 1234 | Cross-pair / matched-pair AUC / strict ordering | 0.7305 / 0.8424 / 78.26% | 0.7184 / 0.8362 / 77.59% | O; historical reference only, not reduced control |
+| Matched E2/G1 reduced, seed 1234 | Step 200 primary and 340 exploratory | See decision table above | See decision table above | O; eight exact artifacts and four checkpoints, newly verified by CPU workflow when available |
+
+Original E2's X-F gain is +0.2487 development and +0.1834 validation global AUC (**A**). This contradicts the claim that training has achieved nothing. F1's supplied recall-at-10%-FPR gain is +8.85 and +7.14 percentage points (**A**); it is a useful diagnostic effect even though its plateau-AUC adoption gate was missed. These improvements do not establish deployment precision, generalization to ordinary code or a new approved reference.
+
+**Definitions.** Global AUC compares every scored positive with every scored negative, crediting ties by 0.5. Cross-pair AUC excludes corresponding twins from those comparisons; matched-pair AUC includes only twins and credits ties by 0.5. Strict ordering counts positive margin over its own twin, ties as failures. Generated pair accuracy requires both parsed decisions correct; strict pair accuracy adds CWE and localization on the vulnerable half. These quantities cannot substitute for one another. Plateau AUC averages a fixed checkpoint schedule over the same cases, which does not multiply the effective sample size. Retrospective recall-at-FPR curves are not calibrated deployment operating points.
+
+## Region geometry and causal alternatives
+
+Owner-supplied validation region counts: finding 69 single/1 multiple; no-finding 34 single/24 multiple; abstain 18 single/0 multiple. Thus 24/25 multi-region targets are negative (96%), compared with 58/146 negatives overall (39.73%). This is a concrete annotation-class association, not proof of model exploitation. A post-hoc rule 'multiple -> negative, single -> finding' gets 93/128 binary cases right (72.66%), ignoring abstentions; it was constructed after seeing validation and is **not** a valid trained baseline.
+
+The CPU workflow instead fits geometry-only, metadata-only, lexical-only and structural baselines on training cases, with repository/advisory-component folds and grouped external evaluation. It reports class counts, excluded overlapping groups and coverage. Validation labels do not fit features, thresholds or models. Geometry uses privileged target supervision and therefore measures annotation predictability, not deployable detection.
+
+Finding targets originate in vulnerability spans, negative targets in visible fixed differences, abstention targets in verified call lines. Different mechanisms can encode count, size and position. Diff-derived targets use unavailable fix knowledge even when the target lines themselves are visible. This does not automatically invalidate supervised localization, but requires geometry/random-location controls before claiming security reasoning.
+
+## Evidence matrix and falsification
+
+| Conclusion / status | Supporting source | Strongest alternative interpretation | Decisive missing evidence |
+|---|---|---|---|
+| G1 fails its original adoption rule (O/A) | Primary strict ordering and development cross-pair floor | Correlated sampling noise could explain observed deltas; the general region-first hypothesis is not disproven | Verified case scores, ties, paired and cluster intervals |
+| G1 oracle information is useful under some procedure (O) | 58/70 versus 32/70 recall, approximately 12/58 versus 15/58 FPs | Geometry, BF16/NF4 and teacher-forcing differences jointly explain the gap | Matched-BF16 intervention contrasts in DSO2-P1 |
+| Target geometry predicts class descriptively (O/A) | 24/25 multi-region negatives | Legitimate patch complexity differs by class; model may ignore multiplicity | Train-only grouped baseline, per-class margins, randomized position control |
+| Missing context is plausible (D/H) | Prior audit: withheld definitions in 36–44% of findings; insertion-point localization common | Many excerpts are still sufficient; keyword heuristic is not semantic adjudication | Qualified sufficiency review and relevant/irrelevant context intervention |
+| Supervision quality is questionable, residual label error unknown (D/H) | Advisory-title evidence, template negatives, post-fix dominance; X1 deferred | Shallow evidence can coexist with correct labels and useful classification | Independent blinded review; no automatic relabeling |
+| Numerical representation matters (D) | F0 reported decision flips | Small near-boundary shifts need not explain large rank gaps | Archived NF4/BF16 paired replay and controlled oracle inference |
+| Additional region tokens dilute normalized decision coefficient (code-verified) | Per-example weighted-mean loss, coefficient 10/(N+9) | Coefficient is not gradient magnitude; useful region gradients may compensate | Frozen token receipt coefficients; controlled objective intervention only after approval |
+| Foundation is the bottleneck (H, unestablished) | Weak X-F zero-shot AUC | E2 gains show learnable task signal; prompt/interface/context may dominate | Matched small foundation probe; no large download now |
+| Current metrics establish ordinary-code usefulness (unsupported) | Balanced enriched benchmark metrics | Low prevalence makes false alerts dominant | Independently reviewed ordinary-code population and operating-point confirmation |
+
+No local automatic statistic establishes exploitability, missing knowledge, causal reasoning failure or semantic label correctness. The diagnostic makes the available evidence inspectable and narrows which interventions are worth paying for.

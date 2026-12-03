@@ -953,3 +953,18 @@ The L40S planning estimate is based on the observed E2 schedule and prior G1 est
 | **Total** | **about 13–16** |
 
 At the prior rate of USD 1.861/hour, the listed planning scenario costs about **USD 24–30**. The previously estimated generation time is provisional. The CPU audit reports the reserved output budget and worst-case G1 token count per split. Use the actual caps and measured L40S throughput to revise the generation allowance. The model can stop well before a cap, and longer completions can require resume. Retries, optional calibration and the EC2 instance's idle time are additional. Timeouts bound the command invocation. EC2 billing continues until the instance is stopped.
+
+
+## 24. DSO2 independent CPU failure analysis
+
+G1 seed 1234 failed its original primary adoption criteria; step 340 is exploratory. G0, G2 and seed 2 remain suspended. Keep the original calibrated E2 step 200 as the standalone reference.
+
+After checking out the reviewed PR #27 commit on AWS, run exactly one command from the repository root with its existing environment:
+
+```bash
+CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2
+```
+
+This verifies governance, the frozen original/reduced data, receipts, four checkpoints and eight matched artifacts; it computes failure distributions, paired comparisons, shortcut probes, region geometry and available historical evidence. It does not load a model, initialize CUDA, reconstruct exports, alter artifacts or start another stage. New private atomic reports go to `runs/eval/dso2/diagnostic-*`. Share only `shareable.json`; `private.json` contains case details and errors and stays on AWS. A nonzero exit preserves independent results and identifies missing/rejected evidence. Do not replace readiness receipts to obtain a pass.
+
+[Technical checks, test limits and handoff](DSO2_REVIEW.md) · [Evidence register](DSO2_EVIDENCE.md) · [Primary literature and foundation assessment](DSO2_LITERATURE.md) · [Proposed pilots and budgets](DSO2_ROADMAP.md). No GPU action is authorized by this command or by a passing diagnostic. Assess the CPU report before choosing a direction.
