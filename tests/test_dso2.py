@@ -396,7 +396,8 @@ def test_historical_calibration_checkpoint_and_source_binding(scientific_archive
     cal_path = folder / "calibration" / name
     put(cal_path, calibration)
     provenance = {"path": str(cal_path), "sha256": dso2.archive.digest(cal_path),
-                  "bias": calibration["bias"], "cases": calibration["cases"]}
+                  "bias": calibration["bias"], "cases": calibration["cases"],
+                  "calibration_version": calibration["calibration_version"], "max_fpr": calibration["max_fpr"]}
     cohort = compare.read_cohort(data.verified_records, "development")
     doc = runner.run_quickeval(cohort.cases, historical_backend(cfg, identity),
         model_id=cfg.model_id, revision=cfg.revision,
@@ -423,3 +424,24 @@ def test_archive_mismatch_still_fails_cli(scientific_archive, monkeypatch, tmp_p
     assert dso2.main() == 2
     public = json.loads(next((tmp_path / "runs/eval/dso2").glob("diagnostic-*/shareable.json")).read_text())
     assert public["matched_complete"] and public["target_regions"]["validation"]["target_coverage"] == 1
+
+def test_paired_cwe_keeps_negative_labels_and_generated_error_breakdown(scientific_archive):
+    _, cohort, data, *_ = scientific_archive
+    metadata = analysis.features(cohort.cases, data.verified_records.manifest)
+    finding, negative = compare.complete_pairs(cohort.cases)[0]
+    assert metadata[negative["case_id"]]["cwe"] == "none"
+    assert metadata[negative["case_id"]]["paired_cwe"] == finding["ground_truth"]["cwe"]
+    assert negative["expected_decision"] == "no_finding"
+    truth = finding["ground_truth"]
+    prediction = {"case_id": finding["case_id"], "decision": "finding", "patch_verification": None,
+                  "finding": {"cwe": "CWE-99999", "start_line": truth["start_line"], "end_line": truth["end_line"]}}
+    artifact = {"predictions": [{"prediction": prediction, "latency_seconds": 2., "generated_tokens": 10}]}
+    result = analysis.generated_report(artifact, [finding], metadata)
+    assert result["conditional_strict_recall"] == 0
+    assert result["true_positive_cwe_errors"] == {truth["cwe"] + "->CWE-99999": 1}
+    assert result["true_positive_start_offset"]["mean"] == 0
+    assert result["runtime"]["generation_tokens_per_second"] == 5
+    artifact["predictions"][0]["generated_tokens"] = None
+    assert analysis.generated_report(artifact, [finding], metadata)["runtime"]["generation_tokens_per_second"] is None
+    region = analysis.region_report([finding], {finding["case_id"]: ((1, 1), (3, 3))})
+    assert region["by_label"]["finding"]["target_span_lengths"]["n"] == 2

@@ -79,7 +79,8 @@ def generated(path, cohort, cfg, data, validation, calibration_root=None):
             raise ValueError("calibration does not reproduce from verified validation scores")
         bias = scores.check_calibration(cal, model_id=cfg.model_id, revision=cfg.revision,
             quantization=doc["runtime"]["quantization"], dtype=doc["runtime"]["dtype"], adapter_weights_sha256=identity["weights_sha256"])
-        if (calibration["sha256"] != dso2.archive.digest(cal_path) or calibration["bias"] != bias
+        if (calibration["calibration_version"] != cal["calibration_version"] or calibration["max_fpr"] != cal["max_fpr"]
+                or calibration["sha256"] != dso2.archive.digest(cal_path) or calibration["bias"] != bias
                 or calibration["cases"] != {k: cal["cases"][k] for k in ("path", "sha256", "count", "kind")}
                 or doc["generation"].get("finding_logit_bias", 0.) != bias):
             raise ValueError("historical calibration binding differs")

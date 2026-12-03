@@ -115,6 +115,8 @@ def conditional_confidence(rows):
 
 def features(cases, manifest):
     result = {}
+    pair_cwe = {case["pair_id"]: case["ground_truth"].get("cwe") for case in cases
+                if case.get("pair_id") and case["expected_decision"] == "finding"}
     for case in cases:
         rid = case["case_id"]
         row = manifest[rid]
@@ -122,10 +124,12 @@ def features(cases, manifest):
         length = len(case["code"].splitlines())
         upstream = case["provenance"]["upstream"]
         cwe = case["ground_truth"].get("cwe")
+        associated = pair_cwe.get(case.get("pair_id"), cwe)
         result[rid] = {"language": case["language"] if case["language"] in LANGUAGES else "other",
                        "source": upstream["source_id"], "repository": upstream["repository"].lower(),
                        "advisory": row["provenance"].get("advisory_id") or row.get("group_id") or rid,
                        "cwe": cwe if isinstance(cwe, str) and re.fullmatch(r"CWE-\d{1,5}", cwe) else "none",
+                       "paired_cwe": associated if isinstance(associated, str) and re.fullmatch(r"CWE-\d{1,5}", associated) else "none",
                        "length": "1-20" if length <= 20 else "21-60" if length <= 60 else "61-160" if length <= 160 else "161+",
                        "context": "withheld_definitions" if audit.withheld_names(context) else "present" if context.strip() else "empty",
                        "kind": row["kind"], "lines": length}
@@ -134,7 +138,7 @@ def features(cases, manifest):
 
 def grouped(rows, metadata):
     result = {}
-    for key in ("language", "source", "repository", "advisory", "cwe", "length", "context", "kind"):
+    for key in ("language", "source", "repository", "advisory", "cwe", "paired_cwe", "length", "context", "kind"):
         groups = defaultdict(list)
         for row in rows:
             groups[str(metadata[row["case_id"]][key])].append(row)
@@ -222,12 +226,14 @@ def region_report(cases, targets, artifact=None):
         selected = [c for c in cases if c["expected_decision"] == label]
         tg, gg, overlaps, correct, margins = [], [], [], [], defaultdict(list)
         tc, gc = Counter(), Counter()
+        target_spans, generated_spans = [], []
         for case in selected:
             rid, lines = case["case_id"], len(case["code"].splitlines())
             truth = targets.get(rid)
             if truth:
                 tg.append(region_geometry(truth, lines))
                 tc[str(len(truth))] += 1
+                target_spans.extend(end - start + 1 for start, end in truth)
             if rid not in records:
                 continue
             row = records[rid]
@@ -239,6 +245,7 @@ def region_report(cases, targets, artifact=None):
             gc[str(len(predicted))] += 1
             if predicted:
                 gg.append(region_geometry(predicted, lines))
+                generated_spans.extend(end - start + 1 for start, end in predicted)
             if truth:
                 want = {x for a, b in truth for x in range(a, b + 1)}
                 found = {x for a, b in predicted for x in range(a, b + 1)}
@@ -250,6 +257,7 @@ def region_report(cases, targets, artifact=None):
         labels[label] = {"cases": len(selected), "targets": len(tg), "target_count": dict(tc), "generated_count": dict(gc),
             "target_geometry": {k: distribution([g[k] for g in tg]) for k in fields},
             "generated_geometry": {k: distribution([g[k] for g in gg]) for k in fields},
+            "target_span_lengths": distribution(target_spans), "generated_span_lengths": distribution(generated_spans),
             "line_iou": distribution(overlaps), "within_class_overlap_correctness_pearson": audit._pearson(overlaps, correct),
             "overlap_if_correct": distribution([v for v, ok in zip(overlaps, correct) if ok]),
             "overlap_if_wrong": distribution([v for v, ok in zip(overlaps, correct) if not ok]),
@@ -263,24 +271,42 @@ def generated_report(artifact, cases, metadata):
     metric = score(cases, predictions).as_dict()
     rows = [{"case_id": c["case_id"], "expected": c["expected_decision"], "decision": p["decision"]}
             for c, p in zip(cases, predictions, strict=True)]
-    quality = Counter()
+    quality, cwe_errors = Counter(), Counter()
+    location_start, location_end = [], []
+    predicted_cwe = defaultdict(Counter)
     for case, prediction in zip(cases, predictions, strict=True):
+        finding = prediction.get("finding")
+        if finding:
+            cwe_label = finding["cwe"] if re.fullmatch(r"CWE-\d{1,5}", finding["cwe"]) else "other"
+            predicted_cwe[case["expected_decision"]][cwe_label] += 1
         if case["expected_decision"] != "finding" or prediction["decision"] != "finding":
             continue
         truth, finding = case["ground_truth"], prediction["finding"]
         cwe = finding["cwe"] in accepted_cwes(truth)
         located = _line_overlap(truth["start_line"], truth["end_line"], finding["start_line"], finding["end_line"]) > 0
         quality[f"cwe_{int(cwe)}_location_{int(located)}"] += 1
+        if not cwe:
+            expected_cwe = truth["cwe"] if re.fullmatch(r"CWE-\d{1,5}", truth["cwe"]) else "other"
+            cwe_errors[expected_cwe + "->" + cwe_label] += 1
+        location_start.append(finding["start_line"] - truth["start_line"])
+        location_end.append(finding["end_line"] - truth["end_line"])
     runtime = {}
     for key in ("latency_seconds", "generated_tokens", "prompt_tokens"):
         values = [r[key] for r in artifact["predictions"] if type(r.get(key)) in (int, float) and math.isfinite(r[key]) and r[key] >= 0]
         runtime[key] = distribution(values)
     for key in ("region_tokens", "answer_tokens"):
         runtime[key] = distribution([r["region_first"][key] for r in artifact["predictions"] if r.get("region_first")])
-    elapsed = sum(r.get("latency_seconds") or 0 for r in artifact["predictions"])
-    runtime["generation_tokens_per_second"] = ratio(sum(r.get("generated_tokens") or 0 for r in artifact["predictions"]), elapsed)
+    measured = [r for r in artifact["predictions"] if all(type(r.get(key)) in (int, float)
+                and math.isfinite(r[key]) and r[key] >= 0 for key in ("latency_seconds", "generated_tokens"))]
+    runtime["paired_timing_token_cases"] = len(measured)
+    runtime["generation_tokens_per_second"] = (ratio(sum(r["generated_tokens"] for r in measured),
+        sum(r["latency_seconds"] for r in measured)) if len(measured) == len(artifact["predictions"]) else None)
     metric["by_language"] = {k: v for k, v in metric["by_language"].items() if k in LANGUAGES}
     return {"decisions": confusion(rows), "metrics": metric, "true_positive_quality": dict(quality),
+            "predicted_cwe_by_expected_class": {k: dict(v) for k, v in predicted_cwe.items()},
+            "true_positive_cwe_errors": dict(cwe_errors),
+            "true_positive_start_offset": distribution(location_start),
+            "true_positive_end_offset": distribution(location_end),
             "conditional_strict_recall": ratio(quality["cwe_1_location_1"], metric["true_positive"]),
             "by": grouped(rows, metadata), "runtime": runtime}
 
