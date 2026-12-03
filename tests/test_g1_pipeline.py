@@ -219,7 +219,8 @@ def test_boundary_does_not_accept_preselected_decision_inside_last_token():
 
 
 @pytest.mark.parametrize("budget", [None, contract.GenerationBudget(256, 512, 8192)])
-def test_native_generated_region_is_the_exact_prefix_entering_answer_phase(budget):
+@pytest.mark.parametrize("stop_id", [2, 1])
+def test_native_generated_region_is_the_exact_prefix_entering_answer_phase(budget, stop_id):
     torch = pytest.importorskip("torch")
 
     class TensorTokenizer(DecodeTokenizer):
@@ -245,7 +246,7 @@ def test_native_generated_region_is_the_exact_prefix_entering_answer_phase(budge
                 scores = torch.zeros(1, 256)
                 scores[0, first_token_processor.decision_ids["no_finding"]] = 2.0
                 first_token_processor(ids, scores)
-                suffix = self._tokenizer(REPLY[len(STEM):])["input_ids"] + [2]
+                suffix = self._tokenizer(REPLY[len(STEM):])["input_ids"] + [stop_id]
                 ids = torch.cat((ids, torch.tensor([suffix])), dim=1)
             return ids
 
@@ -254,7 +255,11 @@ def test_native_generated_region_is_the_exact_prefix_entering_answer_phase(budge
     backend._tokenizer, backend._model, backend._stop_ids = TensorTokenizer(), SimpleNamespace(device="cpu"), [2, 1]
     backend._generation_config = SimpleNamespace(max_new_tokens=1)
     result = backend.generate(build_messages({**CASE, "ground_truth": {"region": [{"marker":"hidden"}]}}, contract.PROMPT_VERSION))
-    assert result.text == REPLY and result.stopped and result.region_generation["logprob"]["no_finding"] > result.region_generation["logprob"]["finding"]
+    assert result.text == REPLY and result.stopped == (stop_id == 2)
+    assert result.region_generation["logprob"]["no_finding"] > result.region_generation["logprob"]["finding"]
+    assert result.region_generation["failure"] == (None if stop_id == 2 else "reply did not stop on the native end-of-turn token")
+    parsed = parse_region_output(result.text, CASE, generation_error=result.region_generation["failure"])
+    assert parsed.prediction["decision"] == ("no_finding" if stop_id == 2 else "invalid")
     assert result.region_generation["ranges"] == RANGE
 
 
@@ -479,12 +484,12 @@ def test_g1_calibration_cases_and_bias_provenance_pass_artifact_schema(garden, t
     adapter = cfg.output_dir / "checkpoints/step-000200/adapter"
     backend = ScriptedG1()
     backend.adapter_info = {**backend.adapter_info, "path": str(adapter), "base_revision": cfg.revision}
-    data = SimpleNamespace(sha256="c" * 64)
+    data = SimpleNamespace(sha256="c" * 64, cohort=None)
     receipt = {"fixture": True}
     backend.g1_provenance = {"protocol": compare.PROTOCOL, "seed": 2, "split": "validation", "mode": "greedy",
                              "readiness_sha256": compare.canonical_sha256(receipt), "data_sha256": data.sha256}
     monkeypatch.setattr(runner, "git_state", lambda: {"commit": "d" * 40, "dirty": False})
-    monkeypatch.setattr(compare, "_pinned_checkpoint", lambda *args: (adapter, backend.adapter_info))
+    monkeypatch.setattr(compare, "_pinned_checkpoint", lambda *args, **kwargs: (adapter, backend.adapter_info))
     runtime_description = {**backend.describe(), "resolved_revision": cfg.revision,
                            "foundation_parameter_dtypes": {"bfloat16": 100},
                            "adapter_verification": {"ok": True, "expected_tensors": 2, "loaded_tensors": 2,

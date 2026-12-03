@@ -56,38 +56,40 @@ def preflight(tokenizer_dir: Path | None) -> None:
                       "exclusion_manifest_sha256": control.cohort["exclusion_manifest_sha256"]}, indent=2))
 
 
-def score_control(seed: int, cohort: compare.Cohort, control: TrainingData, receipt: dict[str, Any]) -> None:
-    from sentinel.eval.backends import GenerationSettings, HFBackend, RuntimeSettings
+def score_control(seed: int, cohort: compare.Cohort, control: TrainingData, receipt: dict[str, Any],
+                  step: int = compare.STEP) -> None:
+    from sentinel.eval.backends import GenerationSettings, RuntimeSettings
     from sentinel.eval.decision_scores import HFDecisionScorer, SCORES_VERSION, score_rows, summarize
+    from sentinel.eval.g1_backend import MatchedHFBackend
     from sentinel.eval.research import host_ready, live_readiness
     from sentinel.eval.runner import git_state
 
-    path = compare.reduced_reference_path(seed, cohort.name)
+    path = compare.reduced_reference_path(seed, cohort.name, step)
     if path.exists():
-        compare.reduced_reference(seed, cohort, control, receipt)
+        compare.reduced_reference(seed, cohort, control, receipt, step)
         print(f"{path} is complete and verified")
         return
     git = git_state()
     if not git["commit"] or git["dirty"] is not False:
         raise ValueError("matched scoring needs a clean, committed checkout")
     cfg = reduced.config_for("e2", seed)
-    adapter, identity = compare._pinned_checkpoint(seed, control, legacy=True)
+    adapter, identity = compare._pinned_checkpoint(seed, control, legacy=True, step=step)
     host_ready()
-    backend = HFBackend(cfg.model_id, cfg.revision, RuntimeSettings(), GenerationSettings(), adapter=adapter)
+    backend = MatchedHFBackend(cfg.model_id, cfg.revision, RuntimeSettings(), GenerationSettings(), adapter=adapter)
+    tokenizer_proof = receipt["token_audit"]["tokenizer"]
+    backend.expected_stop_ids = tokenizer_proof["stop_ids"]
     backend.load()
+    scorer = HFDecisionScorer(backend)
+    backend.verify_decision_ids("E2", scorer.ids, tokenizer_proof["e2_decision_token_ids"])
     live_readiness(backend, None)
     runtime = backend.describe()
     verified = runtime.get("adapter_verification") or {}
     if not verified.get("ok"):
-        raise ValueError("loaded E2 adapter differs from its verified step-200 checkpoint")
-    scorer = HFDecisionScorer(backend)
-    tokenizer_proof = receipt["token_audit"]["tokenizer"]
-    if scorer.ids != tokenizer_proof["e2_decision_token_ids"] or backend._stop_ids != tokenizer_proof["stop_ids"]:
-        raise ValueError("loaded E2 scoring tokens differ from the frozen CPU audit")
+        raise ValueError(f"loaded E2 adapter differs from its verified step-{step} checkpoint")
     rows = score_rows(cohort.cases, scorer)
     document = {
         "scores_version": SCORES_VERSION, "git": git, "backend": runtime,
-        "matched": compare.reduced_reference_provenance(seed, cohort, control, receipt),
+        "matched": compare.reduced_reference_provenance(seed, cohort, control, receipt, step),
         "model": {"id": cfg.model_id, "revision": cfg.revision, "quantization": "none", "dtype": "bfloat16",
                   "adapter": {"path": str(adapter), "base_revision": identity["base_revision"],
                               "adapter_model_sha256": identity["weights_sha256"], "verification": verified}},
@@ -105,10 +107,14 @@ def main(argv: list[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="stage", required=True)
     prepare = sub.add_parser("preflight", help="CPU-only manifest freeze and token checks")
     prepare.add_argument("--tokenizer-dir", type=Path)
-    score = sub.add_parser("score", help="score one new E2 control split at step 200")
+    score = sub.add_parser("score", help="score one E2 control split")
     score.add_argument("seed", type=int, choices=reduced.SEEDS)
     score.add_argument("split", choices=compare.SPLIT_COUNTS)
-    sub.add_parser("report", help="compare only completed reduced arms")
+    score.add_argument("--step", type=int, choices=compare.REDUCED_STEPS, default=compare.STEP,
+                       help="checkpoint step (200 primary, 340 exploratory)")
+    sub.add_parser("report", help="report primary step-200 adoption for both seeds")
+    exploratory = sub.add_parser("exploratory-report", help="summarize the matched step-340 scores for one seed")
+    exploratory.add_argument("seed", type=int, choices=reduced.SEEDS)
     args = parser.parse_args(argv)
     if args.stage == "score" and os.environ.get("G1_GPU_APPROVED") != "1":
         parser.error("G1 GPU stages require separate owner approval (G1_GPU_APPROVED=1)")
@@ -125,11 +131,20 @@ def main(argv: list[str] | None = None) -> None:
             receipt = compare.check_receipt(reduced.READINESS, control)
             control = compare.bind_readiness(control, receipt)
             if args.stage == "score":
-                score_control(args.seed, compare.read_cohort(control.verified_records, args.split), control, receipt)
+                score_control(args.seed, compare.read_cohort(control.verified_records, args.split), control, receipt, args.step)
                 return
             compare.check_receipt(reduced.READINESS, candidate)
             candidate = compare.bind_readiness(candidate, receipt)
             cohorts = {name: compare.read_cohort(control.verified_records, name) for name in compare.SPLIT_COUNTS}
+            if args.stage == "exploratory-report":
+                step = compare.EXPLORATORY_STEP
+                refs = {name: compare.reduced_reference(args.seed, cohort, control, receipt, step)
+                        for name, cohort in cohorts.items()}
+                result = compare.exploratory_report(args.seed, candidate, cohorts, refs, receipt)
+                path = compare.evaluation_output(True, step) / f"seed{args.seed}-summary.json"
+                write_once(path, result)
+                print(f"{path}: exploratory step-{step} summary")
+                return
             refs = {seed: {name: compare.reduced_reference(seed, cohort, control, receipt)
                            for name, cohort in cohorts.items()} for seed in reduced.SEEDS}
             result = compare.report(candidate, cohorts, refs, receipt, reviews=None)

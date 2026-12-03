@@ -34,10 +34,13 @@ GARDEN = PROJECT_ROOT / "configs/garden/seed_v6.yaml"
 WORK = PROJECT_ROOT / "artifacts/garden/seed_v6"
 OUTPUT = PROJECT_ROOT / "runs/eval/dso1/g1"
 STEP = 200
+EXPLORATORY_STEP = 340
+REDUCED_STEPS = (STEP, EXPLORATORY_STEP)
 SEEDS = (1234, 2)
 SPLIT_COUNTS = {"development": (239, 92), "validation": (146, 58)}
 PROTOCOL = "dso1-g1-step200-v1"
 REDUCED_PROTOCOL = "dso1-g1-reduced-step200-v2"
+EXPLORATORY_PROTOCOL = "dso1-g1-reduced-step340-exploratory-v1"
 MIN_ORDERING_GAIN_POINTS = 8
 MAX_SPLIT_AUC_LOSS = 0.01
 BOOTSTRAP_REPLICATES = 10000
@@ -154,16 +157,33 @@ def _legacy_rows(document: dict[str, Any], cohort: Cohort) -> list[dict[str, Any
     return [indexed[case["case_id"]] for case in cohort.cases]
 
 
-def _pinned_checkpoint(seed: int, data: TrainingData, *, legacy: bool = False) -> tuple[Path, dict[str, Any]]:
-    from sentinel.train.trainer import check_resume_provenance, checkpoint_provenance
+def evaluation_protocol(matched: bool, step: int) -> str:
+    if step == STEP:
+        return REDUCED_PROTOCOL if matched else PROTOCOL
+    if matched and step == EXPLORATORY_STEP:
+        return EXPLORATORY_PROTOCOL
+    raise ValueError(f"checkpoint step {step} is not available for this G1 protocol")
 
+
+def evaluation_output(matched: bool, step: int) -> Path:
+    protocol = evaluation_protocol(matched, step)
+    if protocol == EXPLORATORY_PROTOCOL:
+        return reduced.ROOT / f"exploratory-step-{step:06d}"
+    return reduced.ROOT if matched else OUTPUT
+
+
+def _pinned_checkpoint(seed: int, data: TrainingData, *, legacy: bool = False,
+                       step: int = STEP) -> tuple[Path, dict[str, Any]]:
+    from sentinel.train.trainer import check_resume_provenance, checkpoint_provenance, verify_checkpoint_files
+
+    evaluation_protocol(bool(data.cohort), step)
     config = config_for(seed, legacy=legacy, matched=bool(data.cohort))
-    directory = config.output_dir / f"checkpoints/step-{STEP:06d}"
+    directory = config.output_dir / f"checkpoints/step-{step:06d}"
     run = json.loads((config.output_dir / "run.json").read_text(encoding="utf-8"))
     state = json.loads((directory / "state.json").read_text(encoding="utf-8"))
     if (run["status"] != "completed" or run["seed"] != seed or run["config"]["sha256"] != config.sha256
-            or run["data"]["sha256"] != data.sha256 or state["step"] != STEP):
-        raise ValueError(f"step-{STEP} checkpoint is not from the completed frozen seed-{seed} run")
+            or run["data"]["sha256"] != data.sha256 or state["step"] != step):
+        raise ValueError(f"step-{step} checkpoint is not from the completed frozen seed-{seed} run")
     if data.cohort:
         if not data.readiness_sha256 or not data.region_budget:
             raise ValueError("matched checkpoint requires the frozen CPU readiness receipt")
@@ -171,10 +191,11 @@ def _pinned_checkpoint(seed: int, data: TrainingData, *, legacy: bool = False) -
                 or run["state"]["step"] != reduced.SCHEDULE["total_steps"]
                 or run["data"].get("readiness_sha256") != data.readiness_sha256):
             raise ValueError("run cohort, readiness or completed optimizer schedule differs from the matched experiment")
+        verify_checkpoint_files(directory)
+    elif not (directory / "checksums.json").is_file():
+        raise ValueError(f"expected a checksummed adapter in {directory}")
     check_resume_provenance(directory, checkpoint_provenance(config, data))
     path = directory / "adapter"
-    if not (directory / "checksums.json").is_file():
-        raise ValueError(f"expected a checksummed adapter in {directory}")
     identity = describe_adapter(path, config.model_id, config.revision)
     if data.cohort:
         attached = identity.get("training_run") or {}
@@ -208,8 +229,9 @@ def summaries(rows: list[dict[str, Any]], cases: list[dict[str, Any]]) -> dict[s
     }
 
 
-def _read_reference(seed: int, cohort: Cohort, checkpoint: Path, identity: dict[str, Any],
-                    path: Path, matched_provenance: dict[str, Any] | None = None) -> dict[str, Any]:
+def _read_reference(seed: int, cohort: Cohort, checkpoint: Path, identity: dict[str, Any], path: Path,
+                    matched_provenance: dict[str, Any] | None = None, *,
+                    tokenizer_proof: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = config_for(seed, legacy=True, matched=matched_provenance is not None)
     raw = path.read_bytes()
     doc = json.loads(raw)
@@ -221,11 +243,15 @@ def _read_reference(seed: int, cohort: Cohort, checkpoint: Path, identity: dict[
             or adapter["base_revision"] != cfg.revision or not (adapter.get("verification") or {}).get("ok")
             or adapter["adapter_model_sha256"] != identity["weights_sha256"]
             or backend.get("resolved_revision", cfg.revision) != cfg.revision):
-        raise ValueError(f"{path} is not the verified BF16 E2 seed-{seed} step-{STEP} artifact")
-    if matched_provenance is not None and (doc.get("matched") != matched_provenance
-                                          or backend.get("resolved_revision") != cfg.revision
-                                          or backend.get("loaded_dtype") != "bfloat16"):
-        raise ValueError(f"{path} differs from the frozen matched E2 score provenance")
+        step = matched_provenance["checkpoint_step"] if matched_provenance is not None else STEP
+        raise ValueError(f"{path} is not the verified BF16 E2 seed-{seed} step-{step} artifact")
+    if matched_provenance is not None:
+        if (doc.get("matched") != matched_provenance or backend.get("resolved_revision") != cfg.revision
+                or backend.get("loaded_dtype") != "bfloat16"):
+            raise ValueError(f"{path} differs from the frozen matched E2 score provenance")
+        if tokenizer_proof is None or doc.get("decision_token_ids") != tokenizer_proof["e2_decision_token_ids"]:
+            raise ValueError(f"{path} does not contain the frozen E2 decision token IDs")
+        verify_artifact_stops(path, backend, tokenizer_proof)
     rows = _legacy_rows(doc, cohort)
     metrics = summaries(rows, cohort.cases)
     if matched_provenance is None and seed == 1234:
@@ -242,25 +268,28 @@ def _reference_entry(seed: int, cohort: Cohort, checkpoint: Path, identity: dict
     return _read_reference(seed, cohort, checkpoint, identity, reference_file(seed, cohort.name, cfg.run_name))
 
 
-def reduced_reference_path(seed: int, split: str) -> Path:
-    return reduced.ROOT / f"e2-seed{seed}-{split}-scores.json"
+def reduced_reference_path(seed: int, split: str, step: int = STEP) -> Path:
+    return evaluation_output(True, step) / f"e2-seed{seed}-{split}-scores.json"
 
 
-def reduced_reference_provenance(seed: int, cohort: Cohort, data: TrainingData, receipt: dict[str, Any]) -> dict[str, Any]:
+def reduced_reference_provenance(seed: int, cohort: Cohort, data: TrainingData, receipt: dict[str, Any],
+                                 step: int = STEP) -> dict[str, Any]:
     return {
-        "protocol": REDUCED_PROTOCOL, "checkpoint_step": STEP, "seed": seed, "split": cohort.name,
+        "protocol": evaluation_protocol(True, step), "checkpoint_step": step, "seed": seed, "split": cohort.name,
         "cohort_manifest_sha256": data.cohort["exclusion_manifest_sha256"],
         "readiness_sha256": canonical_sha256(receipt), "data_sha256": data.sha256,
         "cases_sha256": case_set_sha256(cohort.cases), "scoring": "e2-teacher-forced-bf16-v1",
     }
 
 
-def reduced_reference(seed: int, cohort: Cohort, control: TrainingData, receipt: dict[str, Any]) -> dict[str, Any]:
+def reduced_reference(seed: int, cohort: Cohort, control: TrainingData, receipt: dict[str, Any],
+                      step: int = STEP) -> dict[str, Any]:
     if not control.cohort or control.supervision_layer:
         raise ValueError("matched scoring requires the reduced decision-first E2 control")
-    adapter, identity = _pinned_checkpoint(seed, control, legacy=True)
-    return _read_reference(seed, cohort, adapter, identity, reduced_reference_path(seed, cohort.name),
-                           reduced_reference_provenance(seed, cohort, control, receipt))
+    adapter, identity = _pinned_checkpoint(seed, control, legacy=True, step=step)
+    return _read_reference(seed, cohort, adapter, identity, reduced_reference_path(seed, cohort.name, step),
+                           reduced_reference_provenance(seed, cohort, control, receipt, step),
+                           tokenizer_proof=receipt["token_audit"]["tokenizer"])
 
 
 _REFERENCE_ERRORS = (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError)
@@ -382,19 +411,33 @@ def generation_for(receipt: dict[str, Any], bias: float = 0.0) -> GenerationSett
                               region_first_budget=budget, finding_logit_bias=bias)
 
 
+def verify_artifact_stops(path: Path, runtime: dict[str, Any], tokenizer_proof: dict[str, Any]) -> None:
+    actual = (runtime.get("effective_generation_config") or {}).get("eos_token_id")
+    expected = tokenizer_proof["stop_ids"]
+    if actual != expected:
+        raise ValueError(f"{path} effective stop token IDs differ from the frozen CPU audit: expected {expected}, got {actual}")
+
+
+def generated_provenance(seed: int, cohort: Cohort, data: TrainingData, receipt: dict[str, Any], mode: str,
+                         step: int = STEP) -> dict[str, Any]:
+    protocol = evaluation_protocol(bool(data.cohort), step)
+    return {"protocol": protocol, "seed": seed, "split": cohort.name, "mode": mode,
+            "readiness_sha256": canonical_sha256(receipt), "data_sha256": data.sha256,
+            **({"checkpoint_step": step} if protocol == EXPLORATORY_PROTOCOL else {})}
+
+
 def model_run(path: Path, cohort: Cohort, seed: int, data: TrainingData,
-              receipt: dict[str, Any], mode: str = "greedy") -> dict[str, Any]:
+              receipt: dict[str, Any], mode: str = "greedy", *, step: int = STEP) -> dict[str, Any]:
     try:
         artifact = load_artifact(path)
     except ValidationError as exc:
         raise ValueError(f"{path}: run schema validation failed at {exc.json_path} ({exc.validator})") from None
-    matched = bool(getattr(data, "cohort", None))
+    matched = bool(data.cohort)
     config = config_for(seed, matched=True) if matched else config_for(seed)
-    adapter, identity = _pinned_checkpoint(seed, data)
+    adapter, identity = _pinned_checkpoint(seed, data, step=step)
     execution = artifact.get("execution") or {}
     fingerprint = execution.get("fingerprint") or {}
-    expected = {"protocol": REDUCED_PROTOCOL if matched else PROTOCOL, "seed": seed, "split": cohort.name, "mode": mode,
-                "readiness_sha256": canonical_sha256(receipt), "data_sha256": data.sha256}
+    expected = generated_provenance(seed, cohort, data, receipt, mode, step)
     expected_contract = {"prompt_version": contract.PROMPT_VERSION, "prompt_sha256": prompt_sha256(contract.PROMPT_VERSION),
                          "parser_version": contract.PARSER_VERSION, "scorer_version": SCORER_VERSION}
     runtime, model = artifact["runtime"], artifact["model"]
@@ -413,6 +456,8 @@ def model_run(path: Path, cohort: Cohort, seed: int, data: TrainingData,
             or actual_adapter.get("weights_sha256") != identity["weights_sha256"]
             or Path(actual_adapter.get("path", "")).parts[-4:] != adapter.parts[-4:]):
         raise ValueError(f"{path} is not a compatible, verified seed-{seed} G1 artifact")
+    if matched:
+        verify_artifact_stops(path, runtime, receipt["token_audit"]["tokenizer"])
     bias = artifact["generation"].get("finding_logit_bias", 0.0)
     expected_generation = generation_for(receipt, bias if mode == "calibrated" else 0.0).as_dict()
     if artifact["generation"] != expected_generation or bool(artifact.get("calibration")) != (mode == "calibrated"):
@@ -598,6 +643,24 @@ def report(data: TrainingData, cohorts: dict[str, Cohort], references: dict[int,
             "seeds": seeds, "checkpoint_step": STEP, "minimum_combined_gain": MIN_ORDERING_GAIN_POINTS / 100,
             "maximum_split_auc_loss": MAX_SPLIT_AUC_LOSS,
             "reference_receipt_sha256": canonical_sha256(receipt)}
+
+
+def exploratory_report(seed: int, data: TrainingData, cohorts: dict[str, Cohort], references: dict[str, Any],
+                       receipt: dict[str, Any]) -> dict[str, Any]:
+    step = EXPLORATORY_STEP
+    output = evaluation_output(bool(data.cohort), step)
+    splits = {}
+    for name, cohort in cohorts.items():
+        run = model_run(output / f"seed{seed}-{name}.json", cohort, seed, data, receipt, step=step)
+        targets = _verified_targets(cohort, data.verified_records, None, data.supervision_layer["base_data_sha256"])
+        splits[name] = {
+            "e2_scores": references[name]["metrics"], "e2_artifact_sha256": references[name]["sha256"],
+            "g1_scores": summaries(generated_rows(run, cohort.cases), cohort.cases),
+            "g1_generated": run["metrics"], "g1_region_overlap": overlap_report(run, cohort, targets),
+            "g1_artifact_sha256": canonical_sha256(run),
+        }
+    return {"protocol": EXPLORATORY_PROTOCOL, "checkpoint_step": step, "seed": seed,
+            "reference_receipt_sha256": canonical_sha256(receipt), "splits": splits}
 
 
 def main() -> None:

@@ -72,17 +72,22 @@ def main() -> int:
     parser.add_argument("--region-reviews", type=Path)
     parser.add_argument("--cohort-manifest", type=Path)
     parser.add_argument("--readiness", type=Path)
+    parser.add_argument("--step", type=int, choices=compare.REDUCED_STEPS, default=compare.STEP,
+                        help="checkpoint step (200 primary, 340 exploratory and reduced-only)")
     parser.add_argument("--max-wall-hours", type=_positive, default=1.0, help="per GPU invocation including model load")
     parser.add_argument("--max-generated-tokens", type=int, help="per GPU invocation before the next case")
     parser.add_argument("--gpu-hourly-usd", type=_positive, default=1.861)
     args = parser.parse_args()
-    seed, stage = args.seed, args.stage
+    seed, stage, step = args.seed, args.stage, args.step
+    if step != compare.STEP and (args.cohort_manifest is None or stage not in compare.SPLIT_COUNTS):
+        parser.error("step 340 requires reduced development or validation evaluation")
     if stage != "calibrate" and os.environ.get("G1_GPU_APPROVED") != "1":
         parser.error("G1 GPU stages require separate owner approval (G1_GPU_APPROVED=1)")
     try:
         data = compare.load_data(args.region_reviews, cohort_manifest=args.cohort_manifest)
-        output = reduced.ROOT if data.cohort else compare.OUTPUT
-        receipt = compare.check_receipt(args.readiness or output / "readiness.json", data)
+        output = compare.evaluation_output(bool(data.cohort), step)
+        receipt_root = compare.evaluation_output(bool(data.cohort), compare.STEP)
+        receipt = compare.check_receipt(args.readiness or receipt_root / "readiness.json", data)
         data = compare.bind_readiness(data, receipt)
         calibration = None
         bias = 0.0
@@ -110,7 +115,7 @@ def main() -> int:
             raise ValueError("evaluation cohort differs from the frozen readiness receipt")
         path = output / f"seed{seed}-{stage}.json"
         if path.exists():
-            existing = compare.model_run(path, cohort, seed, data, receipt, mode)
+            existing = compare.model_run(path, cohort, seed, data, receipt, mode, step=step)
             if existing.get("calibration") != calibration:
                 raise ValueError("the completed artifact used a different calibration")
             print(f"{path} is complete and verified")
@@ -120,7 +125,7 @@ def main() -> int:
         if not git["commit"] or git["dirty"] is not False:
             raise ValueError("G1 evaluation needs a clean, committed checkout")
         config = compare.config_for(seed, matched=bool(data.cohort))
-        adapter, _ = compare._pinned_checkpoint(seed, data)
+        adapter, _ = compare._pinned_checkpoint(seed, data, step=step)
         settings = compare.generation_for(receipt, bias)
         runtime = RuntimeSettings()
         backend = G1Backend(config.model_id, config.revision, runtime, settings, adapter=adapter)
@@ -128,11 +133,10 @@ def main() -> int:
             audit = receipt["token_audit"]
             backend.expected_stop_ids = audit["tokenizer"]["stop_ids"]
             backend.expected_decision_ids = audit["arms"]["g1"]["train"]["decision_token_ids"]
-        backend.g1_provenance = {"protocol": receipt["protocol"], "seed": seed, "split": split, "mode": mode,
-                                 "readiness_sha256": canonical_sha256(receipt), "data_sha256": data.sha256}
+        backend.g1_provenance = compare.generated_provenance(seed, cohort, data, receipt, mode, step)
         limits = RunLimits(max_wall_seconds=args.max_wall_hours * 3600, max_generated_tokens=args.max_generated_tokens)
         checkpoint = EvalCheckpoint(path.with_suffix(".json.checkpoint"))
-        progress = ProgressReporter("DSO1 G1", f"seed {seed} / {stage}", len(cohort.cases), hourly_usd=args.gpu_hourly_usd)
+        progress = ProgressReporter("DSO1 G1", f"step {step} / seed {seed} / {stage}", len(cohort.cases), hourly_usd=args.gpu_hourly_usd)
         # Match the existing single-writer runner with an experiment-level lock for this artifact.
         import fcntl
 

@@ -514,7 +514,7 @@ class HFBackend:
         config.temperature = self.generation.temperature
         config.top_p = self.generation.top_p
         config.top_k = self.generation.top_k
-        self._stop_ids = stop_token_ids(self._tokenizer, config.eos_token_id)
+        self._stop_ids = self._resolve_stop_ids(model)
         config.eos_token_id = list(self._stop_ids)
         if config.pad_token_id is None:
             config.pad_token_id = self._tokenizer.pad_token_id if self._tokenizer.pad_token_id is not None else self._stop_ids[0]
@@ -522,6 +522,9 @@ class HFBackend:
         self._generation_config = config
         if self.generation.controlled_reasoning is not None:
             self._thinking_transition = ThinkingTransition.from_tokenizer(self._tokenizer, self._stop_ids)
+
+    def _resolve_stop_ids(self, model: Any) -> list[int]:
+        return stop_token_ids(self._tokenizer, model.generation_config.eos_token_id)
 
     def reseed(self, seed: int) -> None:
         """Seed torch (CPU and every GPU) before a sampled case (seed protocol, sentinel.eval.backends.case_seed)."""

@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.eval import g1_contract as contract
-from sentinel.eval.backends import package_versions, stop_token_ids
+from sentinel.eval.backends import package_versions
 from sentinel.eval.decision_scores import decision_token_ids
-from sentinel.eval.g1_backend import RegionBoundary
+from sentinel.eval.g1_backend import RegionBoundary, text_stop_ids
 from sentinel.eval.parse import parse_model_output, parse_region_output
 from sentinel.eval.patch import parse_patch
 from sentinel.eval.prompt import PROMPT_VERSION, build_messages
@@ -24,7 +24,7 @@ REQUIRED_PACKAGES = ("torch", "transformers", "peft", "accelerate", "bitsandbyte
 
 def load_tokenizer(tokenizer_dir: Path | None) -> tuple[Any, dict[str, Any]]:
     from huggingface_hub import hf_hub_download
-    from transformers import AutoConfig, AutoTokenizer, GenerationConfig
+    from transformers import AutoConfig, AutoTokenizer
 
     config = reduced.config_for("g1", 1234)
     if tokenizer_dir is None:
@@ -35,13 +35,10 @@ def load_tokenizer(tokenizer_dir: Path | None) -> tuple[Any, dict[str, Any]]:
     verify_tokenizer_directory(tokenizer_dir, config)
     tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_dir), local_files_only=True)
     model_config = AutoConfig.from_pretrained(str(tokenizer_dir), local_files_only=True)
-    # AutoModelForCausalLM loads the text config. The outer multimodal config has a different EOS.
-    text_config = model_config.get_text_config()
-    eos = GenerationConfig.from_model_config(text_config).eos_token_id
-    stops = stop_token_ids(tokenizer, eos)
+    stops = text_stop_ids(tokenizer, model_config)
     if tokenizer(config.data.end_of_turn, add_special_tokens=False)["input_ids"] != [stops[0]]:
         raise ValueError("configured end of turn is not the native single-token stop")
-    context = text_config.max_position_embeddings
+    context = model_config.get_text_config().max_position_embeddings
     return tokenizer, {"revision": config.revision, "context_tokens": context, "stop_ids": stops,
                        "e2_decision_token_ids": decision_token_ids(tokenizer)}
 

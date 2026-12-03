@@ -915,8 +915,8 @@ G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced train g1 2
 For each seed `1234` and `2`, and each split `validation` and `development`, run the corresponding invocations separately after the arm's completed training. Set `seed` and `split` to those values.
 
 ```bash
-G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced score "$seed" "$split"
-G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced evaluate "$seed" "$split"
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced score "$seed" "$split" --step 200
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced evaluate "$seed" "$split" --step 200
 ```
 
 The first invocation scores the new E2 checkpoint in BF16. The second runs the independently resumable G1 generation and boundary scoring. A completed E2 score file is committed atomically. Rerunning an interrupted E2 split scores that split again. Defaults are 20 minutes for each E2 score split, 75 minutes hard and 60 minutes soft for G1 evaluation, 15 minutes for smoke, and four hours per training invocation. After all eight split files are available, run the CPU comparison.
@@ -926,6 +926,20 @@ bash scripts/dso1_gpu.sh g1 reduced report
 ```
 
 The adoption result is `runs/eval/dso1/g1-reduced-v1/adoption.json`. Optional G1 calibration uses the same `reduced evaluate` stage with `calibrate` followed by separately approved `calibrated` for a seed. Adoption always uses the uncalibrated scores.
+
+Use the existing `readiness.json`, `exclusions.json` and trained checkpoints after deploying the EOS compatibility fix. The reduced evaluation compares the effective stop IDs with the receipt and prints the inherited EOS, the applied stops and the verified decision IDs. With the pinned Ornith tokenizer the effective stops are `[248046, 248044]`. The historical Transformers load path can report inherited stops `[248046]`. If a failed older G1 evaluation created a `seed<seed>-<split>.json.checkpoint` under `runs/eval/dso1/g1-reduced-v1/`, a git incompatibility can block the retry. Preserve that evaluation checkpoint directory under a separate name before retrying. Keep the training checkpoints under `runs/train/` and the readiness receipt in place.
+
+For optional step-340 evaluation, run these independently approved commands for the same two splits. The example uses seed 1234.
+
+```bash
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced score 1234 validation --step 340
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced evaluate 1234 validation --step 340
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced score 1234 development --step 340
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced evaluate 1234 development --step 340
+bash scripts/dso1_gpu.sh g1 reduced exploratory-report 1234
+```
+
+Step 340 uses `checkpoints/step-000340/adapter` and writes scores, generation results, resume state and `seed1234-summary.json` under `runs/eval/dso1/g1-reduced-v1/exploratory-step-000340/`. The summary reports descriptive metrics. The primary adoption report requires both seeds at step 200. Budget for an extra two E2 score splits and two G1 evaluation splits for each exploratory seed.
 
 The L40S planning estimate is based on the observed E2 schedule and prior G1 estimates. Actual G1 generation time depends on token use.
 

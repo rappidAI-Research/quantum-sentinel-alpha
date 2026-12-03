@@ -3,11 +3,62 @@
 from __future__ import annotations
 
 import copy
+import json
 import math
 from typing import Any
 
 from sentinel.eval import g1_contract as contract
-from sentinel.eval.backends import GenerationResult, HFBackend, truncate_at_stop
+from sentinel.eval.backends import GenerationResult, HFBackend, stop_token_ids, truncate_at_stop
+
+
+def text_stop_ids(tokenizer: Any, model_config: Any) -> list[int]:
+    """The reduced CPU and live audits use the native turn end and the text model's EOS."""
+    return stop_token_ids(tokenizer, model_config.get_text_config().eos_token_id)
+
+
+class MatchedHFBackend(HFBackend):
+    expected_stop_ids: list[int] | None = None
+    stop_token_compatibility: dict[str, Any] | None = None
+
+    def _resolve_stop_ids(self, model: Any) -> list[int]:
+        inherited_stops = super()._resolve_stop_ids(model)
+        if self.expected_stop_ids is None:
+            return inherited_stops
+        # from_pretrained can rebuild generation_config from the outer multimodal config.json,
+        # although AutoModelForCausalLM instantiated the nested text config. Resolve from the
+        # loaded text config again and accept only inherited EOS values from the frozen pair.
+        generation_config = model.generation_config
+        inherited = generation_config.eos_token_id
+        inherited_ids = inherited if isinstance(inherited, list) else [inherited]
+        stops = text_stop_ids(self._tokenizer, model.config)
+        proof = {
+            "inherited_eos_token_id": inherited, "inherited_stop_ids": inherited_stops,
+            "text_eos_token_id": model.config.get_text_config().eos_token_id,
+            "tokenizer_eos_token_id": self._tokenizer.eos_token_id,
+            "forced_eos_token_id": generation_config.forced_eos_token_id,
+            "frozen_stop_ids": self.expected_stop_ids, "text_stop_ids": stops,
+        }
+        if (stops != self.expected_stop_ids or proof["tokenizer_eos_token_id"] != stops[0]
+                or not inherited_ids or any(type(token) is not int or token not in stops for token in inherited_ids)
+                or proof["forced_eos_token_id"] is not None):
+            raise ValueError(f"loaded stop tokens differ from the frozen CPU audit: {json.dumps(proof, sort_keys=True)}")
+        self.stop_token_compatibility = proof
+        return stops
+
+    def verify_decision_ids(self, arm: str, actual: dict[str, int], expected: dict[str, int]) -> None:
+        if actual != expected:
+            raise ValueError(f"loaded {arm} decision token IDs differ from the frozen CPU audit: "
+                             f"expected {expected}, got {actual}")
+        if self.stop_token_compatibility is not None:
+            print(f"{arm} frozen token check passed: " + json.dumps({
+                **self.stop_token_compatibility, "effective_stop_ids": self._stop_ids, "decision_token_ids": actual,
+            }, sort_keys=True), flush=True)
+
+    def describe(self) -> dict[str, Any]:
+        info = super().describe()
+        if self.stop_token_compatibility is not None:
+            info["stop_token_compatibility"] = self.stop_token_compatibility
+        return info
 
 
 class RegionBoundary:
@@ -85,9 +136,8 @@ class DecisionStep:
         return scores
 
 
-class G1Backend(HFBackend):
+class G1Backend(MatchedHFBackend):
     region_first = True
-    expected_stop_ids: list[int] | None = None
     expected_decision_ids: dict[str, int] | None = None
 
     def load(self) -> None:
@@ -100,8 +150,11 @@ class G1Backend(HFBackend):
         budget = self.generation.region_first_budget
         if budget and self._model.config.get_text_config().max_position_embeddings != budget.context_tokens:
             raise ValueError("loaded text context differs from the frozen G1 budget")
-        if self.expected_stop_ids is not None and self._stop_ids != self.expected_stop_ids:
-            raise ValueError("loaded G1 stop tokens differ from the frozen CPU audit")
+        if self.expected_decision_ids is not None:
+            # Tokenizer-only probe. The evaluator still scores only the model's generated region.
+            stem = '{"region":[{"start_line":1,"end_line":1}],"decision":"'
+            prefix = self._tokenizer(stem, add_special_tokens=False)["input_ids"]
+            self.verify_decision_ids("G1", contract.decision_tokens(self._tokenizer, stem, prefix), self.expected_decision_ids)
         live_readiness(self, None)
 
     def generate(self, messages: list[dict[str, str]]) -> GenerationResult:
@@ -131,7 +184,8 @@ class G1Backend(HFBackend):
         if boundary.ids is None and not missing:
             missing = "region token limit reached without a valid decision boundary"
         elif not missing and self.expected_decision_ids is not None and boundary.ids != self.expected_decision_ids:
-            missing = "generated decision token IDs differ from the frozen CPU audit"
+            missing = ("generated decision token IDs differ from the frozen CPU audit: "
+                       f"expected {self.expected_decision_ids}, got {boundary.ids}")
         trace = {
             "ranges": contract.region_objects(boundary.ranges) if boundary.ranges else None,
             "region_tokens": region_tokens, "answer_tokens": 0, "ended_on_turn": False,

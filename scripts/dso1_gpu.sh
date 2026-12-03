@@ -232,7 +232,7 @@ g1_reduced() {
   local stage=${1:-} arm seed config root=$O/g1-reduced-v1
   [ "$#" -eq 0 ] || shift
   case "$stage" in
-    preflight|report)
+    preflight|report|exploratory-report)
       run python -m sentinel.eval.g1_reduced "$stage" "$@"
       return ;;
     smoke|train)
@@ -245,7 +245,7 @@ g1_reduced() {
       shift 2 ;;
     score|evaluate) ;;
     *)
-      echo "usage: $0 g1 reduced preflight|smoke|train|score|evaluate|report [arguments]" >&2
+      echo "usage: $0 g1 reduced preflight|smoke|train|score|evaluate|report|exploratory-report [arguments]" >&2
       return 2 ;;
   esac
   if [ "$stage" = evaluate ] && [ "${2:-}" = calibrate ]; then

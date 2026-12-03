@@ -4,16 +4,21 @@ import math
 import subprocess
 from collections import Counter
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
-from sentinel.eval import g1_compare as compare, g1_compatibility, g1_reduced as workflow
-from sentinel.eval.decision_scores import decision_token_ids
+from sentinel.eval import g1_compare as compare, g1_compatibility, g1_evaluate, g1_reduced as workflow, research, runner
+from sentinel.eval.checkpoint import EvalCheckpoint, IncompatibleCheckpoint
+from sentinel.eval.decision_scores import HFDecisionScorer, decision_token_ids
+from sentinel.eval.execution import INCOMPLETE_EXIT_CODE
+from sentinel.eval.g1_backend import MatchedHFBackend
 from sentinel.garden import g1_regions, supervision
 from sentinel.train import reduced
 from sentinel.train.data import GovernanceError, load_training_data
 from tests.test_g1_review import pair
-from tests.test_g1_pipeline import DecodeTokenizer
+from tests.test_g1_compatibility import ChatStopTokenizer
+from tests.test_g1_pipeline import DecodeTokenizer, ScriptedG1
 from tests.train_fixtures import GardenWorkdir
 
 
@@ -164,7 +169,8 @@ def test_cpu_preflight_freezes_both_training_views_without_historical_references
     assert not failed_readiness.exists()
 
 
-def test_reduced_reference_requires_new_seed_split_and_cohort_provenance(verified, monkeypatch, tmp_path):
+@pytest.mark.parametrize("step", compare.REDUCED_STEPS)
+def test_reduced_control_scores_and_checks_frozen_tokens_and_step(verified, monkeypatch, tmp_path, step):
     garden, base = verified
     control, _ = reduced.build_cohort(base)
     monkeypatch.setattr(compare, "WORK", garden.workdir)
@@ -172,34 +178,73 @@ def test_reduced_reference_requires_new_seed_split_and_cohort_provenance(verifie
     monkeypatch.setattr(reduced, "ROOT", tmp_path)
     seed = 1234
     cohort = compare.read_cohort(control.verified_records, "validation")
-    receipt = {"fixture": True}
+    tokenizer = ChatStopTokenizer()
+    ids = decision_token_ids(tokenizer)
+    proof = {"stop_ids": [2, 1], "e2_decision_token_ids": ids}
+    receipt = {"token_audit": {"tokenizer": proof}}
     cfg = reduced.config_for("e2", seed)
-    adapter = cfg.output_dir / "checkpoints/step-000200/adapter"
-    weights = "f" * 64
-    monkeypatch.setattr(compare, "_pinned_checkpoint", lambda *a, **k: (adapter, {"weights_sha256": weights}))
-    path = compare.reduced_reference_path(seed, cohort.name)
+    adapter = tmp_path / "train" / cfg.run_name / f"checkpoints/step-{step:06d}/adapter"
+    adapter.mkdir(parents=True)
+    (adapter / "adapter_config.json").write_text(json.dumps({"base_model_name_or_path": cfg.model_id, "revision": cfg.revision}))
+    (adapter / "adapter_model.safetensors").write_bytes(b"fixture")
+    weights = hashlib.sha256(b"fixture").hexdigest()
+
+    def pinned(seed, data, *, legacy, step):
+        assert legacy and adapter.parent.name == f"step-{step:06d}"
+        return adapter, {"weights_sha256": weights, "base_revision": cfg.revision}
+
+    monkeypatch.setattr(compare, "_pinned_checkpoint", pinned)
+    path = compare.reduced_reference_path(seed, cohort.name, step)
     with pytest.raises(FileNotFoundError):
-        compare.reduced_reference(seed, cohort, control, receipt)
-    rows = [{"case_id": c["case_id"], "expected": c["expected_decision"], "decision": c["expected_decision"],
-             "language": c["language"], "pair_id": c.get("pair_id"), "cwe": c["ground_truth"]["cwe"],
-             "logprob": {"finding": -2., "no_finding": -3., "abstain": -4.}} for c in cohort.cases]
-    doc = {"scores_version": "1", "backend": {"resolved_revision": cfg.revision, "loaded_dtype": "bfloat16"},
-           "model": {"id": cfg.model_id, "revision": cfg.revision, "dtype": "bfloat16", "quantization": "none",
-                     "adapter": {"path": str(adapter), "base_revision": cfg.revision, "verification": {"ok": True},
-                                 "adapter_model_sha256": weights}},
-           "cases": {"kind": "calibration", "sha256": cohort.source_sha256, "count": len(rows)}, "rows": rows}
-    path.write_text(json.dumps(doc))
+        compare.reduced_reference(seed, cohort, control, receipt, step)
+
+    def load(backend):
+        backend._tokenizer = tokenizer
+        model = SimpleNamespace(generation_config=SimpleNamespace(eos_token_id=2, forced_eos_token_id=None, pad_token_id=0),
+                                config=SimpleNamespace(get_text_config=lambda **kwargs: SimpleNamespace(eos_token_id=1)))
+        backend._configure_generation(model)
+
+    def describe(backend):
+        return {"resolved_revision": cfg.revision, "loaded_dtype": "bfloat16", "adapter_verification": {"ok": True},
+                "effective_generation_config": {"eos_token_id": backend._generation_config.eos_token_id}}
+
+    def live(backend, environment):
+        assert backend._generation_config.eos_token_id == proof["stop_ids"]
+
+    monkeypatch.setattr(research, "host_ready", lambda: None)
+    monkeypatch.setattr(research, "live_readiness", live)
+    monkeypatch.setattr(runner, "git_state", lambda: {"commit": "d" * 40, "dirty": False})
+    monkeypatch.setattr(MatchedHFBackend, "load", load)
+    monkeypatch.setattr(MatchedHFBackend, "describe", describe)
+    monkeypatch.setattr(HFDecisionScorer, "__call__", lambda self, case: {
+        "logprob": {"finding": -2., "no_finding": -3., "abstain": -4.}, "greedy_token": "finding",
+    })
+    workflow.score_control(seed, cohort, control, receipt, step)
+    original = path.read_bytes()
+    doc = json.loads(original)
+    assert doc["matched"]["checkpoint_step"] == step
+    assert compare.reduced_reference(seed, cohort, control, receipt, step)["rows"] == doc["rows"]
+    workflow.score_control(seed, cohort, control, receipt, step)  # Completed output is verified and reused.
+    assert path.read_bytes() == original
+
+    path.write_text(json.dumps({**doc, "matched": {**doc["matched"], "checkpoint_step": -1}}))
     with pytest.raises(ValueError, match="frozen matched E2 score provenance"):
-        compare.reduced_reference(seed, cohort, control, receipt)
-    doc["matched"] = compare.reduced_reference_provenance(seed, cohort, control, receipt)
-    path.write_text(json.dumps(doc))
-    assert compare.reduced_reference(seed, cohort, control, receipt)["rows"] == rows
+        compare.reduced_reference(seed, cohort, control, receipt, step)
+    path.write_bytes(original)
     with pytest.raises(ValueError, match="frozen matched E2 score provenance"):
-        compare.reduced_reference(seed, cohort, control, {"fixture": False})
+        compare.reduced_reference(seed, cohort, control, {**receipt, "different": True}, step)
+    path.write_text(json.dumps({**doc, "decision_token_ids": {**ids, "finding": 42}}))
+    with pytest.raises(ValueError, match="frozen E2 decision token IDs"):
+        compare.reduced_reference(seed, cohort, control, receipt, step)
+    doc["backend"]["effective_generation_config"]["eos_token_id"] = [2]
+    path.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="effective stop token IDs differ"):
+        compare.reduced_reference(seed, cohort, control, receipt, step)
 
 
-def test_reduced_checkpoint_binds_completed_schedule_and_adapter_metadata(verified, monkeypatch, tmp_path):
-    from sentinel.train.trainer import checkpoint_provenance
+@pytest.mark.parametrize("step", compare.REDUCED_STEPS)
+def test_reduced_checkpoint_binds_completed_schedule_and_adapter_metadata(verified, monkeypatch, tmp_path, step):
+    from sentinel.train.trainer import _file_digests, checkpoint_provenance
 
     _, base = verified
     data, _ = reduced.build_cohort(base)
@@ -209,30 +254,126 @@ def test_reduced_checkpoint_binds_completed_schedule_and_adapter_metadata(verifi
     run = {"status": "completed", "seed": 2, "config": {"sha256": cfg.sha256},
            "data": {"sha256": data.sha256, "cohort": data.cohort, "readiness_sha256": data.readiness_sha256},
            "schedule": reduced.SCHEDULE, "state": {"step": 340}}
-    checkpoint = tmp_path / "checkpoints/step-000200"
+    checkpoint = tmp_path / f"checkpoints/step-{step:06d}"
     adapter = checkpoint / "adapter"
     adapter.mkdir(parents=True)
     (tmp_path / "run.json").write_text(json.dumps(run))
-    (checkpoint / "state.json").write_text(json.dumps({"step": 200}))
+    (checkpoint / "state.json").write_text(json.dumps({"step": step}))
     (checkpoint / "provenance.json").write_text(json.dumps(checkpoint_provenance(cfg, data)))
     (adapter / "adapter_config.json").write_text(json.dumps({"base_model_name_or_path": cfg.model_id, "revision": cfg.revision}))
     (adapter / "adapter_model.safetensors").write_bytes(b"fixture")
-    (checkpoint / "checksums.json").write_text(json.dumps({
-        f"adapter/{name}": hashlib.sha256((adapter / name).read_bytes()).hexdigest()
-        for name in ("adapter_config.json", "adapter_model.safetensors")
-    }))
     metadata = {"cohort": data.cohort, "data_sha256": data.sha256, "prompt_version": compare.PROMPT_VERSION,
                 "readiness_sha256": data.readiness_sha256}
     (adapter / "training_run.json").write_text(json.dumps(metadata))
-    assert compare._pinned_checkpoint(2, data, legacy=True)[0] == adapter
+    (checkpoint / "checksums.json").write_text(json.dumps(_file_digests(checkpoint)))
+    assert compare._pinned_checkpoint(2, data, legacy=True, step=step)[0] == adapter
     with pytest.raises(ValueError, match="readiness or completed"):
-        compare._pinned_checkpoint(2, replace(data, readiness_sha256="z" * 64), legacy=True)
+        compare._pinned_checkpoint(2, replace(data, readiness_sha256="z" * 64), legacy=True, step=step)
     (adapter / "training_run.json").write_text(json.dumps({**metadata, "prompt_version": compare.contract.PROMPT_VERSION}))
+    with pytest.raises(RuntimeError, match="modified after it was written"):
+        compare._pinned_checkpoint(2, data, legacy=True, step=step)
+    (checkpoint / "checksums.json").write_text(json.dumps(_file_digests(checkpoint)))
     with pytest.raises(ValueError, match="adapter metadata"):
-        compare._pinned_checkpoint(2, data, legacy=True)
+        compare._pinned_checkpoint(2, data, legacy=True, step=step)
     (tmp_path / "run.json").write_text(json.dumps({**run, "state": {"step": 200}}))
     with pytest.raises(ValueError, match="completed optimizer schedule"):
-        compare._pinned_checkpoint(2, data, legacy=True)
+        compare._pinned_checkpoint(2, data, legacy=True, step=step)
+
+
+def test_exploratory_generation_has_its_own_receipt_bound_artifact_and_resume(verified, monkeypatch, tmp_path):
+    from sentinel.train.data import _apply_regions
+
+    garden, base = verified
+    control, _ = reduced.build_cohort(base)
+    data = _apply_regions(control, control.verified_records, None)
+    monkeypatch.setattr(compare, "WORK", garden.workdir)
+    monkeypatch.setitem(compare.SPLIT_COUNTS, "validation", (len(base.verified_records.validation), 1))
+    monkeypatch.setattr(reduced, "ROOT", tmp_path)
+    seed, step = 1234, compare.EXPLORATORY_STEP
+    cohort = compare.read_cohort(data.verified_records, "validation")
+    receipt = {"protocol": compare.REDUCED_PROTOCOL, "checkpoint_step": compare.STEP,
+               "cohorts": {"validation": {"source_sha256": cohort.source_sha256, "cases_sha256": runner.case_set_sha256(cohort.cases)}},
+               "token_audit": {
+                   "tokenizer": {"stop_ids": [2, 1]},
+                   "generation_budget": {"region_tokens": 256, "answer_tokens": 512, "context_tokens": 8192},
+                   "arms": {"g1": {"train": {"decision_token_ids": decision_token_ids(ChatStopTokenizer()),
+                                             "encoding_sha256": "1" * 64}}},
+               }}
+    readiness = tmp_path / "readiness.json"
+    readiness.write_text(json.dumps(receipt))
+    data = compare.bind_readiness(data, receipt)
+    cfg = reduced.config_for("g1", seed)
+
+    def adapter_for(checkpoint_step):
+        return cfg.output_dir / f"checkpoints/step-{checkpoint_step:06d}/adapter"
+
+    def pinned(seed, data, *, step):
+        return adapter_for(step), ScriptedG1.adapter_info
+
+    def backend(model_id, revision, runtime, settings, *, adapter):
+        scripted = ScriptedG1()
+        scripted.adapter_info = {**scripted.adapter_info, "path": str(adapter), "base_revision": revision}
+        facts = {**scripted.describe(), "resolved_revision": revision, "effective_generation_config": {"eos_token_id": [2, 1]},
+                 "foundation_parameter_dtypes": {"bfloat16": 100},
+                 "adapter_verification": {"ok": True, "expected_tensors": 2, "loaded_tensors": 2,
+                                          "expected_parameters": 4, "loaded_parameters": 4}}
+        scripted.describe = lambda: facts
+
+        def verify_bound_tokens():
+            assert scripted.expected_stop_ids == [2, 1]
+            assert scripted.expected_decision_ids == receipt["token_audit"]["arms"]["g1"]["train"]["decision_token_ids"]
+
+        scripted.load = verify_bound_tokens
+        return scripted
+
+    def check_receipt(path, candidate):
+        assert path == readiness
+        return json.loads(path.read_bytes())
+
+    monkeypatch.setenv("G1_GPU_APPROVED", "1")
+    monkeypatch.setattr(compare, "load_data", lambda *args, **kwargs: data)
+    monkeypatch.setattr(compare, "check_receipt", check_receipt)
+    monkeypatch.setattr(compare, "_pinned_checkpoint", pinned)
+    monkeypatch.setattr(g1_evaluate, "G1Backend", backend)
+    monkeypatch.setattr(runner, "git_state", lambda: {"commit": "d" * 40, "dirty": False})
+    monkeypatch.setattr(g1_evaluate, "git_state", runner.git_state)
+
+    def evaluate_at(checkpoint_step, *params, expected_exit=0):
+        monkeypatch.setattr(g1_evaluate.sys, "argv", ["g1_evaluate", str(seed), "validation", "--cohort-manifest",
+                                                     str(tmp_path / "exclusions.json"), "--step", str(checkpoint_step), *params])
+        assert g1_evaluate.main() == expected_exit
+        return compare.evaluation_output(True, checkpoint_step) / f"seed{seed}-validation.json"
+
+    primary = evaluate_at(compare.STEP)
+    saved_primary = primary.read_bytes()
+    stopped = evaluate_at(step, "--max-generated-tokens", "10", expected_exit=INCOMPLETE_EXIT_CODE)
+    assert not stopped.exists()
+    exploratory = evaluate_at(step)
+    assert primary.parent == tmp_path and exploratory.parent == tmp_path / "exploratory-step-000340"
+    assert primary.read_bytes() == saved_primary and json.loads(readiness.read_bytes()) == receipt
+    run = compare.model_run(exploratory, cohort, seed, data, receipt, step=step)
+    assert run["execution"]["fingerprint"]["g1"]["protocol"] == compare.EXPLORATORY_PROTOCOL
+    assert run["execution"]["fingerprint"]["g1"]["checkpoint_step"] == step
+    assert run["execution"]["resumed_cases"] == 1
+    with pytest.raises(ValueError, match="not a compatible"):
+        compare.model_run(primary, cohort, seed, data, receipt, step=step)
+    with pytest.raises(ValueError, match="not a compatible"):
+        compare.model_run(exploratory, cohort, seed, data, receipt)
+
+    checkpoint = EvalCheckpoint(exploratory.with_suffix(".json.checkpoint"))
+    with pytest.raises(IncompatibleCheckpoint, match="different settings"):
+        checkpoint.open(json.loads(saved_primary)["execution"]["fingerprint"], cohort.cases, runner.git_state())
+    saved_exploratory = exploratory.read_bytes()
+    assert evaluate_at(step) == exploratory and exploratory.read_bytes() == saved_exploratory
+
+    summary = compare.exploratory_report(seed, data, {"validation": cohort},
+                                         {"validation": {"metrics": {"scored": len(cohort.cases)}, "sha256": "a" * 64}}, receipt)
+    assert summary["checkpoint_step"] == step and "both_seeds_meet_preregistered_thresholds" not in summary
+    assert summary["splits"]["validation"]["g1_scores"]["coverage"] == 1
+    run["runtime"]["effective_generation_config"]["eos_token_id"] = [2]
+    runner.write_artifact(exploratory, run)
+    with pytest.raises(ValueError, match="effective stop token IDs differ"):
+        compare.model_run(exploratory, cohort, seed, data, receipt, step=step)
 
 
 def test_reduced_shell_preflight_is_cpu_only_and_training_needs_approval():
@@ -242,3 +383,10 @@ def test_reduced_shell_preflight_is_cpu_only_and_training_needs_approval():
     assert "sentinel.eval.g1_reduced preflight" in result.stderr
     refused = subprocess.run([*cmd, "train", "e2", "1234"], env={"PATH": "/usr/bin:/bin"}, capture_output=True, text=True)
     assert refused.returncode == 2 and "separate owner approval" in refused.stderr
+    steps = (["score", "1234", "validation", "--step", "340"], ["evaluate", "1234", "validation", "--step", "340"],
+             ["exploratory-report", "1234"])
+    for args in steps:
+        result = subprocess.run([*cmd, *args], env={"DRY_RUN": "1", "PATH": "/usr/bin:/bin"},
+                                capture_output=True, text=True, check=True)
+        # Both score and report forward the stage to Python. The G1 generator takes only the stage's arguments.
+        assert " ".join(args[1:] if args[0] == "evaluate" else args) in result.stderr
