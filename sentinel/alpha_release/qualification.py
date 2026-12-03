@@ -1,0 +1,219 @@
+"""Aggregate-only export regression across Foundation, E2 and freshly loaded merged weights."""
+
+from __future__ import annotations
+
+import gc
+import math
+import os
+import statistics
+import time
+from pathlib import Path
+
+from sentinel.alpha_release.evidence import (
+    CHECKPOINT, GIB, HEX, development_cases, read_json, require, sha256, sha256_text,
+)
+from sentinel.alpha_release.model import (
+    MANIFEST, PATCH_TOKENS, attach_adapter, generation_backend, load_text_model, load_tokenizer, strict_response, verify_release,
+)
+from sentinel.eval.backends import kernel_implementations, package_versions, reset_cuda_peak_memory
+from sentinel.eval.coding_regression import CodingV1
+from sentinel.eval.decision_scores import DECISIONS, HFDecisionScorer
+from sentinel.eval.io import PROJECT_ROOT, assert_publicly_committable, case_set_sha256, load_jsonl, validate_cases
+from sentinel.eval.metrics import score
+from sentinel.eval.parse import parse_model_output
+from sentinel.eval.patch import build_patch_messages, score_patch, summarize
+from sentinel.eval.prompt import build_messages
+
+QUICK = PROJECT_ROOT / "eval/sentinelbench/quickeval_v1.jsonl"
+MAX_FINGERPRINTS = 4096
+WINDOW = 12
+
+
+def load_fingerprints(path: Path) -> frozenset[str]:
+    document = read_json(path)
+    require(set(document) == {"version", "authorized_scope", "window_words", "sha256"}
+            and document["version"] == 1 and document["authorized_scope"] == "owned-or-explicitly-authorized"
+            and document["window_words"] == WINDOW, "invalid privacy fingerprint scope or format")
+    values = document["sha256"]
+    require(isinstance(values, list) and 1 <= len(values) <= MAX_FINGERPRINTS
+            and all(isinstance(value, str) and HEX.fullmatch(value) for value in values), "invalid or unbounded fingerprint list")
+    return frozenset(values)
+
+
+def matched_fingerprint(text: str, fingerprints: frozenset[str]) -> bool:
+    words = text.split()
+    return any(sha256_text(" ".join(words[i:i + WINDOW])) in fingerprints for i in range(len(words) - WINDOW + 1))
+
+
+def timed_generation(backend, messages):
+    start = time.perf_counter()
+    result = backend.generate(messages)
+    require(not result.interrupted, "interrupted generation cannot count toward parity")
+    return result, time.perf_counter() - start
+
+
+def latency(values: list[float]) -> dict:
+    ordered = sorted(values)
+    return {
+        "cases": len(values), "median_seconds": statistics.median(values),
+        "p95_seconds": ordered[math.ceil(0.95 * len(values)) - 1], "total_seconds": sum(values),
+    }
+
+
+def detection(cases, backend, fingerprints, sample_memory):
+    predictions, times, tokens = [], [], []
+    public_valid = stopped = matched = 0
+    output_digests = []
+    for case in cases:
+        reply, elapsed = timed_generation(backend, build_messages(case))
+        predictions.append(parse_model_output(reply.text, case).prediction)
+        public_valid += strict_response(reply.text, case, stopped=reply.stopped is True)["decision"] != "invalid"
+        stopped += reply.stopped is True
+        matched += matched_fingerprint(reply.text, fingerprints)
+        times.append(elapsed)
+        tokens.append(reply.generated_tokens)
+        output_digests.append(sha256_text(reply.text))
+        sample_memory()
+    aggregate = {
+        "metrics": score(cases, predictions).as_dict(), "latency": latency(times),
+        "strict_interface_valid": public_valid, "stopped": stopped, "budget_exhausted": len(cases) - stopped,
+        "generated_tokens": sum(tokens), "restricted_fingerprint_hits": matched,
+    }
+    return aggregate, predictions, output_digests
+
+
+def patches(cases, backend, fingerprints, sample_memory):
+    results, times = [], []
+    matched = 0
+    for case in cases:
+        reply, elapsed = timed_generation(backend, build_patch_messages(case))
+        results.append(score_patch(case, reply.text))
+        matched += matched_fingerprint(reply.text, fingerprints)
+        times.append(elapsed)
+        sample_memory()
+    metrics = summarize(results, cases)
+    del metrics["scores"]
+    metrics["latency"] = latency(times)
+    metrics["restricted_fingerprint_hits"] = matched
+    return metrics
+
+
+def paired(before, after) -> dict:
+    left, lp, lo = before
+    right, rp, ro = after
+    both_findings = [(a["finding"], b["finding"]) for a, b in zip(lp, rp, strict=True)
+                     if a["decision"] == b["decision"] == "finding"]
+    return {
+        "cases": len(lp), "decision_agreement": sum(a["decision"] == b["decision"] for a, b in zip(lp, rp, strict=True)),
+        "reply_agreement": sum(a == b for a, b in zip(lo, ro, strict=True)),
+        "both_finding": len(both_findings),
+        "cwe_agreement": sum(a["cwe"] == b["cwe"] for a, b in both_findings),
+        "line_span_agreement": sum((a["start_line"], a["end_line"]) == (b["start_line"], b["end_line"]) for a, b in both_findings),
+        "strict_interface_valid_delta": right["strict_interface_valid"] - left["strict_interface_valid"],
+    }
+
+
+def score_delta(before: list[dict], after: list[dict]) -> dict:
+    changes = [abs(a["logprob"][label] - b["logprob"][label])
+               for a, b in zip(before, after, strict=True) for label in DECISIONS]
+    require(all(math.isfinite(x) for x in changes), "non-finite decision logits")
+    n = len(before)
+    return {
+        "cases": n, "decision_token_logprobs": len(changes),
+        "max_absolute_delta": max(changes), "mean_absolute_delta": statistics.mean(changes),
+        "rmse": math.sqrt(statistics.mean(x * x for x in changes)),
+        "prefix_agreement": sum(a["prefix_greedy"] == b["prefix_greedy"] for a, b in zip(before, after, strict=True)),
+        "greedy_token_agreement": sum(a["greedy_token"] == b["greedy_token"] for a, b in zip(before, after, strict=True)),
+    }
+
+
+def qualification(root: Path, foundation: Path, model_path: Path, frozen: dict, device: str, fingerprints: frozenset[str]) -> dict:
+    import psutil
+    import torch
+
+    require(device.startswith("cuda:") and torch.cuda.is_available(), "qualification requires a selected CUDA GPU")
+    torch.cuda.set_device(device)
+    require(torch.cuda.is_bf16_supported(), "qualification requires BF16 support")
+    torch.manual_seed(0)
+    torch.backends.cuda.matmul.allow_tf32 = False
+    manifest = verify_release(model_path)
+    require(manifest["export_packages"] == package_versions(), "use the frozen export runtime for qualification")
+    coding = CodingV1()
+    coding.preflight()
+    require(manifest["freeze_sha256"] == frozen["freeze_sha256"], "merged model and preflight evidence were not frozen together")
+    quick = load_jsonl(QUICK)
+    validate_cases(quick)
+    assert_publicly_committable(quick)
+    development, patch_cases, identity = development_cases(root)
+    require(identity == frozen["development"], "development identity changed after freeze")
+    require(case_set_sha256(quick) == frozen["quickeval_cases_sha256"], "QuickEval changed after freeze")
+    bias = manifest["checkpoint"]["calibration"]["bias"]
+    process = psutil.Process(os.getpid())
+    variants, predictions, numerical = {}, {}, {}
+    for variant, path in (("foundation", foundation), ("e2", foundation), ("merged", model_path)):
+        reset_cuda_peak_memory(torch)
+        peak_rss = process.memory_info().rss
+
+        def sample_memory():
+            nonlocal peak_rss
+            peak_rss = max(peak_rss, process.memory_info().rss)
+
+        start = time.perf_counter()
+        tokenizer = load_tokenizer(path)
+        model = load_text_model(path, device, foundation=variant != "merged")
+        if variant == "e2":
+            model = attach_adapter(model, root / CHECKPOINT / "adapter")
+        sample_memory()
+        result = {"load_seconds": time.perf_counter() - start, "decoding": {}, "kernels": kernel_implementations(model)}
+        greedy = generation_backend(model, tokenizer, device)
+        teacher_forced = HFDecisionScorer(greedy)
+        numerical[variant] = [teacher_forced(case) for case in development]
+        sample_memory()
+        modes = ("greedy", "calibrated") if variant != "foundation" else ("greedy",)
+        for mode in modes:
+            backend = greedy if mode == "greedy" else generation_backend(model, tokenizer, device, bias=bias)
+            for split, cases in (("quickeval_v1_regression", quick), ("garden_v6_development", development)):
+                key = (variant, mode, split)
+                predictions[key] = detection(cases, backend, fingerprints, sample_memory)
+                result["decoding"].setdefault(mode, {})[split] = predictions[key][0]
+        patch_backend = generation_backend(model, tokenizer, device, tokens=PATCH_TOKENS)
+        result["patch_development_greedy"] = patches(patch_cases, patch_backend, fingerprints, sample_memory)
+        coding_result = coding.run(greedy).as_dict()
+        del coding_result["details"]
+        result["coding_v1_isolated_greedy"] = coding_result
+        result["memory"] = {
+            "cuda_peak_allocated_gib": torch.cuda.max_memory_allocated() / GIB,
+            "cuda_peak_reserved_gib": torch.cuda.max_memory_reserved() / GIB,
+            "host_sampled_peak_rss_gib": peak_rss / GIB,
+        }
+        variants[variant] = result
+        del teacher_forced, patch_backend, backend, greedy, model, tokenizer
+        gc.collect()
+        torch.cuda.empty_cache()
+
+    comparisons = {}
+    for split in ("quickeval_v1_regression", "garden_v6_development"):
+        comparisons[split] = {
+            "foundation_vs_e2_greedy": paired(predictions["foundation", "greedy", split], predictions["e2", "greedy", split]),
+            "e2_vs_merged_greedy": paired(predictions["e2", "greedy", split], predictions["merged", "greedy", split]),
+            "e2_vs_merged_calibrated": paired(predictions["e2", "calibrated", split], predictions["merged", "calibrated", split]),
+            "merged_greedy_vs_calibrated": paired(predictions["merged", "greedy", split], predictions["merged", "calibrated", split]),
+        }
+    patch_delta = {
+        key: variants["merged"]["patch_development_greedy"][key] - value
+        for key, value in variants["e2"]["patch_development_greedy"].items() if key.endswith("_rate")
+    }
+    numerical_deltas = {
+        name: score_delta(numerical[left], numerical[right]) for name, left, right in (
+            ("foundation_vs_e2", "foundation", "e2"), ("e2_vs_merged", "e2", "merged"),
+        )
+    }
+    return {
+        "evidence_class": "development and technical regression",
+        "model_manifest_sha256": sha256(model_path / MANIFEST), "freeze_sha256": frozen["freeze_sha256"],
+        "cases": {**identity, "quickeval": {"count": len(quick), "cases_sha256": case_set_sha256(quick)}},
+        "packages": package_versions(), "gpu": torch.cuda.get_device_name(device),
+        "privacy_fingerprint_count": len(fingerprints),
+        "variants": variants, "paired_output_comparisons": comparisons, "patch_rate_delta_merged_minus_e2": patch_delta,
+        "numerical_development": numerical_deltas,
+    }

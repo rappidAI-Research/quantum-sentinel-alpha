@@ -35,6 +35,10 @@ The project-source license and future artifact terms are not declared. The
 foundation model's Apache-2.0 license does not automatically license this
 repository or a future Sentinel release.
 
+## Quantum Sentinel Alpha v0.1.0 preparation
+
+The Research Preview release workflow is documented in the [release runbook](docs/release/alpha-v0.1.0/RUNBOOK.md). Publication requires [rights clearance](docs/release/alpha-v0.1.0/RIGHTS.md), [preview qualification](docs/release/alpha-v0.1.0/QUALIFICATION.md), and owner approval of the verified artifact.
+
 ## Foundation validation
 
 ```bash

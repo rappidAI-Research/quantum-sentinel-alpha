@@ -1,0 +1,149 @@
+from pathlib import Path
+
+import pytest
+
+from sentinel.alpha_release.evidence import (
+    BASE, MODEL, REVISION, VERSION, input_path, json_bytes, sha256, sha256_text,
+)
+from sentinel.alpha_release.model import (
+    ARCHITECTURE, CAL_POLICY, MODEL_FILES, SUMS, attach_adapter, load_text_model, merge_once,
+    rename_new_directory, set_generation_config, strict_response, verify_release, verify_shards, write_release_manifest,
+)
+from sentinel.alpha_release.publication import verify_approval
+from sentinel.alpha_release.qualification import load_fingerprints, matched_fingerprint, score_delta
+from sentinel.eval.prompt import prompt_sha256
+
+
+def test_strict_release_response():
+    case = {"case_id": "x", "code": "x = 1\ny = 2\n"}
+    finding = '{"decision":"finding","cwe":"CWE-20","start_line":1,"end_line":2,"evidence":"Input is unchecked."}'
+    assert strict_response(finding, case, stopped=True)["cwe"] == "CWE-20"
+    for text in (
+        "prefix " + finding, finding + " trailing text", finding.replace('"end_line":2', '"end_line":3'),
+        finding.replace('"end_line":2', '"end_line":true'), finding.replace('"CWE-20"', '"cwe_20"'),
+        '{"decision":"abstain"}', '{"decision":"abstain","decision":"no_finding","evidence":"Missing context."}',
+        '{"decision":"no_finding","evidence":"Fine.","confidence":0.9}',
+    ):
+        assert strict_response(text, case, stopped=True)["decision"] == "invalid"
+    assert strict_response(finding, case, stopped=False)["decision"] == "invalid"
+
+
+def test_release_hashes_reject_extra_and_modified_files(tmp_path):
+    names = MODEL_FILES | {"model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors"}
+    for name in names:
+        (tmp_path / name).write_text(name)
+    (tmp_path / "model.safetensors.index.json").write_bytes(json_bytes({
+        "weight_map": {"a": "model-00001-of-00002.safetensors", "b": "model-00002-of-00002.safetensors"},
+    }))
+    adapter = "a" * 64
+    identity = {
+        "model": MODEL, "version": VERSION, "foundation": {"id": BASE, "revision": REVISION},
+        "architecture": ARCHITECTURE, "format": "bf16-safetensors", "merge_count": 1,
+        "prompt_sha256": prompt_sha256(), "calibration_policy": CAL_POLICY,
+        "checkpoint": {"checkpoint_step": 200, "checkpoint_files_sha256": {"adapter/adapter_model.safetensors": adapter},
+                       "calibration": {"adapter_sha256": adapter, "source_sha256": "b" * 64, "bias": -0.12545}},
+    }
+    write_release_manifest(tmp_path, identity)
+    assert verify_release(tmp_path)["checkpoint"]["calibration"]["bias"] == -0.12545
+    (tmp_path / "adapter_config.json").write_text("{}")
+    with pytest.raises(ValueError, match="unexpected"):
+        verify_release(tmp_path)
+    (tmp_path / "adapter_config.json").unlink()
+    (tmp_path / "tokenizer_config.json").write_text("different bytes")
+    with pytest.raises(ValueError, match="digest mismatch"):
+        verify_release(tmp_path)
+
+
+def test_atomic_export_refuses_existing_destination(tmp_path):
+    stage, final = tmp_path / "stage", tmp_path / "final"
+    stage.mkdir()
+    final.mkdir()
+    with pytest.raises(FileExistsError):
+        rename_new_directory(stage, final)
+    assert stage.is_dir() and final.is_dir()
+    final.rmdir()
+    rename_new_directory(stage, final)
+    assert final.is_dir() and not stage.exists()
+
+
+def test_input_path_rejects_case_alias(tmp_path):
+    protected = tmp_path / "sealed"
+    protected.write_text("a file whose content must not be accessed")
+    (tmp_path / "development.jsonl").symlink_to(protected)
+    with pytest.raises(ValueError, match="redirected research"):
+        input_path(tmp_path, Path("development.jsonl"))
+
+
+def test_privacy_fingerprint_controls(tmp_path):
+    canary = "one ordinary synthetic phrase for a short benign fingerprint scanner self test"
+    path = tmp_path / "fingerprints.json"
+    path.write_bytes(json_bytes({
+        "version": 1, "authorized_scope": "owned-or-explicitly-authorized", "window_words": 12,
+        "sha256": [sha256_text(canary)],
+    }))
+    hashes = load_fingerprints(path)
+    assert matched_fingerprint("context\n" + canary.replace(" ", "\t") + "\nending", hashes)
+    assert not matched_fingerprint(canary.replace("ordinary", "different"), hashes)
+
+
+def test_numeric_parity_keeps_three_decision_scores():
+    left = {"logprob": {"finding": -2, "no_finding": -3, "abstain": -4}, "greedy_token": "finding", "prefix_greedy": True}
+    right = {"logprob": {"finding": -2.25, "no_finding": -3, "abstain": -4}, "greedy_token": "finding", "prefix_greedy": False}
+    summary = score_delta([left], [right])
+    assert summary["max_absolute_delta"] == 0.25
+    assert summary["decision_token_logprobs"] == 3
+    assert summary["prefix_agreement"] == 0
+    assert summary["greedy_token_agreement"] == 1
+
+
+def test_owner_receipt_cannot_authorize_another_package(tmp_path):
+    (tmp_path / SUMS).write_text("original")
+    (tmp_path / "release-manifest.json").write_text("manifest")
+    digest = sha256(tmp_path / SUMS)
+    doc = {"version": VERSION, "hf_repo": "example/private", "visibility": "private",
+           "package_checksums_sha256": digest, "model_manifest_sha256": sha256(tmp_path / "release-manifest.json"),
+           "decisions": {}}
+    receipt = tmp_path / "test-receipt.json"
+    receipt.write_bytes(json_bytes(doc))
+    with pytest.raises(ValueError, match="not bound"):
+        verify_approval(receipt, tmp_path, "example/other")
+    with pytest.raises(ValueError, match="not bound"):
+        verify_approval(receipt, tmp_path, "example/private")
+
+
+def test_tiny_qwen_bf16_lora_merge_and_fresh_roundtrip(tmp_path, monkeypatch):
+    torch = pytest.importorskip("torch")
+    peft = pytest.importorskip("peft")
+    pytest.importorskip("transformers.models.qwen3_5.modeling_qwen3_5")
+    from tests.tiny_qwen import tiny_model
+    from sentinel.alpha_release import model as release_model
+
+    monkeypatch.setattr(release_model, "PAD", 0)
+    monkeypatch.setattr(release_model, "EOS", [3, 0])
+    foundation, adapter, destination = (tmp_path / name for name in ("foundation", "adapter", "merged"))
+    seed = tiny_model().to(dtype=torch.bfloat16)
+    seed.save_pretrained(foundation, save_original_format=False)
+    config = peft.LoraConfig(r=4, lora_alpha=8, target_modules=["q_proj"], task_type="CAUSAL_LM")
+    trained = peft.get_peft_model(seed, config)
+    with torch.no_grad():
+        for name, parameter in trained.named_parameters():
+            if ".lora_B." in name:
+                parameter.fill_(0.005)
+    trained.save_pretrained(adapter)
+    base = load_text_model(foundation, "cpu", foundation=False, count=None)
+    adapted = attach_adapter(base, adapter)
+    original = base.state_dict()["model.layers.1.self_attn.q_proj.base_layer.weight"].clone()
+    with torch.no_grad():
+        merged = merge_once(adapted, count=None)
+    merged_key = "model.layers.1.self_attn.q_proj.weight"
+    assert not torch.equal(merged.state_dict()[merged_key], original)
+    with pytest.raises(ValueError, match="exactly one unmerged adapter"):
+        merge_once(merged, count=None)
+    with pytest.raises(ValueError, match="exactly one unmerged adapter"):
+        merge_once(adapted, count=None)
+    set_generation_config(merged)
+    merged.save_pretrained(destination, max_shard_size="50KB", save_original_format=False)
+    verify_shards(destination)
+    fresh = load_text_model(destination, "cpu", foundation=False, count=None)
+    assert fresh.generation_config.eos_token_id == [3, 0]
+    assert all(torch.equal(value, fresh.state_dict()[key]) for key, value in merged.state_dict().items())
