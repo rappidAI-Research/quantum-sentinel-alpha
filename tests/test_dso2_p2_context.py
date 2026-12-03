@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import subprocess
+import tempfile
 import zlib
 from pathlib import Path
 from types import SimpleNamespace
@@ -345,4 +346,20 @@ def test_real_p2_isolation_when_available(governed):
         pytest.skip(str(exc))
     record, manifest, approvals, sources, cache, _ = governed
     result, audit = context.retrieve_context([record], manifest, cache, approvals=approvals, registry_sources=sources, executor=executor)
-    assert audit["isolation_available"] and result["example"]["blocks"]
+    diagnostics = {"isolation": audit["isolation_available"], "parser_probe": audit.get("parser_probe_passed"),
+                   "missing": result["example"]["missing"]}
+    if not result["example"]["blocks"]:
+        # Public synthetic fixture only: diagnose actual container import/ABI
+        # failures without ever printing private source or production errors.
+        with tempfile.TemporaryDirectory(prefix="qsa-p2-test-import-") as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o755)
+            try:
+                context._prepare_parser(directory)
+                command = executor.container_args(directory, "qsa-p2-test-import") + ["python", "-I", "-B", "-c",
+                    "import sys; sys.path.insert(0, '/work'); import _p2_syntax; print('parser imports verified')"]
+                done = subprocess.run(command, capture_output=True, text=True, timeout=30, check=False)
+                diagnostics["synthetic_import"] = {"exit": done.returncode, "stdout": done.stdout[-4000:], "stderr": done.stderr[-4000:]}
+            except context.ContextUnavailable as exc:
+                diagnostics["synthetic_import"] = str(exc)
+    assert audit["isolation_available"] and result["example"]["blocks"], diagnostics
