@@ -22,13 +22,13 @@ AUDIT_VERSION = "g1-reduced-cpu-compatibility-v1"
 REQUIRED_PACKAGES = ("torch", "transformers", "peft", "accelerate", "bitsandbytes", "flash-linear-attention", "causal-conv1d")
 
 
-def load_tokenizer(tokenizer_dir: Path | None) -> tuple[Any, dict[str, Any]]:
+def load_tokenizer(tokenizer_dir: Path | None, *, offline: bool = False) -> tuple[Any, dict[str, Any]]:
     from huggingface_hub import hf_hub_download
     from transformers import AutoConfig, AutoTokenizer
 
     config = reduced.config_for("g1", 1234)
     if tokenizer_dir is None:
-        paths = [Path(hf_hub_download(config.model_id, name, revision=config.revision)) for name in TOKENIZER_FILES]
+        paths = [Path(hf_hub_download(config.model_id, name, revision=config.revision, local_files_only=offline)) for name in TOKENIZER_FILES]
         tokenizer_dir = paths[0].parent
         if any(path.parent != tokenizer_dir for path in paths):
             raise ValueError("pinned tokenizer files were not resolved from one snapshot")

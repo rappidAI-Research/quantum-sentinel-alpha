@@ -75,7 +75,16 @@ def generated(path, cohort, cfg, data, validation, calibration_root=None):
         raw_path = calibration_root / "cal-bf16" / name
         dso2.history_scores(raw_path, validation, cfg, data)
         raw = dso2.archive.read(raw_path)
-        if cal != scores.calibration_document(raw, cal["max_fpr"]):
+        # The v1 CLI adds a `scores` source link to the pure helper's document.
+        # Validate that link when present; never strip it without checking it.
+        expected_cal = scores.calibration_document(raw, cal["max_fpr"])
+        if "scores" in cal:
+            source = cal["scores"]
+            if (set(source) != {"path", "sha256"} or source["sha256"] != dso2.archive.digest(raw_path)
+                    or Path(source["path"]).parts[-2:] != raw_path.parts[-2:]):
+                raise ValueError("historical calibration source link differs")
+            expected_cal["scores"] = source
+        if cal != expected_cal:
             raise ValueError("calibration does not reproduce from verified validation scores")
         bias = scores.check_calibration(cal, model_id=cfg.model_id, revision=cfg.revision,
             quantization=doc["runtime"]["quantization"], dtype=doc["runtime"]["dtype"], adapter_weights_sha256=identity["weights_sha256"])

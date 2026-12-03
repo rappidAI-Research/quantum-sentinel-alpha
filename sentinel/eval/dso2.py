@@ -159,12 +159,29 @@ def history_scores(path, cohort, cfg=None, data=None, quantization="none"):
     if (doc["scores_version"] != scores.SCORES_VERSION or model["id"] != pinned.model_id
             or model["revision"] != pinned.revision or model["dtype"] != "bfloat16" or model["quantization"] != quantization):
         raise ValueError("historical score contract differs")
-    archive.commit(doc)
+    # decision_scores v1 predates the matched-run wrapper: its writer never
+    # recorded git. The matched wrapper adds git AND matched provenance. Do not
+    # fabricate a commit or mistake the training commit for evaluation code.
+    if "git" in doc or "matched" in doc:
+        evaluation_commit = archive.commit(doc)
+    else:
+        evaluation_commit = None
+    provenance = {"format": "matched-scores-v1" if "matched" in doc else "decision-scores-v1",
+                  "evaluation_commit": evaluation_commit,
+                  "evaluation_code_verified": evaluation_commit is not None}
+    backend = doc.get("backend") or {}
+    if (backend.get("resolved_revision", pinned.revision) != pinned.revision
+            or backend.get("loaded_dtype", "bfloat16") != "bfloat16"):
+        raise ValueError("historical loaded model contradicts its declaration")
+    token_ids = doc["decision_token_ids"]
+    if (set(token_ids) != set(scores.DECISIONS) or len(set(token_ids.values())) != 3
+            or any(type(v) is not int or v < 0 for v in token_ids.values())):
+        raise ValueError("historical decision token contract malformed")
     rows = verify_score_semantics(doc, cohort)
     if cfg is None:
         if model.get("adapter") is not None:
             raise ValueError("foundation contains an adapter")
-        return {"rows": rows, "sha256": archive.digest(path), "document": None,
+        return {"rows": rows, "sha256": archive.digest(path), "document": None, "historical_provenance": provenance,
                 "lineage": "foundation declaration and cohort verified; historical runtime claim"}
     from sentinel.train.trainer import verify_checkpoint_files, checkpoint_provenance, check_resume_provenance
     from sentinel.eval.backends import describe_adapter
@@ -187,7 +204,8 @@ def history_scores(path, cohort, cfg=None, data=None, quantization="none"):
             or Path(adapter["path"]).parts[-4:] != (root / "adapter").parts[-4:] or not adapter["verification"]["ok"]):
         raise ValueError("historical adapter differs")
     return {"rows": rows, "sha256": archive.digest(path), "document": None, "step": step,
-            "lineage": "governance, training, checkpoint and score semantics verified; historical runtime declaration"}
+            "historical_provenance": provenance,
+            "lineage": "governance, training, checkpoint and score semantics verified; runtime declaration; evaluation commit may be unrecorded"}
 
 
 class Diagnostic:
@@ -214,6 +232,8 @@ class Diagnostic:
     def add_run(self, key, result, cohort, meta, targets):
         item = analysis.score_report(result["rows"], cohort.cases, meta)
         item.update(sha256=result["sha256"], lineage=result["lineage"])
+        if "historical_provenance" in result:
+            item["historical_provenance"] = result["historical_provenance"]
         if result["document"] is not None:
             item["generated"] = analysis.generated_report(result["document"], cohort.cases, meta)
             item["regions"] = analysis.region_report(cohort.cases, targets, result["document"])
@@ -475,7 +495,11 @@ def main():
     print(f"Matched evaluations complete = {report.public['matched_complete']}. Unavailable/rejected checks = {failures}.")
     print(f"Shareable aggregate: {destination / 'shareable.json'}")
     print(f"Private diagnostics stay local: {destination / 'private.json'}")
-    return 0 if report.public["matched_complete"] and report.public.get("archive_lineage", {}).get("consistent") and not any(c["status"] == "rejected" for c in report.public["checks"].values()) else 2
+    # Optional historical evidence must not veto an independently verified
+    # matched investigation. All rejected history remains visible in both reports.
+    required_ok = all(c["status"] == "verified" for key, c in report.public["checks"].items()
+                      if not key.startswith(("history/", "generated/", "precision/")))
+    return 0 if report.public["matched_complete"] and report.public.get("archive_lineage", {}).get("consistent") and required_ok else 2
 
 
 if __name__ == "__main__":

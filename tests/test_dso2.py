@@ -54,7 +54,7 @@ def scientific_archive(verified, tmp_path, monkeypatch):
     tokenizer = DecodeTokenizer()
     proof = {"revision": configs["g1", 1234].revision, "context_tokens": 8192, "stop_ids": [2, 1],
              "e2_decision_token_ids": scores.decision_token_ids(tokenizer)}
-    monkeypatch.setattr(g1_compatibility, "load_tokenizer", lambda _: (tokenizer, proof))
+    monkeypatch.setattr(g1_compatibility, "load_tokenizer", lambda _, **kwargs: (tokenizer, proof))
     monkeypatch.setattr(g1_compatibility, "audit_host", lambda: (
         {"packages": {name: "fixture" for name in g1_compatibility.REQUIRED_PACKAGES},
          "foundation_revision": proof["revision"], "cached_file_count": 10}, []))
@@ -376,7 +376,8 @@ def historical_backend(cfg, identity=None):
     return backend
 
 
-def test_historical_calibration_checkpoint_and_source_binding(scientific_archive, tmp_path):
+@pytest.mark.parametrize("cli_format", [False, True])
+def test_historical_calibration_checkpoint_and_source_binding(scientific_archive, tmp_path, cli_format):
     import shutil
     from sentinel.eval.dso2_history import generated
     _, validation, data, _, _, configs = scientific_archive
@@ -388,10 +389,18 @@ def test_historical_calibration_checkpoint_and_source_binding(scientific_archive
     raw = json.loads(compare.reduced_reference_path(1234, "validation", 200).read_bytes())
     raw["model"]["adapter"]["path"] = str(adapter)
     raw["cases"]["path"] = str(validation.path)
+    if cli_format:
+        # Exact historical decision_scores.main writer shape: no matched/git,
+        # with the CLI-added calibration source link (not only the pure helper).
+        raw.pop("git")
+        raw.pop("matched")
     name = f"{cfg.run_name}__step-000200.json"
     folder = tmp_path / "historical"
     put(folder / "cal-bf16" / name, raw)
     calibration = scores.calibration_document(raw, .2)
+    if cli_format:
+        calibration["scores"] = {"path": str(folder / "cal-bf16" / name),
+                                 "sha256": dso2.archive.digest(folder / "cal-bf16" / name)}
     assert calibration["bias"] is not None
     cal_path = folder / "calibration" / name
     put(cal_path, calibration)
