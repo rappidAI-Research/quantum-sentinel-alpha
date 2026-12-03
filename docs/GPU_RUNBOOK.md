@@ -972,6 +972,8 @@ This verifies governance, the frozen original/reduced data, receipts, four check
 
 ## 25. DSO2-P1: CPU freeze, then separately approved mechanism inference
 
+**Historical workflow: P1 is now complete.** Preserve its outputs and budget ledger. [The final research record](DSO2_P1_RESULTS.md) gives all measured contrasts and the decision not to tune the tested region policy further. The commands below remain for reproducibility/recovery; the current next action is **section 26**, not another P1 run.
+
 The owner-run DSO2 CPU report verified all eight matched evaluations and four checkpoints. Historical `decision_scores` v1 files omit `git`; CLI calibration files add a `scores` source link. The corrected readers distinguish these formats, verify existing hashes, and label absent evaluation-code provenance explicitly. Rejected optional history stays visible and does not veto verified matched evidence.
 
 From the reviewed, clean detached checkout with the **existing** AWS environment:
@@ -993,3 +995,33 @@ DSO2_P1_GPU_APPROVED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python 
 This command resumes completed outputs using the same immutable plan, environment and remaining budget. Do not delete the ledger or change a receipt to recover. It writes `runs/eval/dso2/p1-region-mechanism-v1/shareable.json`; the optional CPU `report` stage reconstructs an interrupted aggregate without GPU work. A technical/coverage/budget stop is operational and does not falsify G1. The software does not stop AWS billing.
 
 [Exact frozen protocol, controls, denominators, limitations and stopping rules](DSO2_P1_PROTOCOL.md). Step 200 stays primary, step 340 exploratory. No training or full generated-answer evaluation is included. G0, G2, G1 seed 2 and PR merging remain suspended.
+
+## 26. DSO2-P2: original E2 semantic-context feasibility
+
+P2 uses the **original full-cohort E2 seed-1234 step-200 adapter**, original calibration and BF16; it does not retrain or substitute the reduced control. Start from the reviewed PR commit in the existing AWS checkout and environment. Do not reinstall dependencies, rebuild datasets, delete receipts or acquire source/model files to force a pass.
+
+The one next command is CPU-only:
+
+```bash
+CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p2 preflight
+```
+
+This verifies the original training/checkpoint/data identity, original validation calibration and actual cached tokenizer; selects the frozen validation cases; checks authorized same-repository/revision/file context and the exact license bytes; runs isolated read-only definition extraction; builds exact same-language token-matched irrelevant controls; audits full prompt/decision boundaries and estimates the total two-hour GPU budget. Historical authorized development artifacts are read only to validate a timing proxy; no development case is selected for P2 inference. Protected exports are not opened. No model weights or CUDA are initialized. Missing cache objects are not fetched. Source code is never executed.
+
+Every attempt writes an immutable content-addressed diagnostic under `runs/eval/dso2/p2-semantic-context-v1/preflights/<digest>/`. Share only its **`shareable.json`**. `private-plan.json`, context bodies, source identities, license details and errors stay on AWS. A passed preflight freezes `runs/eval/dso2/p2-semantic-context-v1/plan.json`; a differing existing plan is refused. A blocked preflight preserves the evidence and returns nonzero. No empty context, current-excerpt rephrasing, privilege-derived hint or replacement case is inserted to obtain a pass.
+
+Read the reported blockers before proceeding. The minimum joint relevant/control coverage is 52/64 overall and 20/24 in each binary class. Missing approved source/verified license bytes needs a separately reviewed cache-remediation decision; another source file/revision or network fetch is not an implicit fallback. Unsupported syntax or missing external definitions remains explicit limited scope. No exact-length irrelevant match is a control-design gap. Original prompt overflow is refused without truncation. Missing trustworthy timing evidence or an estimate above two hours blocks GPU approval; do not infer forward-pass runtime from generation tokens/second alone.
+
+The default USD 1.861/hour is the **historical planning rate**, not a current AWS price quotation. Append `--hourly-usd <actual-rate>` to the CPU command if needed; that value becomes part of the frozen plan. The two-hour ceiling is USD 3.72 at the historical rate. Account for independent instance billing outside the worker; software budgets do not stop EC2 billing.
+
+Only after the owner has reviewed the real CPU report and **separately approved** GPU inference:
+
+```bash
+DSO2_P2_GPU_APPROVED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p2 run
+```
+
+Do not run this second command as part of the current CPU handoff. Its approval flag records an explicit owner decision; merely setting it is not permission. The same command safely resumes using the same immutable plan, verified environment and remaining cumulative budget. One ledger covers loading, all three conditions and every resume. Never delete or reset it to extend the ceiling. Each completed score is checkpointed; interruption and watchdog recovery preserve committed work. A technical or budget stop is an incomplete pilot, not a scientific negative result.
+
+The final aggregate is `runs/eval/dso2/p2-semantic-context-v1/shareable.json`; CPU `report` reconstruction loads no model. P2's 192 observations are **teacher-forced decision scores**, not complete generated security replies. Report recall, FPR, precision, abstention, AUC, pair ordering, coverage and paired uncertainty; generated strict recall stays unavailable. With 24 positives/24 negatives, the frozen +10-point recall / <=2-point FPR proposal requires at least three net extra TPs and no net extra FPs against **both** controls, plus paired recall intervals above zero and complete scores. A passed pilot only supports independent confirmation, never automatic training or model adoption.
+
+[Frozen protocol, statistical limitations and conditional Garden v7 strategy](DSO2_P2_PROTOCOL.md). Until the real AWS preflight is reviewed, actual context coverage and GPU feasibility remain unverified. G0, G2, G1 seed 2, new training and merging PR #27 remain suspended.

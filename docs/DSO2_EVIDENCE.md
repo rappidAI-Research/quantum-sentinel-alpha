@@ -164,4 +164,21 @@ These are measurements in the delivered aggregate above, not new GPU results. Th
 | 77% title-like evidence, 9.43% mentions a code identifier, 36.2% references withheld definitions | Original real training findings, reported CPU text heuristics | A semantic/context hypothesis, not proof that labels are wrong or that naming identifiers improves learning. |
 | Historical uncalibrated F1 step 200 recall 51.33% vs E2 41.59%; FPR 18.18% vs 15.15% | Development generated metrics supplied by owner and included in historical evidence review | A meaningful intermediate recall/FPR tradeoff. It is not a same-FPR gain or a successful adoption outcome. |
 
-P1 is now implemented for separately approved inference. It uses no new training and retains every original receipt, data hash and historical protocol. The new frozen score-only protocol and exact commands are in [DSO2_P1_PROTOCOL.md](DSO2_P1_PROTOCOL.md). There are no P1 causal results yet.
+At that earlier CPU-review stage, P1 was implemented for separately approved inference; no P1 results were then available. That status is superseded by the completed owner-run pilot below. Its original receipt, data hashes and historical protocols remain unchanged.
+
+## Completed P1 and P2 context investigation
+
+The owner supplied the completed P1 aggregate: **1,280 observations, 100% score coverage**. [DSO2_P1_RESULTS.md](DSO2_P1_RESULTS.md) records its source digest, complete condition metrics, paired intervals, runtime and limitations. This is inspection of the supplied aggregate, not a new local replay of private AWS observations. A discovered documentation error is disclosed there: executed pair ordering uses `finding - no_finding`, whereas old protocol prose stated `finding - max(no_finding, abstain)`. No historical score or success criterion is rewritten to conceal that discrepancy.
+
+| Observation | Evidence status | Interpretation / strongest alternative |
+|---|---|---|
+| Primary oracle-minus-geometry ordering +8.33 points, paired 95% CI [-4.17, +25.00] | Measured, supplied P1 aggregate | Target location may add useful information; the location-specific contrast remains inconclusive and cannot establish causality. |
+| Static ordering 33.33% at both steps; FPR 50% at 200 and 62.50% at 340 | Measured, supplied P1 aggregate | This independent region heuristic is not viable as an improvement. It does not disprove every localization or static-analysis method. |
+| Random regions: step-200 recall 83.33%, FPR 84.72%, ordering 50% | Measured, supplied P1 aggregate | Predominantly increased finding propensity, not improved vulnerable/corrected discrimination. |
+| Relevant missing context could help original E2 | Hypothesis, not a P1 finding | Extra code can also distract, change answerability or act as a source shortcut; an irrelevant length-matched arm is necessary. |
+| Existing exports omit some definition bodies | Data-construction/code finding; actual recoverable counts require AWS preflight | Existing signatures/imports are already visible baseline information. Rephrasing them does not create semantic context. |
+| Exact same-file source can be read under verified existing scope | Conditional engineering/governance conclusion | Requires the approved repository, committed excerpt revision/path and matching actual license bytes; absent cached objects or proof are blockers. No new source acquisition is authorized. |
+
+The owner selected **original full-cohort E2 step 200**, unchanged BF16 scoring and original calibration for P2; the reduced E2 control is not substituted. [DSO2_P2_PROTOCOL.md](DSO2_P2_PROTOCOL.md) freezes the three conditions, 64-case selection, 1,024 added-token ceiling, 4,096 operational input limit, missing-data handling, paired gates and two-hour shared budget. P2 has no measured outcome yet. Generated strict recall is unmeasured in its initial score-only implementation.
+
+The single next action is the AWS CPU preflight in [GPU_RUNBOOK.md](GPU_RUNBOOK.md), section 26. It determines real authorized context availability and runtime feasibility before separate GPU approval. G1 is preserved without further tuning of the tested region policy; G0, G2, G1 seed 2 and new training remain suspended. A conditional Garden v7 semantic-supervision plan exists, but no new labels, approvals or training targets have been produced.

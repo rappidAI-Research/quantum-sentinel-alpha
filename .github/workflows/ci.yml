@@ -53,4 +53,4 @@ jobs:
           with open(os.environ['GITHUB_ENV'], 'a') as stream:
               stream.write(f'SENTINEL_FOUNDATION_DIR={snapshot}\n')
           PY
-      - run: python -m pytest -q tests/test_inference_cache.py tests/test_preflight.py tests/test_eval_execution.py tests/test_dso1_phase1.py tests/test_research_reliability.py tests/test_g1_pipeline.py tests/test_g1_compatibility.py tests/test_train_integrity.py tests/test_train_smoke.py tests/test_dso2.py tests/test_dso2_archive.py tests/test_dso2_p1.py
+      - run: python -m pytest -q tests/test_inference_cache.py tests/test_preflight.py tests/test_eval_execution.py tests/test_dso1_phase1.py tests/test_research_reliability.py tests/test_g1_pipeline.py tests/test_g1_compatibility.py tests/test_train_integrity.py tests/test_train_smoke.py tests/test_dso2.py tests/test_dso2_archive.py tests/test_dso2_p1.py tests/test_dso2_p2.py tests/test_dso2_p2_tokens.py tests/test_dso2_p2_runtime.py tests/test_dso2_p2_protocol.py tests/test_dso2_p2_context.py
