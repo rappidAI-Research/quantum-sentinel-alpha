@@ -1,5 +1,7 @@
 # DSO1 G1 region-first supervision
 
+**Decision recorded after seed 1234.** G1 missed the primary pair-ordering threshold and the development AUC guard. The owner paused the second seed, G0 and G2. E2 remains the reference. The following sections preserve the original design. [Outcome, uncertainty and archive inventory](DSO2_EVIDENCE.md)
+
 G1 precedes G0 at the owner's direction. The question is whether generating a visible region before making a decision improves discrimination of vulnerable and corrected code, while retaining cross-function detection. The scientific gates in [DSO1 audit § 8](DSO1_AUDIT.md#8-revised-dso1-plan) apply. The experiment is frozen at step 200 for both seeds before any G1 runs. The unresolved region review, the reference receipt and the owner-approved L40S smoke are execution gates.
 
 The owner approved a **separate matched reduced-cohort run** because qualified region adjudication is unavailable. The active workflow is described in [Matched reduced cohort](#matched-reduced-cohort). The full-cohort procedure remains available as a separate protocol.
