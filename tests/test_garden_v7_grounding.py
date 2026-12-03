@@ -318,3 +318,32 @@ def test_fact_timeout_cleanup_is_bounded_and_idempotent(monkeypatch, tmp_path):
         grounding._analyze_batch([payload("helper(x)")], tracked, tmp_path)
     tracked.cleanup()
     assert len(calls) == 1 and calls[0][0][0] == "kill" and calls[0][1] == {"timeout": 2}
+
+
+def test_real_offline_fact_worker_under_private_umask():
+    """The supported Linux job must execute the actual new worker/container path."""
+    executor = ContainerExecutor()
+    try:
+        executor.preflight()
+    except IsolationUnavailable as exc:
+        if os.environ.get("CI"):
+            pytest.fail(f"required Linux sandbox unavailable: {exc}")
+        pytest.skip("real pinned sandbox unavailable locally")
+    samples = [
+        {"case_id": "synthetic-python", **payload('@route("/x")\ndef f(x):\n    return helper(x)\n')},
+        {"case_id": "synthetic-javascript", "language": "javascript", "code": 'function f(x) { return x.trim(); }', "start_line": 1},
+        {"case_id": "synthetic-typescript", "language": "typescript", "code": 'function f(x: string) { return x.trim(); }', "start_line": 1},
+        {"case_id": "synthetic-go", "language": "go", "code": 'func f(x string) string { return strings.TrimSpace(x) }', "start_line": 1},
+    ]
+    original = json.dumps(samples, sort_keys=True)
+    previous = os.umask(0o077)
+    try:
+        private, public = grounding.extract_visible_facts(samples, executor=executor, time_budget_seconds=120)
+    finally:
+        os.umask(previous)
+    assert public["isolation_available"] and public["parser_probe_passed"], public
+    assert public["facts_available_cases"] == 4, {key: value["unknowns"] for key, value in private.items()}
+    for packet in private.values():
+        assert packet["status"] == "available" and packet["parser_proof"]
+        assert any(fact["kind"] == "call" for fact in packet["facts"])
+    assert json.dumps(samples, sort_keys=True) == original
