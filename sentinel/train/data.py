@@ -77,6 +77,7 @@ class TrainingData:
     region_budget: g1_contract.GenerationBudget | None = None
     readiness_sha256: str | None = None
     encoding_digests: dict[str, str] | None = None
+    activation_sha256: str | None = None
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -115,6 +116,9 @@ def load_training_data(
     supervision_layer: str | None = None,
     region_reviews: Path | None = None,
     retain_records: bool = False,
+    semantic_sidecar: Path | None = None,
+    semantic_reviews: Path | None = None,
+    semantic_arm: str | None = None,
 ) -> TrainingData:
     """The approved training and validation examples. With `train_fraction` < 1 (DSO1 learning curve) the full,
     verified set is loaded first; only then are whole training advisories dropped. Validation is never subsampled."""
@@ -124,13 +128,30 @@ def load_training_data(
     if not tasks or unknown or "detection" not in tasks:
         raise GovernanceError(f"tasks must include 'detection' and only use {TASKS}, got {tasks}")
     region_first = supervision_layer == g1_contract.SUPERVISION_LAYER
-    if supervision_layer is not None and not region_first:
+    from sentinel.train.config import SEMANTIC_LAYER
+
+    semantic = supervision_layer == SEMANTIC_LAYER
+    if supervision_layer is not None and not region_first and not semantic:
         raise GovernanceError(f"unknown supervision layer: {supervision_layer}")
+    if semantic and (semantic_sidecar is None or semantic_reviews is None or semantic_arm not in {"control", "candidate"}):
+        raise GovernanceError("semantic layer requires sidecar, review ledger and explicit arm")
+    if not semantic and any(v is not None for v in (semantic_sidecar, semantic_reviews, semantic_arm)):
+        raise GovernanceError("semantic inputs require the semantic layer")
+    if semantic:
+        from sentinel.garden.v7_semantics import safe_local_path
+
+        garden_config_path = safe_local_path(garden_config_path)
+        semantic_sidecar = safe_local_path(semantic_sidecar)
+        semantic_reviews = safe_local_path(semantic_reviews)
+        retain_records = True
     if region_reviews is not None and not region_first:
         raise GovernanceError("region reviews require the Garden v7 region-first layer")
-    if region_first and (train_fraction != 1.0 or tasks != ("detection", "patch")):
+    if (region_first or semantic) and (train_fraction != 1.0 or tasks != ("detection", "patch")):
         raise GovernanceError("G1 requires the full authorized E2 cohort and both tasks")
     config = load_config(garden_config_path)
+    if semantic:
+        safe_local_path(config.workdir)
+        safe_local_path(config.committed_dir)
     workdir = config.workdir
     manifest_path = config.committed_dir / "manifest.jsonl"
     if region_first or retain_records:
@@ -315,6 +336,12 @@ def load_training_data(
             data = _apply_regions(data, bundle, region_reviews)
         if retain_records:
             data = replace(data, verified_records=bundle)
+    if semantic:
+        from sentinel.train.semantic import apply_semantic_layer
+
+        for path in (semantic_sidecar, semantic_reviews):
+            safe_local_path(path)
+        data = apply_semantic_layer(data, json.loads(semantic_sidecar.read_text()), json.loads(semantic_reviews.read_text()), semantic_arm)
     return data
 
 
@@ -387,6 +414,8 @@ class EncodedExample:
     pair_id: str | None = None
     legacy_supervised_tokens: int | None = None  # G1 only: same E2 target, without the region
     prompt_tokens: int = 0
+    # field-mean-v1 only: one group per input token; prompt positions are None.
+    loss_groups: tuple[str | None, ...] | None = None
 
     @property
     def region_first_lengths(self) -> tuple[int, int] | None:
@@ -400,6 +429,8 @@ def encoding_sha256(examples: list[EncodedExample]) -> str:
     digest = hashlib.sha256()
     for example in examples:
         payload = [example.task, example.record_id, example.prompt_tokens, example.decision_index, example.input_ids]
+        if example.loss_groups is not None:
+            payload.append({"loss_groups": example.loss_groups, "labels": example.labels})
         digest.update((json.dumps(payload, separators=(",", ":")) + "\n").encode())
     return digest.hexdigest()
 
@@ -415,7 +446,7 @@ def with_pairs(examples: list[EncodedExample], pairs: dict[str, str]) -> list[En
 
 
 def encode_target(tokenizer: ChatTokenizer, example: dict[str, Any], end_of_turn: str, *,
-                  verify_boundary: bool = False) -> EncodedExample:
+                  verify_boundary: bool = False, normalized: bool = False) -> EncodedExample:
     """Encode the complete target so CPU diagnostics can measure it before applying limits."""
     *prompt_messages, reply = example["messages"]
     if reply["role"] != "assistant":
@@ -429,7 +460,7 @@ def encode_target(tokenizer: ChatTokenizer, example: dict[str, Any], end_of_turn
     prompt_ids = list(tokenizer(prompt_text, add_special_tokens=False)["input_ids"])
     reply_ids = list(tokenizer(reply["content"] + end_of_turn, add_special_tokens=False)["input_ids"])
     region_first = example.get("prompt_version") == g1_contract.PROMPT_VERSION
-    if region_first or verify_boundary:
+    if region_first or verify_boundary or normalized:
         joint = tokenizer(prompt_text + reply["content"] + end_of_turn, add_special_tokens=False)["input_ids"]
         if list(joint) != prompt_ids + reply_ids:
             raise ValueError("tokenization merges the assistant boundary")
@@ -456,6 +487,21 @@ def encode_target(tokenizer: ChatTokenizer, example: dict[str, Any], end_of_turn
             prefix = list(tokenizer(DECISION_PREFIX, add_special_tokens=False)["input_ids"])
             if reply_ids[:len(prefix)] == prefix and len(reply_ids) > len(prefix):
                 decision_index = len(prompt_ids) + len(prefix)
+    groups = None
+    if normalized:
+        from sentinel.train.field_objective import token_groups
+
+        stop = tokenizer.convert_tokens_to_ids(end_of_turn)
+        eos = getattr(tokenizer, "eos_token_id", None)
+        stops = {stop, *(eos if isinstance(eos, list) else [eos])} - {None}
+        if not reply_ids or reply_ids[-1] != stop or any(token in stops for token in reply_ids[:-1]):
+            raise ValueError("normalized target has a missing or premature end-of-turn token")
+        if not hasattr(tokenizer, "decode") or tokenizer.decode(reply_ids[:-1], skip_special_tokens=False, clean_up_tokenization_spaces=False) != reply["content"]:
+            raise ValueError("normalized target does not round-trip through the tokenizer")
+        if region_first:
+            raise ValueError("field-mean-v1 requires the decision-first contract")
+        groups = (None,) * len(prompt_ids) + token_groups(tokenizer, reply["content"], end_of_turn, reply_ids, task,
+                                                        None if decision_index is None else decision_index - len(prompt_ids))
     return EncodedExample(
         record_id=example["record_id"],
         input_ids=prompt_ids + reply_ids,
@@ -465,13 +511,14 @@ def encode_target(tokenizer: ChatTokenizer, example: dict[str, Any], end_of_turn
         decision_index=decision_index,
         legacy_supervised_tokens=legacy_tokens,
         prompt_tokens=len(prompt_ids),
+        loss_groups=groups,
     )
 
 
 def encode_example(tokenizer: ChatTokenizer, example: dict[str, Any], max_seq_len: int, end_of_turn: str, *,
-                   region_budget: g1_contract.GenerationBudget | None = None) -> EncodedExample | None:
+                   region_budget: g1_contract.GenerationBudget | None = None, normalized: bool = False) -> EncodedExample | None:
     """Mask the prompt and retain a complete sequence or refuse it."""
-    encoded = encode_target(tokenizer, example, end_of_turn, verify_boundary=region_budget is not None)
+    encoded = encode_target(tokenizer, example, end_of_turn, verify_boundary=region_budget is not None, normalized=normalized)
     if len(encoded.input_ids) > max_seq_len:
         return None
     if encoded.region_first_lengths is not None:
@@ -484,13 +531,13 @@ def encode_example(tokenizer: ChatTokenizer, example: dict[str, Any], max_seq_le
 
 
 def encode_all(tokenizer: ChatTokenizer, examples: list[dict[str, Any]], max_seq_len: int, end_of_turn: str, *,
-               region_budget: g1_contract.GenerationBudget | None = None) -> tuple[list[EncodedExample], list[str]]:
+               region_budget: g1_contract.GenerationBudget | None = None, normalized: bool = False) -> tuple[list[EncodedExample], list[str]]:
     eot = tokenizer.convert_tokens_to_ids(end_of_turn)
     if eot is None or (isinstance(eot, int) and eot < 0) or isinstance(eot, list):
         raise ValueError(f"end-of-turn marker {end_of_turn!r} is not a single token of this tokenizer")
     kept, dropped = [], []
     for example in examples:
-        encoded = encode_example(tokenizer, example, max_seq_len, end_of_turn, region_budget=region_budget)
+        encoded = encode_example(tokenizer, example, max_seq_len, end_of_turn, region_budget=region_budget, normalized=normalized)
         if encoded is None:
             task = example.get("task", "detection")
             dropped.append(example["record_id"] if task == "detection" else f"{task}:{example['record_id']}")

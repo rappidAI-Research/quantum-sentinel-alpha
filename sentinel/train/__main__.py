@@ -17,7 +17,8 @@ import sys
 from contextlib import nullcontext
 from pathlib import Path
 
-from sentinel.train.config import DEFAULT_TRAIN_CONFIG, PROJECT_ROOT, ConfigError, load_train_config
+from sentinel.train.config import DEFAULT_TRAIN_CONFIG, NORMALIZED_OBJECTIVE, SEMANTIC_LAYER, PROJECT_ROOT, ConfigError, load_train_config
+from sentinel.eval import g1_contract
 from sentinel.train.data import GovernanceError, load_training_data
 
 
@@ -39,7 +40,8 @@ def token_report(config, data, tokenizer_dir: Path | None) -> str:  # type: igno
 
     for split, examples in (("train", data.train), ("validation", data.validation)):
         kept, dropped = encode_all(tokenizer, examples, config.data.max_seq_len, config.data.end_of_turn,
-                                   region_budget=data.region_budget)
+                                   region_budget=data.region_budget,
+                                   normalized=config.objective is not None and config.objective.normalization == NORMALIZED_OBJECTIVE)
         lengths = [len(e.input_ids) for e in kept]
         supervised = sum(sum(1 for t in e.labels if t >= 0) for e in kept)
         lines.append(
@@ -49,8 +51,12 @@ def token_report(config, data, tokenizer_dir: Path | None) -> str:  # type: igno
         )
         if dropped and (data.supervision_layer or data.cohort):
             raise ValueError(f"G1 protocol refuses to drop {len(dropped)} {split} examples at max_seq_len")
-        if data.supervision_layer:
+        if (data.supervision_layer or {}).get("layer") == g1_contract.SUPERVISION_LAYER:
             lines.append(f"{split} decision weight: " + json.dumps(region_weight_report(kept, 10.0), sort_keys=True))
+        if config.objective is not None and config.objective.normalization == NORMALIZED_OBJECTIVE:
+            from sentinel.train.field_objective import audit
+
+            lines.append(f"{split} normalized objective: " + json.dumps(audit(kept, config.objective.decision_group_share), sort_keys=True))
     return "\n".join(lines)
 
 
@@ -65,6 +71,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--tokenizer-dir", type=Path, help="local copy of the pinned tokenizer files for --check-tokens (offline)")
     parser.add_argument("--region-reviews", type=Path, help="local reviewer attestations for unresolved G1 regions")
+    parser.add_argument("--semantic-sidecar", type=Path)
+    parser.add_argument("--semantic-reviews", type=Path)
+    parser.add_argument("--semantic-approval", type=Path)
+    parser.add_argument("--semantic-approval-sha256", help="immutable activation receipt file SHA256")
+    parser.add_argument("--semantic-preflight", type=Path, help="successful Garden v7 CPU readiness receipt")
+    parser.add_argument("--semantic-preflight-sha256", help="immutable CPU readiness receipt file SHA256")
     parser.add_argument("--cohort-manifest", type=Path, help="frozen AWS exclusions for the matched reduced cohort")
     parser.add_argument("--g1-readiness", type=Path, help="frozen G1 data and existing E2/X-S reference receipt")
     parser.add_argument("--g1-smoke", action="store_true", help="authorized G1 GPU forward/backward smoke without optimizer steps")
@@ -78,7 +90,11 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, ValueError) as exc:
         print(f"invalid training config: {exc}", file=sys.stderr)
         return 1
-    controlled = config.data.supervision_layer is not None or config.data.cohort is not None
+    semantic = config.data.supervision_layer == SEMANTIC_LAYER
+    controlled = config.data.supervision_layer == g1_contract.SUPERVISION_LAYER or config.data.cohort is not None
+    if not semantic and any(v is not None for v in (args.semantic_sidecar, args.semantic_reviews, args.semantic_approval, args.semantic_approval_sha256,
+                                                  args.semantic_preflight, args.semantic_preflight_sha256)):
+        parser.error("semantic options require the explicit semantic supervision layer")
     if controlled and not args.dry_run and os.environ.get("G1_GPU_APPROVED") != "1":
         parser.error("G1 GPU stages require separate owner approval (G1_GPU_APPROVED=1)")
     if bool(config.data.cohort) != bool(args.cohort_manifest) or (config.data.cohort and args.region_reviews):
@@ -101,6 +117,9 @@ def main(argv: list[str] | None = None) -> int:
                 supervision_layer=config.data.supervision_layer,
                 region_reviews=args.region_reviews,
                 retain_records=config.data.supervision_layer is not None,
+                semantic_sidecar=args.semantic_sidecar,
+                semantic_reviews=args.semantic_reviews,
+                semantic_arm=config.data.semantic_arm,
             )
     except (GovernanceError, OSError, ValueError) as exc:
         print(f"refused (governance): {exc}", file=sys.stderr)
@@ -135,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         print(f"initial adapter {info['checkpoint']} (step {info['step']}, weights sha256 {info['weights_sha256'][:12]}); new optimizer and schedule")
     if data.supervision_layer:
-        print("G1 supervision " + json.dumps(data.supervision_layer, sort_keys=True))
+        print("supervision " + json.dumps(data.supervision_layer, sort_keys=True))
     if not controlled and (args.g1_smoke or args.g1_readiness or args.g1_smoke_report):
         parser.error("G1 options require a G1 configuration")
     if args.g1_smoke and (args.dry_run or args.resume):
@@ -143,6 +162,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         print("dry run: configuration, governance and data checks passed; no model loaded")
         return 0
+    if semantic:
+        if any(value is None for value in (args.semantic_preflight, args.semantic_preflight_sha256, args.semantic_approval, args.semantic_approval_sha256)):
+            parser.error("semantic training requires SHA-bound CPU readiness and separate owner activation receipts")
 
     from sentinel.train.trainer import EXIT_INTERRUPTED, EXIT_OOM, git_state, train
 
@@ -175,7 +197,12 @@ def main(argv: list[str] | None = None) -> int:
             print(output.rstrip())
             return 0
         with guard:
-            run = train(config, data, resume=args.resume, project_root=PROJECT_ROOT)
+            run = train(config, data, resume=args.resume, project_root=PROJECT_ROOT,
+                        **({"semantic_approval": args.semantic_approval, "semantic_approval_sha256": args.semantic_approval_sha256,
+                            "semantic_preflight": args.semantic_preflight, "semantic_preflight_sha256": args.semantic_preflight_sha256} if semantic else {}))
+    except GovernanceError as exc:
+        print(f"refused (governance): {exc}", file=sys.stderr)
+        return 2
     except KeyboardInterrupt:
         print("interrupted; resume with --resume", file=sys.stderr)
         return EXIT_INTERRUPTED

@@ -198,8 +198,10 @@ def evaluation_fingerprint(
     an existing artifact to stand for the requested run. The case file's path is not part of it (its content is)."""
     from sentinel.eval.backends import package_versions
     from sentinel.eval.checkpoint import CHECKPOINT_VERSION
+    from sentinel.train.config import SEMANTIC_LAYER
 
     adapter = getattr(backend, "adapter_info", None) or {}
+    semantic = ((adapter.get("training_run") or {}).get("supervision_layer") or {}).get("layer") == SEMANTIC_LAYER
     return {
         "execution_protocol_version": EXECUTION_PROTOCOL_VERSION,
         "checkpoint_version": CHECKPOINT_VERSION,
@@ -210,6 +212,8 @@ def evaluation_fingerprint(
             "backend": backend.name,
             "adapter_weights_sha256": adapter.get("weights_sha256"),
             "adapter_config_sha256": adapter.get("config_sha256"),
+            # Version-scoped addition: historical E2/G1 fingerprints stay exact.
+            **({"adapter_training_run_sha256": adapter["training_run_sha256"]} if semantic and adapter.get("training_run_sha256") else {}),
         },
         "cases": {"sha256": case_set_sha256(cases), "count": len(cases)},
         "contract": {"prompt_version": prompt_version, "prompt_sha256": prompt_sha256(prompt_version), "parser_version": _parser_version(prompt_version), "scorer_version": SCORER_VERSION},

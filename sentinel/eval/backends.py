@@ -317,6 +317,7 @@ def describe_adapter(path: "Path", model_id: str, revision: str | None) -> dict[
 
     config_path = path / "adapter_config.json"
     weights = path / "adapter_model.safetensors"
+    run_file = path / "training_run.json"
     if not config_path.is_file() or not weights.is_file():
         raise ValueError(f"{path} is not a PEFT adapter directory (adapter_config.json + adapter_model.safetensors)")
     config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -329,17 +330,42 @@ def describe_adapter(path: "Path", model_id: str, revision: str | None) -> dict[
     checksums = path.parent / "checksums.json"
     if path.name == "adapter" and checksums.is_file():
         recorded = json.loads(checksums.read_text(encoding="utf-8"))
-        for name in ("adapter/adapter_model.safetensors", "adapter/adapter_config.json"):
-            actual = hashlib.sha256((path.parent / name).read_bytes()).hexdigest()
-            if recorded.get(name) != actual:
+        names = ["adapter/adapter_model.safetensors", "adapter/adapter_config.json"]
+        if run_file.is_file() or "adapter/training_run.json" in recorded:
+            names.append("adapter/training_run.json")
+        for name in names:
+            file = path.parent / name
+            actual = hashlib.sha256(file.read_bytes()).hexdigest() if file.is_file() else None
+            if actual is None or recorded.get(name) != actual:
                 raise ValueError(f"checkpoint file {name} does not match {checksums}")
-    run_file = path / "training_run.json"
+    run_bytes = run_file.read_bytes() if run_file.is_file() else None
+    training = json.loads(run_bytes) if run_bytes is not None else None
+    if training is not None:
+        if not isinstance(training, dict):
+            raise ValueError("adapter training metadata must be an object")
+        for key, expected in (("base_model", model_id), ("base_revision", revision)):
+            if key in training and training[key] != expected:
+                raise ValueError(f"adapter training metadata {key} disagrees with adapter configuration")
+        layer = training.get("supervision_layer")
+        if layer is not None:
+            from sentinel.eval.g1_contract import PROMPT_VERSION as REGION_PROMPT_VERSION, SUPERVISION_LAYER
+            from sentinel.eval.prompt import PROMPT_VERSION
+            from sentinel.train.config import SEMANTIC_LAYER, supervision_layer_version
+
+            contracts = {SUPERVISION_LAYER: REGION_PROMPT_VERSION, SEMANTIC_LAYER: PROMPT_VERSION}
+            version = supervision_layer_version(layer)
+            if (training.get("prompt_version") != contracts[version]
+                    or layer.get("prompt_version", contracts[version]) != contracts[version]):
+                raise ValueError("adapter supervision contract disagrees with its prompt version")
+            if version == SEMANTIC_LAYER and layer.get("arm") not in {"control", "candidate"}:
+                raise ValueError("semantic adapter requires an explicit control or candidate arm")
     return {
         "path": str(path),
         "weights_sha256": hashlib.sha256(weights.read_bytes()).hexdigest(),
         "config_sha256": hashlib.sha256(config_path.read_bytes()).hexdigest(),
         "base_revision": config.get("revision"),
-        "training_run": json.loads(run_file.read_text(encoding="utf-8")) if run_file.is_file() else None,
+        "training_run": training,
+        **({"training_run_sha256": hashlib.sha256(run_bytes).hexdigest()} if run_bytes is not None else {}),
     }
 
 

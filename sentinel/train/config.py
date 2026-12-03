@@ -20,6 +20,28 @@ LINEAR_MODULES = PROJECT_ROOT / "configs" / "train" / "ornith15_9b_linear_module
 TOP_KEYS = {"schema_version", "run_name", "foundation", "data", "quantization", "lora", "training", "output_dir"}
 OPTIONAL_TOP_KEYS = {"init_adapter", "objective"}
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+SEMANTIC_LAYER = "garden-v7-semantic-evidence-v1"
+NORMALIZED_OBJECTIVE = "field-mean-v1"
+
+
+def supervision_layer_version(layer: dict[str, Any] | None) -> str | None:
+    """Read current identities and the previously accepted G1 `version` spelling.
+
+    Do not rewrite checkpoint metadata: the original spelling is provenance.
+    The historical alias cannot opt a semantic sidecar into a different contract.
+    """
+    if layer is None:
+        return None
+    if not isinstance(layer, dict):
+        raise ValueError("supervision contract must be an object")
+    current, historical = layer.get("layer"), layer.get("version")
+    if "layer" in layer and "version" in layer and current != historical:
+        raise ValueError("conflicting supervision contract layer and version")
+    if "layer" not in layer and historical == SUPERVISION_LAYER:
+        return SUPERVISION_LAYER
+    if current in (SUPERVISION_LAYER, SEMANTIC_LAYER):
+        return current
+    raise ValueError(f"unknown checkpoint supervision contract: {current or historical}")
 
 
 class ConfigError(ValueError):
@@ -39,6 +61,8 @@ class DataSettings:
     subset_seed: int = 0
     supervision_layer: str | None = None
     cohort: str | None = None
+    semantic_arm: str | None = None
+    semantic_protocol_sha256: str | None = None
 
 
 @dataclass(frozen=True)
@@ -91,9 +115,17 @@ class ObjectiveSettings:
     # logit(no) at the decision position. 0 = off. It needs micro_batch_size 1: the two halves of a pair
     # then form one micro-batch, and optimizer steps are counted in examples.
     pair_rank_weight: float = 0.0
+    normalization: str = "legacy"
+    # Proposed engineering default only; identical in the two prospective arms.
+    decision_group_share: float = 0.2
 
     def is_default(self) -> bool:
-        return self.decision_token_weight == 1.0 and self.patch_task_weight == 1.0 and self.pair_rank_weight == 0.0
+        return self.normalization == "legacy" and self.decision_token_weight == 1.0 and self.patch_task_weight == 1.0 and self.pair_rank_weight == 0.0
+
+    def as_dict(self) -> dict[str, Any]:
+        return {k: v for k, v in asdict(self).items()
+                if not (k == "pair_rank_weight" and v == 0.0)
+                and not (self.normalization == "legacy" and k in {"normalization", "decision_group_share"})}
 
 
 @dataclass(frozen=True)
@@ -129,7 +161,7 @@ class TrainConfig:
         extra: dict[str, Any] = {"init_adapter": asdict(self.init_adapter)} if self.init_adapter else {}
         if self.objective is not None:
             # pair_rank_weight is recorded only when used, so v1 configs keep their recorded settings
-            extra["objective"] = {k: v for k, v in asdict(self.objective).items() if not (k == "pair_rank_weight" and v == 0.0)}
+            extra["objective"] = self.objective.as_dict()
         return {
             **extra,
             "run_name": self.run_name,
@@ -137,7 +169,7 @@ class TrainConfig:
             "revision": self.revision,
             # the learning-curve fields are recorded only when used, so earlier configs keep their recorded settings
             "data": {k: v for k, v in asdict(self.data).items() if not (k in ("train_fraction", "subset_seed") and self.data.train_fraction == 1.0)
-                     and not (k in ("supervision_layer", "cohort") and v is None)},
+                     and not (k in ("supervision_layer", "cohort", "semantic_arm", "semantic_protocol_sha256") and v is None)},
             "quantization": asdict(self.quantization),
             "lora": asdict(self.lora),
             "training": asdict(self.training),
@@ -215,15 +247,39 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
         pair = objective.pair_rank_weight
         if not isinstance(pair, (int, float)) or isinstance(pair, bool) or not 0 <= float(pair) <= 100:
             raise ConfigError("objective.pair_rank_weight must be a number in [0, 100]")
-        objective = ObjectiveSettings(float(objective.decision_token_weight), float(objective.patch_task_weight), float(pair))
+        if objective.normalization not in {"legacy", NORMALIZED_OBJECTIVE}:
+            raise ConfigError("unknown objective normalization")
+        share = objective.decision_group_share
+        if isinstance(share, bool) or not isinstance(share, (int, float)) or not 0 < share < 1:
+            raise ConfigError("decision_group_share must be in (0, 1)")
+        if objective.normalization == "legacy" and share != 0.2:
+            raise ConfigError("decision_group_share requires field-mean-v1")
+        if objective.normalization == NORMALIZED_OBJECTIVE and (objective.decision_token_weight != 1 or pair != 0):
+            raise ConfigError("field-mean-v1 uses group shares, not token weights or pair ranking")
+        objective = ObjectiveSettings(float(objective.decision_token_weight), float(objective.patch_task_weight), float(pair), objective.normalization, float(share))
         if objective.patch_task_weight != 1.0 and "patch" not in settings.tasks:
             raise ConfigError("objective.patch_task_weight needs the patch task in data.tasks")
         if objective.pair_rank_weight > 0 and training.micro_batch_size != 1:
             raise ConfigError("objective.pair_rank_weight needs training.micro_batch_size 1 (a pair forms its own micro-batch)")
     if settings.cohort not in (None, REDUCED_COHORT):
         raise ConfigError("unknown data.cohort")
-    if settings.supervision_layer not in (None, SUPERVISION_LAYER):
+    if settings.supervision_layer not in (None, SUPERVISION_LAYER, SEMANTIC_LAYER):
         raise ConfigError("unknown data.supervision_layer")
+    semantic = settings.supervision_layer == SEMANTIC_LAYER
+    if semantic:
+        if settings.semantic_arm not in {"control", "candidate"} or settings.cohort is not None:
+            raise ConfigError("semantic supervision requires control/candidate arm and no G1 cohort")
+        if training.seed != 1234 or objective is None or objective.normalization != NORMALIZED_OBJECTIVE:
+            raise ConfigError("semantic pilot requires seed 1234 and the matched normalized objective")
+        if not isinstance(settings.semantic_protocol_sha256, str) or not _SHA256.fullmatch(settings.semantic_protocol_sha256):
+            raise ConfigError("semantic supervision requires a frozen protocol SHA256")
+        reference = yaml.safe_load((PROJECT_ROOT / "configs/train/qlora_ornith15_9b_v6_to1_decision_w10.yaml").read_text())
+        if asdict(lora) != reference["lora"] or asdict(training) != reference["training"]:
+            raise ConfigError("semantic pilot requires the exact E2 LoRA modules and training schedule")
+    elif settings.semantic_arm is not None or settings.semantic_protocol_sha256 is not None:
+        raise ConfigError("semantic_arm requires the semantic supervision layer")
+    if objective is not None and objective.normalization == NORMALIZED_OBJECTIVE and not semantic:
+        raise ConfigError("field-mean-v1 is restricted to the explicitly gated semantic matched experiment")
     if settings.supervision_layer is not None or settings.cohort is not None:
         if (foundation.model_id != "ornith-ai/Ornith-1.5-9B"
                 or foundation.revision != "489cb97981b8654bcfcf30ce1f94ed1b62e07b53"
@@ -238,7 +294,8 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
                 or training.warmup_ratio != 0.03 or training.weight_decay != 0.0 or training.max_grad_norm != 1.0
                 or not training.gradient_checkpointing or training.save_every_steps != 10
                 or training.eval_every_steps != 10 or training.keep_last_checkpoints < 35
-                or objective != ObjectiveSettings(10.0, 1.0, 0.0)):
+                or (not semantic and objective != ObjectiveSettings(10.0, 1.0, 0.0))
+                or (semantic and objective.patch_task_weight != 1.0)):
             raise ConfigError("G1 requires the frozen E2 schedule and decision objective, with seed 1234 or 2")
     output_dir = PROJECT_ROOT / document["output_dir"]
     if not str(document["output_dir"]).startswith(("runs/", "artifacts/")):

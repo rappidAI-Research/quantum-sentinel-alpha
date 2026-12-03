@@ -1,0 +1,481 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "garden_semantic.schema.json",
+  "title": "Garden v7 immutable pending semantic candidate sidecar",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "garden-v7-semantic-v1"
+    },
+    "base_data_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "original": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "record_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "record_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "input_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "source_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "target_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "split": {
+                "enum": [
+                  "train",
+                  "validation"
+                ]
+              },
+              "pair_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_revision": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "repository": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "label": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "decision": {},
+                  "cwe": {},
+                  "start_line": {},
+                  "end_line": {},
+                  "alternate_cwes": {}
+                },
+                "required": [
+                  "decision",
+                  "cwe",
+                  "start_line",
+                  "end_line",
+                  "alternate_cwes"
+                ]
+              },
+              "evidence": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "record_id",
+              "record_sha256",
+              "input_sha256",
+              "source_sha256",
+              "target_sha256",
+              "split",
+              "pair_id",
+              "kind",
+              "source_revision",
+              "repository",
+              "label",
+              "evidence"
+            ]
+          },
+          "mechanical_facts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "enum": [
+                  "available",
+                  "unresolved"
+                ]
+              },
+              "extractor_version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "facts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "fact_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "enum": [
+                        "definition",
+                        "import",
+                        "call",
+                        "control",
+                        "operation"
+                      ]
+                    },
+                    "ast_kind": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "evidence_domain": {
+                      "const": "visible_syntax"
+                    },
+                    "source": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "record_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "source_sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "file": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "start_byte": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "end_byte": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "start_line": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "end_line": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "quote": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "record_id",
+                        "source_sha256",
+                        "file",
+                        "start_byte",
+                        "end_byte",
+                        "start_line",
+                        "end_line",
+                        "quote"
+                      ]
+                    },
+                    "details": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "fact_id",
+                    "kind",
+                    "ast_kind",
+                    "text",
+                    "evidence_domain",
+                    "source",
+                    "details"
+                  ]
+                }
+              },
+              "unknowns": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "parser_proof": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "extractor_version",
+              "facts",
+              "unknowns",
+              "parser_proof"
+            ]
+          },
+          "semantic_claims": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "claim_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "role": {
+                  "enum": [
+                    "program_behavior",
+                    "security_sensitive_input",
+                    "security_precondition",
+                    "trust_assumption",
+                    "state_change",
+                    "flow_relationship",
+                    "protection",
+                    "missing_protection",
+                    "decision_justification",
+                    "cwe_justification",
+                    "uncertainty"
+                  ]
+                },
+                "assumptions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "evidence_domain": {
+                  "enum": [
+                    "visible_syntax",
+                    "visible_semantics",
+                    "external_metadata"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "observed",
+                    "pending",
+                    "unsupported",
+                    "contradicted"
+                  ]
+                },
+                "fact_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "source_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "record_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "source_sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "file": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "start_byte": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "end_byte": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "start_line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "end_line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "quote": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "record_id",
+                      "source_sha256",
+                      "file",
+                      "start_byte",
+                      "end_byte",
+                      "start_line",
+                      "end_line",
+                      "quote"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "claim_id",
+                "text",
+                "role",
+                "assumptions",
+                "evidence_domain",
+                "status",
+                "fact_refs",
+                "source_refs"
+              ]
+            }
+          },
+          "candidate": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "status": {
+                "const": "pending"
+              },
+              "claim_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "kind": {
+                "enum": [
+                  "semantic_explanation",
+                  "mechanical_fact_inventory"
+                ]
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "text",
+              "status",
+              "claim_ids",
+              "kind",
+              "sha256"
+            ]
+          },
+          "context_assessment": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "const": "unreviewed"
+              },
+              "available": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "unavailable": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "sufficiency": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "status",
+              "available",
+              "unavailable",
+              "sufficiency"
+            ]
+          },
+          "label_status": {
+            "const": "unreviewed"
+          },
+          "review_status": {
+            "const": "pending"
+          },
+          "disputed": {
+            "type": "boolean"
+          },
+          "eligibility": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "semantic_training": {
+                "const": false
+              },
+              "control_training": {
+                "const": false
+              }
+            },
+            "required": [
+              "semantic_training",
+              "control_training"
+            ]
+          }
+        },
+        "required": [
+          "original",
+          "mechanical_facts",
+          "semantic_claims",
+          "candidate",
+          "context_assessment",
+          "label_status",
+          "review_status",
+          "disputed",
+          "eligibility"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "base_data_sha256",
+    "manifest_sha256",
+    "records"
+  ]
+}
