@@ -30,7 +30,7 @@ Review also inspected the current model-loading/cache/stop path, original E2 and
 6. Analyze historical fixed-checkpoint scores and generated responses from exact allowlisted development directories when present. Verify their own adapter, data, prompt and calibration provenance. Historical generation requires re-parsable stored output; truncated archives cannot be certified.
 7. Save deterministic aggregates plus private detailed diagnostics atomically into a new directory, without overwriting existing results.
 
-Historical coverage includes Foundation X-F, V6/E0, E2/E3, F1/F2, X-S/X-L, dev-v6 V3/V6/Foundation generated responses and F0's four NF4 checkpoints. Unknown or absent artifacts are recorded. F0 averaged adapters have a separate lineage contract and are explicitly not certified by the fixed-checkpoint path. Old generations with unsupported parser/scorer versions remain contextual documented evidence; this workflow does not pretend to emulate unimplemented historical parsers.
+Historical coverage includes Foundation X-F, original V3 fixed scores/calibrated generations, V6/E0, E2/E3, F1/F2, X-S/X-L, dev-v6 V3/V6/Foundation generated responses and F0's four NF4 checkpoints. Unknown or absent artifacts are recorded. F0 averaged adapters have a separate lineage contract and are explicitly not certified by the fixed-checkpoint path. V3 has no newly invented plateau policy; only its available fixed checkpoints are analyzed. Old generations with unsupported parser/scorer versions remain contextual documented evidence; this workflow does not pretend to emulate unimplemented historical parsers.
 
 ## What the outputs contain
 
@@ -39,6 +39,8 @@ Historical coverage includes Foundation X-F, V6/E0, E2/E3, F1/F2, X-S/X-L, dev-v
 `private.json` retains case-level score/decision errors and disagreement records, subgroup keys, detailed ROC/PR points, complete aggregate tables and private error details. Both files are mode 0600 in a new mode-0700 directory under `runs/eval/dso2/diagnostic-*`. An interruption before publication leaves only a private hidden temporary directory; rerunning creates a new report. No original archive is changed.
 
 Three-token softmax is conditional on those tokens; its ECE/Brier is not calibrated exploit probability. Missing binary scores make the full-cohort AUC unavailable; a clearly labeled scored-subset statistic is diagnostic only. Tiny subgroup counts are exposed and flagged, not ranked as reliable winners. Bootstrap intervals use a fixed seed and 2,000 replicates for exploratory diagnostics; original adoption uses its unchanged implementation. Grouped sensitivity is not a cure for selection bias.
+
+Three-token diagnostics use the archived rounded log-probabilities and a fixed tie order. Near-tied exports cannot recover the unrounded logits; recorded generated decisions remain a separate measurement. Historical score files may lack newer runtime fingerprints; their result explicitly retains the narrower historical-runtime-declaration status.
 
 Cheap shortcut probes use Laplace-smoothed presence Naive Bayes, fixed features and five connected repository/advisory folds. Fitting is training-only. External overlapping groups are excluded **only from the shortcut probe** with denominators reported, never from scientific model evaluation. Geometry is oracle-only. Lexical hash features and fitted vocabularies remain private. Near-duplicate search is approximate (same-language five-token shingles, four bottom-hash candidates, Jaccard >=0.85); absence of a match does not prove semantic uniqueness.
 
@@ -58,7 +60,11 @@ The owner next runs this CPU command and has the resulting aggregate independent
 
 ## Test status and limitations
 
-Local pre-disconnection run: 903 passed, 16 skipped, 10 known macOS/platform failures (local coding sandbox, shell pipeline and resource-limited extraction tests). The first 23 new integration/negative tests passed, including both split paths; subsequent historical/privacy tests require the final Linux CI. The development environment then disconnected; final source and test changes are reviewed and verified through the existing GitHub CI before handoff. This record must be updated with final CI results.
+The complete supported Linux CI passed on implementation commit `403e3f0d0953114a4c8aeb5ba436ca1bce4fb0d6`: [run 47118902232](https://github.com/rappidAI-Research/quantum-sentinel-alpha/actions/runs/47118902232). The base job passed 872 tests with 45 skips and the foundation configuration check. The model-library CPU job passed 200 tests with one skip and two existing PEFT warnings. These job counts overlap and must not be added as unique tests.
+
+The base job intentionally lacks model extras: its skips cover optional torch/Hugging Face tests, pinned foundation assets and the private Garden workdir. The CPU model job uses Python 3.12, PyTorch 2.15.0+cpu and Transformers 5.24.1; its one skip requires the locally cached pinned tokenizer. No Linux test failed. Neither job validates CUDA kernels, real weights or the private AWS exports.
+
+Earlier local pre-disconnection run: 903 passed, 16 skipped and 10 macOS/platform failures (coding sandbox, shell pipeline and resource-limited extraction), also present on the starting baseline. The first 23 new integration/negative tests passed locally. After the environment disconnected, the actual pushed source, historical calibration path, privacy checks and additional negative tests were verified by the Linux jobs above. The first CI iterations exposed incomplete test-backend revision/calibration provenance; the fixtures were completed without weakening production schema or identity checks.
 
 Skipped GPU/tokenizer/data integration paths require local pinned assets or real AWS artifacts. Passing synthetic fixtures does not establish real AWS compatibility. No claim is made to have measured AWS metrics, independently adjudicated labels or tested proposed GPU interventions.
 
@@ -68,8 +74,8 @@ Skipped GPU/tokenizer/data integration paths require local pinned assets or real
 |---|---|---|
 | Expanded evidence record | Completed as a sourced/documented register; numerical AWS reconciliation pending | Owner percentages may conceal different checkpoint/metric definitions |
 | Independent technical audit | Completed, references and narrow fixes above | Static review cannot establish runtime numerical equivalence |
-| CPU failure diagnostic | Implemented; final CI required before recommending AWS execution | Real private artifact variants may reveal additional supported/unsupported structures |
-| Regression tests / CI | Local baseline and integration results recorded; final Linux CI pending | Mock model/tokenizer results are not GPU tests |
+| CPU failure diagnostic | Completed implementation and Linux CI; real AWS execution pending | Real private artifact variants may reveal additional supported/unsupported structures |
+| Regression tests / CI | Completed supported Linux suite; skips and local platform failures recorded | Mock model/tokenizer results are not GPU tests |
 | Literature review | Completed with primary sources, contrary findings and license gaps | Most evidence is C/C++/Java and may not transfer |
 | Dataset / oracle-gap investigation | CPU implementation and controlled causal design completed; actual findings partially blocked by AWS | Geometry association does not establish exploitation; semantics needs qualified review |
 | Foundation / architecture assessment | Completed as an evidence-qualified assessment | No matched alternative-foundation measurements yet |

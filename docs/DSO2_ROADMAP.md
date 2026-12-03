@@ -17,6 +17,24 @@ Rank is an engineering/scientific judgment about information gained per dollar, 
 
 The +8-point and cross-pair floor in a **later G1 comparison** are inherited scientific criteria; the proposed context/probe thresholds are new, unapproved design choices. No pilot can retroactively change the historical G1 result. Exploratory multiple comparisons do not support an adoption claim.
 
+## Prediction architecture and minimum hybrid scope
+
+These are competing mechanisms, not a commitment to implement five heads:
+
+| Architecture | Why it might help | Cheap discriminator / strongest failure mode |
+|---|---|---|
+| Frozen hidden-state linear probe | Tests whether existing E2 representations separate classes better than the chosen first decision tokens. | Fit on training-only hidden states at one fixed prompt boundary; repository-grouped folds; compare three-token margin and a class-prior predictor. A source-only gain or failure on unseen groups rejects the representation-use explanation. |
+| Separate classification head | Removes JSON vocabulary competition and permits explicit three-class probabilities. | Only consider after the frozen probe shows useful signal. Compare frozen versus jointly updated backbone and include abstention; calibration remains validation-only. It can improve discrimination while losing evidence/localization, so detection-only gains are insufficient for a full replacement. |
+| Line-localization head | Scores visible source lines directly without autoregressively serializing coordinates. | Existing labels support some localization, but finding spans, fix differences and abstention call sites are not interchangeable semantic targets. Report each class separately, compare constant/random location and autonomous G1, and retain missing-region coverage. A better IoU alone does not establish better security decisions. |
+| Multi-task decision/localization objective | Makes supervision allocation explicit instead of changing it accidentally through target length. | Freeze a matched cohort and separate the decision-only baseline, auxiliary localization and loss-normalization change. Token/gradient audits precede training. This requires new authorization and must not reopen G0 by removing evidence. |
+| Separate candidate ranking | Chooses among independently proposed source regions or bounded security hypotheses. | Compare proposal recall first; if the right region is absent, ranking cannot recover it. Use static-only, uniform selection and the same model without ranking controls. This ranks inference candidates; it is distinct from repeating F1's positive/negative training-pair margin loss. |
+
+The probe is the first discriminator for direction E because it tests representation accessibility with no backbone update. None of these alternatives is known to outperform the current model.
+
+For direction C, keep four local interfaces: a parser/code index returns bounded definitions and call edges; a fixed static analyzer returns candidate locations plus explicitly represented missing edges; retrieval returns authorized facts with path/line/hash provenance and a token ceiling; the existing model returns the existing versioned security contract. Reject unsupported languages/constructs explicitly. Python dynamic calls, JS/TS framework dispatch and Go interface calls can make the graph incomplete; absence of a flow is not evidence of safety.
+
+Run analysis in an offline process with read-only input mounts, CPU/memory/time limits and no project imports, dependency installation, compilation, tests or shell commands derived from source text. Treat comments, strings and retrieved documents as untrusted data, never agent instructions. Do not feed advisory/fix labels into proposals. One controlled model call per candidate and a bounded candidate count are sufficient for the first system test; an autonomous agent framework is unnecessary. Budget/coverage errors remain incomplete analyses. Record static component recall and total scanned population so prefiltering cannot hide missed vulnerabilities.
+
 ## Primary next pilot: separate G1 location, geometry and procedure
 
 First execute the CPU diagnostic and independently review coverage, contradictions and geometry probes. If provenance fails, resolve that specific archive issue without replacing receipts. If artifacts reconcile, seek approval for **DSO2-P1**, using existing adapters only.

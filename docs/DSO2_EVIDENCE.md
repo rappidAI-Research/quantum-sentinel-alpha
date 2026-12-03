@@ -77,11 +77,7 @@ These are external findings and methodological precedents. The numerical effects
 
 ## Legacy local archive inventory
 
-From the existing AWS checkout with its project environment, run
-
-```bash
-.venv/bin/python -B -m sentinel.eval.dso2_archive
-```
+The old `sentinel.eval.dso2_archive` entry point remains available to reproduce the earlier lineage inventory. The owner handoff now uses the single comprehensive `sentinel.eval.dso2` command in [the review](DSO2_REVIEW.md#readiness-and-one-owner-action), which includes this inventory plus scientific diagnostics. Do not treat the legacy inventory as the DSO2 analysis.
 
 Each invocation creates a private JSON file under `runs/eval/dso2/` and prints its path. Exit 0 means all listed lineage checks agreed. Exit 2 indicates a missing, malformed, inconsistent or blocked input. Inspect the named check locally. Keep all originals. A blocked dependent check carries no measurement.
 
