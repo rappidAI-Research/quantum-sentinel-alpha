@@ -2,7 +2,7 @@
 
 The project retains calibrated full-cohort E2 step 200 as its reference. The owner suspended G0, G2 and the second matched G1 seed. The reduced E2 control answers a separate question about the matched cohort.
 
-The owner supplied the AWS results below. Counts marked as inferred use the documented denominators and rounded percentages. The private artifacts have yet to be independently reconciled. This independent extension starts from PR #27 at `1091602ed8cb78592f6dba96a17b5e7116312909`. Source-artifact measurements remain pending the AWS CPU diagnostic. See [technical review](DSO2_REVIEW.md), [literature/foundations](DSO2_LITERATURE.md), and [ranked roadmap](DSO2_ROADMAP.md).
+The owner supplied the AWS results below. Counts marked as inferred use documented denominators and rounded percentages. The real CPU diagnostic at `7168cfddd44501e3eb379bfbcc1aceba1fb66888` has now verified all eight matched evaluations and four checkpoints, with consistent archive lineage. The delivered `DSO2-shareable.json` has SHA256 `9312bcfc98d81ef764f5e3ba5ac5d0fbdf0336bb4e1d76caa7227067f66213f9`. Its aggregates were inspected for this update; private AWS source artifacts were not copied or replayed in the development environment. The original review started at `1091602ed8cb78592f6dba96a17b5e7116312909`. See [technical review](DSO2_REVIEW.md), [literature/foundations](DSO2_LITERATURE.md), [ranked roadmap](DSO2_ROADMAP.md) and [P1 protocol](DSO2_P1_PROTOCOL.md).
 
 ## Decision record
 
@@ -15,7 +15,7 @@ The owner supplied the AWS results below. Counts marked as inferred use the docu
 | Step 340, exploratory development cross-pair AUC | 0.7250 | 0.7065 | −0.0185 |
 | Step 340, exploratory validation cross-pair AUC | 0.7131 | 0.7329 | +0.0198 |
 
-At the primary checkpoint, the minimum gain required 12 additional wins over 117. G1 fell 17 short of 129. The development floor was 0.7254 and G1 missed it by 0.0092. Validation cleared its own floor. The two failures independently rule out adoption. A paired confidence interval, tie counts and complete score coverage remain unverified. The observed result alone cannot establish statistical inferiority.
+At the primary checkpoint, the minimum gain required 12 additional wins over 117. G1 fell 17 short of 129. The development floor was 0.7254 and G1 missed it by 0.0092. Validation cleared its own floor. The two failures independently rule out adoption. The AWS diagnostic reports complete score coverage, paired 95% interval [-10.67, +4.00] percentage points, and repository-cluster sensitivity [-10.12, +3.42] points for the -3.33-point ordering difference. The observed result does not establish statistical inferiority.
 
 Both seeds must pass under the recorded rule. Even a perfect second seed cannot change adoption. The owner describes the stop as predeclared. The repository documents the two-seed conjunction. The date of any separate advance stopping instruction remains unverified. Record seed 2 as suspended with outcome unknown. Keep step 340 exploratory. [Original gates](DSO1_AUDIT.md#8-revised-dso1-plan) · [Matched protocol](DSO1_G1_PROTOCOL.md)
 
@@ -28,7 +28,7 @@ The validation split contains 70 positives, 58 negatives and 18 abstention targe
 | Step 340 validation quantity | Inferred count | Interpretation |
 |---|---:|---|
 | Oracle recall 82.86% | 58/70 | Training-time decision under the supplied target prefix |
-| Oracle FPR approximately 20.69% | approximately 12/58 | Owner-supplied training screenshot; reconcile with checksummed checkpoint and final run logs |
+| Oracle FPR 20.69% | 12/58, inferred from rounded rate | AWS diagnostic reconciled checksummed checkpoint and final run logs |
 | Autonomous recall 45.71% | 32/70 | 38 positives received another decision |
 | Autonomous FPR 25.86% | 15/58 | The remaining 43 include any abstentions on negatives |
 | Autonomous precision 68.09% | 32/47 | The scorer omits abstention targets from this denominator |
@@ -147,3 +147,21 @@ Finding targets originate in vulnerability spans, negative targets in visible fi
 | Current metrics establish ordinary-code usefulness (unsupported) | Balanced enriched benchmark metrics | Low prevalence makes false alerts dominant | Independently reviewed ordinary-code population and operating-point confirmation |
 
 No local automatic statistic establishes exploitability, missing knowledge, causal reasoning failure or semantic label correctness. The diagnostic makes the available evidence inspectable and narrows which interventions are worth paying for.
+
+
+## AWS CPU evidence received for DSO2-P1 (2026-12-03)
+
+These are measurements in the delivered aggregate above, not new GPU results. The owner-run diagnostic reports **164 verified, 428 rejected with KeyError, two missing** checks. Rejections break down as 398 historical score checks, four precision checks and 26 generated/calibrated checks. They do not invalidate the eight independently verified matched evaluations. The systematic reader defect is documented in the P1 review below; re-reading the actual historical files on AWS remains necessary to determine how many pass the corrected reader.
+
+| Observation | Measured scope | Interpretation / strongest alternative |
+|---|---|---|
+| G1 oracle recall 88.57% / 82.86%, oracle FPR 24.14% / 20.69% at steps 200 / 340 | Reconciled checkpoint and final training logs; NF4 target-prefix three-token decisions | An oracle signal exists under that procedure; it is not a matched BF16 localization effect. |
+| Autonomous generated recall 44.29% / 45.71% | BF16 validation generated responses | Requires P1's identical score procedure before attributing the gap to regions. |
+| 24 of 25 multi-region validation targets are negative | Findings: 69 single/1 double; negatives: 34 single/24 multiple; abstain: 18 single | Concrete class-correlated annotation geometry; model exploitation remains unproven. |
+| Geometry Naive Bayes validation accuracy 53.42% | Training-fitted diagnostic probe, as owner reported | Cheap geometry contains some label signal; not an estimate of G1's reliance on it. |
+| Within-finding overlap/correctness Pearson r = 0.1088 / 0.1136 | Validation, steps 200 / 340 | Weak positive association; selected/ambiguous targets, limited sample size and downstream errors can mask causal location value. |
+| Decision-loss share, E2 → G1: finding 0.16030 → 0.12340; negative 0.22354 → 0.14046; abstain 0.20028 → 0.14725 | Frozen reduced training token audit, nominal weight 10 | Objective coefficients change with extra supervised tokens, especially negatives. This is not a measurement of gradient norms or proof of a performance cause. |
+| 77% title-like evidence, 9.43% mentions a code identifier, 36.2% references withheld definitions | Original real training findings, reported CPU text heuristics | A semantic/context hypothesis, not proof that labels are wrong or that naming identifiers improves learning. |
+| Historical uncalibrated F1 step 200 recall 51.33% vs E2 41.59%; FPR 18.18% vs 15.15% | Development generated metrics supplied by owner and included in historical evidence review | A meaningful intermediate recall/FPR tradeoff. It is not a same-FPR gain or a successful adoption outcome. |
+
+P1 is now implemented for separately approved inference. It uses no new training and retains every original receipt, data hash and historical protocol. The new frozen score-only protocol and exact commands are in [DSO2_P1_PROTOCOL.md](DSO2_P1_PROTOCOL.md). There are no P1 causal results yet.

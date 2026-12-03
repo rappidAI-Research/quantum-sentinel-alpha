@@ -363,7 +363,7 @@ def collect(report=None):
                         for arm in ("e2", "g1") for split in cohorts)
         report.public["primary_seed1234_original_gate"] = (compare.adoption(rows["e2"], rows["g1"], cohorts, sizes) if available
             else {"passed": False, "status": "inconclusive_missing_scores_or_cross_pairs"})
-    historical(report, cohorts, metadata, targets)
+    report.attempt("history/collection", historical, report, cohorts, metadata, targets)
     report.public["missing"].update(causal_oracle_interventions="requires separately approved matched BF16 inference",
         independent_human_adjudication="unavailable", second_seed="owner suspended",
         ordinary_code_prevalence="unmeasured", new_foundation_measurements="requires approval")

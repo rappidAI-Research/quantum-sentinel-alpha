@@ -11,6 +11,7 @@ import time
 
 from sentinel.eval import g1_contract as contract
 from sentinel.eval.dso2_p1_protocol import stem
+from sentinel.eval.checkpoint import canonical_sha256
 from sentinel.eval.g1_backend import G1Backend, RegionBoundary, DecisionStep, NonfiniteDecision
 
 
@@ -89,6 +90,8 @@ class PilotBackend(G1Backend):
             if decision.logprob is None:
                 missing = missing or "missing_decision_logits"
         return {"ranges": contract.region_objects(ranges) if ranges else None,
+                "region_prefix_token_ids": prefix[0, prompt_tokens:].tolist(),
+                "region_prefix_sha256": canonical_sha256(prefix[0, prompt_tokens:].tolist()),
                 "logprob": decision.logprob if missing is None else None, "missing": missing,
                 "greedy_in_decisions": decision.greedy_in_decisions,
                 "prompt_tokens": prompt_tokens, "region_prefix_tokens": prefix_tokens,

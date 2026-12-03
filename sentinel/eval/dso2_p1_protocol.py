@@ -118,7 +118,8 @@ def schedule(interventions):
     for step in POLICY["steps"]:
         # Counterbalance conditions within each case; identical across checkpoints.
         order = {rid: i for i, rid in enumerate(dict.fromkeys(r["source_case_id"] for r in interventions))}
-        for row in sorted(interventions, key=lambda r: (order[r["source_case_id"]], key("condition-order", r))):
+        for row in sorted(interventions, key=lambda r: (order[r["source_case_id"]],
+                key("condition-order", r["source_case_id"], r["condition"], r["draw"]))):
             result.append({**row, "step": step,
                            "case_id": key(VERSION, step, row["source_case_id"], row["condition"], row["draw"])})
     return result
@@ -137,6 +138,7 @@ def summarize(rows, jobs, cases, metadata):
     for step in POLICY["steps"]:
         for condition in CONDITIONS:
             per_case, matrix, missing, timings, tokens = {}, defaultdict(float), Counter(), [], []
+            prefix_tokens, global_choices = [], []
             count = 3 if condition in ("random", "geometry_random") else 1
             for case in cases:
                 rid, expected = case["case_id"], case["expected_decision"]
@@ -152,13 +154,15 @@ def summarize(rows, jobs, cases, metadata):
                         analysis.validate_logits(logits)
                         decision = max(contract.DECISIONS, key=logits.get)
                         margins.append(finding_score({"logprob": {k: round(v, 6) for k, v in logits.items()}}))
+                        global_choices.append(row["greedy_in_decisions"])
                     else:
                         missing[(row or {}).get("missing") or "not_completed"] += 1
                     predictions.append(decision)
                     matrix[expected, decision] += 1 / count
-                    if row and row.get("latency_seconds") is not None:
+                    if row and row.get("latency_seconds") is not None and not job["planned_missing"]:
                         timings.append(row["latency_seconds"])
                         tokens.append(row["generated_tokens"])
+                        prefix_tokens.append(row["region_prefix_tokens"])
                 per_case[rid] = {"margin": mean(margins) if len(margins) == count else None,
                     "finding": predictions.count("finding") / count, "abstain": predictions.count("abstain") / count,
                     "correct": predictions.count(expected) / count, "missing": predictions.count("invalid") / count}
@@ -183,7 +187,11 @@ def summarize(rows, jobs, cases, metadata):
                 "pairs": n_pairs, "scored_pairs": n_scored, "ties": ties,
                 "strict_ordering": analysis.ratio(wins, n_pairs) if n_scored == n_pairs else None,
                 "strict_ordering_missing_bounds": [analysis.ratio(wins, n_pairs), analysis.ratio(wins + n_pairs - n_scored, n_pairs)],
-                "latency_seconds": analysis.distribution(timings), "generated_tokens": analysis.distribution(tokens)}
+                "latency_seconds": analysis.distribution(timings), "generated_tokens": analysis.distribution(tokens),
+                "region_prefix_tokens": analysis.distribution(prefix_tokens),
+                "generation_tokens_per_second": analysis.ratio(sum(tokens), sum(timings)),
+                "global_argmax_in_decisions": analysis.ratio(sum(global_choices), len(global_choices)),
+                "global_argmax_measured_scores": len(global_choices)}
             aggregates[name] = per_case, pair_values
         for newer, older in (("oracle", "geometry_random"), ("geometry_random", "random"), ("static", "autonomous"), ("oracle", "autonomous")):
             a, pa = aggregates[f"{step}/{older}"]

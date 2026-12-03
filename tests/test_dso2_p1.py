@@ -31,10 +31,14 @@ def prepared(scientific_archive, monkeypatch):
 
 
 def observation(job, logprob=None, missing=None):
+    ranges = job["ranges"] or [{"start_line": 1, "end_line": 1}]
+    ids = DecodeTokenizer()(protocol.stem(compare.contract.checked_regions(ranges, None)))["input_ids"]
     return {**job, "ranges": job["ranges"] or [{"start_line": 1, "end_line": 1}],
             "logprob": logprob or {"finding": -2., "no_finding": -1., "abstain": -3.},
             "missing": missing, "greedy_in_decisions": True,
-            "prompt_tokens": 30, "region_prefix_tokens": 20, "generated_tokens": 1, "latency_seconds": 1.}
+            "prompt_tokens": 30, "region_prefix_tokens": len(ids),
+            "region_prefix_token_ids": ids, "region_prefix_sha256": canonical_sha256(ids),
+            "generated_tokens": len(ids)+1 if job["condition"] == "autonomous" else 1, "latency_seconds": 1.}
 
 
 def test_historical_writer_v1_no_git_and_cli_source(scientific_archive, tmp_path):
@@ -68,6 +72,15 @@ def test_optional_history_rejection_is_visible_not_matched_veto(scientific_archi
     report = json.loads(next((tmp_path / "runs/eval/dso2").glob("diagnostic-*/shareable.json")).read_text())
     assert report["checks"]["history/old/missing_field"] == {"status": "rejected", "error_type": "KeyError"}
     assert report["matched_complete"]
+
+
+def test_optional_history_collection_exception_is_contained(scientific_archive, monkeypatch):
+    def broken(*args):
+        raise ValueError("unsupported optional history format")
+    monkeypatch.setattr(dso2, "historical", broken)
+    report = dso2.collect()
+    assert report.public["checks"]["history/collection"]["status"] == "rejected"
+    assert len(p1.verified_inputs()[-1]) == 8
 
 
 def test_freeze_governance_real_eight_formats_and_no_source_exports(prepared):
@@ -171,6 +184,26 @@ def test_coverage_random_draw_denominators_uncertainty(prepared):
     assert all(c["code"] not in json.dumps(partial) for c in cases)
 
 
+def test_random_margin_average_is_not_draw_level_pseudoreplication(prepared):
+    inputs, plan, cases = prepared
+    labels = {c["case_id"]: c["expected_decision"] for c in cases}
+    rows = [observation(j) for j in plan["jobs"]]
+    for row in rows:
+        finding = labels[row["source_case_id"]] == "finding"
+        if row["condition"] == "oracle":
+            row["logprob"] = {"finding": -.2 if finding else -3., "no_finding": -3. if finding else -.2, "abstain": -4.}
+        elif row["condition"] == "geometry_random":
+            row["logprob"] = {"finding": (-11. if row["draw"] == 2 else -1.) if finding else -2.,
+                              "no_finding": (-1. if row["draw"] == 2 else -2.) if finding else -1., "abstain": -4.}
+    meta = dso2.analysis.features(cases, inputs[0].verified_records.manifest)
+    report = protocol.summarize(rows, plan["jobs"], cases, meta)
+    assert report["conditions"]["200/oracle"]["strict_ordering"] == 1
+    assert report["conditions"]["200/geometry_random"]["strict_ordering"] == 0
+    assert report["conditions"]["200/geometry_random"]["recall"] == pytest.approx(2/3)
+    assert report["contrasts"]["200/oracle-minus-geometry_random"]["ordering_difference"] == 1
+    assert report["contrasts"]["200/oracle-minus-geometry_random"]["total_pairs"] == len(compare.complete_pairs(cases))
+
+
 def test_budget_and_missing_score_stopping(prepared):
     _, plan, _ = prepared
     rows = [observation(j) for j in plan["jobs"]]
@@ -264,3 +297,86 @@ def test_scoring_common_generation_step_and_boundary_failures():
     assert instance.score_calls == 2
     instance.region_text = protocol.stem(((99,99),))
     assert instance.score_region(messages, 3)["missing"] == "out_of_bounds_region"
+
+
+def test_real_worker_interrupt_resume_environment_and_private_output(prepared, monkeypatch):
+    import time
+    inputs, plan, cases = prepared
+    before = {path: path.read_bytes() for path in compare.PROJECT_ROOT.rglob("*") if path.is_file()}
+    monkeypatch.setenv("DSO2_P1_GPU_APPROVED", "1")
+    monkeypatch.setattr(p1.signal, "setitimer", lambda *args: None)
+    monkeypatch.setattr(p1, "release_backend", lambda _: None)
+    calls, loads = [], []
+    fail = [True]
+    class Fake:
+        def __init__(self, *args, adapter):
+            self.step = int(adapter.parent.name.removeprefix("step-"))
+        def set_abort_check(self, fn):
+            self.abort = fn
+        def load(self):
+            loads.append(self.step)
+        def describe(self):
+            return {"resolved_revision": plan["binding"]["model"]["revision"], "loaded_dtype": "bfloat16",
+                    "adapter_verification": {"ok": True}, "gpu_name": "fixture", "cuda_version": "fixture",
+                    "inference_cache": {"enabled": True, "cache_implementation": "native"}}
+        def score_region(self, messages, lines, ranges):
+            if len(calls) == 3 and fail[0]:
+                fail[0] = False
+                raise InterruptedError("simulated token interruption")
+            calls.append(self.step)
+            ids = DecodeTokenizer()(protocol.stem(ranges or ((1,1),)))["input_ids"]
+            return {"ranges": compare.contract.region_objects(ranges or ((1,1),)),
+                    "logprob": {"finding": -2., "no_finding": -1., "abstain": -3.}, "missing": None,
+                    "greedy_in_decisions": True,
+                    "prompt_tokens": len(DecodeTokenizer()(backend.prompt_text(DecodeTokenizer(), messages))["input_ids"]),
+                    "region_prefix_tokens": len(ids),
+                    "region_prefix_token_ids": ids, "region_prefix_sha256": canonical_sha256(ids),
+                    "generated_tokens": len(ids)+1 if ranges is None else 1, "latency_seconds": 1.}
+    monkeypatch.setattr(p1, "PilotBackend", Fake)
+    ledger = {"version": 1, "hourly_usd": 1.861, "attempts": [],
+              "active": {"stage": "pilot", "name": protocol.VERSION, "started_unix": time.time(), "limit_seconds": 9000}}
+    put(p1.root() / "budget.json", ledger)
+    args = SimpleNamespace(seconds=9000, elapsed_before=0)
+    assert p1.worker(args) == INCOMPLETE_EXIT_CODE
+    initial = p1.read_observations(plan, cases)
+    assert len(initial) == 3
+    # A torn final append is recovered by the existing checkpoint writer on resume.
+    checkpoint = EvalCheckpoint(p1.root() / "observations.checkpoint")
+    with checkpoint.cases_path.open("ab") as stream:
+        stream.write(b'{"partial":')
+    assert p1.worker(args) == 0
+    records = p1.read_observations(plan, cases)
+    assert len(records) == len(plan["jobs"]) == len(calls)
+    assert loads == [200, 200, 340]
+    assert records[:3] == initial
+    report = json.loads((p1.root() / "shareable.json").read_text())
+    assert report["complete"] and report["conditions"]["200/oracle"]["score_coverage"] == 1
+    assert all(c["code"] not in json.dumps(report) and c["case_id"] not in json.dumps(report) for c in cases)
+    assert all(path.read_bytes() == value for path, value in before.items())
+    manifest = json.loads(checkpoint.manifest_path.read_text())
+    manifest["environment"]["loaded_dtype"] = "float32"
+    put(checkpoint.manifest_path, manifest)
+    with pytest.raises(ValueError, match="environment"):
+        p1.read_observations(plan, cases)
+
+
+def test_hard_ceiling_persists_across_attempts(tmp_path):
+    from sentinel.eval.research_budget import locked_budget, BudgetExhausted
+    with locked_budget(tmp_path, 3*1.861, 1.861, 3, 180) as budget:
+        active = {"stage": "pilot", "name": protocol.VERSION, "limit_seconds": 10800, "started_unix": 0}
+        budget._finish(active, 10800, "watchdog")
+    with locked_budget(tmp_path, 3*1.861, 1.861, 3, 180) as resumed:
+        assert resumed.available("pilot") == 0
+        with pytest.raises(BudgetExhausted):
+            resumed.run(["must-never-launch"], "pilot", protocol.VERSION)
+
+
+def test_real_container_static_worker():
+    executor = static.ContainerExecutor()
+    try:
+        executor.preflight()
+    except static.IsolationUnavailable as exc:
+        pytest.skip(str(exc))
+    result, proof = static.proposals([{"case_id": "case", "code": 'def f(x):\n    return eval(x)\n', "language": "python"}])
+    assert proof["available"] and result["case"]["ranges"] == ((1,2),)
+    assert result["case"]["screen"] == "finding"

@@ -93,3 +93,8 @@ Use actual AWS instance rate R USD/hour and wall time H: cost = R*H, plus storag
 2. Review original versus reduced dataset geometry, class-conditional overlaps, paired disagreements, confidence and train-only shortcut probes. Identify which causal explanations remain plausible.
 3. Owner chooses P1 or fallback P2 and explicitly approves its frozen scope/budget. Do not implement or launch a new training strategy first.
 4. Only a controlled, practically meaningful signal justifies independent confirmation or a new training authorization. If no signal survives controls, prioritize qualified semantic/context audit rather than another training sweep.
+
+
+## P1 implementation freeze
+
+The owner authorized P1 engineering after the real CPU report. [DSO2_P1_PROTOCOL.md](DSO2_P1_PROTOCOL.md) freezes the executable score-only realization, selection/randomization rules, same-BF16 measurement, explicit static noncoverage treatment and shared three-hour budget before inference. The optional complete-response subset is disabled. GPU execution still needs separate owner approval after the consolidated CPU preflight. P1 is a mechanism pilot, not a G1 adoption retry. No useful nonprivileged signal should lead to the E2 semantic-context pilot rather than repeated region-policy tuning.

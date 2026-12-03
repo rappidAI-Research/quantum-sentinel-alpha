@@ -176,6 +176,9 @@ def preflight(hourly):
 
 def verify_plan(plan, inputs):
     data, receipt, cohort, targets, evaluations = inputs
+    if (type(plan.get("hourly_usd")) not in (int, float) or not math.isfinite(plan["hourly_usd"])
+            or plan["hourly_usd"] <= 0):
+        raise ValueError("invalid frozen hourly rate")
     if plan["protocol"] != protocol.POLICY or plan["git"] != git_state() or plan["packages"] != package_versions():
         raise ValueError("P1 code, package or policy fingerprint differs")
     dso2.archive.commit({"git": plan["git"]})
@@ -214,12 +217,25 @@ def validate_observation(row, job, case, plan):
     for name in ("prompt_tokens", "region_prefix_tokens", "generated_tokens"):
         if type(row.get(name)) is not int or row[name] < 0:
             raise ValueError("invalid pilot token accounting")
+    ids = row.get("region_prefix_token_ids")
+    if (not isinstance(ids, list) or len(ids) != row["region_prefix_tokens"]
+            or any(type(i) is not int or i < 0 for i in ids)
+            or row.get("region_prefix_sha256") != canonical_sha256(ids)
+            or (row["logprob"] is not None and set(ids).intersection(plan["tokens"]["identity"]["stop_ids"]))):
+        raise ValueError("invalid private region token trace")
     budget = plan["tokens"]["budget"]
     if (row["region_prefix_tokens"] > budget["region_tokens"]
             or row["prompt_tokens"] + row["region_prefix_tokens"] + 1 > budget["context_tokens"]
             or row["generated_tokens"] > (budget["region_tokens"] + 1 if job["condition"] == "autonomous" else 1)
             or type(row.get("greedy_in_decisions")) is not bool):
         raise ValueError("observation violates the frozen generation contract")
+    if job["planned_missing"]:
+        if any(row[k] for k in ("generated_tokens", "region_prefix_tokens", "prompt_tokens")):
+            raise ValueError("unavailable condition claims model execution")
+    elif row["logprob"] is not None:
+        expected_tokens = row["region_prefix_tokens"] + 1 if job["condition"] == "autonomous" else 1
+        if row["generated_tokens"] != expected_tokens or row["prompt_tokens"] == 0 or row["region_prefix_tokens"] == 0:
+            raise ValueError("successful score has inconsistent token accounting")
     t = row.get("latency_seconds")
     if type(t) not in (int, float) or not math.isfinite(t) or t < 0:
         raise ValueError("invalid pilot latency")
@@ -261,11 +277,70 @@ def save_report(plan, rows, cases, data, stopped=None):
     return result
 
 
+def read_observations(plan, cases):
+    checkpoint = EvalCheckpoint(private_root() / "observations.checkpoint")
+    if not checkpoint.exists():
+        if checkpoint.directory.exists() and any(checkpoint.directory.iterdir()):
+            raise ValueError("pilot observations have no manifest")
+        return []
+    manifest = dso2.archive.read(checkpoint.manifest_path)
+    fingerprint = {"p1_plan_sha256": canonical_sha256(plan)}
+    if (manifest["checkpoint_version"] != "1" or manifest["fingerprint"] != fingerprint
+            or manifest["fingerprint_sha256"] != canonical_sha256(fingerprint)
+            or manifest["git_commit"] != plan["git"]["commit"]
+            or any(s["commit"] != plan["git"]["commit"] or s["dirty"] is not False for s in manifest["code_states"])):
+        raise ValueError("pilot observation manifest differs from frozen plan")
+    records = checkpoint.inspect_cases(plan["jobs"])
+    indexed = {c["case_id"]: c for c in cases}
+    tokenizer, identity = g1_compatibility.load_tokenizer(None, offline=True)
+    if identity != plan["tokens"]["identity"]:
+        raise ValueError("observation replay tokenizer differs")
+    prompt_lengths = {}
+    for job in plan["jobs"]:
+        if job["case_id"] in records:
+            row = records[job["case_id"]]
+            validate_observation(row, job, indexed[job["source_case_id"]], plan)
+            if not job["planned_missing"]:
+                rid = job["source_case_id"]
+                if rid not in prompt_lengths:
+                    rendered = prompt_text(tokenizer, build_messages(indexed[rid], compare.contract.PROMPT_VERSION))
+                    prompt_lengths[rid] = len(tokenizer(rendered, add_special_tokens=False)["input_ids"])
+                if row["prompt_tokens"] != prompt_lengths[rid]:
+                    raise ValueError("pilot original prompt token count differs")
+                if row["logprob"] is not None:
+                    ids = row["region_prefix_token_ids"]
+                    text = tokenizer.decode(ids, skip_special_tokens=False, clean_up_tokenization_spaces=False)
+                    boundary = compare.contract.decision_boundary(text)
+                    if (not boundary or boundary[0] != text or compare.contract.region_objects(boundary[1]) != row["ranges"]
+                            or compare.contract.decision_tokens(tokenizer, text, ids) != plan["tokens"]["decision_token_ids"]):
+                        raise ValueError("stored decision boundary cannot be replayed")
+                env = manifest["environment"] or {}
+                if (env.get("verified_revision") != plan["binding"]["model"]["revision"]
+                        or env.get("loaded_dtype") != "bfloat16" or env.get("adapter_verified") is not True
+                        or env.get("inference_cache_enabled") is not True):
+                    raise ValueError("pilot observations lack a verified loaded environment")
+    return list(records.values())
+
+
+def release_backend(backend):
+    import gc
+    import torch
+    backend._model = None
+    gc.collect()
+    torch.cuda.empty_cache()
+
+
 def worker(args):
     if os.environ.get("DSO2_P1_GPU_APPROVED") != "1":
         raise ValueError("separate owner GPU approval required")
     if not 0 < args.seconds <= 10800 or not 0 <= args.elapsed_before < 10800 or args.seconds + args.elapsed_before > 10800.01:
         raise ValueError("worker exceeds the experiment ceiling")
+    ledger = dso2.archive.read(private_root() / "budget.json")
+    active = ledger.get("active") or {}
+    if (active.get("stage") != "pilot" or active.get("name") != protocol.VERSION
+            or active.get("limit_seconds") != args.seconds
+            or abs(sum(a["seconds"] for a in ledger["attempts"]) - args.elapsed_before) > .01):
+        raise ValueError("worker requires the active supervisor budget reservation")
     signal.setitimer(signal.ITIMER_REAL, args.seconds)  # independent orphan watchdog, includes loading
     started = time.monotonic()
     plan = dso2.archive.read(private_root() / "plan.json")
@@ -274,6 +349,7 @@ def worker(args):
     data, receipt = inputs[:2]
     by_id = {c["case_id"]: c for c in cases}
     checkpoint = EvalCheckpoint(private_root() / "observations.checkpoint")
+    read_observations(plan, cases)  # validates the stored environment before any reload
     completed = checkpoint.open({"p1_plan_sha256": canonical_sha256(plan)}, plan["jobs"], plan["git"])
     for job in plan["jobs"]:
         if job["case_id"] in completed:
@@ -291,15 +367,13 @@ def worker(args):
                 case = by_id[job["source_case_id"]]
                 if job["planned_missing"]:
                     observed = {"ranges": None, "logprob": None, "missing": job["planned_missing"], "greedy_in_decisions": False,
-                                "prompt_tokens": 0, "region_prefix_tokens": 0, "generated_tokens": 0, "latency_seconds": 0.}
+                                "prompt_tokens": 0, "region_prefix_tokens": 0, "generated_tokens": 0, "latency_seconds": 0.,
+                                "region_prefix_token_ids": [], "region_prefix_sha256": canonical_sha256([])}
                 else:
                     if current_step != job["step"]:
                         if backend is not None:
+                            release_backend(backend)
                             del backend
-                            import gc
-                            import torch
-                            gc.collect()
-                            torch.cuda.empty_cache()
                         cfg = reduced.config_for("g1", 1234)
                         adapter, _ = compare._pinned_checkpoint(1234, data, step=job["step"])
                         backend = PilotBackend(cfg.model_id, cfg.revision, RuntimeSettings(), compare.generation_for(receipt), adapter=adapter)
@@ -322,10 +396,15 @@ def worker(args):
                     print(f"P1 step {job['step']}: {len(completed)}/{len(plan['jobs'])} outputs saved; {(args.seconds-time.monotonic()+started)/60:.1f} min left", flush=True)
         except InterruptedError:
             reason = stop.reason or "interrupted"
+        except dso2.ERRORS:
+            reason = "execution_failure"
+            raise
         finally:
+            reason = reason or stop_reason(list(completed.values()), plan["jobs"], time.monotonic() - started, args.seconds, load_seconds)
             save_report(plan, list(completed.values()), cases, data, reason)
+            signal.setitimer(signal.ITIMER_REAL, 0)
     signal.setitimer(signal.ITIMER_REAL, 0)
-    if len(completed) != len(plan["jobs"]):
+    if len(completed) != len(plan["jobs"]) or reason:
         print(f"P1 stopped: {reason}; completed outputs preserved. Resume uses the SAME plan and remaining budget.")
         return INCOMPLETE_EXIT_CODE
     print(f"P1 complete: {root() / 'shareable.json'}; step 340 remains exploratory")
@@ -342,6 +421,12 @@ def run():
     with locked_budget(root(), 3 * hourly, hourly, 3, 180) as budget:
         command = [sys.executable, "-m", "sentinel.eval.dso2_p1", "_worker"]
         code = budget.run(command, "pilot", protocol.VERSION)
+        # A hard watchdog cannot run worker finally blocks. Reconstruct only from
+        # verified, committed observations; never reload a GPU for reporting.
+        inputs = verified_inputs()
+        cases = verify_plan(plan, inputs)
+        rows = read_observations(plan, cases)
+        save_report(plan, rows, cases, inputs[0], None if code == 0 else f"supervisor_exit_{code}")
         print(f"Cumulative reserved-work runtime: {budget.elapsed()/3600:.2f}/3 h; estimated USD {budget.usd(budget.elapsed()):.2f}. EC2 billing continues independently.")
         return code
 
@@ -368,13 +453,11 @@ def main(argv=None):
         plan = dso2.archive.read(private_root() / "plan.json")
         inputs = verified_inputs()
         cases = verify_plan(plan, inputs)
-        checkpoint = EvalCheckpoint(private_root() / "observations.checkpoint")
-        records = checkpoint.inspect_cases(plan["jobs"])
-        for job in plan["jobs"]:
-            if job["case_id"] in records:
-                case = next(c for c in cases if c["case_id"] == job["source_case_id"])
-                validate_observation(records[job["case_id"]], job, case, plan)
-        save_report(plan, list(records.values()), cases, inputs[0], "cpu_report_only")
+        import fcntl
+        with (private_root() / "workflow.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            records = read_observations(plan, cases)
+            save_report(plan, records, cases, inputs[0], "cpu_report_only")
         return 0
     except (BudgetExhausted, *dso2.ERRORS) as exc:
         write_json(private_root() / "private-error.json", {"stage": args.stage, "error": type(exc).__name__, "detail": str(exc)})

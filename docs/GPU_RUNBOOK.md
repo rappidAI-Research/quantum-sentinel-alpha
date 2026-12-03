@@ -968,3 +968,28 @@ CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -
 This verifies governance, the frozen original/reduced data, receipts, four checkpoints and eight matched artifacts; it computes failure distributions, paired comparisons, shortcut probes, region geometry and available historical evidence. It does not load a model, initialize CUDA, reconstruct exports, alter artifacts or start another stage. New private atomic reports go to `runs/eval/dso2/diagnostic-*`. Share only `shareable.json`; `private.json` contains case details and errors and stays on AWS. A nonzero exit preserves independent results and identifies missing/rejected evidence. Do not replace readiness receipts to obtain a pass.
 
 [Technical checks, test limits and handoff](DSO2_REVIEW.md) · [Evidence register](DSO2_EVIDENCE.md) · [Primary literature and foundation assessment](DSO2_LITERATURE.md) · [Proposed pilots and budgets](DSO2_ROADMAP.md). No GPU action is authorized by this command or by a passing diagnostic. Assess the CPU report before choosing a direction.
+
+
+## 25. DSO2-P1: CPU freeze, then separately approved mechanism inference
+
+The owner-run DSO2 CPU report verified all eight matched evaluations and four checkpoints. Historical `decision_scores` v1 files omit `git`; CLI calibration files add a `scores` source link. The corrected readers distinguish these formats, verify existing hashes, and label absent evaluation-code provenance explicitly. Rejected optional history stays visible and does not veto verified matched evidence.
+
+From the reviewed, clean detached checkout with the **existing** AWS environment:
+
+```bash
+CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p1 preflight
+```
+
+This single CPU command reruns historical diagnostics, verifies both G1 checkpoints and all eight matched evaluations, freezes outcome-blind validation selection and all six interventions, checks the pinned cached tokenizer/budgets, tests isolated static proposal availability, and estimates total time before any GPU load. Share only the printed DSO2 `shareable.json` and `runs/eval/dso2/p1-region-mechanism-v1/preflight-shareable.json`. No source, raw response or case-level file should leave AWS.
+
+The nominal ceiling is three hours **total**, including both checkpoint loads, all draws/conditions and resumed attempts. Default planning cost is USD 5.583 at the historical USD 1.861/hour rate; use `--hourly-usd` with the actual instance rate at preflight. Existing Docker/pinned sandbox image is used if available; missing isolation becomes explicit static noncoverage, never host execution or an automatic install. Missing static evidence limits production conclusions.
+
+Only after owner approval of the frozen plan and its feasible estimate:
+
+```bash
+DSO2_P1_GPU_APPROVED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p1 run
+```
+
+This command resumes completed outputs using the same immutable plan, environment and remaining budget. Do not delete the ledger or change a receipt to recover. It writes `runs/eval/dso2/p1-region-mechanism-v1/shareable.json`; the optional CPU `report` stage reconstructs an interrupted aggregate without GPU work. A technical/coverage/budget stop is operational and does not falsify G1. The software does not stop AWS billing.
+
+[Exact frozen protocol, controls, denominators, limitations and stopping rules](DSO2_P1_PROTOCOL.md). Step 200 stays primary, step 340 exploratory. No training or full generated-answer evaluation is included. G0, G2, G1 seed 2 and PR merging remain suspended.
