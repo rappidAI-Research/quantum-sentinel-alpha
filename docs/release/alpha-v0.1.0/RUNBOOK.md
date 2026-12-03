@@ -74,7 +74,7 @@ The fingerprint JSON fields are `version: 1`, `authorized_scope: "owned-or-expli
 | CPU preflight | 5–20 minutes with inputs on attached SSD, plus initial download time. At 100 Mbit/s, 19.3 GB takes roughly 26 minutes before overhead. |
 | GPU | One L40S 48 GB. Allow 15–45 minutes for export and reload, then 2–5 hours for technical evaluation. The report measures observed peak VRAM and throughput. Independent testing is additional. |
 | Host and disk | Prefer 64 GiB host RAM for GPU qualification. Reserve at least 100 GiB SSD for the 19.3 GB Foundation, approximately 17.9 GB text export, separate publication copy, dependencies and scratch. A complete historical backup needs separate capacity. |
-| Cost example | `g6e.2xlarge` Linux On-Demand in `us-east-1` at about $2.24/hour implies roughly $5–13 for GPU export and technical checks. CPU, storage retention, taxes, and transfer are additional. Confirm the location, quota and current rate before starting. [AWS G6e](https://aws.amazon.com/ec2/instance-types/g6e/) · [US East rate reference](https://www.doit.com/compute/compute/aws/us-east-1/g6e.xlarge) |
+| Cost example | `g6e.2xlarge` Linux On-Demand in `us-east-1` at about $2.24/hour implies roughly $5–13 for GPU export and technical checks. CPU, storage retention, taxes, and transfer are additional. Confirm the location, quota and current rate before starting. [AWS G6e](https://aws.amazon.com/ec2/instance-types/g6e/) · [US East rate reference](https://calculator.holori.com/aws/ec2/g6e.2xlarge?region=us-east-1) |
 
 ## Package and publication checklist
 
