@@ -7,70 +7,123 @@ language:
 - en
 tags:
 - code-security
+- vulnerability-detection
+- code-review
 - research-preview
 ---
 
-# Quantum Sentinel Alpha v0.1.0
+# Quantum Sentinel Alpha
 
 **RELEASE CARD DRAFT** · Research Preview · rappidAI Research
 
-Quantum Sentinel Alpha reviews individual code excerpts and returns a structured `finding`, `no_finding`, or `abstain` decision. A finding includes a suggested CWE, a one-based line range, and evidence text. Use it to prioritize manual defensive code review and to study model behavior on a controlled benchmark. Review each finding and suggested change independently.
+Quantum Sentinel Alpha is a security-specialized language model for defensive review of code excerpts in Python, JavaScript, TypeScript, and Go. It assesses the supplied excerpt and context, then emits a structured decision and, for a finding, a candidate CWE, a line interval, and concise evidence. It is designed to assist authorized human review.
 
-The proposed release is a text-only `Qwen3_5ForCausalLM` checkpoint in sharded BF16 Safetensors, derived from [Ornith-1.5-9B at commit `489cb97`](https://huggingface.co/ornith-ai/Ornith-1.5-9B/tree/489cb97981b8654bcfcf30ce1f94ed1b62e07b53), part of the Qwen3.5 lineage. The vision tower and multi-token prediction head are outside the text checkpoint. The original, full-cohort E2 LoRA at step 200 is merged once into the unquantized BF16 Foundation. The 8.95B-parameter text checkpoint loads locally without PEFT.
+The selected research checkpoint is the original full-cohort E2 adapter at step 200. The technical version for the proposed distribution is `v0.1.0`. Weights await identity verification, BF16 qualification, redistribution clearance, and authorization.
 
-## Training and evaluation data
+## Historical development performance
 
-The original E2 run used Sentinel Garden v6, NF4 QLoRA with double quantization and BF16 compute, seed 1234, rank 16 and alpha 32 over 200 text projections. Assistant JSON or supervised patch replies were the training targets. E2 used a loss weight of 10 for the decision token, a 4,096-token training sequence limit and a two-epoch schedule. No new training is part of the release.
+Ornith greedy and E2 calibrated were evaluated on the same 239 Garden v6 development cases. The case mix is 113 findings, 99 negatives and 27 abstentions. Accuracy covers all decisions. Precision and false positives use the positive and negative subsets. Strict recall requires an accepted CWE and a line span overlapping the annotated location.
 
-| Garden v6 corpus composition | Detection | Patch | Total |
-| --- | ---: | ---: | ---: |
-| Training | 2,024 | 734 | 2,758 |
-| Training validation | 146 | 58 | 204 |
+| Metric | Ornith Foundation | Quantum Sentinel Alpha | Denominator, Ornith / Alpha |
+| --- | --- | --- | --- |
+| Decision accuracy | 42.3% | 60.3% | 239 / 239 |
+| Precision | 73.3% | 75.8% | 15 / 62 |
+| Recall | 9.7% | 41.6% | 113 / 113 |
+| F1 | 17.2% | 53.7% | Harmonic mean |
+| Strict recall | 3.5% | 14.2% | 113 / 113 |
+| False-positive rate | 4.0% | 15.2% | 99 / 99 |
+| Abstention recall | 0.0% | 70.4% | 27 / 27 |
+| Invalid responses | 0.0% | 0.0% | 239 / 239 |
 
-The approved training and training-validation cohort has 2,170 detection records across 666 repositories. It uses GHSA metadata accessed via OSV, CVE metadata and upstream fix references from MoreFixes/NVD, pinned upstream source code, and approved finding examples from GitHub CodeQL query tests. See [training provenance and source attribution](https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/GARDEN_V6.md). Languages represented are Python, JavaScript, TypeScript, and Go. The release card will state the verified source notices.
+![Grouped bars comparing foundation and E2 generated decisions, including false-positive rate](performance.svg)
 
-### Historical E2 selection results
+E2 found more vulnerabilities and abstained correctly more often. It also raised the false-positive rate. Its strict recall remains low relative to the number of cases with known findings. The development split informed selection. The authorized BF16 export and independent evaluation remain pending.
 
-These are reported results for **E2 step 200 with calibrated decoding**, on the 239-case Garden v6 development set used for checkpoint selection. It comprises 113 finding, 99 negative, and 27 abstention cases across 63 repositories. This evidence predates the merged export. [Evaluation protocol and selection rule](https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/EVALUATION.md) · [Historical results](https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/TRAINING_OPTIMIZATION_V2.md)
+## BF16 decision-score discrimination
 
-| Metric | Result | Count or denominator |
-| --- | ---: | --- |
-| Decision accuracy | 60.3% | 144/239 |
-| Precision | 75.8% | 47/62 predicted findings among the finding and negative cases |
-| Recall | 41.6% | 47/113 |
-| False-positive rate | 15.2% | 15/99 |
-| F1 | 53.7% | 2 × 47 / (2 × 47 + 15 + 66) |
-| Strict recall | 14.2% | 16/113, with a matching CWE and location |
-| Abstention recall | 70.4% | 19/27 |
-| Invalid responses | 0% | 0/239 under the historical parser |
+Teacher forcing supplies the response prefix. The score for ranking subtracts the no-finding decision log probability from the finding decision log probability. Global AUC compares all positive–negative combinations. Matched-pair AUC scores only a vulnerable excerpt and its corrected counterpart. Ties receive half credit. Abstention labels are outside those binary comparisons.
 
-Keep the export parity report, inspected QuickEval regression, development reproduction and independent preview evaluation as separately labeled evidence. Merged-model and independent preview results are pending.
+| AUC measure | Ornith Foundation | Quantum Sentinel Alpha |
+| --- | --- | --- |
+| Development · global | 0.4827 | 0.7314 |
+| Development · matched pairs | 0.5217 | 0.8424 |
+| Validation · global | 0.5367 | 0.7201 |
+| Validation · matched pairs | 0.5776 | 0.8362 |
 
-## Usage
+![Grouped bars for global and matched-pair decision-score AUC on development and training validation](decision-scores.svg)
 
-Use Linux with Python 3.11 or newer, PyTorch with BF16 support, Transformers `>=5.12,<6` and Accelerate. The release workflow tests the repository's Transformers 5.24.1 CPU environment. Plan approximately 18 GB for the serialized text weights, a 32 GiB host for offline CPU inference, or a supported CUDA GPU with at least 24 GiB VRAM for batch-one inference, subject to the qualification measurements. The supported interface limits rendered inputs to 4,096 tokens. Latency and memory vary with hardware, context length, and the attention kernel.
+The ranking statistics and generated-response metrics measure different procedures. Development uses 92 matched pairs and training validation uses 58. The training-validation set informed calibration. Neither split establishes independent generalization or operating performance at a specified deployment prevalence.
 
-From a checkout of the exact source commit recorded in the verified `release-manifest.json`:
+## Architecture and E2 training
 
-```bash
-python -m pip install -e '.[model]' 'transformers==5.24.1'
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python -m sentinel.alpha_release infer \
-  --model /models/quantum-sentinel-alpha-v0.1.0 --device cpu \
-  --language python --file ./owned_function.py
-```
+The pinned Foundation is [Ornith-1.5-9B](https://huggingface.co/ornith-ai/Ornith-1.5-9B/tree/489cb97981b8654bcfcf30ce1f94ed1b62e07b53), revision `489cb97981b8654bcfcf30ce1f94ed1b62e07b53`. The text model is Qwen3.5-derived and loads as `Qwen3_5ForCausalLM`. The text-only configuration uses 32 layers and 8,953,803,264 parameters. The proposed export omits the vision tower and multi-token prediction head.
 
-With a pre-downloaded model folder, the command runs without network access and uses the original calibration recorded in the verified manifest. The same command with `--greedy` uses plain greedy decoding. Calibrated decoding applies the E2 finding bias only at the decision boundary after the model produces the expected JSON prefix and a decision token is the greedy continuation. The rest of the response uses normal greedy generation. Generic `AutoModelForCausalLM.from_pretrained` loading uses plain decoding. Use the reference command when reproducing calibrated metrics.
+![E2 training flow from Ornith and QLoRA through Garden v6 supervision, checkpoint selection and structured output](architecture.svg)
 
-The CLI returns one validated JSON object. A rejected or truncated response returns an `invalid` decision and exit status 2. A `no_finding` response is insufficient evidence of code safety.
+| Setting | Value |
+| --- | --- |
+| LoRA | Rank 16, alpha 32, dropout 0.05 |
+| Target modules | 200 |
+| Trainable parameters | 40,108,032 |
+| Training representation | NF4 with double quantization, BF16 compute |
+| Decision-token weight | 10× |
+| Seed and sequence limit | 1234, 4,096 tokens |
+| Training hardware | NVIDIA L40S (48 GB) |
+| Completed optimizer steps | 346 |
 
-## Limitations and security reporting
+The adapter targets attention `q_proj/k_proj/v_proj/o_proj`, Gated DeltaNet `in_proj_qkv/in_proj_z/out_proj`, and MLP `gate_proj/up_proj/down_proj` in the relevant text layers. Training supervises only the reply. The loss scales the decision token because it occupies a small fraction of a detection target. The patch-task coefficient remains one. Checkpoint cadence and the available controls limit causal attribution of E2 performance to the loss weight alone.
 
-- The checkpoint is experimental. It misses many findings in the historical development set. Treat line spans, CWEs, evidence, and abstentions as suggestions that require review.
-- The evaluation uses code excerpts. Repository-wide search, production use as a security gate, compliance decisions, autonomous operation, exploit development, and autonomous patch application are unsupported.
-- A patch that applies or matches an upstream fix can still be incorrect. The patch scorer measures syntax, applicability and agreement with the reference without running the patch.
-- The training set uses advisory- and fix-derived labels. Earlier exposure of the Foundation to public code and fixes and inadvertent memorization remain possible. Keep private code and credentials out of shared inference services and reports.
-- Send issues with the model, release workflow, or inadvertent disclosure by email to [cikemgil@rappidai-research.com](mailto:cikemgil@rappidai-research.com). Include the version and impact. Keep proprietary code, credentials, and sensitive outputs out of public issues.
+## Sentinel Garden v6
 
-## License and notices
+| Approved split | Detection | Patch | Total |
+| --- | --- | --- | --- |
+| Train | 2,024 | 734 | 2,758 |
+| Validation | 146 | 58 | 204 |
 
-Pending named rights review and owner approval. The reviewed package must include the resolved distribution license, verified Ornith and Qwen texts, and the applicable notices and data attributions.
+The approved detection cohort contains 2,170 records across 666 repositories.
+
+| Detection records | Training by language | Validation by language |
+| --- | --- | --- |
+| Python | 576 | 38 |
+| Javascript | 679 | 45 |
+| Typescript | 268 | 15 |
+| Go | 501 | 48 |
+
+Source material includes GHSA via OSV, MoreFixes/NVD discovery metadata, pinned upstream fix revisions, and approved CodeQL-derived finding examples. Detection labels distinguish a visible vulnerability, a negative primarily drawn from corrected code, and a case that lacks decisive context. Patch tasks use verified upstream corrections. Authorization is source- and repository-scoped and bound to license evidence. The records, raw case predictions, private review materials and protected splits stay outside this release.
+
+## Experimental history and selection
+
+Early Garden v3 fine-tuning and differently composed development splits are historical stages. Synthetic QuickEval is an inspected regression suite. Training Optimization v1 examined decision weighting, calibration and detection-only supervision. The project selected E2 through the existing rule v2, which screens for reportability, minimum recall and maximum false-positive and invalid rates. Among eligible checkpoints it ranks by accuracy, then lower FPR, higher strict recall and earlier step.
+
+TO2 compared averages, pairwise objectives and a lower learning rate. The alternative runs did not meet the recorded selection or adoption criteria. DSO1 separated threshold effects from score ranking. DSO2 used a reduced matched cohort for region-first G1 and E2. The G1 result did not meet its adoption criteria. P1 tested region interventions on a small training-validation subset and had a documented margin-definition discrepancy. The P2 CPU preflight found limited context coverage, and the original P2 evaluation was suspended before GPU execution. These diagnostics do not change the full-cohort checkpoint selected for Alpha. Garden v7 investigates semantic supervision independently.
+
+## Inference and calibration
+
+See [local inference and the output contract](INFERENCE.md) for the Transformers runtime, offline reference command, and verification procedure. Standard Transformers loading uses ordinary generation settings. It does not reproduce the calibrated procedure. The finding score adjustment acts at the decision boundary after the expected JSON prefix and is not embedded in the weights. Greedy and calibrated results are reported separately during export qualification.
+
+The configured training sequence limit is 4,096 tokens. The reference interface accepts one excerpt at a time. Final release memory, latency and portability claims require a fresh-load report for the exact artifact. The training hardware is documented above.
+
+## Intended use and limitations
+
+- Authorized defensive source-code triage, a second review pass, or controlled research.
+- Human reviewers should check every reported location, CWE, evidence claim and suggested patch. Model output cannot certify software security.
+- Decision accuracy and false alarms depend on case mix, context and decoding. Corrected-code negatives dominate the historical development negatives. Some advisory-derived labels are ambiguous from an excerpt.
+- The standalone model does not index repositories, run tools, verify suggested fixes or carry out autonomous security operations. The separately planned Sentinel Engine is outside the release.
+- Functional and security testing of generated patches is separate from application, syntax and reference-agreement checks.
+- Use only authorized source material. For privacy or vulnerability reports contact [cikemgil@rappidai-research.com](mailto:cikemgil@rappidai-research.com).
+
+## Provenance and reproducibility
+
+Use the [versioned aggregate evidence](evidence.v1.json) alongside the release manifest and SHA-256 checksums. The manifest binds the Foundation revision and adapter to the final weights and calibration. The public aggregates reconcile the supplied historical results report with pinned source and available diagnostic summaries. They do not reconstruct the protected case archive. Figure and table values derive from the same JSON as the website.
+
+- [Pinned E2 configuration](https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/configs/train/qlora_ornith15_9b_v6_to1_decision_w10.yaml)
+- [Sentinel Garden v6](https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/GARDEN_V6.md)
+- [Evaluation methodology](https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/EVALUATION.md)
+- [DSO1 audit](https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/DSO1_AUDIT.md)
+- [DSO2 research record](https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/42f18eda5fe6bd4936964df2568ea2ef7ed47101/docs/DSO2_EVIDENCE.md)
+
+## License, attribution and citation
+
+The distribution license and consolidated source notices are under review. Foundation ancestry and training source approvals do not establish redistribution permission. The reviewed package will identify the actual distribution terms and included upstream notices.
+
+Cite the project as *rappidAI Research. Quantum Sentinel Alpha: Decision-aware Training for Code Security (2026)*. Include the evidence schema version and immutable model revision when using a verified release artifact. See [CITATION.cff](CITATION.cff).

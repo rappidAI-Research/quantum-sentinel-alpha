@@ -1,0 +1,299 @@
+{
+  "schemaVersion": 1,
+  "id": "quantum-sentinel-alpha-e2-full-cohort-step-200",
+  "model": "Quantum Sentinel Alpha",
+  "modelRepository": "https://huggingface.co/rappidai-research/quantum-sentinel-alpha",
+  "reference": {
+    "foundation": "ornith-ai/Ornith-1.5-9B",
+    "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+    "dataset": "Sentinel Garden v6",
+    "configuration": "E2",
+    "cohort": "full",
+    "checkpointStep": 200
+  },
+  "architecture": {
+    "textParameters": 8953803264,
+    "textLayers": 32,
+    "gatedDeltaNetLayers": 24,
+    "fullAttentionLayers": 8,
+    "rank": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "trainableParameters": 40108032,
+    "targetModules": 200,
+    "decisionWeight": 10,
+    "patchWeight": 1,
+    "sequenceTokens": 4096,
+    "seed": 1234,
+    "trainingQuantization": "NF4 with double quantization",
+    "computeDtype": "BF16",
+    "hardware": "NVIDIA L40S (48 GB)",
+    "plannedEpochs": 2,
+    "optimizerSteps": 346,
+    "trainingHoursReported": 2.78
+  },
+  "training": {
+    "records": 2170,
+    "repositories": 666,
+    "train": {
+      "detection": 2024,
+      "patch": 734,
+      "languages": {
+        "go": 501,
+        "javascript": 679,
+        "python": 576,
+        "typescript": 268
+      },
+      "decisions": {
+        "abstain": 222,
+        "finding": 1047,
+        "no_finding": 755
+      }
+    },
+    "validation": {
+      "detection": 146,
+      "patch": 58,
+      "languages": {
+        "go": 48,
+        "javascript": 45,
+        "python": 38,
+        "typescript": 15
+      },
+      "decisions": {
+        "abstain": 18,
+        "finding": 70,
+        "no_finding": 58
+      }
+    },
+    "source": "gardenV6"
+  },
+  "splits": {
+    "development": {
+      "cases": 239,
+      "findings": 113,
+      "negatives": 99,
+      "abstentions": 27,
+      "matchedPairs": 92,
+      "role": "checkpoint selection"
+    },
+    "validation": {
+      "cases": 146,
+      "findings": 70,
+      "negatives": 58,
+      "abstentions": 18,
+      "matchedPairs": 58,
+      "role": "training validation and calibration"
+    }
+  },
+  "generation": {
+    "split": "development",
+    "foundationDecoding": "greedy",
+    "e2Decoding": "calibrated",
+    "source": "resultsReport",
+    "crosscheck": "Foundation and the original full-cohort E2 greedy digest summary agree at reported precision. The report shows one case-level decision difference between E2 decoding policies. The calibrated case file and exact bias are pending artifact verification.",
+    "metrics": {
+      "accuracy": {
+        "foundation": 0.4225941422594142,
+        "e2": 0.602510460251046,
+        "foundationN": 239,
+        "e2N": 239
+      },
+      "precision": {
+        "foundation": 0.7333333333333333,
+        "e2": 0.7580645161290323,
+        "foundationN": 15,
+        "e2N": 62
+      },
+      "recall": {
+        "foundation": 0.09734513274336283,
+        "e2": 0.415929203539823,
+        "foundationN": 113,
+        "e2N": 113
+      },
+      "f1": {
+        "foundation": 0.171875,
+        "e2": 0.5371428571428571,
+        "foundationN": null,
+        "e2N": null
+      },
+      "strictRecall": {
+        "foundation": 0.035398230088495575,
+        "e2": 0.1415929203539823,
+        "foundationN": 113,
+        "e2N": 113
+      },
+      "falsePositiveRate": {
+        "foundation": 0.04040404040404041,
+        "e2": 0.15151515151515152,
+        "foundationN": 99,
+        "e2N": 99
+      },
+      "abstentionRecall": {
+        "foundation": 0.0,
+        "e2": 0.7037037037037037,
+        "foundationN": 27,
+        "e2N": 27
+      },
+      "invalidRate": {
+        "foundation": 0.0,
+        "e2": 0.0,
+        "foundationN": 239,
+        "e2N": 239
+      }
+    },
+    "counts": {
+      "foundation": {
+        "correct": 101,
+        "truePositives": 11,
+        "falsePositives": 4,
+        "strictHits": 4,
+        "correctAbstentions": 0
+      },
+      "e2": {
+        "correct": 144,
+        "truePositives": 47,
+        "falsePositives": 15,
+        "strictHits": 16,
+        "correctAbstentions": 19
+      }
+    }
+  },
+  "decisionScores": {
+    "precision": "BF16",
+    "representation": "teacher-forced finding versus no-finding decision log-probability margin",
+    "source": "resultsReport",
+    "metrics": {
+      "developmentGlobal": {
+        "foundation": 0.4827,
+        "e2": 0.7314
+      },
+      "developmentMatched": {
+        "foundation": 0.5217,
+        "e2": 0.8424
+      },
+      "validationGlobal": {
+        "foundation": 0.5367,
+        "e2": 0.7201
+      },
+      "validationMatched": {
+        "foundation": 0.5776,
+        "e2": 0.8362
+      }
+    }
+  },
+  "progression": {
+    "split": "development",
+    "metric": "generated responses",
+    "decoding": "calibrated",
+    "source": "resultsReport",
+    "points": [
+      {
+        "step": 80,
+        "recall": 0.389,
+        "falsePositiveRate": 0.152
+      },
+      {
+        "step": 160,
+        "recall": 0.478,
+        "falsePositiveRate": 0.202
+      },
+      {
+        "step": 200,
+        "recall": 0.416,
+        "falsePositiveRate": 0.152
+      },
+      {
+        "step": 240,
+        "recall": 0.434,
+        "falsePositiveRate": 0.172
+      },
+      {
+        "step": 280,
+        "recall": 0.425,
+        "falsePositiveRate": 0.162
+      },
+      {
+        "step": 330,
+        "recall": 0.425,
+        "falsePositiveRate": 0.152
+      }
+    ]
+  },
+  "research": {
+    "plateauAuc": {
+      "e2": 0.7347,
+      "f1": 0.7339,
+      "f2": 0.7097
+    },
+    "f1DevMatchedAuc": 0.8533,
+    "postFixDevelopmentNegatives": 93,
+    "g1": {
+      "casesWithPairs": 150,
+      "reducedE2Wins": 117,
+      "reducedG1Wins": 112
+    },
+    "p1": {
+      "validationCases": 64,
+      "matchedPairs": 24,
+      "observations": 1280
+    },
+    "p2": {
+      "plannedCases": 64,
+      "coveredCases": 14,
+      "gpuEvaluated": false
+    }
+  },
+  "sources": {
+    "resultsReport": {
+      "title": "Quantum Sentinel Alpha results report v1.3",
+      "date": "2026-12-01",
+      "access": "internal, sanitized aggregates only",
+      "locations": [
+        "PDF pages 3–4: BF16 decision scores",
+        "PDF pages 14 and 23–25: generated results and checkpoint history"
+      ],
+      "publicMethod": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/EVALUATION.md"
+    },
+    "foundation": {
+      "title": "Foundation decision and architecture",
+      "url": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/FOUNDATION.md"
+    },
+    "gardenV6": {
+      "title": "Sentinel Garden v6 and pinned manifest",
+      "url": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/GARDEN_V6.md",
+      "manifest": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/data/garden/seed_v6/manifest.jsonl"
+    },
+    "trainingConfig": {
+      "title": "Original full-cohort E2 configuration",
+      "url": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/configs/train/qlora_ornith15_9b_v6_to1_decision_w10.yaml"
+    },
+    "to1": {
+      "title": "Training Optimization v1",
+      "url": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/TRAINING_OPTIMIZATION_V1.md"
+    },
+    "to2": {
+      "title": "Training Optimization v2",
+      "url": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/TRAINING_OPTIMIZATION_V2.md"
+    },
+    "dso1": {
+      "title": "DSO1 audit",
+      "url": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/DSO1_AUDIT.md"
+    },
+    "dso2": {
+      "title": "DSO2 evidence record",
+      "url": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/42f18eda5fe6bd4936964df2568ea2ef7ed47101/docs/DSO2_EVIDENCE.md"
+    },
+    "p1": {
+      "title": "DSO2-P1 final research record",
+      "url": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/42f18eda5fe6bd4936964df2568ea2ef7ed47101/docs/DSO2_P1_RESULTS.md"
+    },
+    "p2": {
+      "title": "DSO2-P2 review and disposition",
+      "url": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/42f18eda5fe6bd4936964df2568ea2ef7ed47101/docs/DSO2_P2_REVIEW.md"
+    },
+    "governance": {
+      "title": "Training authorization",
+      "url": "https://github.com/rappidAI-Research/quantum-sentinel-alpha/blob/4832de8b2ef114852b3258b86c77a4fee2aec451/docs/TRAINING_AUTHORIZATION.md"
+    }
+  }
+}

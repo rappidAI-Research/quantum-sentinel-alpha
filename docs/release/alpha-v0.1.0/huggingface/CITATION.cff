@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: Cite the note and include the exact release revision and evidence schema version when relevant.
+title: "Quantum Sentinel Alpha: Decision-aware Training for Code Security"
+authors:
+  - name: rappidAI Research
+type: software
+repository-code: https://github.com/rappidAI-Research/quantum-sentinel-alpha
+url: https://www.rappidai-research.com/resources/publications/decision-aware-training-for-code-security

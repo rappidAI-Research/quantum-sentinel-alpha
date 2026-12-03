@@ -1,19 +1,10 @@
-# Quantum Sentinel-Alpha
+# Quantum Sentinel Alpha
 
-`quantum-sentinel-alpha` is the [rappidAI Research](https://www.rappidai-research.com)
-project for a security-specialized code model. The model and a separate
-repository-security engine are in development; no model weights or Engine CLI
-are released.
+[Quantum Sentinel Alpha](https://www.rappidai-research.com/models/quantum-sentinel-alpha) is rappidAI Research's first trained security-specialized language model. It reviews individual source-code excerpts in Python, JavaScript, TypeScript, and Go. It returns a finding, no finding, or abstention, with a candidate CWE and line span for findings.
 
-The model is intended to specialize in source-code vulnerability detection, localization, CWE classification, evidence-backed explanation, remediation, minimal patch generation, secure code review, false-positive rejection, and explicit abstention. Initial language focus: Python, JavaScript/TypeScript, and Go.
+The Research Preview candidate is the original full-cohort E2 checkpoint at step 200. E2 uses decision-aware QLoRA on [Ornith-1.5-9B](docs/FOUNDATION.md) with the approved [Sentinel Garden v6](docs/GARDEN_V6.md) cohort. The [versioned public evidence](docs/release/alpha-v0.1.0/evidence.v1.json) records the historical development results, including the increase in false positives. BF16 export, independent qualification and redistribution clearance are pending.
 
-The model and the Sentinel Engine are separate layers. The model is intended to be independently downloadable and locally runnable after release. The engine adds repository indexing, deterministic signals, context selection, verification, and structured JSON/SARIF output. Tool execution and sandbox enforcement remain outside the model; optional Ghost integration may be added later.
-
-## Current phase
-
-Phase 1: the first QLoRA run is done and evaluated (development set: recall 34.9 %, FPR 14.8 %; not ready for release). The next adapter will be trained fresh on Sentinel Garden v6 after the owner's approval decisions (`docs/GARDEN_V6.md`, `docs/TRAINING_V6.md`). The training foundation is `ornith-ai/Ornith-1.5-9B` at revision `489cb97981b8654bcfcf30ce1f94ed1b62e07b53` (a Qwen3.5-architecture model, see `docs/FOUNDATION.md`; Qwen3.5-9B was the foundation until 2026-11-24). The GPU procedure is `docs/GPU_RUNBOOK.md` (§ 15 for Garden v6). The project owner approved the three Garden data sources and 535 permissively licensed repositories for training (`docs/TRAINING_AUTHORIZATION.md`); Sentinel Garden v3 (`docs/GARDEN_V3.md`) holds 1,464 training-approved records (1,871 training examples for detection and patch generation).
-
-See [project status](docs/STATUS.md) for the operational source of truth.
+The separately planned Sentinel Engine would add repository indexing, context selection and verification. Garden v7 investigates semantic supervision independently. See [project status](docs/STATUS.md) for the recorded experimental history.
 
 ## Local setup
 
@@ -31,13 +22,11 @@ python -m pip install -e ".[dev]"
 For PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
-The project-source license and future artifact terms are not declared. The
-foundation model's Apache-2.0 license does not automatically license this
-repository or a future Sentinel release.
+The project-source license and future artifact terms are not declared. The Ornith Foundation metadata and upstream Qwen terms require the separate [redistribution review](docs/release/alpha-v0.1.0/RIGHTS.md).
 
-## Quantum Sentinel Alpha v0.1.0 preparation
+## Quantum Sentinel Alpha release preparation
 
-The Research Preview release workflow is documented in the [release runbook](docs/release/alpha-v0.1.0/RUNBOOK.md). Publication requires [rights clearance](docs/release/alpha-v0.1.0/RIGHTS.md), [preview qualification](docs/release/alpha-v0.1.0/QUALIFICATION.md), and owner approval of the verified artifact.
+The Research Preview targets technical version `v0.1.0`. The [model card](docs/release/alpha-v0.1.0/huggingface/README.md) and [versioned aggregate evidence](docs/release/alpha-v0.1.0/evidence.v1.json) describe the original full-cohort E2 checkpoint on Garden v6. The release workflow is documented in the [release runbook](docs/release/alpha-v0.1.0/RUNBOOK.md). Publication requires [rights clearance](docs/release/alpha-v0.1.0/RIGHTS.md), [preview qualification](docs/release/alpha-v0.1.0/QUALIFICATION.md), and owner approval of the verified artifact.
 
 ## Foundation validation
 

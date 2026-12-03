@@ -1,4 +1,4 @@
-# Quantum Sentinel Alpha v0.1.0 distribution rights review
+# Quantum Sentinel Alpha distribution rights review
 
 **Decision pending.** This evidence dossier calls for a named rights reviewer and an owner decision on the verified artifact.
 

@@ -1,4 +1,4 @@
-# Quantum Sentinel Alpha v0.1.0 release runbook
+# Quantum Sentinel Alpha release runbook
 
 Status: release preparation. The original E2 checkpoint, calibration and exact training manifests stay in controlled storage. Use a separate release checkout and a private staging volume. The existing Garden v7 branch and datasets are outside this runbook.
 
@@ -97,3 +97,20 @@ python -m sentinel.alpha_release upload-private \
 The upload command requires an existing private HF model repository with no release content other than an exact partial upload of this package. The private approval receipt fields are `version`, `hf_repo`, `visibility` (private), `package_checksums_sha256`, `model_manifest_sha256` and `decisions`. Provide decisions named `rights`, `technical_qualification`, `independent_preview`, `disclosure_review` and `owner_artifact_approval`. Each records `decision` (approved), `reviewer`, `date` and `evidence_sha256` of the retained human-reviewed evidence. The operator supplies this receipt alongside the retained human approvals.
 
 Hugging Face resumes Xet transfers and skips committed files when the same command is repeated. The workflow compares the private remote file identities, applies a commit lease, and creates the `v0.1.0` tag only after verifying the complete remote allowlist. It verifies the tag without changing visibility. Use the operator's usual out-of-band Hub authentication. [Hugging Face upload workflow](https://huggingface.co/docs/huggingface_hub/en/guides/upload)
+
+## Coordination with the existing public Hub repository
+
+The product name is **Quantum Sentinel Alpha**. Keep the technical version `v0.1.0` in the tag and manifest. The existing public target is `rappidai-research/quantum-sentinel-alpha`. Stage on authorized private storage. A private Hub mirror is optional, and the publication command reuses the canonical public name. The package adds the canonical evidence snapshot, citation, calibrated configuration and figures to the verified core and rights-reviewed files.
+
+1. Reconcile `evidence.v1.json` across GitHub, website and package as exact bytes. Update a later research measurement through a new evidence version. Keep score and generated evidence distinct. Run `python docs/release/alpha-v0.1.0/render_publication.py --check`.
+2. Run the independent technical and scientific checks. Verify any sanitized release additions against the artifact and retain the evidence privately. Finalize the README only after the actual runtime and rights facts are available.
+3. On the publication host use an existing credential with authorization to write the intended Hub model. Reconfirm repo visibility, owner-approved package hash and expected current public Git head. Supply a separate approval receipt with `visibility: "public"`, `expected_public_head` and the added decisions `public_visibility` and `independent_exact_package_load`. Bind the latter to the successful independent load of the exact staged package.
+4. Only after those approvals, run the prepared command below. It checks the destination, exact package, visible file hashes and immutable tag. If an upload partially commits, review the remote state before approving its new head. The command refuses to overwrite different bytes.
+
+```bash
+python -m sentinel.alpha_release publish-existing \
+  --package "$QSA_STAGE/alpha-v0.1.0-hf" \
+  --approval "$QSA_STAGE/public-release-approval.json"
+```
+
+5. From a separate environment, fetch the immutable now-public revision, check `SHA256SUMS`, and repeat the fresh-load and calibrated/greedy smoke tests. Record the exact Hub SHA, checksums and inferences privately. Enable the website download entry and announcements only after this verification and the owner’s approval.

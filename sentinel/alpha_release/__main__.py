@@ -91,7 +91,7 @@ def main() -> int:
             result = review(open_release(args.model, manifest, args.device, greedy=args.greedy), case)
             print(json.dumps(result, ensure_ascii=False))
             return 2 if result["decision"] == "invalid" else 0
-        if args.command in {"package", "upload-private"}:
+        if args.command in {"package", "upload-private", "publish-existing"}:
             from sentinel.alpha_release.publication import publication_command
 
             publication_command(args)

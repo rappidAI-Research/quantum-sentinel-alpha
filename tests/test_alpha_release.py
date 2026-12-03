@@ -147,3 +147,31 @@ def test_tiny_qwen_bf16_lora_merge_and_fresh_roundtrip(tmp_path, monkeypatch):
     fresh = load_text_model(destination, "cpu", foundation=False, count=None)
     assert fresh.generation_config.eos_token_id == [3, 0]
     assert all(torch.equal(value, fresh.state_dict()[key]) for key, value in merged.state_dict().items())
+
+
+def test_public_release_requires_separate_owner_and_fresh_load_approval(tmp_path):
+    from sentinel.alpha_release.publication import GATES, PUBLIC_REPO
+
+    (tmp_path / SUMS).write_text("frozen package")
+    (tmp_path / "release-manifest.json").write_text("frozen model")
+    approvals = {
+        name: {"decision": "approved", "reviewer": "Reviewer", "date": "2026-12-03", "evidence_sha256": "a" * 64}
+        for name in GATES | {"public_visibility", "independent_exact_package_load"}
+    }
+    approvals["owner_artifact_approval"]["reviewer"] = "Owner"
+    approvals["public_visibility"]["reviewer"] = "Owner"
+    receipt = {
+        "version": VERSION, "hf_repo": PUBLIC_REPO, "visibility": "public",
+        "model_manifest_sha256": sha256(tmp_path / "release-manifest.json"),
+        "package_checksums_sha256": sha256(tmp_path / SUMS),
+        "expected_public_head": "f" * 40, "decisions": approvals,
+    }
+    path = tmp_path / "approval.json"
+    path.write_bytes(json_bytes(receipt))
+    assert verify_approval(path, tmp_path, PUBLIC_REPO, public=True) == receipt
+    with pytest.raises(ValueError, match="visibility"):
+        verify_approval(path, tmp_path, PUBLIC_REPO)
+    approvals["independent_exact_package_load"]["reviewer"] = "Owner"
+    path.write_bytes(json_bytes(receipt))
+    with pytest.raises(ValueError, match="separate fresh-load reviewer"):
+        verify_approval(path, tmp_path, PUBLIC_REPO, public=True)
