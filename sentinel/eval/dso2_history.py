@@ -107,7 +107,7 @@ def historical_generated(report, cohorts, metadata):
     root = dso2.compare.PROJECT_ROOT
     candidates = [(label, root / "runs/eval" / folder / "runs", filename) for label, (folder, filename, _) in dso2.HISTORY.items()]
     candidates.extend((label, root / "runs/eval/dev-v6/runs", filename) for label, filename in (
-        ("V3", "qlora_ornith15_9b.yaml"), ("V6", "qlora_ornith15_9b_v6.yaml"), ("Foundation", None)))
+        ("V3-legacy", "qlora_ornith15_9b.yaml"), ("V6", "qlora_ornith15_9b_v6.yaml"), ("Foundation", None)))
     verified = []
     for label, folder, filename in candidates:
         paths = sorted(dso2.archive.safe_path(folder).glob("*.json"))

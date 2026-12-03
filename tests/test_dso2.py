@@ -445,3 +445,17 @@ def test_paired_cwe_keeps_negative_labels_and_generated_error_breakdown(scientif
     assert analysis.generated_report(artifact, [finding], metadata)["runtime"]["generation_tokens_per_second"] is None
     region = analysis.region_report([finding], {finding["case_id"]: ((1, 1), (3, 3))})
     assert region["by_label"]["finding"]["target_span_lengths"]["n"] == 2
+
+def test_consistent_but_impossible_oracle_rates_are_rejected(scientific_archive):
+    _, _, _, _, _, configs = scientific_archive
+    root = configs["g1", 1234].output_dir
+    for path in (root / "run.json", root / "checkpoints/step-000340/state.json"):
+        doc = json.loads(path.read_bytes())
+        state = doc["state"] if path.name == "run.json" else doc
+        state["evaluations"][-1]["validation"]["oracle_region_decision"]["false_positive_rate"] = 1.1
+        put(path, doc)
+    checkpoint = root / "checkpoints/step-000340"
+    put(checkpoint / "checksums.json", _file_digests(checkpoint))
+    report = dso2.collect()
+    assert report.public["checks"]["oracle/g1/340"]["status"] == "rejected"
+    assert report.public["target_regions"]["validation"]["target_coverage"] == 1

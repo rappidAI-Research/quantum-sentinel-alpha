@@ -28,6 +28,7 @@ from sentinel.train.data import load_training_data
 VERSION = "dso2-cpu-diagnostics-v1"
 SEED = 1234
 HISTORY = {
+    "V3": ("to1/e0", "qlora_ornith15_9b.yaml", None),
     "V6-E0": ("to1/e0", "qlora_ornith15_9b_v6.yaml", 180),
     "E2": ("to1/decision_w10", "qlora_ornith15_9b_v6_to1_decision_w10.yaml", 180),
     "E3": ("to1/detection_only", "qlora_ornith15_9b_v6_to1_detection_only.yaml", 180),
@@ -144,6 +145,8 @@ def oracle_log(arm, step, cohort):
               "mean_finding_margin_on_findings", "mean_finding_margin_on_negatives")
     if any(type(entry[k]) not in (int, float) or not math.isfinite(entry[k]) for k in fields):
         raise ValueError("invalid oracle metrics")
+    if any(not 0 <= entry[k] <= 1 for k in ("accuracy", "recall", "false_positive_rate", "finding_rate")):
+        raise ValueError("oracle rate outside probability bounds")
     return {"procedure": "NF4 training-model target-prefix teacher forcing, three-token argmax", "examples": entry["examples"],
             **{k: entry[k] for k in fields}, "case_level_oracle": "unavailable in aggregate training log",
             "checkpoint_state_sha256": archive.digest(cfg.output_dir / f"checkpoints/step-{step:06d}/state.json")}
@@ -385,15 +388,15 @@ def historical(report, cohorts, metadata, targets):
                 if found is not None:
                     report.add_run(key, found, cohort, metadata[split], targets[split])
                     auc = report.public["runs"][key]["ranking"]["global_auc"]
-                    if step >= start and auc is not None:
+                    if start is not None and step >= start and auc is not None:
                         values.append((step, auc))
             run = report.attempt(f"history/{label}/{split}/run", archive.read, cfg.output_dir / "run.json")
             expected = []
-            if run is not None:
+            if run is not None and start is not None:
                 end = run["state"]["step"]
                 expected = sorted({n for n in range(cfg.training.save_every_steps, end + 1, cfg.training.save_every_steps) if n >= start} | ({end} if end >= start else set()))
             complete = bool(expected) and [n for n, _ in values] == expected
-            plateau[split] = {"from_step": start, "steps": [n for n, _ in values], "expected_steps": expected, "complete": complete,
+            plateau[split] = {"policy": "fixed recorded plateau schedule" if start is not None else "no plateau policy; fixed checkpoints only", "from_step": start, "steps": [n for n, _ in values], "expected_steps": expected, "complete": complete,
                 "plateau_global_auc": sum(v for _, v in values) / len(values) if complete else None,
                 "available_checkpoint_mean": sum(v for _, v in values) / len(values) if values else None}
         report.public.setdefault("historical_plateau", {})[label] = plateau
