@@ -52,6 +52,19 @@ def generated(path, cohort, cfg, data, validation, calibration_root=None):
         if (adapter.get("weights_sha256") != identity["weights_sha256"] or adapter.get("config_sha256") != identity["config_sha256"]
                 or (identity.get("training_run") or {}).get("prompt_version", contract["prompt_version"]) != contract["prompt_version"]):
             raise ValueError("historical adapter digest or prompt differs")
+    execution = doc.get("execution")
+    if execution is not None:
+        fingerprint = execution["fingerprint"]
+        adapter = model.get("adapter") or {}
+        expected_model = {"id": model["id"], "revision": model["revision"], "backend": model["backend"],
+                          "adapter_weights_sha256": adapter.get("weights_sha256"),
+                          "adapter_config_sha256": adapter.get("config_sha256")}
+        if (execution["fingerprint_sha256"] != dso2.canonical_sha256(fingerprint)
+                or fingerprint["model"] != expected_model or fingerprint["contract"] != contract
+                or fingerprint["cases"] != {"sha256": case_set_sha256(cohort.cases), "count": len(cohort.cases)}
+                or fingerprint["generation"] != doc["generation"] or fingerprint["calibration"] != doc.get("calibration")
+                or any(doc["runtime"].get(k) != v for k, v in fingerprint["runtime"].items())):
+            raise ValueError("historical execution fingerprint differs")
     calibration = doc.get("calibration")
     if calibration:
         if calibration_root is None or cfg is None or validation is None:

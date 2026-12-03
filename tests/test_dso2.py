@@ -150,7 +150,7 @@ def test_real_governance_eight_artifacts_parser_receipts_and_cpu_only(scientific
     assert all(p.stat().st_mode & 0o077 == 0 for folder in directories for p in (folder, *folder.iterdir()))
 
 
-@pytest.mark.parametrize("mutation", ["id_only", "summary", "decision", "nan", "source", "seed", "step", "stop", "duplicate"])
+@pytest.mark.parametrize("mutation", ["id_only", "summary", "decision", "nan", "source", "seed", "step", "stop", "duplicate", "order"])
 def test_e2_real_path_rejects_bad_scores_preserves_regions(scientific_archive, mutation):
     path = compare.reduced_reference_path(1234, "validation", 200)
     doc = json.loads(path.read_bytes())
@@ -170,6 +170,8 @@ def test_e2_real_path_rejects_bad_scores_preserves_regions(scientific_archive, m
         doc["matched"]["checkpoint_step"] = 340
     elif mutation == "stop":
         doc["backend"]["effective_generation_config"]["eos_token_id"] = [999]
+    elif mutation == "order":
+        doc["rows"].reverse()
     else:
         doc["rows"][1] = doc["rows"][0]
     put(path, doc)
@@ -248,7 +250,9 @@ def test_repository_advisory_components_and_geometry_blindness():
         "b": {"repository": "r2", "advisory": "a1"}, "c": {"repository": "r2", "advisory": "a2"},
         "d": {"repository": "r3", "advisory": "a3"}})
     assert groups["a"] == groups["b"] == groups["c"] != groups["d"]
-    assert baselines.geometry_features(((2, 3), (6, 6)), 10) == baselines.geometry_features(((2, 3), (6, 6)), 10)
+    features = baselines.geometry_features(((2, 3), (6, 6)), 10)
+    assert features and not any(label in str(features) for label in scores.DECISIONS)
+    assert features != baselines.geometry_features(((2, 6),), 10)
 
 
 def test_ties_missing_scores_and_abstention_denominators():
@@ -283,12 +287,13 @@ def test_historical_generated_real_schema_parser_metrics(scientific_archive, tmp
     _, _, e2, _, _, configs = scientific_archive
     cohort = compare.read_cohort(e2.verified_records, "development")
     cfg = configs["e2", 1234]
-    doc = runner.run_quickeval(cohort.cases, Scripted(), model_id=cfg.model_id, revision=cfg.revision,
+    backend = historical_backend(cfg)
+    doc = runner.run_quickeval(cohort.cases, backend, model_id=cfg.model_id, revision=cfg.revision,
         generation=runner.GenerationSettings(), runtime=runner.RuntimeSettings(), cases_path=str(cohort.path))
     path = tmp_path / "foundation.json"
     runner.write_artifact(path, doc)
     assert generated(path, cohort, None, None, None)["document"]["metrics"] == doc["metrics"]
-    for key in ("metrics", "output", "order", "schema", "hash", "precision"):
+    for key in ("metrics", "output", "order", "schema", "hash", "precision", "fingerprint", "fingerprint_identity", "reportability"):
         bad = copy.deepcopy(doc)
         if key == "metrics":
             bad["metrics"]["true_positive"] += 1
@@ -300,6 +305,13 @@ def test_historical_generated_real_schema_parser_metrics(scientific_archive, tmp
             del bad["predictions"][0]["prediction"]
         elif key == "hash":
             bad["cases"]["sha256"] = "0" * 64
+        elif key == "fingerprint":
+            bad["execution"]["fingerprint_sha256"] = "0" * 64
+        elif key == "fingerprint_identity":
+            bad["execution"]["fingerprint"]["model"]["revision"] = "0" * 40
+            bad["execution"]["fingerprint_sha256"] = dso2.canonical_sha256(bad["execution"]["fingerprint"])
+        elif key == "reportability":
+            bad["runtime"]["resolved_revision"] = "0" * 40
         else:
             bad["runtime"]["loaded_dtype"] = "float32"
         put(path, bad)
@@ -350,3 +362,64 @@ def test_private_error_and_unknown_missing_reason(scientific_archive):
     with pytest.raises(ValueError):
         dso2.numeric_weight({"finding": dict.fromkeys(("examples", "median_added_supervised_tokens",
             "e2_mean_decision_weight_share", "g1_mean_decision_weight_share"), PRIVATE)})
+
+def historical_backend(cfg, identity=None):
+    from tests.test_eval_execution import Scripted
+    backend = Scripted()
+    if identity is not None:
+        backend.adapter_info = identity
+    facts = {**backend.describe(), "resolved_revision": cfg.revision,
+             "foundation_parameter_dtypes": {"bfloat16": 100},
+             "adapter_verification": {"ok": True, "expected_tensors": 2, "loaded_tensors": 2,
+                                      "expected_parameters": 4, "loaded_parameters": 4}}
+    backend.describe = lambda: facts
+    return backend
+
+
+def test_historical_calibration_checkpoint_and_source_binding(scientific_archive, tmp_path):
+    import shutil
+    from sentinel.eval.dso2_history import generated
+    _, validation, data, _, _, configs = scientific_archive
+    original = configs["e2", 1234]
+    cfg = replace(original, output_dir=tmp_path / original.run_name)
+    shutil.copytree(original.output_dir, cfg.output_dir)
+    adapter = cfg.output_dir / "checkpoints/step-000200/adapter"
+    identity = describe_adapter(adapter, cfg.model_id, cfg.revision)
+    raw = json.loads(compare.reduced_reference_path(1234, "validation", 200).read_bytes())
+    raw["model"]["adapter"]["path"] = str(adapter)
+    raw["cases"]["path"] = str(validation.path)
+    name = f"{cfg.run_name}__step-000200.json"
+    folder = tmp_path / "historical"
+    put(folder / "cal-bf16" / name, raw)
+    calibration = scores.calibration_document(raw, .2)
+    assert calibration["bias"] is not None
+    cal_path = folder / "calibration" / name
+    put(cal_path, calibration)
+    provenance = {"path": str(cal_path), "sha256": dso2.archive.digest(cal_path),
+                  "bias": calibration["bias"], "cases": calibration["cases"]}
+    cohort = compare.read_cohort(data.verified_records, "development")
+    doc = runner.run_quickeval(cohort.cases, historical_backend(cfg, identity),
+        model_id=cfg.model_id, revision=cfg.revision,
+        generation=runner.GenerationSettings(finding_logit_bias=calibration["bias"]),
+        runtime=runner.RuntimeSettings(), cases_path=str(cohort.path),
+        calibration=provenance, prompt_version=compare.PROMPT_VERSION)
+    path = folder / "generated.json"
+    runner.write_artifact(path, doc)
+    assert generated(path, cohort, cfg, data, validation, folder)["step"] == 200
+    bad = copy.deepcopy(calibration)
+    bad["bias"] += 1
+    put(cal_path, bad)
+    with pytest.raises(ValueError, match="calibration"):
+        generated(path, cohort, cfg, data, validation, folder)
+    put(cal_path, calibration)
+    raw["rows"][0]["decision"] = "finding"
+    put(folder / "cal-bf16" / name, raw)
+    with pytest.raises(ValueError):
+        generated(path, cohort, cfg, data, validation, folder)
+
+
+def test_archive_mismatch_still_fails_cli(scientific_archive, monkeypatch, tmp_path):
+    monkeypatch.setattr(dso2.archive, "inventory", lambda: {"consistent": False, "checks": {"lineage": {"status": "mismatch"}}})
+    assert dso2.main() == 2
+    public = json.loads(next((tmp_path / "runs/eval/dso2").glob("diagnostic-*/shareable.json")).read_text())
+    assert public["matched_complete"] and public["target_regions"]["validation"]["target_coverage"] == 1

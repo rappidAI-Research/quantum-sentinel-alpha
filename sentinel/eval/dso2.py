@@ -57,6 +57,8 @@ def guard_data(config_path=None):
 
 
 def verify_score_semantics(doc, cohort):
+    if [r["case_id"] for r in doc["rows"]] != [c["case_id"] for c in cohort.cases]:
+        raise ValueError("recorded score order differs from frozen cohort")
     rows = compare._legacy_rows(doc, cohort)
     indexed = {c["case_id"]: c for c in cohort.cases}
     for row in rows:
@@ -293,7 +295,7 @@ def collect(report=None):
         report.public["original_garden_v6"] = {
             "data_sha256": original.sha256, "composition": safe_dataset(full, full_meta, full_targets, original.verified_records),
             "region_unresolved_count": len(unresolved), "region_resolved_count": len(resolved),
-            "region_unresolved_reasons": dict(Counter(unresolved.values())),
+            "region_unresolved_reasons": dict(Counter(reason if reason in g1_regions.REVIEWABLE_REASONS or reason == "identical model input with opposite labels" else "other_derivation_failure" for reason in unresolved.values())),
             "region_derivation_sources": dict(Counter(v.source for v in resolved.values())),
             "target_regions": analysis.region_report(full["train"], full_targets["train"])}
         report.private.update(original_region_unresolved=unresolved, original_group_key=full_keys)
@@ -470,7 +472,7 @@ def main():
     print(f"Matched evaluations complete = {report.public['matched_complete']}. Unavailable/rejected checks = {failures}.")
     print(f"Shareable aggregate: {destination / 'shareable.json'}")
     print(f"Private diagnostics stay local: {destination / 'private.json'}")
-    return 0 if report.public["matched_complete"] and not any(c["status"] == "rejected" for c in report.public["checks"].values()) else 2
+    return 0 if report.public["matched_complete"] and report.public.get("archive_lineage", {}).get("consistent") and not any(c["status"] == "rejected" for c in report.public["checks"].values()) else 2
 
 
 if __name__ == "__main__":
