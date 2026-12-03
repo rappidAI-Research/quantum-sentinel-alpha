@@ -453,17 +453,18 @@ def test_identical_diagnostics_reuse_existing_bytes_and_changed_file_is_refused(
     assert path.read_text() == '{"tampered":true}\n'
 
 
-def test_failed_governance_blocks_context_reads_but_reports_tokenizer_failure(original_e2, monkeypatch):
+@pytest.mark.parametrize("error_type,status", [(FileNotFoundError, "missing"), (ModuleNotFoundError, "rejected")])
+def test_failed_governance_blocks_context_reads_but_reports_tokenizer_failure(original_e2, monkeypatch, error_type, status):
     from sentinel.eval.dso2_p2_preflight import collect
     original_e2["garden"].approvals.clear()
     monkeypatch.setattr(context, "retrieve_context", lambda *a: pytest.fail("must not read source after governance rejection"))
     def missing(*a, **k):
-        raise FileNotFoundError("PRIVATE-TOKENIZER-PATH")
+        raise error_type("PRIVATE-TOKENIZER-PATH")
     monkeypatch.setattr(g1_compatibility, "load_tokenizer", missing)
     plan, public, private = collect(1.861)
     assert plan is None
     assert public["checks"]["governed_full_cohort"]["status"] == "rejected"
-    assert public["checks"]["pinned_tokenizer"]["status"] == "missing"
+    assert public["checks"]["pinned_tokenizer"]["status"] == status
     assert public["checks"]["authorized_context"]["status"] == "blocked"
     assert "PRIVATE-TOKENIZER-PATH" not in json.dumps(public)
     assert "PRIVATE-TOKENIZER-PATH" in json.dumps(private)

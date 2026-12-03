@@ -38,7 +38,8 @@ def public_error(exc):
         "existing P2 plan differs; preserved, no silent refreeze": "existing_plan_incompatible",
         "P2 context isolation or parser probe unavailable": "isolated_parser_unavailable",
     }
-    category = "missing_file" if isinstance(exc, FileNotFoundError) else "missing_field" if isinstance(exc, KeyError) else "validation_failure"
+    category = ("missing_dependency" if isinstance(exc, ImportError) else "missing_file" if isinstance(exc, FileNotFoundError)
+                else "missing_field" if isinstance(exc, KeyError) else "validation_failure")
     result = {"error_type": type(exc).__name__, "code": known.get(str(exc), category)}
     fields = {"source", "by_source", "git", "cases", "rows", "summary", "model", "adapter", "backend", "verification",
               "predictions", "latency_seconds", "prompt_tokens", "generated_tokens", "calibration", "scores",
@@ -61,7 +62,7 @@ def collect(hourly):
             return None
         try:
             value = function()
-        except dso2.ERRORS as exc:
+        except (ImportError, *dso2.ERRORS) as exc:
             public["checks"][name] = {"status": "missing" if isinstance(exc, FileNotFoundError) else "rejected", **public_error(exc)}
             private["errors"][name] = {"type": type(exc).__name__, "detail": str(exc)}
             return None
