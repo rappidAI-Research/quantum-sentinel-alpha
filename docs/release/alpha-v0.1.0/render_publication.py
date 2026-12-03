@@ -89,8 +89,9 @@ def generated():
                     for k in ("train", "validation")])
     corpus += f'\n\nThe approved detection cohort contains {n(train["records"])} records across {n(train["repositories"])} repositories.'
     corpus += "\n\n" + table(("Detection records", "Training by language", "Validation by language"),
-                               [(k.capitalize(), n(train["train"]["languages"][k]), n(train["validation"]["languages"][k]))
-                                for k in ("python", "javascript", "typescript", "go")])
+                               [(language, n(train["train"]["languages"][language.lower()]),
+                                 n(train["validation"]["languages"][language.lower()]))
+                                for language in ("Python", "JavaScript", "TypeScript", "Go")])
     config = table(("Setting", "Value"), [
         ("LoRA", f'Rank {arch["rank"]}, alpha {arch["alpha"]}, dropout {arch["dropout"]}'),
         ("Target modules", n(arch["targetModules"])), ("Trainable parameters", n(arch["trainableParameters"])),

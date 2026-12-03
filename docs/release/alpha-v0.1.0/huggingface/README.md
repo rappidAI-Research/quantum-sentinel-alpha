@@ -22,7 +22,7 @@ The selected research checkpoint is the original full-cohort E2 adapter at step 
 
 ## Historical development performance
 
-Ornith greedy and E2 calibrated were evaluated on the same 239 Garden v6 development cases. The case mix is 113 findings, 99 negatives and 27 abstentions. Accuracy covers all decisions. Precision and false positives use the positive and negative subsets. Strict recall requires an accepted CWE and a line span overlapping the annotated location.
+Ornith greedy and E2 calibrated were evaluated on the same 239 Garden v6 development cases. The case mix is 113 findings, 99 negatives and 27 abstentions. Accuracy covers all decisions. Precision counts predictions marked as findings. The false-positive rate counts cases labeled negative. Strict recall requires an accepted CWE and a line span overlapping the annotated location.
 
 | Metric | Ornith Foundation | Quantum Sentinel Alpha | Denominator, Ornith / Alpha |
 | --- | --- | --- | --- |
@@ -85,8 +85,8 @@ The approved detection cohort contains 2,170 records across 666 repositories.
 | Detection records | Training by language | Validation by language |
 | --- | --- | --- |
 | Python | 576 | 38 |
-| Javascript | 679 | 45 |
-| Typescript | 268 | 15 |
+| JavaScript | 679 | 45 |
+| TypeScript | 268 | 15 |
 | Go | 501 | 48 |
 
 Source material includes GHSA via OSV, MoreFixes/NVD discovery metadata, pinned upstream fix revisions, and approved CodeQL-derived finding examples. Detection labels distinguish a visible vulnerability, a negative primarily drawn from corrected code, and a case that lacks decisive context. Patch tasks use verified upstream corrections. Authorization is source- and repository-scoped and bound to license evidence. The records, raw case predictions, private review materials and protected splits stay outside this release.

@@ -4,6 +4,10 @@ The reference implementation uses Transformers and the native Qwen3.5 text archi
 
 On Linux with Python 3.11 or newer install a PyTorch build for your hardware, then install the project inference dependencies from the pinned checkout.
 
+```bash
+python -m pip install -e '.[model]' 'transformers==5.24.1'
+```
+
 For a Hub release, use the exact 40-character revision published in the verified release record. Choose a new destination. The Hub's local-download metadata is moved outside the model directory so the artifact verifier sees precisely the package contents.
 
 ```bash
@@ -16,9 +20,7 @@ if [ -d "$MODEL_DIR/.cache" ]; then
 fi
 ```
 
-
 ```bash
-python -m pip install -e '.[model]' 'transformers==5.24.1'
 (cd "$MODEL_DIR" && sha256sum --check SHA256SUMS)
 cat > owned_example.py <<'PY'
 def total(values):

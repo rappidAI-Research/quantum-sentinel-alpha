@@ -22,7 +22,7 @@ The selected research checkpoint is the original full-cohort E2 adapter at step 
 
 ## Historical development performance
 
-Ornith greedy and E2 calibrated were evaluated on the same {{DEVELOPMENT}} Garden v6 development cases. The case mix is {{DEVELOPMENT_CLASSES}}. Accuracy covers all decisions. Precision and false positives use the positive and negative subsets. Strict recall requires an accepted CWE and a line span overlapping the annotated location.
+Ornith greedy and E2 calibrated were evaluated on the same {{DEVELOPMENT}} Garden v6 development cases. The case mix is {{DEVELOPMENT_CLASSES}}. Accuracy covers all decisions. Precision counts predictions marked as findings. The false-positive rate counts cases labeled negative. Strict recall requires an accepted CWE and a line span overlapping the annotated location.
 
 {{GENERATION_TABLE}}
 
