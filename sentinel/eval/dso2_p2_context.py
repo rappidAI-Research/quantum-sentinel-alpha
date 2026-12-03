@@ -45,6 +45,12 @@ PARSER_VERSIONS = {"tree-sitter": "0.26.0", "tree-sitter-go": "0.25.0",
 
 def _prepare_parser(directory):
     """Copy already installed pinned trusted packages into the read-only mount."""
+    directory = Path(directory)
+    # P2 uses umask 077 for private artifacts. mkdir(mode=0755) is still
+    # filtered by that umask, so explicitly grant traversal to the container's
+    # unprivileged user ONLY inside this trusted-code mount. Its private parent
+    # and all source/cache/output paths keep their restrictive permissions.
+    directory.chmod(0o755)
     identities = {}
     for package, version in PARSER_VERSIONS.items():
         try:
@@ -66,6 +72,10 @@ def _prepare_parser(directory):
                     raise ContextUnavailable("context_parser_package_limit")
                 target = directory / module / relative
                 target.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
+                parent = target.parent
+                while parent != directory:
+                    parent.chmod(0o755)
+                    parent = parent.parent
                 target.write_bytes(raw)
                 target.chmod(0o644)
                 identities[package]["files"][relative.as_posix()] = hashlib.sha256(raw).hexdigest()
@@ -332,6 +342,7 @@ def retrieve_context(records, manifest, cache_root, *, approvals=None, registry_
             root = Path(temporary)
             scripts = root / "worker"
             scripts.mkdir(mode=0o755)
+            scripts.chmod(0o755)  # chmod is not filtered by the private umask
             script = scripts / "analyzer.py"
             script.write_bytes(Path(__file__).with_name("_p2_context_worker.py").read_bytes())
             script.chmod(0o644)

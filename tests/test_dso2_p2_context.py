@@ -3,6 +3,7 @@ import copy
 import hashlib
 import json
 import os
+import stat
 import subprocess
 import tempfile
 import zlib
@@ -338,6 +339,23 @@ def test_missing_isolation_never_falls_back_to_host_parser(governed, monkeypatch
     assert results["example"]["missing"] == "context_isolation_unavailable"
 
 
+def test_trusted_parser_mount_survives_private_umask_without_exposing_parent(tmp_path):
+    previous = os.umask(0o077)
+    try:
+        private = tmp_path / "private"
+        private.mkdir(mode=0o700)
+        worker = private / "worker"
+        worker.mkdir(mode=0o755)
+        assert stat.S_IMODE(worker.stat().st_mode) == 0o700  # reproduce real P2 CLI umask
+        context._prepare_parser(worker)
+        assert stat.S_IMODE(private.stat().st_mode) == 0o700
+        assert stat.S_IMODE(worker.stat().st_mode) == 0o755
+        for path in worker.rglob("*"):
+            assert stat.S_IMODE(path.stat().st_mode) == (0o755 if path.is_dir() else 0o644)
+    finally:
+        os.umask(previous)
+
+
 def test_real_p2_isolation_when_available(governed):
     executor = context.ContainerExecutor()
     try:
@@ -345,7 +363,11 @@ def test_real_p2_isolation_when_available(governed):
     except context.IsolationUnavailable as exc:
         pytest.skip(str(exc))
     record, manifest, approvals, sources, cache, _ = governed
-    result, audit = context.retrieve_context([record], manifest, cache, approvals=approvals, registry_sources=sources, executor=executor)
+    previous = os.umask(0o077)
+    try:
+        result, audit = context.retrieve_context([record], manifest, cache, approvals=approvals, registry_sources=sources, executor=executor)
+    finally:
+        os.umask(previous)
     diagnostics = {"isolation": audit["isolation_available"], "parser_probe": audit.get("parser_probe_passed"),
                    "missing": result["example"]["missing"]}
     if not result["example"]["blocks"]:
