@@ -116,6 +116,10 @@ def test_review_package_has_numbered_source_separate_metadata_no_prediction_or_a
     assert "prediction" not in json.dumps(package)
     assert case["review_form"]["attestation"] is None and case["review_form"]["reviewer"] is None
     assert package["historical_147_review_state"] == "unchanged_unresolved"
+    assert len(case["review_form"]["claim_reviews"]) == len(case["semantic_claims"])
+    for form, claim in zip(case["review_form"]["claim_reviews"], case["semantic_claims"]):
+        assert form == {"claim_id": claim["claim_id"], "status": "unknown", "justification": "",
+                        "fact_refs": claim["fact_refs"]}
 
 
 def test_review_versions_are_private_immutable_and_atomic(tmp_path):
@@ -197,6 +201,64 @@ def test_cli_rejects_nonfrozen_cohort_before_opening_review_files(tmp_path, monk
     assert exc.value.code == 2 and not output.exists()
 
 
+def test_cli_exports_one_bound_blank_form_with_no_approvals(tmp_path, monkeypatch, capsys):
+    from types import SimpleNamespace
+    from sentinel.garden import g1_regions
+    from sentinel.train import data
+    bundle, _, sidecar = semantic_candidate()
+    source, output = tmp_path / "candidates.json", tmp_path / "blank-review.json"
+    source.write_text(json.dumps(sidecar))
+    original_bytes = source.read_bytes()
+    calls = []
+    def governed(path, **kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(verified_records=bundle, sha256=BASE)
+    monkeypatch.setattr(data, "load_training_data", governed)
+    monkeypatch.setattr(g1_regions, "BASE_DATA_SHA256", BASE)
+    monkeypatch.setattr(g1_regions, "BASE_MANIFEST_SHA256", bundle.manifest_sha256)
+    args = ["--sidecar", str(source), "--export-form", "sample", "--output", str(output)]
+    review.main(args)
+    assert calls == [{"tasks": ("detection", "patch"), "retain_records": True}]
+    exported = json.loads(output.read_text())
+    assert exported == review.blank_review_form(sidecar["records"][0])
+    assert exported["reviewer"] is None and exported["attestation"] is None
+    assert all(value == "unknown" for value in exported["checks"].values())
+    assert all(c["status"] == "unknown" and c["justification"] == "" for c in exported["claim_reviews"])
+    assert stat.S_IMODE(output.stat().st_mode) == 0o600
+    assert source.read_bytes() == original_bytes
+    before = output.read_bytes()
+    with pytest.raises(SystemExit):
+        review.main(args)
+    assert output.read_bytes() == before
+    assert "blank private review form" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("bad", ["unknown", "stale", "protected", "symlink", "ledger", "both_actions"])
+def test_cli_blank_form_rejects_invalid_or_ambiguous_requests(tmp_path, monkeypatch, bad):
+    from types import SimpleNamespace
+    from sentinel.garden import g1_regions
+    from sentinel.train import data
+    bundle, _, sidecar = semantic_candidate()
+    source, output = tmp_path / "candidates.json", tmp_path / "new-review.json"
+    if bad == "stale":
+        sidecar["records"][0]["original"]["source_sha256"] = "f" * 64
+    source.write_text(json.dumps(sidecar))
+    monkeypatch.setattr(data, "load_training_data", lambda *a, **k: SimpleNamespace(verified_records=bundle, sha256=BASE))
+    monkeypatch.setattr(g1_regions, "BASE_DATA_SHA256", BASE)
+    monkeypatch.setattr(g1_regions, "BASE_MANIFEST_SHA256", bundle.manifest_sha256)
+    if bad == "protected": output = tmp_path / "final-test-review.json"
+    if bad == "symlink":
+        link = tmp_path / "link.json"
+        link.symlink_to(source)
+        source = link
+    args = ["--sidecar", str(source), "--export-form", "missing" if bad == "unknown" else "sample", "--output", str(output)]
+    if bad == "ledger": args += ["--reviews", str(tmp_path / "ledger.json")]
+    if bad == "both_actions": args += ["--review-input", str(tmp_path / "review.json")]
+    with pytest.raises(SystemExit) as exc:
+        review.main(args)
+    assert exc.value.code == 2 and not output.exists()
+
+
 def test_explicit_rereview_resolves_dispute_only_in_new_linked_snapshot(tmp_path):
     _, _, sidecar = semantic_candidate()
     supplied = approved_review(sidecar["records"][0])
@@ -213,6 +275,41 @@ def test_explicit_rereview_resolves_dispute_only_in_new_linked_snapshot(tmp_path
     assert second["reviews"] == [supplied]
     assert first["reviews"] == [dispute] and first_path.read_bytes() == original_bytes
     assert review.reviewed_rows(sidecar, second)["sample"]["status"] == "approved"
+
+
+@pytest.mark.parametrize("field", ["assumptions", "role", "status", "fact_refs", "source_refs"])
+def test_old_form_cannot_be_reimported_after_nontext_claim_changes(field):
+    bundle, facts, old = semantic_candidate()
+    human_form = approved_review(old["records"][0])
+    claims = deepcopy(old["records"][0]["semantic_claims"])
+    original_text = claims[0]["text"]
+    if field == "assumptions":
+        claims[0][field] = ["A changed security-critical condition."]
+    elif field == "role":
+        claims[0][field] = "trust_assumption"
+    elif field == "status":
+        claims[0][field] = "contradicted"
+    elif field == "fact_refs":
+        other = next(f for f in old["records"][0]["mechanical_facts"]["facts"] if f["kind"] == "definition")
+        claims[0]["fact_refs"].append(other["fact_id"])
+    else:
+        # A redundant but valid quote change must still invalidate the form.
+        claims[0][field].append(deepcopy(claims[0][field][0]))
+    new = sem.build_sidecar(bundle, BASE, facts, claims_by_record={"sample": claims})
+    assert claims[0]["text"] == original_text
+    assert review.review_binding(old["records"][0]) != review.review_binding(new["records"][0])
+    ledger = review.empty_ledger(new)
+    ledger["reviews"] = [human_form]
+    with pytest.raises(sem.SemanticError, match="candidate binding differs"):
+        review.validate_ledger(ledger, new)
+
+
+def test_assumptions_reach_approved_training_evidence():
+    _, _, sidecar = semantic_candidate("no_finding")
+    states = review.reviewed_rows(sidecar, ledger_for(sidecar))
+    for claim in sidecar["records"][0]["semantic_claims"]:
+        for assumption in claim["assumptions"]:
+            assert assumption in states["sample"]["evidence"]
 
 
 def _paired_review_fixture():
@@ -268,6 +365,18 @@ def test_mandatory_contradiction_pair_closure_applies_even_with_zero_draws():
     assert package["policy"]["mandatory_count"] == 1
     assert package["policy"]["added_pair_members"] == 1
     assert package["policy"]["total_count"] == 2
+
+
+def test_quality_mandatory_cases_add_pair_members_and_reject_unknown_ids():
+    bundle, facts, _ = _paired_review_fixture()
+    sidecar = sem.build_sidecar(bundle, BASE, facts)
+    package = review.build_review_package(sidecar, bundle, sample_size=0, mandatory_record_ids=["train-fixed"])
+    cases = {case["binding"]["record_id"]: case for case in package["cases"]}
+    assert set(cases) == {"train-vulnerable", "train-fixed"}
+    assert cases["train-fixed"]["mandatory_reasons"] == ["contradictory_code_labels"]
+    assert not cases["train-vulnerable"]["mandatory"]
+    with pytest.raises(sem.SemanticError, match="known governed"):
+        review.build_review_package(sidecar, bundle, mandatory_record_ids=["missing-record"])
 
 
 def test_numbered_review_preserves_unicode_literal_line_coordinates():

@@ -80,7 +80,9 @@ def public_error(exc):
     known = {"original_v6_identity_mismatch", "protected_path_refused", "symlink_path_refused",
              "existing_candidate_artifact_differs", "original_e2_configuration_required",
              "no_qualified_semantic_training_cohort", "visible_fact_parser_unavailable",
-             "semantic_token_or_boundary_failures", "original_token_or_boundary_failures"}
+             "semantic_token_or_boundary_failures", "original_token_or_boundary_failures",
+             "target_parser_rejected", "sequence_budget_exceeded_no_truncation",
+             "normalized_target_contains_control_special_token"}
     code = str(exc) if str(exc) in known else (
         "missing_dependency" if isinstance(exc, ImportError) else "missing_file" if isinstance(exc, FileNotFoundError)
         else "missing_field" if isinstance(exc, KeyError) else "validation_failure")
@@ -92,20 +94,23 @@ def token_audit(tokenizer, examples, records, limit=4096):
     from sentinel.eval.parse import parse_model_output
     from sentinel.eval.patch import parse_patch
     from sentinel.garden.render import to_eval_case
+    from sentinel.train.semantic import TARGET_TOKEN_LIMIT, token_budget
 
     originals = {r["record_id"]: r for r in records}
-    encoded, errors = [], []
+    encoded, errors, budgets = [], [], []
     for example in examples:
         try:
             target = example["messages"][-1]["content"]
             record = originals[example["record_id"]]
             if example["task"] == "detection":
                 if parse_model_output(target, to_eval_case(record), final_only=True).prediction["decision"] == "invalid":
-                    raise ValueError("rendered target rejected by existing parser")
+                    raise ValueError("target_parser_rejected")
             else:
                 parse_patch(target, record["input"]["file"])
             item = encode_target(tokenizer, example, "<|im_end|>", verify_boundary=True, normalized=True)
-            if len(item.input_ids) > limit:
+            measured = token_budget(item, limit)
+            budgets.append({"task_class": example["task"] + "/" + (item.decision or "patch"), **measured})
+            if measured["violations"]:
                 raise ValueError("sequence_budget_exceeded_no_truncation")
             encoded.append(item)
         except ERRORS as exc:
@@ -113,13 +118,27 @@ def token_audit(tokenizer, examples, records, limit=4096):
     objective = field_objective.audit(encoded, .2)
     private = {"failures": errors, "objective_examples": objective.pop("examples")}
     lengths = [len(e.input_ids) for e in encoded]
+    def summarize_budget(rows):
+        return {"measured_examples": len(rows),
+                "max_tokens": {key: max((row[key] for row in rows), default=None)
+                               for key in ("prompt_tokens", "reply_tokens", "total_tokens")},
+                "over_budget_examples": sum(bool(row["violations"]) for row in rows),
+                "exceeded_counts": {key: sum(key in row["violations"] for row in rows)
+                                    for key in ("reply_tokens", "total_tokens")}}
+    budget_report = {"limits": {"reply_tokens": TARGET_TOKEN_LIMIT, "total_tokens": limit},
+                    "reply_includes_terminal_eot": True, "unmeasured_examples": len(examples) - len(budgets),
+                    **summarize_budget(budgets),
+                    "by_task_class": {key: summarize_budget([row for row in budgets if row["task_class"] == key])
+                                      for key in sorted({row["task_class"] for row in budgets})}}
     legacy = {}
     for label in ("finding", "no_finding", "abstain"):
         counts = [sum(t != IGNORE_INDEX for t in e.labels) for e in encoded if e.decision == label]
         legacy[label] = {"n": len(counts), "mean_decision_coefficient": sum(10 / (n - 1 + 10) for n in counts) / len(counts) if counts else None}
     public = {"total": len(examples), "verified": len(encoded), "failed": len(errors),
               "failure_types": dict(sorted(Counter(e["error_type"] for e in errors).items())),
+              "failure_codes": dict(sorted(Counter(e["code"] for e in errors).items())),
               "max_sequence": max(lengths, default=None), "total_sequence_tokens": sum(lengths),
+              "token_budgets": budget_report,
               "supervised_tokens": sum(sum(t != IGNORE_INDEX for t in e.labels) for e in encoded),
               "proposed_normalized_objective": objective, "legacy_e2_coefficients": legacy,
               "semantic_annotation_correctness": "not established by tokenization or parsing"}
@@ -204,13 +223,18 @@ def collect(*, sidecar_path=None, reviews_path=None, claims_path=None):
             "historical_147_packages": "unchanged_unresolved"}
 
     def review_package():
-        package = v7_review.build_review_package(sidecar, bundle, sample_size=48, seed=1234)
+        from sentinel.garden import v7_drafts
+
+        duplicates = artifacts["quality-private.json"]["duplicates"]
+        mandatory = {rid for key in ("exact_groups", "normalized_groups") for group in duplicates[key]
+                     if group["different_labels"] for rid in group["record_ids"]}
+        package = v7_review.build_review_package(sidecar, bundle, sample_size=48, seed=1234,
+                                                mandatory_record_ids=mandatory)
         artifacts["review-package.json"] = package
+        artifacts["candidate-drafts.json"] = v7_drafts.export_drafts(sidecar, package)
         public["evidence"]["review_sample"] = {"cases": len(package["cases"]), **package["policy"],
             "expected_hours": [len(package["cases"]) * m / 60 for m in (10, 25)]}
         return package
-
-    attempt("private_review_package", review_package, ("semantic_sidecar",))
 
     def quality():
         report, details = v7_quality.audit_quality(bundle, sidecar)
@@ -218,6 +242,7 @@ def collect(*, sidecar_path=None, reviews_path=None, claims_path=None):
         artifacts["quality-private.json"] = details
 
     attempt("dataset_and_shortcut_audit", quality, ("semantic_sidecar",))
+    attempt("private_review_package", review_package, ("semantic_sidecar", "dataset_and_shortcut_audit"))
 
     def context():
         from sentinel.garden.pipeline import load_config
@@ -326,9 +351,42 @@ def publish(public, private, artifacts):
     for name, value in {**artifacts, "private.json": private, "shareable.json": public}.items():
         atomic_json(destination / name, value)
     print(f"Garden v7: candidate preparation {'completed' if public['candidate_artifacts_created'] else 'blocked'}; training NOT authorized")
+    for name, check in public["checks"].items():
+        detail = "; " + check["code"] if "code" in check else ""
+        if check["status"] == "blocked":
+            detail += "; dependencies=" + ",".join(check["dependencies"])
+        print(f"  {name}: {check['status']}{detail}")
+    print("Technical blockers: " + (", ".join(public["technical_blockers"]) or "none"))
+    print("Scientific/authorization pending: " + (", ".join(public["scientific_blockers"]) or "none"))
+    for action in next_actions(public):
+        print("Next: " + action)
     print(f"Shareable aggregate: {destination / 'shareable.json'}")
     print(f"Private candidate/review files remain in: {destination}")
     return destination
+
+
+def next_actions(public):
+    """Fixed safe instructions; never interpolate private failures or source paths."""
+    checks = public["checks"]
+    failed = lambda name: checks.get(name, {}).get("status") in {"rejected", "missing"}
+    actions = []
+    if failed("clean_code_identity"):
+        actions.append("Use the reviewed clean code commit and rerun the CPU preflight.")
+    if failed("input_path_boundaries") or failed("governed_original_v6"):
+        actions.append("Resolve the original v6 identity, approved-source or local-path blocker without changing protected data.")
+    if failed("pinned_tokenizer"):
+        actions.append("Make the pinned verified tokenizer available in the offline cache, then rerun the CPU preflight.")
+    if failed("visible_fact_extraction") or failed("isolated_parser_readiness"):
+        actions.append("Repair the offline container runtime and pinned parser dependencies; no host-parser fallback is allowed.")
+    if failed("semantic_sidecar") or failed("semantic_review_ledger"):
+        actions.append("Inspect the private binding error and supply a valid immutable sidecar/review version; do not manufacture approvals.")
+    if failed("original_tokens_masks_and_parsers") or (failed("reviewed_semantic_tokens")
+            and checks["reviewed_semantic_tokens"].get("code") != "no_qualified_semantic_training_cohort"):
+        actions.append("Inspect private token failures and aggregate token budgets; do not truncate, drop examples or raise the frozen caps.")
+    if public.get("candidate_artifacts_created"):
+        actions.append("Complete local semantic drafts and qualified independent review, then rerun with the new sidecar and review ledger.")
+    actions.append("Owner protocol freeze and separate GPU authorization remain required; this command does not approve training.")
+    return actions
 
 
 def main(argv=None):

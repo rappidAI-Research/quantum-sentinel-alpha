@@ -220,6 +220,9 @@ def checkpoint_provenance(config: TrainConfig, data: TrainingData, init_adapter:
     }
     if data.supervision_layer is not None:
         provenance["supervision_layer"] = data.supervision_layer
+    if config.data.supervision_layer == SEMANTIC_LAYER:
+        from sentinel.eval.v7_contract import training_contract
+        provenance["semantic_evaluation"] = training_contract(config, data)
     if config.objective is not None and config.objective.normalization == NORMALIZED_OBJECTIVE:
         provenance["objective"] = config.objective.as_dict()
         provenance["encoding_digests"] = data.encoding_digests
@@ -363,7 +366,8 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
             "data_sha256": provenance["data_sha256"],
             "prompt_version": supervision_prompt_version(provenance.get("supervision_layer")),
             "patch_prompt_version": PATCH_PROMPT_VERSION,
-            **{key: provenance[key] for key in ("supervision_layer", "cohort", "readiness_sha256", "objective", "encoding_digests", "activation_sha256") if key in provenance},
+            **({"checkpoint_step": state.step} if "semantic_evaluation" in provenance else {}),
+            **{key: provenance[key] for key in ("supervision_layer", "cohort", "readiness_sha256", "objective", "encoding_digests", "activation_sha256", "semantic_evaluation", "decision_token_ids") if key in provenance},
         }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     torch.save(
         {
@@ -864,6 +868,8 @@ def _train(
         scheduler = get_cosine_schedule_with_warmup(optimizer, int(total_steps * config.training.warmup_ratio), total_steps)
 
         provenance = checkpoint_provenance(config, data, init_adapter)
+        if semantic:
+            provenance["decision_token_ids"] = decision_ids
         if resume:
             checkpoints = _checkpoints(output_dir)
             if not checkpoints:
@@ -964,6 +970,8 @@ def _train(
                     **({"objective": config.objective.as_dict(), "encoding_digests": data.encoding_digests, "activation_sha256": activation,
                         "readiness_sha256": data.readiness_sha256} if normalized else {}),
                     **({"cohort": data.cohort, "readiness_sha256": data.readiness_sha256} if data.cohort else {}),
+                    **({"semantic_evaluation": provenance["semantic_evaluation"], "checkpoint_step": state.step,
+                        "decision_token_ids": decision_ids} if semantic else {}),
                     "patch_prompt_version": PATCH_PROMPT_VERSION if "patch" in data.tasks else None,
                 },
                 indent=2,
@@ -971,6 +979,9 @@ def _train(
             + "\n",
             encoding="utf-8",
         )
+        if semantic:
+            (output_dir / "adapter" / CHECKSUMS).write_text(
+                json.dumps(_file_digests(output_dir / "adapter"), indent=2, sort_keys=True) + "\n", encoding="utf-8")
         run.update(status="completed", adapter={"path": str(output_dir / "adapter"), "tensors": len(adapter_keys)})
         return run
     except KeyboardInterrupt:

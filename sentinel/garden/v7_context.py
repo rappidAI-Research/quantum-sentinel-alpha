@@ -218,7 +218,9 @@ def audit_context(bundle, cache_root, *, approvals=None, registry_sources=None, 
             failure = "context_stage_time_budget_exhausted"
         if failure == "context_stage_time_budget_exhausted":
             public["stage_budget_exhausted"] = True
-            executor.cleanup()
+        # Deadline, interrupt and early-exit paths all release a live container;
+        # completed --rm calls clear the tracker and incur no extra runtime call.
+        executor.cleanup()
     if failure:
         public["stage_failure"] = failure
         for record in records:

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.eval.prompt import PROMPT_VERSION
+from sentinel.eval.v7_contract import MAX_NEW_TOKENS
 from sentinel.garden import supervision
 from sentinel.garden.v7_semantics import safe_local_path
 from sentinel.train.config import SEMANTIC_LAYER, TrainConfig
@@ -117,6 +118,23 @@ def require_activation(config: TrainConfig, data: TrainingData, path: Path | Non
 
 
 READINESS_VERSION = "garden-v7-readiness-v1"
+SEQUENCE_TOKEN_LIMIT = 4096
+TARGET_TOKEN_LIMIT = MAX_NEW_TOKENS
+
+
+def token_budget(example: Any, sequence_limit: int = SEQUENCE_TOKEN_LIMIT) -> dict[str, Any]:
+    """Exact inference-target budget, including the terminal native EOT token.
+
+    Counting only the full training sequence misses answers that cannot fit the
+    protocol's frozen generation cap. Never truncate or silently discard them.
+    """
+    lengths = {"prompt_tokens": example.prompt_tokens,
+               "reply_tokens": len(example.input_ids) - example.prompt_tokens,
+               "total_tokens": len(example.input_ids)}
+    limits = {"reply_tokens": TARGET_TOKEN_LIMIT, "total_tokens": sequence_limit}
+    return {**lengths, "violations": [key for key, limit in limits.items() if lengths[key] > limit]}
+
+
 READINESS_CHECKS = {
     "clean_code_identity", "input_path_boundaries", "governed_original_v6", "pinned_tokenizer",
     "visible_fact_extraction", "isolated_parser_readiness", "semantic_sidecar", "semantic_review_ledger",
@@ -145,9 +163,11 @@ def readiness_view_binding(data: TrainingData, tokenizer: Any, decision_group_sh
     layer = data.supervision_layer or {}
     digests = {}
     for split, examples in (("train", data.train), ("validation", data.validation)):
-        encoded, dropped = encode_all(tokenizer, examples, 4096, "<|im_end|>", normalized=True)
+        encoded, dropped = encode_all(tokenizer, examples, SEQUENCE_TOKEN_LIMIT, "<|im_end|>", normalized=True)
         if dropped:
             raise GovernanceError("semantic readiness refuses overlength examples")
+        if any(token_budget(example)["violations"] for example in encoded):
+            raise GovernanceError("semantic readiness target exceeds the frozen 1024-token generation budget")
         if stop_ids is not None:
             for example in encoded:
                 reply = example.input_ids[example.prompt_tokens:]
@@ -158,6 +178,7 @@ def readiness_view_binding(data: TrainingData, tokenizer: Any, decision_group_sh
     return {"data_sha256": data.sha256,
             **{key: layer[key] for key in ("arm", "base_data_sha256", "manifest_sha256", "sidecar_sha256", "review_sha256", "cohort_sha256")},
             "objective_sha256": supervision.canonical_sha256(ObjectiveSettings(normalization=NORMALIZED_OBJECTIVE, decision_group_share=decision_group_share).as_dict()),
+            "token_limits": {"reply_tokens": TARGET_TOKEN_LIMIT, "total_tokens": SEQUENCE_TOKEN_LIMIT},
             "encoding_digests": digests, "train_examples": len(data.train), "validation_examples": len(data.validation)}
 
 

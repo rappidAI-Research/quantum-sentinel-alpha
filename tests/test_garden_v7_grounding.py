@@ -320,6 +320,37 @@ def test_fact_timeout_cleanup_is_bounded_and_idempotent(monkeypatch, tmp_path):
     assert len(calls) == 1 and calls[0][0][0] == "kill" and calls[0][1] == {"timeout": 2}
 
 
+@pytest.mark.parametrize("failure", [KeyboardInterrupt, SystemExit, OSError, UnicodeError])
+def test_fact_client_interruption_cleans_daemon_container_without_swallowing_cancel(monkeypatch, tmp_path, failure):
+    calls = []
+    executor = SimpleNamespace(policy=SimpleNamespace(timeout_seconds=5),
+                               container_args=lambda directory, name: ["synthetic-docker", "run", "--name", name],
+                               _cli=lambda *args, **kwargs: calls.append((args, kwargs)))
+    tracked = grounding._TrackedExecutor(executor)
+    def interrupted(*args, **kwargs):
+        raise failure("synthetic interruption")
+    monkeypatch.setattr(grounding.subprocess, "run", interrupted)
+    expected = grounding.FactUnavailable if issubclass(failure, (OSError, UnicodeError)) else failure
+    with pytest.raises(expected):
+        grounding._analyze_batch([payload("f(x)")], tracked, tmp_path)
+    tracked.cleanup()
+    assert tracked.last_container is None
+    assert len(calls) == 1
+    assert calls[0][0][0] == "kill" and calls[0][0][1].startswith("qsa-v7-facts-")
+    assert calls[0][1] == {"timeout": 2}
+
+
+def test_successful_fact_container_needs_no_cleanup_call(monkeypatch, tmp_path):
+    executor = SimpleNamespace(policy=SimpleNamespace(timeout_seconds=5), container_args=lambda *a: ["synthetic"],
+                               _cli=lambda *a, **k: pytest.fail("completed --rm invocation must not be killed"))
+    tracked = grounding._TrackedExecutor(executor)
+    item = payload("f(x)")
+    monkeypatch.setattr(grounding.subprocess, "run", lambda *a, **k:
+                        subprocess.CompletedProcess(a[0], 0, json.dumps({"results": [analyze(item)]}), ""))
+    assert grounding._analyze_batch([item], tracked, tmp_path)[0]["status"] == "available"
+    tracked.cleanup()
+
+
 def test_real_offline_fact_worker_under_private_umask():
     """The supported Linux job must execute the actual new worker/container path."""
     executor = ContainerExecutor()

@@ -1054,6 +1054,9 @@ It aggregates independent errors instead of hiding later checks behind the first
 Missing tokenizer or sandbox is a visible dependency blocker, never a fallback to an
 unverified tokenizer or host execution. All original tasks are tokenized with exact
 boundaries and masks; semantic views are tested only after qualified review exists.
+It prints each independent gate, its dependency status and a fixed remediation
+message. Response/EOT and total-sequence budgets are checked separately, including
+per-task/class maxima and affected counts; no overflow silently removes an example.
 
 Outputs are immutable private files under
 `runs/garden/v7-semantic-v1/preflights/<digest>/`. The terminal prints the exact path to
@@ -1061,6 +1064,29 @@ Outputs are immutable private files under
 numbered source review packages, original labels, error details and token records stay
 on AWS. Exit code 2 is expected while review/authorization gates are pending, even
 when all available engineering checks pass. No receipt is replaced on rerun.
+
+For subsequent **local authoring and human review**, the same private directory
+contains `candidate-drafts.json`. Copy it to an editable file; leave unchanged cases
+at `keep`, explicitly set a case to `replace`, and fill its blank claim roles from
+the numbered source and bound fact IDs. Do not copy advisory/fix conclusions into
+visible-code claims. Empty placeholders cannot pass validation. With private paths
+substituted, the separate authoring actions are:
+
+```bash
+.venv/bin/python -B -m sentinel.garden.v7_drafts --sidecar private/candidates.json --drafts private/edited-drafts.json --output private/candidates-v2.json
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.garden.v7 preflight --sidecar private/candidates-v2.json
+.venv/bin/python -B -m sentinel.garden.v7_review --sidecar private/candidates-v2.json --export-form RECORD_ID --output private/blank-review.json
+```
+
+Only a qualified independent human fills that blank form. Import a completed copy
+with `--review-input private/completed-review.json --output private/reviews-v1.json`
+instead of `--export-form`. Later imports also supply `--reviews` pointing to the
+previous ledger and a new output filename. Rerun preflight with the exact `--sidecar`
+and `--reviews` paths. Every import reloads current governance; outputs refuse
+overwrite. Version-1 sidecars are preserved but cannot be treated as version-2
+annotations. Any change to claims, assumptions or references requires new bound
+review, not reused signatures. The initial CPU command above needs none of these
+manual steps to produce its complete diagnostic package.
 
 The initial cohort contains **zero approved semantic training examples**. Review the
 stratified package locally with a qualified independent reviewer; do not approve its

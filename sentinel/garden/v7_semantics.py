@@ -15,7 +15,13 @@ from typing import Any
 from sentinel.garden.supervision import canonical_sha256
 from sentinel.garden._v7_fact_worker import CLAIMS, VERSION as FACT_VERSION, fact_id
 
-VERSION = "garden-v7-semantic-v1"
+VERSION = "garden-v7-semantic-v2"
+RENDER_VERSION = "claim-scoped-assumptions-v1"
+MAX_CLAIMS = 64
+MAX_CLAIM_TEXT = 8192
+MAX_ASSUMPTIONS = 16
+MAX_ASSUMPTION_TEXT = 2048
+MAX_EVIDENCE_TEXT = 131072
 DOMAINS = {"visible_syntax", "visible_semantics", "external_metadata"}
 CLAIM_STATES = {"observed", "pending", "unsupported", "contradicted"}
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "data/schemas/garden_semantic.schema.json"
@@ -100,10 +106,32 @@ def _mechanical(record: dict[str, Any], packet: dict[str, Any] | None) -> dict[s
 
 
 def _candidate(claims: list[dict[str, Any]]) -> dict[str, Any]:
-    payload = {"text": " ".join(claim["text"] for claim in claims), "status": "pending",
+    """Render claim-local qualifications and bind the complete reviewed assertions.
+
+    V2 never carries a V1 approval forward: even a reference/role/status change
+    changes the candidate digest. Assumptions are part of the actual training
+    evidence, not merely review metadata. Bounds reject rather than truncate.
+    """
+    if not isinstance(claims, list) or len(claims) > MAX_CLAIMS:
+        raise SemanticError("candidate claim count exceeds the bounded contract")
+    rendered = []
+    for claim in claims:
+        text, assumptions = claim["text"], claim["assumptions"]
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_CLAIM_TEXT:
+            raise SemanticError("candidate claim text must be nonempty and bounded")
+        if (not isinstance(assumptions, list) or len(assumptions) > MAX_ASSUMPTIONS
+                or any(not isinstance(a, str) or not a.strip() or len(a) > MAX_ASSUMPTION_TEXT for a in assumptions)):
+            raise SemanticError("candidate assumptions must be nonempty and bounded")
+        scope = "Assumptions for this claim: " + json.dumps(assumptions, ensure_ascii=False) + ". " if assumptions else ""
+        rendered.append(scope + text)
+    evidence = "\n".join(rendered)
+    if len(evidence) > MAX_EVIDENCE_TEXT:
+        raise SemanticError("candidate evidence exceeds the bounded contract")
+    payload = {"text": evidence, "status": "pending",
                "claim_ids": [claim["claim_id"] for claim in claims],
                "kind": "semantic_explanation" if any(c["evidence_domain"] == "visible_semantics" for c in claims) else "mechanical_fact_inventory"}
-    return {**payload, "sha256": canonical_sha256(payload)}
+    return {**payload, "sha256": canonical_sha256({"render_version": RENDER_VERSION,
+                                                   "candidate": payload, "claims": claims})}
 
 
 def build_sidecar(bundle: Any, base_data_sha256: str,

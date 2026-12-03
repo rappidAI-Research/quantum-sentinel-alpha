@@ -7,6 +7,9 @@ not a cryptographic proof of a person's identity or qualifications.
 Usage::
 
     python -m sentinel.garden.v7_review --sidecar private/candidates.json \
+      --export-form RECORD_ID --output private/blank-review.json
+
+    python -m sentinel.garden.v7_review --sidecar private/candidates.json \
       --review-input private/human-review.json --output private/reviews-v1.json
 
 For another record add ``--reviews private/reviews-v1.json`` and use a NEW output.
@@ -65,6 +68,18 @@ def review_binding(row: dict[str, Any]) -> dict[str, str]:
         "candidate_sha256": row["candidate"]["sha256"]}
 
 
+def blank_review_form(row: dict[str, Any]) -> dict[str, Any]:
+    """A bound worksheet, never an identity, attestation, or claim endorsement."""
+    return {"binding": review_binding(row), "reviewer": None, "timestamp": None,
+            "attestation": None, "decision": None,
+            "checks": {name: "unknown" for name in sorted(CHECKS)},
+            "label_status": "unverifiable", "justification": None,
+            "claim_reviews": [{"claim_id": claim["claim_id"], "status": "unknown",
+                               "justification": "", "fact_refs": deepcopy(claim["fact_refs"])}
+                              for claim in row["semantic_claims"]],
+            "dispute_resolution": None, "negative_scope": None}
+
+
 def _roles_sufficient(row: dict[str, Any]) -> bool:
     roles = {c["role"] for c in row["semantic_claims"] if c["evidence_domain"] == "visible_semantics"}
     common = {"program_behavior", "decision_justification"}
@@ -72,6 +87,15 @@ def _roles_sufficient(row: dict[str, Any]) -> bool:
     needed = {"finding": {"security_precondition", "missing_protection", "cwe_justification"},
               "no_finding": {"protection"}, "abstain": {"uncertainty"}}.get(decision)
     return needed is not None and common | needed <= roles
+
+
+def required_roles(decision: str) -> list[str]:
+    """Authoring prompts only; role names never supply a semantic assertion."""
+    specific = {"finding": ["security_precondition", "missing_protection", "cwe_justification"],
+                "no_finding": ["protection"], "abstain": ["uncertainty"]}
+    if decision not in specific:
+        raise SemanticError("unknown original decision")
+    return ["program_behavior", "decision_justification", *specific[decision]]
 
 
 def validate_ledger(ledger: dict[str, Any], sidecar: dict[str, Any]) -> None:
@@ -186,7 +210,8 @@ def reviewed_rows(sidecar: dict[str, Any], ledger: dict[str, Any]) -> dict[str, 
 
 
 def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: int = 48,
-                         sample_per_stratum: int | None = None, seed: int = 0) -> dict[str, Any]:
+                         sample_per_stratum: int | None = None, seed: int = 0,
+                         mandatory_record_ids=()) -> dict[str, Any]:
     """Private source package; mandatory contradictions can exceed the sample cap.
 
     Round-robin across strata prevents large strata from consuming the initial
@@ -202,7 +227,11 @@ def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: i
     records = {r["record_id"]: r for r in [*bundle.train, *bundle.validation]}
     side_rows = {r["original"]["record_id"]: r for r in sidecar["records"]}
     strata = defaultdict(list)
-    mandatory = set()
+    if (not isinstance(mandatory_record_ids, (list, tuple, set, frozenset))
+            or any(not isinstance(rid, str) or rid not in records for rid in mandatory_record_ids)):
+        raise SemanticError("mandatory review records must be known governed identities")
+    mandatory = set(mandatory_record_ids)
+    mandatory_reasons = {rid: ["contradictory_code_labels"] for rid in mandatory}
     for rid, row in side_rows.items():
         record = records[rid]
         stratum = (record["input"]["language"], record["target"]["decision"], record["target"].get("cwe") or "none",
@@ -213,6 +242,7 @@ def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: i
         strata[stratum].append(rid)
         if row["disputed"] or any(c["status"] in {"unsupported", "contradicted"} for c in row["semantic_claims"]):
             mandatory.add(rid)
+            mandatory_reasons.setdefault(rid, []).append("unsupported_or_contradicted_claim")
     key = lambda rid: canonical_sha256({"seed": seed, "record_id": rid})
     queues = [sorted(ids, key=key) for _, ids in sorted(strata.items())]
     selected: set[str] = set()
@@ -244,6 +274,7 @@ def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: i
         record, row = records[rid], side_rows[rid]
         provenance = record.get("provenance", {})
         cases.append({"binding": review_binding(row), "mandatory": rid in mandatory,
+                      "mandatory_reasons": mandatory_reasons.get(rid, []),
                       "visible_input": {"file": record["input"]["file"], "language": record["input"]["language"],
                                         "context": record["input"]["context"],
                                         "numbered_source": "\n".join(f"{i} | {line}" for i, line in enumerate(record["input"]["code"].split("\n"), 1))},
@@ -256,11 +287,7 @@ def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: i
                       "mechanical_facts": deepcopy(row["mechanical_facts"]),
                       "semantic_claims": deepcopy(row["semantic_claims"]), "candidate": deepcopy(row["candidate"]),
                       "context_assessment": deepcopy(row["context_assessment"]),
-                      "review_form": {"binding": review_binding(row), "reviewer": None, "timestamp": None,
-                                      "attestation": None, "decision": None,
-                                      "checks": {name: "unknown" for name in sorted(CHECKS)},
-                                      "label_status": "unverifiable", "justification": None,
-                                      "claim_reviews": [], "dispute_resolution": None, "negative_scope": None}})
+                      "review_form": blank_review_form(row)})
     return {"schema_version": "garden-v7-review-package-v1", "sidecar_sha256": canonical_sha256(sidecar),
             "policy": {"seed": seed, "sample_size": sample_size, "sample_per_stratum": sample_per_stratum,
                        "mandatory_contradictions": len(mandatory), "mandatory_count": len(mandatory),
@@ -280,7 +307,8 @@ def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: i
                 "timestamp_rule": "Human-supplied ISO 8601 timestamp with timezone.",
                 "negative_scope_values": [None, "verified_specific_correction", "reviewed_benign_under_assumptions", "insufficient_evidence"],
                 "approval_rule": "All checks true, qualified independent human, label supported, every claim supported with justification and bound facts, semantic roles complete.",
-                "contradictions_rule": "Every contradiction requires explicit dispute_resolution; never silently relabel v6.",
+                "contradictions_rule": "Contradicted semantic claims require explicit dispute_resolution for approval; never silently relabel v6.",
+                "code_label_conflict_rule": "Mandatory contradictory_code_labels flags identify potential conflicts, not verified semantic contradictions. Reconcile visible context and original labels in the review justification; defer or dispute unresolved cases. Software does not infer a resolution from matching code alone.",
                 "difficulty_proxy": "Long (>60 visible lines), disputed, or parser-unresolved versus shorter available syntax; not measured semantic difficulty."}}
 
 
@@ -302,13 +330,21 @@ def append_review_version(previous: dict[str, Any], review: dict[str, Any], side
     updated["previous_ledger_sha256"] = canonical_sha256(previous)
     updated["reviews"].sort(key=lambda row: row["binding"]["record_id"])
     validate_ledger(updated, sidecar)
+    publish_private_json(updated, destination)
+    return updated
+
+
+def publish_private_json(value: dict[str, Any], destination: Path) -> None:
+    """Publish a private new version atomically; never replace an old artifact."""
+    from sentinel.garden.v7_semantics import safe_local_path
+    destination = safe_local_path(destination)
     if destination.is_symlink() or destination.exists():
         raise SemanticError("review versions must use a new non-symlink path")
     if any(parent.is_symlink() for parent in destination.parents):
         raise SemanticError("review output must not traverse symlinks")
     from sentinel.eval.preflight import refuse_protected
     refuse_protected(destination, [])
-    payload = (json.dumps(updated, sort_keys=True, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    payload = (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
     fd, temporary = tempfile.mkstemp(prefix=".semantic-review-", dir=destination.parent)
     try:
         with os.fdopen(fd, "wb") as handle:
@@ -319,7 +355,6 @@ def append_review_version(previous: dict[str, Any], review: dict[str, Any], side
         os.link(temporary, destination, follow_symlinks=False)
     finally:
         Path(temporary).unlink(missing_ok=True)
-    return updated
 
 
 def validate_activation_receipt(receipt: dict[str, Any], expected: dict[str, Any]) -> str:
@@ -342,51 +377,68 @@ def _read_private_json(path: Path) -> dict[str, Any]:
     refuse_protected(path, [])
     if path.is_symlink() or any(parent.is_symlink() for parent in path.parents):
         raise SemanticError("private review inputs must not traverse symlinks")
+    if path.stat().st_size > 256_000_000:
+        raise SemanticError("private input exceeds the bounded file size")
     raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise SemanticError("private review input must be a JSON object")
     return raw
 
 
-def main(argv: list[str] | None = None) -> None:
-    """Import exactly one explicitly supplied human review after governance reload."""
-    import argparse
+def load_governed_sidecar(garden_config: Path, sidecar_path: Path):
+    """Reload current rights and frozen data before any local annotation action."""
     from sentinel.garden import g1_regions
-    from sentinel.train.data import GovernanceError, load_training_data
+    from sentinel.garden.pipeline import load_config
+    from sentinel.garden.v7_semantics import safe_local_path
+    from sentinel.train.data import load_training_data
+    safe_local_path(garden_config)
+    safe_local_path(sidecar_path)
+    garden = load_config(garden_config)
+    safe_local_path(garden.workdir)
+    safe_local_path(garden.committed_dir)
+    data = load_training_data(garden_config, tasks=("detection", "patch"), retain_records=True)
+    bundle = data.verified_records
+    if (bundle is None or data.sha256 != g1_regions.BASE_DATA_SHA256
+            or bundle.manifest_sha256 != g1_regions.BASE_MANIFEST_SHA256):
+        raise SemanticError("semantic review import requires the frozen authorized full v6 cohort")
+    sidecar = _read_private_json(sidecar_path)
+    validate_sidecar(sidecar, bundle, data.sha256)
+    return data, sidecar
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Export a blank form or import one supplied human review after governance reload."""
+    import argparse
+    from sentinel.train.data import GovernanceError
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--garden-config", type=Path, default=Path("configs/garden/seed_v6.yaml"))
     parser.add_argument("--sidecar", type=Path, required=True)
     parser.add_argument("--reviews", type=Path)
-    parser.add_argument("--review-input", type=Path, required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--review-input", type=Path)
+    action.add_argument("--export-form", metavar="RECORD_ID")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         from sentinel.garden.v7_semantics import safe_local_path
-        from sentinel.garden.pipeline import load_config
         for path in (args.garden_config, args.sidecar, args.reviews, args.review_input, args.output):
             if path is not None:
                 safe_local_path(path)
-        garden = load_config(args.garden_config)
-        safe_local_path(garden.workdir)
-        safe_local_path(garden.committed_dir)
-        # The existing loader checks today's source authorization, approved cohort,
-        # immutable manifest, labels and exports before any derived review action.
-        from sentinel.eval.preflight import refuse_protected
-        refuse_protected(args.garden_config, [])
-        if args.garden_config.is_symlink() or any(p.is_symlink() for p in args.garden_config.parents):
-            raise SemanticError("Garden config must not traverse symlinks")
-        data = load_training_data(args.garden_config, tasks=("detection", "patch"), retain_records=True)
-        bundle = data.verified_records
-        if (bundle is None or data.sha256 != g1_regions.BASE_DATA_SHA256
-                or bundle.manifest_sha256 != g1_regions.BASE_MANIFEST_SHA256):
-            raise SemanticError("semantic review import requires the frozen authorized full v6 cohort")
-        sidecar = _read_private_json(args.sidecar)
-        validate_sidecar(sidecar, bundle, data.sha256)
+        _, sidecar = load_governed_sidecar(args.garden_config, args.sidecar)
+        if args.export_form is not None:
+            if args.reviews is not None:
+                raise SemanticError("blank form export does not consume or carry forward a review ledger")
+            row = next((row for row in sidecar["records"] if row["original"]["record_id"] == args.export_form), None)
+            if row is None:
+                raise SemanticError("blank review form requires a known governed record")
+            publish_private_json(blank_review_form(row), args.output)
+            print("Saved one blank private review form. Human identity, assessment and attestation remain required.")
+            return
         previous = _read_private_json(args.reviews) if args.reviews else empty_ledger(sidecar)
         supplied = _read_private_json(args.review_input)
         append_review_version(previous, supplied, sidecar, args.output)
-    except (OSError, ValueError, GovernanceError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, GovernanceError) as exc:
         # Paths, excerpts, annotations and reviewer identities remain private.
         parser.exit(2, f"Garden v7 review import refused ({type(exc).__name__}). No approval was generated.\n")
     print("Saved one supplied review in a new private ledger version. Training activation remains separate.")

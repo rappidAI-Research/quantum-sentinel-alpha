@@ -341,3 +341,109 @@ def test_composed_original_tokens_with_real_pinned_tokenizer(composed, monkeypat
     assert not reviewed["training_approved"]
     assert reviewed["technical_blockers"] == [], details
     assert "training-readiness.json" in artifacts
+
+
+@pytest.mark.parametrize("reply_tokens,passes", [(1023, True), (1024, True), (1025, False)])
+def test_exact_generation_budget_includes_terminal_token(composed, reply_tokens, passes):
+    row = deepcopy(next(e for e in composed.data.train if e["task"] == "detection"
+                        and json.loads(e["messages"][-1]["content"])["decision"] == "no_finding"))
+    target = json.loads(row["messages"][-1]["content"])
+    target["evidence"] = "x"
+    row["messages"][-1]["content"] = json.dumps(target)
+    tokenizer = OffsetTokenizer()
+    first = train_data.encode_target(tokenizer, row, "<|im_end|>", normalized=True)
+    overhead = len(first.input_ids) - first.prompt_tokens - 1
+    target["evidence"] = "x" * (reply_tokens - overhead)
+    row["messages"][-1]["content"] = json.dumps(target)
+    public, private = v7.token_audit(tokenizer, [row], composed.data.verified_records.train)
+    assert public["verified"] == int(passes)
+    assert public["failed"] == int(not passes)
+    budgets = public["token_budgets"]
+    assert budgets["limits"] == {"reply_tokens": 1024, "total_tokens": 4096}
+    assert budgets["max_tokens"]["reply_tokens"] == reply_tokens
+    assert budgets["max_tokens"]["total_tokens"] < 4096
+    assert budgets["by_task_class"]["detection/no_finding"]["exceeded_counts"]["reply_tokens"] == int(not passes)
+    if not passes:
+        assert public["failure_codes"] == {"sequence_budget_exceeded_no_truncation": 1}
+        assert private["failures"]  # Private identity retained; no truncation/drop.
+
+
+def test_patch_reply_budget_is_audited_separately_from_full_sequence(composed):
+    row = deepcopy(next(e for e in composed.data.train if e["task"] == "patch"))
+    record = next(r for r in composed.data.verified_records.train if r["record_id"] == row["record_id"])
+    row["messages"] = [{"role": "user", "content": "Synthetic source"},
+                       {"role": "assistant", "content":
+                        f"--- a/{record['input']['file']}\n+++ b/{record['input']['file']}\n@@ -1 +1 @@\n-a\n+{'b' * 1050}\n"}]
+    public, _ = v7.token_audit(OffsetTokenizer(), [row], [record])
+    assert public["failed"] == 1 and public["verified"] == 0
+    budgets = public["token_budgets"]["by_task_class"]["patch/patch"]
+    assert budgets["max_tokens"]["reply_tokens"] > 1024
+    assert budgets["max_tokens"]["total_tokens"] < 4096
+    assert budgets["exceeded_counts"] == {"reply_tokens": 1, "total_tokens": 0}
+
+
+def test_quality_conflicts_reach_mandatory_review_and_private_draft_export(composed, monkeypatch):
+    original = v7.v7_quality.audit_quality
+    records = composed.data.verified_records.train
+    ids = {records[0]["record_id"], records[1]["record_id"]}
+    def conflicting_report(*args):
+        report, private = original(*args)
+        private["duplicates"]["normalized_groups"].append({"record_ids": sorted(ids), "different_labels": True})
+        return report, private
+    monkeypatch.setattr(v7.v7_quality, "audit_quality", conflicting_report)
+    public, private, artifacts = v7.collect()
+    assert public["checks"]["private_review_package"]["status"] == "verified", private
+    cases = {case["binding"]["record_id"]: case for case in artifacts["review-package.json"]["cases"]}
+    assert all(cases[rid]["mandatory"] for rid in ids)
+    assert "candidate-drafts.json" in artifacts
+
+
+def test_terminal_handoff_distinguishes_dependencies_and_pending_review(composed, monkeypatch, capsys):
+    def unavailable():
+        raise FileNotFoundError("PRIVATE tokenizer path")
+    monkeypatch.setattr(v7, "pinned_tokenizer", unavailable)
+    v7.publish(*v7.collect())
+    output = capsys.readouterr().out
+    assert "pinned_tokenizer: missing; missing_file" in output
+    assert "original_tokens_masks_and_parsers: blocked; dependencies=pinned_tokenizer" in output
+    assert "Technical blockers:" in output and "Scientific/authorization pending:" in output
+    assert "offline cache" in output and "qualified independent review" in output
+    assert "PRIVATE tokenizer path" not in output
+
+
+def test_real_pinned_tokenizer_rejects_non_stop_chat_controls_in_targets(composed):
+    snapshot = os.environ.get("SENTINEL_FOUNDATION_DIR")
+    if not snapshot:
+        pytest.skip("pinned tokenizer assets unavailable; required by the inference-cpu CI job")
+    from sentinel.eval.g1_compatibility import load_tokenizer
+    tokenizer, _ = load_tokenizer(Path(snapshot), offline=True)
+    marker = "<|im_start|>"
+    marker_id = tokenizer.convert_tokens_to_ids(marker)
+    assert marker_id in tokenizer.all_special_ids
+    assert tokenizer(marker, add_special_tokens=False)["input_ids"] == [marker_id]
+    row = deepcopy(next(e for e in composed.data.train if e["task"] == "detection"))
+    payload = json.loads(row["messages"][-1]["content"])
+    payload["evidence"] = "Visible literal " + marker + " in candidate evidence."
+    row["messages"][-1]["content"] = json.dumps(payload)
+    # The marker round-trips exactly, so round-trip validation alone is insufficient.
+    legacy = train_data.encode_target(tokenizer, row, "<|im_end|>")
+    assert tokenizer.decode(legacy.input_ids[legacy.prompt_tokens:-1], skip_special_tokens=False,
+                            clean_up_tokenization_spaces=False) == row["messages"][-1]["content"]
+    public, _ = v7.token_audit(tokenizer, [row], composed.data.verified_records.train)
+    assert public["verified"] == 0
+    assert public["failure_codes"] == {"normalized_target_contains_control_special_token": 1}
+
+
+@pytest.mark.parametrize("sequence_tokens,passes", [(4095, True), (4096, True), (4097, False)])
+def test_exact_total_sequence_budget_preserves_overflow_measurement(composed, sequence_tokens, passes):
+    row = deepcopy(next(e for e in composed.data.train if e["task"] == "detection"))
+    tokenizer = OffsetTokenizer()
+    encoded = train_data.encode_target(tokenizer, row, "<|im_end|>", normalized=True)
+    padding = sequence_tokens - len(encoded.input_ids)
+    assert padding > 0
+    row["messages"][0]["content"] += " " * padding
+    public, _ = v7.token_audit(tokenizer, [row], composed.data.verified_records.train)
+    assert public["verified"] == int(passes) and public["failed"] == int(not passes)
+    budgets = public["token_budgets"]
+    assert budgets["max_tokens"]["total_tokens"] == sequence_tokens
+    assert budgets["exceeded_counts"] == {"reply_tokens": 0, "total_tokens": int(not passes)}

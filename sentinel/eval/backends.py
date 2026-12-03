@@ -328,7 +328,8 @@ def describe_adapter(path: "Path", model_id: str, revision: str | None) -> dict[
     # A training checkpoint (`checkpoints/step-NNNNNN/adapter`) carries checksums.json one level up: the
     # adapter files must still be exactly what the trainer wrote.
     checksums = path.parent / "checksums.json"
-    if path.name == "adapter" and checksums.is_file():
+    parent_checksums_verified = path.name == "adapter" and checksums.is_file()
+    if parent_checksums_verified:
         recorded = json.loads(checksums.read_text(encoding="utf-8"))
         names = ["adapter/adapter_model.safetensors", "adapter/adapter_config.json"]
         if run_file.is_file() or "adapter/training_run.json" in recorded:
@@ -359,6 +360,14 @@ def describe_adapter(path: "Path", model_id: str, revision: str | None) -> dict[
                 raise ValueError("adapter supervision contract disagrees with its prompt version")
             if version == SEMANTIC_LAYER and layer.get("arm") not in {"control", "candidate"}:
                 raise ValueError("semantic adapter requires an explicit control or candidate arm")
+            if version == SEMANTIC_LAYER:
+                from sentinel.eval.v7_contract import validate_training
+                validate_training(training)
+                if not parent_checksums_verified:
+                    from sentinel.train.trainer import verify_checkpoint_files
+                    # The final adapter carries its own checksums; intermediate adapters
+                    # are covered by the immutable checkpoint above.
+                    verify_checkpoint_files(path)
     return {
         "path": str(path),
         "weights_sha256": hashlib.sha256(weights.read_bytes()).hexdigest(),
@@ -467,6 +476,8 @@ class HFBackend:
         self.adapter = adapter
         # Set before loading so a mismatched adapter is refused without downloading the base model.
         self.adapter_info: dict[str, Any] | None = describe_adapter(adapter, model_id, revision) if adapter else None
+        from sentinel.eval.v7_contract import settings
+        settings((self.adapter_info or {}).get("training_run"), generation, runtime)
         self._model: Any = None
         self._tokenizer: Any = None
         self._generation_config: Any = None
@@ -530,6 +541,12 @@ class HFBackend:
         self._parameter_verification = verify_parameters(model.named_parameters(), adapter_tensors)
 
         self._configure_generation(model)
+        from sentinel.eval.v7_contract import semantic
+        training = (self.adapter_info or {}).get("training_run")
+        if semantic(training):
+            from sentinel.eval.decision_scores import decision_token_ids
+            if training["decision_token_ids"] != decision_token_ids(self._tokenizer):
+                raise ValueError("loaded semantic tokenizer differs from the trained decision-token identities")
 
     def _configure_generation(self, model: Any) -> None:
         """The generation config of every case: decoding settings, stop tokens, pad token and inference cache. A copy
@@ -674,6 +691,8 @@ class HFBackend:
         rendered = self._tokenizer.apply_chat_template(messages, tokenize=False, **template_kwargs)
         inputs = self._tokenizer(rendered, return_tensors="pt", add_special_tokens=False).to(self._model.device)
         prompt_tokens = int(inputs["input_ids"].shape[1])
+        from sentinel.eval.v7_contract import check_context
+        check_context(self, prompt_tokens)
         if self.generation.controlled_reasoning is not None:
             if not rendered.endswith(f"{OPEN}\n"):
                 raise ValueError("the assistant turn did not open the native Ornith thinking block")

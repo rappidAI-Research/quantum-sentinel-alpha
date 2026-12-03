@@ -289,3 +289,22 @@ def test_selection_at_most_32_and_independent_of_labels():
     for row in rows:
         row["target"] = {"decision": "abstain", "cwe": None}
     assert len(selected) == 32 and selected == [r["record_id"] for r in context.select_records(rows)]
+
+
+@pytest.mark.parametrize("interruption", [KeyboardInterrupt, SystemExit])
+def test_context_interrupt_cleans_active_container_and_restores_alarm(governed, monkeypatch, interruption):
+    calls = []
+    executor = SimpleNamespace(isolated=True, container_args=lambda *args: [],
+                               _cli=lambda *args, **kwargs: calls.append((args, kwargs)))
+    previous = signal.getsignal(signal.SIGALRM)
+    def interrupted(rows, *, executor, **kwargs):
+        executor.container_args(None, "synthetic-interrupted-container")
+        raise interruption("synthetic cancellation")
+    monkeypatch.setattr(grounding, "extract_visible_facts", interrupted)
+    bundle, approvals, sources, cache, _ = governed
+    with pytest.raises(interruption):
+        context.audit_context(bundle, cache, approvals=approvals, registry_sources=sources,
+                              executor=executor, time_budget_seconds=10)
+    assert calls == [(("kill", "synthetic-interrupted-container"), {"timeout": 2})]
+    assert signal.getsignal(signal.SIGALRM) == previous
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)

@@ -132,6 +132,36 @@ def test_fresh_grounding_refuses_other_parser_observations():
         sem.verify_grounding(sidecar, bundle, BASE, altered)
 
 
+def test_candidate_render_keeps_each_claims_exact_assumptions():
+    bundle, facts, sidecar = semantic_candidate("no_finding")
+    claims = deepcopy(sidecar["records"][0]["semantic_claims"])
+    claims[0]["assumptions"] = ["Input is already validated.", "The database driver binds parameters."]
+    claims[1]["assumptions"] = []
+    updated = sem.build_sidecar(bundle, BASE, facts, claims_by_record={"sample": claims})
+    text = updated["records"][0]["candidate"]["text"]
+    assert text.splitlines()[0] == ('Assumptions for this claim: ["Input is already validated.", '
+                                   '"The database driver binds parameters."]. ' + claims[0]["text"])
+    assert text.splitlines()[1] == claims[1]["text"]
+
+
+@pytest.mark.parametrize("field,value", [("text", " "), ("text", "x" * (sem.MAX_CLAIM_TEXT + 1)),
+                                        ("assumptions", [""]), ("assumptions", ["a"] * (sem.MAX_ASSUMPTIONS + 1)),
+                                        ("assumptions", ["a" * (sem.MAX_ASSUMPTION_TEXT + 1)])])
+def test_candidate_bounds_refuse_instead_of_truncating(field, value):
+    bundle, facts, sidecar = semantic_candidate()
+    claims = deepcopy(sidecar["records"][0]["semantic_claims"])
+    claims[0][field] = value
+    with pytest.raises(sem.SemanticError):
+        sem.build_sidecar(bundle, BASE, facts, claims_by_record={"sample": claims})
+
+
+def test_v1_sidecars_require_explicit_reconstruction_and_new_review():
+    _, _, sidecar = semantic_candidate()
+    sidecar["schema_version"] = "garden-v7-semantic-v1"
+    with pytest.raises(sem.SemanticError, match="schema"):
+        sem.validate_structure(sidecar)
+
+
 def test_real_governed_loader_composition_and_no_export_mutation(monkeypatch):
     from sentinel.train import data
     from tests.train_fixtures import GardenWorkdir, approved_registry

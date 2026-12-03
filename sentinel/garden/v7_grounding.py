@@ -137,10 +137,8 @@ def _validate_result(result, payload):
 def _analyze_batch(payloads, executor, scripts):
     name = "qsa-v7-facts-" + secrets.token_hex(8)
     command = executor.container_args(scripts, name) + ["python", "-I", "-B", "/work/analyzer.py"]
-    try:
-        done = subprocess.run(command, input=json.dumps({"excerpts": payloads}, ensure_ascii=False), capture_output=True, text=True,
-                              timeout=executor.policy.timeout_seconds, check=False)
-    except subprocess.TimeoutExpired as exc:
+
+    def cleanup():
         if isinstance(executor, _TrackedExecutor):
             executor.cleanup()
         else:
@@ -148,9 +146,22 @@ def _analyze_batch(payloads, executor, scripts):
                 executor._cli("kill", name, timeout=2)
             except (IsolationUnavailable, OSError):
                 pass
-        raise FactUnavailable("fact_analysis_timeout") from exc
-    except (OSError, UnicodeError) as exc:
-        raise FactUnavailable("fact_isolation_unavailable") from exc
+    try:
+        done = subprocess.run(command, input=json.dumps({"excerpts": payloads}, ensure_ascii=False), capture_output=True, text=True,
+                              timeout=executor.policy.timeout_seconds, check=False)
+    except BaseException as exc:
+        # A stopped/failed CLI does not stop a daemon-side container. Preserve
+        # user cancellation while cleaning up the exact generated container name.
+        cleanup()
+        if isinstance(exc, subprocess.TimeoutExpired):
+            raise FactUnavailable("fact_analysis_timeout") from exc
+        if isinstance(exc, (OSError, UnicodeError)):
+            raise FactUnavailable("fact_isolation_unavailable") from exc
+        raise
+    if done.returncode:
+        cleanup()
+    elif isinstance(executor, _TrackedExecutor):
+        executor.last_container = None  # successful --rm invocation has exited
     if done.returncode or len(done.stdout.encode()) > 8_000_000:
         raise FactUnavailable("fact_analysis_failure")
     try:
@@ -280,6 +291,9 @@ def extract_visible_facts(excerpts, *, executor=None, progress=None, time_budget
         reason = ("fact_isolation_unavailable" if isinstance(exc, IsolationUnavailable) else
                   "fact_trusted_mount_io_unavailable" if isinstance(exc, OSError) else str(exc))
         results = {case_id: _missing(payload, reason) for case_id, payload in payloads.items()}
+    finally:
+        # Also covers cancellation between subprocess completion and bookkeeping.
+        executor.cleanup()
     audit["status_counts"] = dict(sorted(Counter(r["status"] for r in results.values()).items()))
     audit["fact_kind_counts"] = dict(sorted(Counter(f["kind"] for r in results.values() for f in r["facts"]).items()))
     audit["unknown_counts"] = dict(sorted(Counter(u for r in results.values() for u in r["unknowns"]).items()))

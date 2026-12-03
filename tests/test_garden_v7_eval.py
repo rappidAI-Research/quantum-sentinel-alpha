@@ -15,6 +15,7 @@ from sentinel.eval.io import load_jsonl
 from sentinel.eval.parse import PARSER_VERSION, parse_model_output
 from sentinel.eval.prompt import PROMPT_VERSION, build_messages
 from sentinel.eval.run_model import load_calibration
+from sentinel.eval.v7_contract import VERSION, calibration_contract, row_identity, score_row_identity
 from sentinel.train.config import NORMALIZED_OBJECTIVE, SEMANTIC_LAYER
 from sentinel.train.data import DECISION_PREFIX
 from sentinel.train.trainer import supervision_prompt_version
@@ -34,7 +35,13 @@ def metadata(arm="candidate"):
     return {"base_model": MODEL, "base_revision": REVISION, "prompt_version": supervision_prompt_version(layer),
             "data_sha256": "f" * 64, "supervision_layer": layer,
             "objective": {"normalization": NORMALIZED_OBJECTIVE, "decision_group_share": 0.2},
-            "encoding_digests": {"train": "2" * 64, "validation": "3" * 64}, "activation_sha256": "4" * 64}
+            "encoding_digests": {"train": "2" * 64, "validation": "3" * 64}, "activation_sha256": "4" * 64,
+            "readiness_sha256": "5" * 64, "checkpoint_step": 2,
+            "decision_token_ids": decision_scores.decision_token_ids(CharTokenizer()),
+            "semantic_evaluation": {"version": VERSION, "config_sha256": "8" * 64, "protocol_sha256": "9" * 64,
+                "primary_step": 2, "validation_source_sha256": "6" * 64, "validation_cases_sha256": "7" * 64,
+                "validation_count": 146, "validation_rows_sha256": row_identity(calibration_rows()),
+                "validation_score_rows_sha256": score_row_identity(calibration_rows())}}
 
 
 def write_adapter(tmp_path, training=None, *, checkpoint=True):
@@ -47,13 +54,15 @@ def write_adapter(tmp_path, training=None, *, checkpoint=True):
     if checkpoint:
         checksums = {"adapter/" + p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in adapter.iterdir()}
         (adapter.parent / "checksums.json").write_text(json.dumps(checksums))
+    elif training is not None:
+        (adapter / "checksums.json").write_text(json.dumps({p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in adapter.iterdir()}))
     return adapter
 
 
 @pytest.mark.parametrize("arm", ["control", "candidate"])
 def test_semantic_metadata_uses_existing_hf_decision_first_contract_without_loading(tmp_path, arm):
     adapter = write_adapter(tmp_path, metadata(arm))
-    generation, runtime = GenerationSettings(), RuntimeSettings(device="cpu")
+    generation, runtime = GenerationSettings(max_new_tokens=1024), RuntimeSettings(device="cpu")
     backend = HFBackend(MODEL, REVISION, runtime, generation, adapter)
     assert backend._model is None and backend._tokenizer is None
     assert backend.adapter_info["training_run"]["supervision_layer"]["arm"] == arm
@@ -85,7 +94,7 @@ def test_mismatched_metadata_fails_before_backend_model_load(tmp_path, change):
     change(training)
     adapter = write_adapter(tmp_path, training)
     with pytest.raises(ValueError):
-        HFBackend(MODEL, REVISION, RuntimeSettings(), GenerationSettings(), adapter)
+        HFBackend(MODEL, REVISION, RuntimeSettings(), GenerationSettings(max_new_tokens=1024), adapter)
 
 
 @pytest.mark.parametrize("change", ["edit", "remove", "inject"])
@@ -102,7 +111,7 @@ def test_checkpoint_metadata_integrity_is_checked_with_weights(tmp_path, change)
 
 def test_legacy_adapter_without_supervision_metadata_keeps_contract(tmp_path):
     adapter = write_adapter(tmp_path)
-    backend = HFBackend(MODEL, REVISION, RuntimeSettings(), GenerationSettings(), adapter)
+    backend = HFBackend(MODEL, REVISION, RuntimeSettings(), GenerationSettings(max_new_tokens=1024), adapter)
     assert backend.adapter_info["training_run"] is None
     assert "training_run_sha256" not in backend.adapter_info
     runner.check_adapter_prompt(backend, PROMPT_VERSION)
@@ -110,15 +119,15 @@ def test_legacy_adapter_without_supervision_metadata_keeps_contract(tmp_path):
 
 def fingerprint(backend):
     return runner.evaluation_fingerprint(CASES[:1], backend, model_id=MODEL, revision=REVISION,
-                                         generation=GenerationSettings(), runtime=RuntimeSettings(), prompt_version=PROMPT_VERSION,
+                                         generation=GenerationSettings(max_new_tokens=1024), runtime=RuntimeSettings(), prompt_version=PROMPT_VERSION,
                                          calibration=None, coding_suite=None)
 
 
 def test_same_weights_with_changed_semantic_provenance_cannot_resume_same_run(tmp_path):
-    adapter = write_adapter(tmp_path, metadata(), checkpoint=False)
-    first = HFBackend(MODEL, REVISION, RuntimeSettings(), GenerationSettings(), adapter)
-    (adapter / "training_run.json").write_text(json.dumps(metadata("control")))
-    second = HFBackend(MODEL, REVISION, RuntimeSettings(), GenerationSettings(), adapter)
+    adapter = write_adapter(tmp_path / "first", metadata(), checkpoint=False)
+    first = HFBackend(MODEL, REVISION, RuntimeSettings(), GenerationSettings(max_new_tokens=1024), adapter)
+    second_adapter = write_adapter(tmp_path / "second", metadata("control"), checkpoint=False)
+    second = HFBackend(MODEL, REVISION, RuntimeSettings(), GenerationSettings(max_new_tokens=1024), second_adapter)
     assert first.adapter_info["weights_sha256"] == second.adapter_info["weights_sha256"]
     assert fingerprint(first)["model"] != fingerprint(second)["model"]
     assert runner._fingerprint_sha256(fingerprint(first)) != runner._fingerprint_sha256(fingerprint(second))
@@ -139,16 +148,28 @@ def test_semantic_evidence_uses_unchanged_parser_and_no_oracle_prompt(decision):
     assert build_messages(case) == before
 
 
-def calibration_for(adapter):
-    rows = [
+def calibration_rows():
+    templates = [
         {"case_id": "positive", "expected": "finding", "pair_id": "pair", "decision": "finding", "prefix_greedy": True,
          "greedy_in_decisions": True, "logprob": {"finding": -0.1, "no_finding": -2, "abstain": -3}},
         {"case_id": "negative", "expected": "no_finding", "pair_id": "pair", "decision": "no_finding", "prefix_greedy": True,
          "greedy_in_decisions": True, "logprob": {"finding": -2, "no_finding": -0.1, "abstain": -3}},
     ]
-    scores = {"model": {"id": MODEL, "revision": REVISION, "quantization": "none", "dtype": "bfloat16",
-                         "adapter": {"adapter_model_sha256": describe_adapter(adapter, MODEL, REVISION)["weights_sha256"]}},
-              "cases": {"kind": "calibration", "path": "synthetic/validation.jsonl", "count": 2, "sha256": "6" * 64}, "rows": rows}
+    return [{**templates[i % 2], "case_id": f"synthetic-{i}", "pair_id": f"synthetic-pair-{i // 2}",
+             "language": "python", "cwe": "CWE-89" if i % 2 == 0 else None, "source": "synthetic-fixture"} for i in range(146)]
+
+
+def calibration_for(adapter):
+    rows = calibration_rows()
+    identity = describe_adapter(adapter, MODEL, REVISION)
+    scores = {"scores_version": "1", "summary": decision_scores.summarize(rows),
+              "model": {"id": MODEL, "revision": REVISION, "quantization": "none", "dtype": "bfloat16",
+                         "adapter": {"adapter_model_sha256": identity["weights_sha256"], "verification": {"ok": True}}},
+              "backend": {"resolved_revision": REVISION, "loaded_dtype": "bfloat16"},
+              "git": {"commit": "a" * 40, "dirty": False},
+              "cases": {"kind": "calibration", "path": "synthetic/validation.jsonl", "count": 146, "sha256": "6" * 64,
+                        "case_set_sha256": "7" * 64}, "rows": rows,
+              "semantic_contract": calibration_contract(identity), "decision_token_ids": identity["training_run"]["decision_token_ids"]}
     return scores, decision_scores.calibration_document(scores, 0.15)
 
 
@@ -188,7 +209,7 @@ class SyntheticBackend:
         pass
 
     def generate(self, messages):
-        return GenerationResult(text='{"decision": "abstain", "evidence": "Synthetic output."}', prompt_tokens=20, generated_tokens=10)
+        return GenerationResult(text='{"decision": "abstain", "evidence": "Synthetic output."}', prompt_tokens=20, generated_tokens=10, stopped=True)
 
     def describe(self):
         return {"backend": self.name, "resolved_revision": None, "loaded_dtype": "bfloat16"}
@@ -200,7 +221,7 @@ class SyntheticBackend:
 def test_artifact_schema_accepts_semantic_identity_without_claiming_real_validation(tmp_path):
     adapter = write_adapter(tmp_path, metadata())
     backend = SyntheticBackend(describe_adapter(adapter, MODEL, REVISION))
-    artifact = runner.run_quickeval(CASES[:1], backend, model_id=MODEL, revision=REVISION, generation=GenerationSettings(),
+    artifact = runner.run_quickeval(CASES[:1], backend, model_id=MODEL, revision=REVISION, generation=GenerationSettings(max_new_tokens=1024),
                                     runtime=RuntimeSettings(device="cpu"), cases_path="synthetic", full_case_set=False)
     runner.validate_run_artifact(artifact)
     assert not artifact["reportable"]

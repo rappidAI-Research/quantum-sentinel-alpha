@@ -271,6 +271,8 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
             raise ConfigError("semantic supervision requires control/candidate arm and no G1 cohort")
         if training.seed != 1234 or objective is None or objective.normalization != NORMALIZED_OBJECTIVE:
             raise ConfigError("semantic pilot requires seed 1234 and the matched normalized objective")
+        if objective.decision_group_share != 0.2:
+            raise ConfigError("semantic pilot requires the frozen decision_group_share 0.2")
         if not isinstance(settings.semantic_protocol_sha256, str) or not _SHA256.fullmatch(settings.semantic_protocol_sha256):
             raise ConfigError("semantic supervision requires a frozen protocol SHA256")
         reference = yaml.safe_load((PROJECT_ROOT / "configs/train/qlora_ornith15_9b_v6_to1_decision_w10.yaml").read_text())

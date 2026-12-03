@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "garden-v7-semantic-v1"
+      "const": "garden-v7-semantic-v2"
     },
     "base_data_sha256": {
       "type": "string",

@@ -38,7 +38,7 @@ normalized objective. Additional context is a separately identified extension.
 | Training view | Original decision/CWE/span and patches; only approved evidence changes | `train.semantic` |
 | Eligibility/activation | Pair-closed reviewed cohort plus separate owner protocol/GPU approval | Immutable ledger, cohort and activation bindings |
 
-Schema version `garden-v7-semantic-v1` and training layer
+Schema version `garden-v7-semantic-v2` and training layer
 `garden-v7-semantic-evidence-v1` deliberately differ from the earlier G1 region layer.
 The original inference contract remains `quickeval-review-v2`. Source, label, syntax,
 semantic assertions and review status are not collapsed into a confidence score.
@@ -67,6 +67,13 @@ function names from becoming invented security reasoning. Meaningful semantic cl
 can be drafted locally through `--claims` or a complete sidecar, but require evidence
 and qualified independent review. There is no paid teacher call or external annotation
 service. External AI drafting needs separate permission before private data is sent.
+
+The CPU package includes `candidate-drafts.json`: unchanged entries use `keep`;
+an author explicitly selects `replace` and fills the required semantic roles with
+visible-code facts. Empty role prompts are not annotations. The local draft importer
+derives exact source references and digests, preserves untouched records and writes
+a new pending sidecar. It cannot create an approval. Rerunning preflight verifies
+fresh mechanical grounding and produces review forms bound to those exact drafts.
 
 Each claim records text, role, assumptions, fact/source references, evidence domain
 and status. Finding approval requires program behavior, decision justification,
@@ -97,6 +104,11 @@ version linked to the previous digest. It does not overwrite the old ledger or c
 attestations. Passing review is still not training approval. The consolidated preflight
 can then consume `--sidecar` and `--reviews` for a new immutable audit. If new claims
 change the sidecar, old review bindings become stale and require explicit re-review.
+The v2 candidate digest binds the complete structured claims, including assumptions,
+roles and references. Assumptions are explicitly rendered beside their own claim in
+the proposed evidence target; conditional statements cannot silently become
+unconditional supervision. Existing v1 sidecars and review files are preserved but
+not silently migrated or accepted as v2 reviews.
 
 ## Context and future data composition
 
@@ -147,7 +159,11 @@ The objective audit maps the real pinned tokenizer's exact boundaries and offset
 to decision/CWE/localization/evidence/format/patch groups. It quantifies legacy E2's
 decision coefficient `10/(N_supervised - 1 + 10)` and proposed field coefficients by
 class. More evidence tokens must not silently dilute the decision coefficient.
-These coefficients are not measured parameter-gradient contributions. The new objective
+Targets are also checked separately against the declared 1,024-token response budget
+(including the final EOT) and 4,096-token total training limit. Reports give maxima
+and affected counts by task and class. Overlength or embedded native control tokens
+block readiness; they never trigger truncation or silent exclusion. These coefficients
+are not measured parameter-gradient contributions. The new objective
 and its matched-control requirements are detailed in the prospective protocol.
 
 Prospective power is weak when many examples change in both directions. The new
@@ -175,6 +191,44 @@ prospective design, not an implemented or executed GPU diagnostic. It can expose
 objective conflict; it cannot establish that a different coefficient would improve
 security decisions.
 
+## Evaluation integration
+
+New semantic adapters carry a versioned evaluation contract: exact arm/configuration,
+protocol, predeclared two-epoch endpoint, original validation identity, decision-token
+IDs and CPU/activation receipts. Checkpoint and final-adapter checksums cover this
+metadata. The ordinary E2 prompt/parser remains unchanged. Semantic runtime checks
+require non-thinking greedy BF16, no quantization and exactly 1,024 new tokens; they
+refuse input overflow and unbound calibration. Historical E2/G1 paths retain their
+own formats and settings.
+
+Calibration remains validation-only at maximum observed FPR .15 and binds its own
+adapter, prompt, complete validation cases and decision IDs. It is not transferable
+between the control and candidate. Generated outputs preserve stop provenance and
+the complete bounded answer for later reparsing. Budget exhaustion remains visible;
+incomplete or malformed answers are invalid and retain their denominators. A complete
+valid answer at the cap is not silently relabeled as invalid merely for missing EOS.
+
+The CPU module `sentinel.eval.v7_compare` compares the two predeclared endpoints on
+the original governed development or validation cases. It reconstructs predictions
+and metrics, reports paired and repository-cluster uncertainty, and accepts separately
+verified decision-score files for AUC/ordering. Missing scores cannot be replaced by
+generated-response metrics. It does not declare adoption automatically: evidence
+correctness, approved patch/general-coding checks and owner scientific review remain
+separate requirements. This code has synthetic integration coverage, not results from
+trained v7 adapters; none exist yet.
+
+Once separately authorized experiments have produced verified artifacts, the CPU
+comparison command is:
+
+```bash
+.venv/bin/python -B -m sentinel.eval.v7_compare --control private/control-dev.json --candidate private/candidate-dev.json --split development --control-scores private/control-dev-scores.json --candidate-scores private/candidate-dev-scores.json --output private/v7-dev-comparison.json
+```
+
+Use `--split validation` with its own original-validation artifacts. Omitting both
+score options reports AUC as missing; supplying only one arm is refused. Output must
+be a new private filename. These are future comparison inputs, not files claimed to
+exist, and this command never runs inference.
+
 ## Operation and recovery
 
 The single CPU command is in the GPU runbook's Garden v7 section. It verifies clean
@@ -186,7 +240,7 @@ Independent gates continue after another gate fails. No CUDA/model weights are l
 Outputs are private, content-addressed, atomic and never replace existing files under
 `runs/garden/v7-semantic-v1/preflights/<digest>/`. Only `shareable.json` is suitable for
 sharing; it contains aggregate counts, stable error codes and public code/data hashes.
-`candidates.json`, `review-package.json`, `quality-private.json`, token diagnostics and
+`candidates.json`, `candidate-drafts.json`, `review-package.json`, `quality-private.json`, token diagnostics and
 other private files stay on AWS. A nonzero exit code while independent review or
 authorization is pending is expected. It does not erase successfully produced reports.
 Rerun the same command after repairing an identified dependency; it creates/reuses an

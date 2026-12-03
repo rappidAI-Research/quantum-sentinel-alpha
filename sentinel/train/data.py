@@ -496,6 +496,11 @@ def encode_target(tokenizer: ChatTokenizer, example: dict[str, Any], end_of_turn
         stops = {stop, *(eos if isinstance(eos, list) else [eos])} - {None}
         if not reply_ids or reply_ids[-1] != stop or any(token in stops for token in reply_ids[:-1]):
             raise ValueError("normalized target has a missing or premature end-of-turn token")
+        # Text can round-trip while carrying active chat/control tokens. The
+        # semantic protocol permits only its terminal EOT in supervised output;
+        # prompts retain the exact original untrusted code unchanged.
+        if set(reply_ids[:-1]).intersection(getattr(tokenizer, "all_special_ids", ())):
+            raise ValueError("normalized_target_contains_control_special_token")
         if not hasattr(tokenizer, "decode") or tokenizer.decode(reply_ids[:-1], skip_special_tokens=False, clean_up_tokenization_spaces=False) != reply["content"]:
             raise ValueError("normalized target does not round-trip through the tokenizer")
         if region_first:

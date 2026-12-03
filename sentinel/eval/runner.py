@@ -54,6 +54,13 @@ def calibration_problem(artifact: dict[str, Any]) -> str | None:
     calibration whose bias is 0.0 is valid: it is greedy decoding, recorded as calibrated."""
     bias = artifact["generation"].get("finding_logit_bias", 0.0)
     calibration = artifact.get("calibration")
+    from sentinel.eval.v7_contract import check_calibration, semantic
+    adapter = (artifact.get("model") or {}).get("adapter") or {}
+    if calibration and semantic(adapter.get("training_run")):
+        try:
+            check_calibration(calibration, adapter)
+        except ValueError as exc:
+            return str(exc)
     if not bias and not calibration:
         return None
     if not calibration or calibration.get("bias") != bias or (calibration.get("cases") or {}).get("kind") != "calibration":
@@ -303,6 +310,15 @@ def run_quickeval(
     if len(ids) != len(set(ids)):
         raise ValueError("the case set contains duplicate case_ids")
     check_adapter_prompt(backend, prompt_version)
+    from sentinel.eval.v7_contract import settings, semantic, check_calibration
+    adapter = getattr(backend, "adapter_info", None) or {}
+    is_semantic = semantic(adapter.get("training_run"))
+    settings(adapter.get("training_run"), generation, runtime)
+    if is_semantic:
+        if calibration is not None:
+            check_calibration(calibration, adapter)
+        elif generation.finding_logit_bias:
+            raise ValueError("semantic finding bias requires its bound validation calibration")
     if coding_suite is not None:
         coding_suite.preflight()  # fail closed before any generation when isolation is missing
     if generation.do_sample and not hasattr(backend, "reseed"):
@@ -419,7 +435,8 @@ def run_quickeval(
                 "expected_decision": case["expected_decision"],
                 "prediction": parsed.prediction,
                 "evidence": parsed.evidence,
-                "output": parsed.visible_output if generation.region_first_budget else parsed.visible_output[:MAX_STORED_OUTPUT_CHARS],
+                "output": (result.text if is_semantic else parsed.visible_output if generation.region_first_budget
+                           else parsed.visible_output[:MAX_STORED_OUTPUT_CHARS]),
                 "latency_seconds": latency,
                 "generated_tokens": result.generated_tokens,
                 "prompt_tokens": result.prompt_tokens,
@@ -431,7 +448,7 @@ def run_quickeval(
                     **region_trace,
                     "parsed_region": g1_contract.region_objects(parsed.region) if parsed.region else None,
                 }
-            if research is not None:
+            if research is not None or is_semantic:
                 record["generation_status"] = {
                     "stopped": result.stopped is True,
                     "budget_exhausted": (outcome["reasoning_budget_exhausted"] or outcome["final_budget_exhausted"]

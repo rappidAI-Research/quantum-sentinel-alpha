@@ -272,8 +272,12 @@ def test_checkpoint_writer_preserves_semantic_identity_and_token_masks(governed,
     config = replace(config, data=replace(config.data, supervision_layer=SEMANTIC_LAYER, semantic_arm="candidate", semantic_protocol_sha256="f" * 64),
                      objective=ObjectiveSettings(normalization=NORMALIZED_OBJECTIVE))
     encoded, _ = encode_all(OffsetTokenizer(), candidate.train, 20000, "<|im_end|>", normalized=True)
-    candidate = replace(candidate, encoding_digests={"train": train_data.encoding_sha256(encoded), "validation": "a" * 64}, activation_sha256="b" * 64)
+    candidate = replace(candidate, encoding_digests={"train": train_data.encoding_sha256(encoded), "validation": "a" * 64}, activation_sha256="b" * 64,
+                        readiness_sha256="c" * 64)
     provenance = checkpoint_provenance(config, candidate)
+    # Metadata plumbing fixture only: production validation is always the 146 original cases.
+    provenance["semantic_evaluation"]["validation_count"] = 146
+    provenance["decision_token_ids"] = trainer.semantic_decision_token_ids(OffsetTokenizer(), encoded)
     def fake_adapter(model, directory):
         directory.mkdir(parents=True)
         (directory / "adapter_config.json").write_text(json.dumps({"base_model_name_or_path": config.model_id, "revision": config.revision}))
@@ -281,7 +285,7 @@ def test_checkpoint_writer_preserves_semantic_identity_and_token_masks(governed,
         return []
     monkeypatch.setattr(trainer, "save_adapter", fake_adapter)
     empty_state = SimpleNamespace(state_dict=lambda: {})
-    path = trainer.save_checkpoint(None, empty_state, empty_state, trainer.RunState(step=10), tmp_path, 1, provenance)
+    path = trainer.save_checkpoint(None, empty_state, empty_state, trainer.RunState(step=provenance["semantic_evaluation"]["primary_step"]), tmp_path, 1, provenance)
     trainer.verify_checkpoint_files(path)
     trainer.check_resume_provenance(path, provenance)
     identity = describe_adapter(path / "adapter", config.model_id, config.revision)["training_run"]
@@ -545,3 +549,29 @@ def test_semantic_receipts_and_output_reject_parent_boundaries_before_io(tmp_pat
         else:
             with exclusive_semantic_run(SimpleNamespace(output_dir=bad), resume=False):
                 pytest.fail("entered run before boundary check")
+
+
+def test_readiness_rejects_answer_over_generation_cap_even_when_training_sequence_fits(semantic_readiness):
+    from sentinel.train.semantic import readiness_view_binding, token_budget
+    _, views, _, _, _, _ = semantic_readiness
+    view = copy.deepcopy(views[1])
+    example_row = next(row for row in view.train if row["task"] == "detection")
+    payload = json.loads(example_row["messages"][-1]["content"])
+    payload["evidence"] = "x" * 1000  # Valid parser length; JSON fields add tokens.
+    example_row["messages"][-1]["content"] = json.dumps(payload)
+    encoded = encode_target(OffsetTokenizer(), example_row, "<|im_end|>", normalized=True)
+    assert token_budget(encoded)["reply_tokens"] > 1024
+    assert token_budget(encoded)["total_tokens"] < 4096
+    with pytest.raises(GovernanceError, match="1024-token generation budget"):
+        readiness_view_binding(view, OffsetTokenizer())
+
+
+def test_only_normalized_targets_reject_non_stop_special_token_ids():
+    tokenizer = OffsetTokenizer()
+    tokenizer.all_special_ids = [2, ord("!") + 3]  # Synthetic reserved control ID.
+    ordinary = example(evidence="Visible behavior.")
+    controlled = example(evidence="Visible ! behavior.")
+    encode_target(tokenizer, ordinary, "<|im_end|>", normalized=True)
+    encode_target(tokenizer, controlled, "<|im_end|>", normalized=False)  # Legacy contract unchanged.
+    with pytest.raises(ValueError, match="normalized_target_contains_control_special_token"):
+        encode_target(tokenizer, controlled, "<|im_end|>", normalized=True)

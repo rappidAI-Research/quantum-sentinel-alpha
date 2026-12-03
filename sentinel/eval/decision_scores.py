@@ -101,6 +101,11 @@ class HFDecisionScorer:
         self.backend = backend
         self.tokenizer = backend._tokenizer
         self.ids = decision_token_ids(self.tokenizer)
+        from sentinel.eval.v7_contract import semantic, settings
+        if semantic(training):
+            settings(training, backend.generation, backend.runtime)
+            if self.ids != training["decision_token_ids"]:
+                raise ValueError("semantic scorer tokenizer differs from the frozen decision-token identity")
         self.prefix = list(self.tokenizer(DECISION_PREFIX, add_special_tokens=False)["input_ids"])
 
     def __call__(self, case: dict[str, Any]) -> dict[str, Any]:
@@ -111,6 +116,8 @@ class HFDecisionScorer:
         template_kwargs = {"add_generation_prompt": True, "enable_thinking": self.backend.generation.enable_thinking}
         rendered = self.tokenizer.apply_chat_template(build_messages(case, PROMPT_VERSION), tokenize=False, **template_kwargs)
         prompt = list(self.tokenizer(rendered, add_special_tokens=False)["input_ids"])
+        from sentinel.eval.v7_contract import check_context
+        check_context(self.backend, len(prompt))
         model = self.backend._model
         ids = torch.tensor([prompt + self.prefix], device=model.device)
         with torch.inference_mode():
@@ -495,6 +502,8 @@ def calibration_document(document: dict[str, Any], max_fpr: float) -> dict[str, 
     if (document.get("cases") or {}).get("kind") != "calibration":
         raise ValueError("calibrate needs a score file of the calibration set (score --records <workdir>/validation.jsonl), not the development set")
     rows = document["rows"]
+    from sentinel.eval.v7_contract import check_score_calibration
+    check_score_calibration(document, max_fpr)
     chosen = best_bias(rows, max_fpr)
     model = document["model"]
     return {
@@ -511,6 +520,7 @@ def calibration_document(document: dict[str, Any], max_fpr: float) -> dict[str, 
             "adapter_weights_sha256": (model.get("adapter") or {}).get("adapter_model_sha256"),
         },
         "cases": document["cases"],
+        **({"semantic_contract": document["semantic_contract"]} if "semantic_contract" in document else {}),
     }
 
 
@@ -678,24 +688,46 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "score":
         from sentinel.eval.backends import GenerationSettings, HFBackend, RuntimeSettings
+        from sentinel.eval.v7_contract import semantic, semantic_adapter_hint
 
+        adapters: list[Path | None] = list(args.adapter) or [None]
         source = args.cases or args.records
+        if any(semantic_adapter_hint(adapter) for adapter in adapters):
+            from sentinel.garden.v7_semantics import safe_local_path
+            safe_local_path(source)  # protected/symlink inputs are refused before opening
         cases = _read_jsonl(args.cases) if args.cases else calibration_cases(_read_jsonl(args.records))
         refuse_protected_cases(cases)
         if args.cases and any(case.get("source_kind") == CALIBRATION_SOURCE_KIND for case in cases):
             parser.error("calibration scores require --records <workdir>/validation.jsonl to verify the split")
         if args.records:
             validate_cases(cases)
-        adapters: list[Path | None] = list(args.adapter) or [None]
         if any(a is not None for a in adapters) and any(c.get("source_kind") == PROBE_SOURCE_KIND for c in cases):
             raise SystemExit("zero-shot probe cases include training records: score the foundation on them, never an adapter")
+        identities = check_adapters(adapters, args.model, args.revision)
         outputs = score_outputs(args.output, adapters)
-        identities = check_adapters(adapters, args.model, args.revision)  # every adapter, before 9B parameters load
         from sentinel.eval.g1_contract import PROMPT_VERSION as REGION_PROMPT_VERSION
 
         if any(((entry or {}).get("training_run") or {}).get("prompt_version") == REGION_PROMPT_VERSION for entry in identities):
             raise SystemExit("use the dedicated G1 region-first evaluator for G1 adapters")
-        backend = HFBackend(args.model, args.revision, RuntimeSettings(device=args.device, dtype=args.dtype, quantization=args.quantization), GenerationSettings(), adapters[0])
+        from sentinel.eval.v7_contract import semantic, MAX_NEW_TOKENS
+        from sentinel.eval.v7_contract import verify_score_inputs
+        semantic_run = any(semantic((entry or {}).get("training_run")) for entry in identities)
+        if semantic_run:
+            from sentinel.garden.v7_semantics import safe_local_path
+            from sentinel.eval.runner import git_state
+            from sentinel.eval.v7_contract import settings
+            for entry in identities:
+                settings((entry or {}).get("training_run"), GenerationSettings(max_new_tokens=MAX_NEW_TOKENS),
+                         RuntimeSettings(device=args.device, dtype=args.dtype, quantization=args.quantization))
+            code = git_state()
+            if not code.get("commit") or code.get("dirty") is not False:
+                raise ValueError("semantic score generation requires clean known evaluation code")
+            for output in outputs:
+                if safe_local_path(output).exists():
+                    raise ValueError("semantic score output already exists; refusing overwrite before model load")
+            verify_score_inputs(identities, cases, safe_local_path(args.cases or args.records), validation=args.records is not None)
+        generation = GenerationSettings(max_new_tokens=MAX_NEW_TOKENS) if any(semantic((entry or {}).get("training_run")) for entry in identities) else GenerationSettings()
+        backend = HFBackend(args.model, args.revision, RuntimeSettings(device=args.device, dtype=args.dtype, quantization=args.quantization), generation, adapters[0])
         backend.load()
         first = backend.describe()
         if adapters[0] is not None and not (first.get("adapter_verification") or {}).get("ok"):
@@ -707,6 +739,7 @@ def main(argv: list[str] | None = None) -> int:
                 name = f"adapter{index}"
                 verification = swap_adapter(backend._model, Path(str(adapter)), name, active)
                 active = name
+            backend.adapter_info = identities[index]
             rows = score_rows(cases, HFDecisionScorer(backend))
             document = {
                 "scores_version": SCORES_VERSION,
@@ -730,9 +763,20 @@ def main(argv: list[str] | None = None) -> int:
                 "summary": summarize(rows),
                 "rows": rows,
             }
+            from sentinel.eval.v7_contract import semantic, calibration_contract
+            if semantic((identities[index] or {}).get("training_run")):
+                from sentinel.eval.io import case_set_sha256
+                document["semantic_contract"] = calibration_contract(identities[index])
+                document["cases"]["case_set_sha256"] = case_set_sha256(cases)
+                document["backend"] = {**first, "adapter_verification": verification}
+                document["git"] = code
             output = outputs[index]
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            if "semantic_contract" in document:
+                from sentinel.garden.v7_review import publish_private_json
+                publish_private_json(document, output)
+            else:
+                output.write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
             g, s = document["summary"]["greedy"], document["summary"]["scores"]
             print(f"{output}: recall {g['recall']}, FPR {g['false_positive_rate']}, AUC {s['auc_finding_vs_no_finding']}, generation-equivalent {s['greedy_matches_generation_conditions']}")
         return 0
@@ -750,12 +794,22 @@ def main(argv: list[str] | None = None) -> int:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         return 0
-    calibration = calibration_document(json.loads(args.scores.read_text(encoding="utf-8")), args.max_fpr)
+    from sentinel.eval.preflight import refuse_protected
+    refuse_protected(args.scores, [])  # resolves protected destinations before reading, including links
+    score_document = json.loads(args.scores.read_text(encoding="utf-8"))
+    if "semantic_contract" in score_document:
+        from sentinel.garden.v7_semantics import safe_local_path
+        safe_local_path(args.scores)
+    calibration = calibration_document(score_document, args.max_fpr)
     calibration["scores"] = {"path": str(args.scores), "sha256": hashlib.sha256(args.scores.read_bytes()).hexdigest()}
     text = json.dumps(calibration, indent=1, sort_keys=True)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text + "\n", encoding="utf-8")
+        if "semantic_contract" in calibration:
+            from sentinel.garden.v7_review import publish_private_json
+            publish_private_json(calibration, args.output)
+        else:
+            args.output.write_text(text + "\n", encoding="utf-8")
     print(text)
     return 0 if calibration["bias"] is not None else 1
 

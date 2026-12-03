@@ -614,6 +614,7 @@
         "cases"
       ],
       "properties": {
+        "semantic_contract": {"type": "object"},
         "path": {
           "type": "string"
         },
