@@ -16,6 +16,57 @@ governance/package verification; no validation worksheet or annotation is create
 
 ## Start locally on AWS
 
+### Authorized ChatGPT handoff, 2026-12-05
+
+The owner explicitly authorized analysis of the selected, governed training cases
+in this ChatGPT conversation. This is a narrow exception to the earlier AWS-only
+processing rule, **not** permission to publish sources, transfer validation/protected
+data, call other external models or create human approvals.
+
+For that authorized handoff, run one command from the existing AWS checkout:
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.garden.v7_drafts pilot export-chatgpt --allow-chatgpt
+```
+
+This prepares the initial pilot if absent, or verifies and reuses the existing one.
+It reloads current governance and reconstructs the exact training-only packet on
+every invocation. Only explicit worksheet fields and the blank first-pass form
+are exported; no directory archive, coordinator mappings, labels/CWE, advisory,
+additional counterpart lookups, validation, models, server configuration or ledger. Original visible input
+is retained, so names/comments already in that input can still be clues.
+
+Both selected members of a training pair can occur in the packet, without their
+pair mapping. Assess each excerpt independently; never borrow its counterpart's
+behavior or fix information as evidence. Prefer one case per separate first-pass
+context. If a reader has already recognized or inspected a counterpart, record
+`prior_exposure.sibling: true`. A shared conversation containing the complete packet
+cannot by itself guarantee sibling-blind, independent assessments.
+
+Download **only** the printed file
+`runs/garden/v7-semantic-v1/annotations/garden-v7-chatgpt-review.json` and attach it to
+this ChatGPT conversation. It contains private source and is not a public/shareable
+aggregate. The CLI makes no network/model call or automatic upload. It records
+the explicit operator authorization, source/data/selection identities and packet
+digest; an existing identical packet is reused without replacement, a differing
+one is refused. Original AWS artifacts remain unchanged.
+
+Returned first-pass assessments must use `author.kind: chatgpt_ai`. They cannot
+claim to be human or local-AI work. When importing them, use the existing reconcile
+command with the additional `--chatgpt-export` argument pointing to that exact packet:
+
+```bash
+.venv/bin/python -B -m sentinel.garden.v7_drafts pilot reconcile --pilot runs/garden/v7-semantic-v1/annotations/initial-stage-a --first-pass private/chatgpt-first-pass.json --chatgpt-export runs/garden/v7-semantic-v1/annotations/garden-v7-chatgpt-review.json --output private/chatgpt-session-1
+```
+
+The source packet is reverified and sealed with the session. Subsequent reports keep
+ChatGPT authors/checkers separate from humans and local AI. Without a bound authorized
+packet, `chatgpt_ai` authorship is refused. Old local-only sessions remain valid and
+are not silently authorized for external processing. An AI draft or adversarial
+check cannot satisfy the qualified independent human review requirement.
+
+### Original local-only procedure
+
 From the existing repository/environment after checking out the updated PR commit:
 
 ```bash

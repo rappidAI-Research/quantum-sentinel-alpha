@@ -1088,6 +1088,25 @@ optional context extension remains outside Stage A; its four source-identity ref
 are preserved. This command does not rerun context extraction, acquire sources,
 load weights, start GPU work or create human approvals.
 
+**Owner-authorized ChatGPT annotation handoff (2026-12-05):** the owner has now
+explicitly permitted this conversation to analyze the selected governed training
+cases. To prepare the narrowly scoped first-pass packet in one step:
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.garden.v7_drafts pilot export-chatgpt --allow-chatgpt
+```
+
+It prepares/verifies the pilot, reloads governance and writes only the selected
+training worksheets and blank first-pass form to
+`runs/garden/v7-semantic-v1/annotations/garden-v7-chatgpt-review.json`. Download that
+file and attach it only to the authorized ChatGPT conversation. Unlike `shareable.json`,
+this file contains private source; it is not for GitHub or public distribution. No
+automatic upload, validation/protected source, original labels/advisory/sibling
+metadata, model weights or human approval is included. ChatGPT-returned drafts are
+explicitly marked `chatgpt_ai` and require this exact bound packet on import; the
+[handoff instructions](GARDEN_V7_ANNOTATION.md#authorized-chatgpt-handoff-2026-12-05)
+give the subsequent command. No SSH credentials need to be shared.
+
 The older direct **local authoring and human review** interface remains available
 for compatibility. Prefer the pilot above to preserve blind-first-pass evidence and
 quality accounting. Direct replacements are now restricted to training records;

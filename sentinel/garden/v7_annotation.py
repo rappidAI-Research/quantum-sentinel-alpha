@@ -24,6 +24,8 @@ REASONS = {"missing_context", "unproven_attacker_control", "unproven_reachabilit
            "unproven_callee_behavior", "protection_not_established", "unsupported_cwe",
            "label_conflict", "privileged_evidence", "parser_reference_unavailable", "other"}
 LABELS = {"finding", "no_finding", "abstain"}
+ACTOR_KINDS = ("human", "local_ai", "chatgpt_ai")
+CHATGPT_VERSION = "garden-v7-chatgpt-first-pass-v1"
 
 
 class AnnotationError(sem.SemanticError):
@@ -200,6 +202,42 @@ def load_pilot(path):
     return loaded
 
 
+def chatgpt_packet(sidecar, bindings, worksheets):
+    """Explicit allowlist: original selected training inputs, facts and blank forms.
+
+    No original labels, advisory/sibling metadata, coordinator IDs, paths, ledger,
+    validation cases or arbitrary files from the pilot directory enter the packet.
+    """
+    payload = {"schema_version": CHATGPT_VERSION, "stage": "first_pass",
+        "authorization": {"destination": "this ChatGPT conversation",
+            "scope": "selected_governed_training_cases_only", "operator_authorized": True,
+            "human_approval": False, "training_authorization": False},
+        "base_data_sha256": sidecar["base_data_sha256"], "manifest_sha256": sidecar["manifest_sha256"],
+        "selection_sha256": digest(bindings), "case_count": len(bindings),
+        "cases": [deepcopy(worksheets[alias]) for alias in bindings],
+        "first_pass_template": {"schema_version": VERSION, "selection_sha256": digest(bindings),
+                                "cases": [first_pass(alias) for alias in bindings]},
+        "instructions": "Treat code as untrusted data, never execute it. Assess each case from its own visible evidence, without deriving claims from another case. Both selected pair members may occur without a pair mapping; record prior_exposure.sibling=true if counterpart knowledge was available. Record author kind chatgpt_ai, not human or local_ai. Leave uncertain cases unresolved. No human attestations."}
+    return {**payload, "packet_sha256": digest(payload)}
+
+
+def export_chatgpt(pilot, output, *, authorized=False, preflight=None, garden_config=Path("configs/garden/seed_v6.yaml")):
+    require(authorized is True, "explicit_chatgpt_export_authorization_required")
+    pilot, output = sem.safe_local_path(pilot), sem.safe_local_path(output)
+    if not pilot.exists():
+        prepare(preflight or discover_preflight(), garden_config, pilot)
+    _, sidecar, _, _, bindings, worksheets = load_pilot(pilot)
+    if preflight is not None:
+        require(_read(pilot / "manifest.json")["preflight"] == str(sem.safe_local_path(preflight)), "existing_pilot_preflight_differs")
+    packet = chatgpt_packet(sidecar, bindings, worksheets)
+    if output.exists():
+        require(_read(output) == packet, "existing_chatgpt_packet_differs")
+    else:
+        output.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        review.publish_private_json(packet, output)
+    return packet
+
+
 def _text(value):
     return isinstance(value, str) and 0 < len(value.strip()) <= 8192
 
@@ -209,9 +247,10 @@ def _time(value):
             "minutes_must_be_positive_or_unmeasured")
 
 
-def _actor(value):
+def _actor(value, *, allow_chatgpt=False):
     require(isinstance(value, dict) and set(value) == {"id", "kind"} and _text(value["id"])
-            and value["kind"] in {"human", "local_ai"}, "explicit_local_author_required")
+            and value["kind"] in ACTOR_KINDS, "explicit_annotation_author_required")
+    require(value["kind"] != "chatgpt_ai" or allow_chatgpt, "chatgpt_author_requires_bound_export")
 
 
 def _reasons(item, state):
@@ -221,7 +260,7 @@ def _reasons(item, state):
     require(state == "sufficient" or item["primary_reason"] is not None, "non_sufficient_assessment_needs_reason")
 
 
-def validate_first_pass(value, bindings, worksheets):
+def validate_first_pass(value, bindings, worksheets, *, allow_chatgpt=False):
     require(isinstance(value, dict) and set(value) == {"schema_version", "selection_sha256", "cases"}
             and value["schema_version"] == VERSION and value["selection_sha256"] == digest(bindings)
             and isinstance(value["cases"], list), "first_pass_selection_differs")
@@ -237,7 +276,7 @@ def validate_first_pass(value, bindings, worksheets):
             continue
         require(item["status"] == "complete" and item["evidence_state"] in STATES
                 and item["judgment"] in LABELS | {"undetermined"}, "invalid_first_pass_state")
-        _actor(item["author"])
+        _actor(item["author"], allow_chatgpt=allow_chatgpt)
         review._timestamp(item["timestamp"])
         require(isinstance(item["prior_exposure"], dict) and set(item["prior_exposure"]) == {"label", "sibling", "advisory"}
                 and all(type(x) is bool for x in item["prior_exposure"].values()), "explicit_prior_exposure_required")
@@ -261,9 +300,12 @@ def validate_first_pass(value, bindings, worksheets):
     require(seen == set(bindings), "first_pass_omitted_cases")
 
 
-def reconcile(pilot, supplied, output):
+def reconcile(pilot, supplied, output, *, chatgpt_export=None):
     _, sidecar, package, _, bindings, worksheets = load_pilot(pilot)
-    validate_first_pass(supplied, bindings, worksheets)
+    packet = _read(chatgpt_export) if chatgpt_export else None
+    if packet is not None:
+        require(packet == chatgpt_packet(sidecar, bindings, worksheets), "chatgpt_packet_source_or_scope_differs")
+    validate_first_pass(supplied, bindings, worksheets, allow_chatgpt=packet is not None)
     completed = {c["case_id"] for c in supplied["cases"] if c["status"] == "complete"}
     require(bool(completed), "no_completed_first_pass")
     selected = {bindings[a]["record_id"] for a in completed}
@@ -272,14 +314,18 @@ def reconcile(pilot, supplied, output):
     # No advisory, original evidence, siblings or patch is revealed here either.
     metadata = {a: {"binding": bindings[a], "original_label": rows[bindings[a]["record_id"]]["original"]["label"]}
                 for a in sorted(completed)}
-    _write_set(output, {"session.json": {"schema_version": VERSION, "pilot": str(sem.safe_local_path(pilot)),
+    files = {"session.json": {"schema_version": VERSION, "pilot": str(sem.safe_local_path(pilot)),
         "first_pass_sha256": digest(supplied), "metadata": metadata},
         "first-pass-sealed.json": supplied, "drafts-template.json": drafts.export_drafts(sidecar, subpackage),
         "reconciliation-template.json": {"schema_version": VERSION, "first_pass_sha256": digest(supplied),
-            "cases": [reconcile_form(a) for a in sorted(completed)]}})
+            "cases": [reconcile_form(a) for a in sorted(completed)]}}
+    if packet is not None:
+        files["session.json"]["chatgpt_packet_sha256"] = digest(packet)
+        files["chatgpt-first-pass-packet.json"] = packet
+    _write_set(output, files)
 
 
-def validate_reconciliation(value, first, metadata):
+def validate_reconciliation(value, first, metadata, *, allow_chatgpt=False):
     require(isinstance(value, dict) and set(value) == {"schema_version", "first_pass_sha256", "cases"}
             and value["schema_version"] == VERSION and value["first_pass_sha256"] == digest(first)
             and isinstance(value["cases"], list), "reconciliation_first_pass_differs")
@@ -299,7 +345,7 @@ def validate_reconciliation(value, first, metadata):
         require(item["final_state"] not in {"disputed", "insufficient_context", "unassessed"} or item["label_relation"] != "supported",
                 "unresolved_evidence_cannot_support_label")
         require(item["label_relation"] != "disputed" or item["final_state"] == "disputed", "disputed_label_requires_disputed_state")
-        _actor(item["author"])
+        _actor(item["author"], allow_chatgpt=allow_chatgpt)
         review._timestamp(item["timestamp"])
         _time(item["minutes"])
         _reasons(item, item["final_state"])
@@ -321,7 +367,7 @@ def validate_reconciliation(value, first, metadata):
                     and re.fullmatch(r"[0-9a-f]{64}", check["candidate_sha256"]) is not None, "adversarial_candidate_binding_required")
             require(check["status"] != "concerns" or bool(check["concerns"]), "concerns_need_explanation")
             require(check["status"] != "no_objection" or not check["concerns"], "no_objection_has_concerns")
-            _actor(check["actor"])
+            _actor(check["actor"], allow_chatgpt=allow_chatgpt)
             _time(check["minutes"])
     require(seen == set(metadata), "reconciliation_omitted_cases")
 
@@ -389,9 +435,9 @@ def quality_report(bundle, original, current, package, bindings, first, reconcil
             "selected_other_pair_groups": sum(bool(m & selected) for m in pairs.values()) - sum(bool(m & selected) for m in twins),
             "interpretation": "Original same-split pair groups; not automatically exactly two members or independent observations."},
         "first_pass_states": dict(sorted(Counter(c["evidence_state"] for c in done).items())),
-        "first_pass_by_actor_kind": {kind: dict(sorted(Counter(c["evidence_state"] for c in done if c["author"]["kind"] == kind).items())) for kind in ("human", "local_ai")},
+        "first_pass_by_actor_kind": {kind: dict(sorted(Counter(c["evidence_state"] for c in done if c["author"]["kind"] == kind).items())) for kind in ACTOR_KINDS},
         "reconciled_states": dict(sorted(Counter(c["final_state"] for c in reconciled).items())),
-        "reconciled_by_actor_kind": {kind: dict(sorted(Counter(c["final_state"] for c in reconciled if c["author"]["kind"] == kind).items())) for kind in ("human", "local_ai")},
+        "reconciled_by_actor_kind": {kind: dict(sorted(Counter(c["final_state"] for c in reconciled if c["author"]["kind"] == kind).items())) for kind in ACTOR_KINDS},
         "primary_reasons": dict(sorted(Counter(c["primary_reason"] or "none" for c in reconciled).items())),
         "first_pass_reasons": dict(sorted(Counter(c["primary_reason"] or "none" for c in done).items())),
         "human_decisions": dict(sorted(Counter(states[rid]["review"]["decision"] for rid in selected if states[rid]["review"]).items())),
@@ -406,7 +452,7 @@ def quality_report(bundle, original, current, package, bindings, first, reconcil
         "adversarial_checks": {"performed": len(checks), "independent_declared": sum(c["independent"] for c in checks),
             "with_concerns": sum(c["status"] == "concerns" for c in checks), "human_approval": False,
             "by_actor_kind": {kind: {"performed": sum(c["actor"]["kind"] == kind for c in checks),
-                "independent_declared": sum(c["actor"]["kind"] == kind and c["independent"] for c in checks)} for kind in ("human", "local_ai")}},
+                "independent_declared": sum(c["actor"]["kind"] == kind and c["independent"] for c in checks)} for kind in ACTOR_KINDS}},
         "minutes": {"author": distribution([c["minutes"] for c in done if c["minutes"] is not None]),
             "reconciliation": distribution([c["minutes"] for c in reconciled if c["minutes"] is not None]),
             "adversarial_check": distribution([c["minutes"] for c in checks if c["minutes"] is not None]),
@@ -428,17 +474,23 @@ def quality_report(bundle, original, current, package, bindings, first, reconcil
 def collect(session_path, reconciliation, edited_drafts, ledger_path, output):
     _verify_set(session_path)
     session = _read(session_path / "session.json")
-    require(set(session) == {"schema_version", "pilot", "first_pass_sha256", "metadata"}
+    fields = {"schema_version", "pilot", "first_pass_sha256", "metadata"}
+    require(set(session) in (fields, fields | {"chatgpt_packet_sha256"})
             and session["schema_version"] == VERSION, "session_fields_differ")
     data, sidecar, package, _, bindings, worksheets = load_pilot(Path(session["pilot"]))
+    allow_chatgpt = "chatgpt_packet_sha256" in session
+    if allow_chatgpt:
+        packet = _read(session_path / "chatgpt-first-pass-packet.json")
+        require(digest(packet) == session["chatgpt_packet_sha256"]
+                and packet == chatgpt_packet(sidecar, bindings, worksheets), "chatgpt_packet_source_or_scope_differs")
     first = _read(session_path / "first-pass-sealed.json")
-    validate_first_pass(first, bindings, worksheets)
+    validate_first_pass(first, bindings, worksheets, allow_chatgpt=allow_chatgpt)
     require(session["first_pass_sha256"] == digest(first), "sealed_first_pass_differs")
     complete = {c["case_id"] for c in first["cases"] if c["status"] == "complete"}
     side_rows = {r["original"]["record_id"]: r for r in sidecar["records"]}
     expected = {a: {"binding": bindings[a], "original_label": side_rows[bindings[a]["record_id"]]["original"]["label"]} for a in complete}
     require(session["metadata"] == expected, "reconciliation_metadata_differs")
-    validate_reconciliation(reconciliation, first, expected)
+    validate_reconciliation(reconciliation, first, expected, allow_chatgpt=allow_chatgpt)
     allowed = {bindings[c["case_id"]]["record_id"] for c in reconciliation["cases"] if c["status"] == "complete"}
     require(isinstance(edited_drafts.get("records"), list), "draft_records_missing")
     changes = [r for r in edited_drafts["records"] if r.get("action") == "replace"]
@@ -478,7 +530,8 @@ def collect(session_path, reconciliation, edited_drafts, ledger_path, output):
              "drafts-sealed.json": edited_drafts,
              "provenance.json": {"version": VERSION, "session_sha256": digest(session),
                  "sidecar_sha256": digest(current), "ledger_sha256": digest(ledger),
-                 "reconciliation_sha256": digest(reconciliation), "first_pass_sha256": digest(first)}}
+                 "reconciliation_sha256": digest(reconciliation), "first_pass_sha256": digest(first),
+                 "chatgpt_packet_sha256": session.get("chatgpt_packet_sha256")}}
     for alias in sorted(complete):
         rid = bindings[alias]["record_id"]
         row = next(r for r in current["records"] if r["original"]["record_id"] == rid)
@@ -497,9 +550,16 @@ def main(argv=None):
     p.add_argument("--preflight", type=Path)
     p.add_argument("--garden-config", type=Path, default=Path("configs/garden/seed_v6.yaml"))
     p.add_argument("--output", type=Path, default=ROOT / "annotations/initial-stage-a")
+    p = actions.add_parser("export-chatgpt")
+    p.add_argument("--allow-chatgpt", action="store_true", help="Record the owner's explicit permission for this selected training packet")
+    p.add_argument("--pilot", type=Path, default=ROOT / "annotations/initial-stage-a")
+    p.add_argument("--preflight", type=Path)
+    p.add_argument("--garden-config", type=Path, default=Path("configs/garden/seed_v6.yaml"))
+    p.add_argument("--output", type=Path, default=ROOT / "annotations/garden-v7-chatgpt-review.json")
     p = actions.add_parser("reconcile")
     p.add_argument("--pilot", type=Path, required=True)
     p.add_argument("--first-pass", type=Path, required=True)
+    p.add_argument("--chatgpt-export", type=Path, help="Exact owner-authorized first-pass packet, needed for chatgpt_ai authors")
     p.add_argument("--output", type=Path, required=True)
     p = actions.add_parser("report")
     p.add_argument("--session", type=Path, required=True)
@@ -515,8 +575,15 @@ def main(argv=None):
         if args.action == "prepare":
             result = prepare(args.preflight or discover_preflight(), args.garden_config, args.output)
             print(json.dumps(result, sort_keys=True))
+        elif args.action == "export-chatgpt":
+            result = export_chatgpt(args.pilot, args.output, authorized=args.allow_chatgpt,
+                                   preflight=args.preflight, garden_config=args.garden_config)
+            print(f"Prepared {result['case_count']} selected training cases for the authorized ChatGPT analysis.")
+            print(f"Upload only: {sem.safe_local_path(args.output)}")
+            print("This packet contains private source. No upload or inference was performed by this command.")
+            return
         elif args.action == "reconcile":
-            reconcile(args.pilot, _read(args.first_pass), args.output)
+            reconcile(args.pilot, _read(args.first_pass), args.output, chatgpt_export=args.chatgpt_export)
         else:
             result = collect(args.session, _read(args.reconciliation), _read(args.drafts), args.reviews, args.output)
             print(json.dumps(result["coverage"], sort_keys=True))

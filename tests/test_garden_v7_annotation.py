@@ -17,6 +17,12 @@ def fixture(tmp_path, monkeypatch, *, no_facts=False):
     from sentinel.garden import g1_regions
     from sentinel.train import data
     bundle, facts, _ = _paired_review_fixture()
+    # Distinct validation content proves its bytes cannot enter the training export.
+    from sentinel.garden._v7_fact_worker import analyze
+    val = bundle.validation[0]
+    val["input"]["code"] += "# VALIDATION_SECRET_CANARY\n"
+    bundle.manifest[val["record_id"]]["supervision"]["input_sha256"] = a.digest(val["input"])
+    facts[val["record_id"]] = analyze({"language": "python", "code": val["input"]["code"], "start_line": 1})
     sidecar = sem.build_sidecar(bundle, BASE, {} if no_facts else facts)
     _, duplicate = _duplicate_audit(bundle.train + bundle.validation)
     mandatory = {rid for key in ("exact_groups", "normalized_groups") for group in duplicate[key]
@@ -396,3 +402,81 @@ def test_documented_cli_reconcile_report_and_unchanged_sources(tmp_path, monkeyp
     before = (output / "complete.json").read_bytes()
     with pytest.raises(SystemExit) as exc: drafts.main(args)
     assert exc.value.code == 2 and (output / "complete.json").read_bytes() == before
+
+
+def test_authorized_chatgpt_export_prepares_one_allowlisted_packet(tmp_path, monkeypatch, capsys):
+    f = fixture(tmp_path, monkeypatch)
+    output = tmp_path / "chatgpt-review.json"
+    args = ["pilot", "export-chatgpt", "--preflight", str(f.preflight), "--pilot", str(f.pilot), "--output", str(output)]
+    with pytest.raises(SystemExit) as exc: drafts.main(args)
+    assert exc.value.code == 2 and not f.calls and not f.pilot.exists() and not output.exists()
+    drafts.main(args + ["--allow-chatgpt"])
+    packet = json.loads(output.read_text())
+    assert packet["case_count"] == len(packet["cases"]) == 2
+    assert packet["authorization"] == {"destination": "this ChatGPT conversation",
+        "scope": "selected_governed_training_cases_only", "operator_authorized": True,
+        "human_approval": False, "training_authorization": False}
+    assert packet["packet_sha256"] == a.digest({k: v for k, v in packet.items() if k != "packet_sha256"})
+    for canary in ("VALIDATION_SECRET_CANARY", "train-vulnerable", "train-fixed", "validation-unrelated",
+                   "Historical fixture", "CWE-89", "review_metadata", "original_label", "counterpart_record_ids", str(tmp_path)):
+        assert canary not in json.dumps(packet)
+    assert packet["first_pass_template"] == json_at(f.pilot, "first-pass-template.json")
+    assert stat.S_IMODE(output.stat().st_mode) == 0o600
+    before = output.read_bytes()
+    drafts.main(args + ["--allow-chatgpt"])
+    assert output.read_bytes() == before
+    assert "VALIDATION_SECRET_CANARY" not in capsys.readouterr().out
+    output.write_text("{}")
+    with pytest.raises(SystemExit): drafts.main(args + ["--allow-chatgpt"])
+    assert output.read_text() == "{}"
+
+
+def test_chatgpt_authorship_requires_bound_export_and_remains_ai(tmp_path, monkeypatch):
+    f = fixture(tmp_path, monkeypatch)
+    packet_path = tmp_path / "chatgpt-review.json"
+    a.export_chatgpt(f.pilot, packet_path, authorized=True, preflight=f.preflight)
+    first = complete_first(f)
+    for item in first["cases"]:
+        item["author"] = {"id": "SYNTHETIC CHATGPT AUTHOR", "kind": "chatgpt_ai"}
+    with pytest.raises(sem.SemanticError, match="requires_bound_export"):
+        a.reconcile(f.pilot, first, tmp_path / "refused")
+    session = tmp_path / "session"
+    a.reconcile(f.pilot, first, session, chatgpt_export=packet_path)
+    rec = complete_reconciliation(session)
+    for item in rec["cases"]:
+        item["author"] = {"id": "SYNTHETIC CHATGPT AUTHOR", "kind": "chatgpt_ai"}
+    report = a.collect(session, rec, complete_drafts(f, session), None, tmp_path / "report")
+    assert report["first_pass_by_actor_kind"]["chatgpt_ai"] == {"conditional": 2}
+    assert report["first_pass_by_actor_kind"]["human"] == report["first_pass_by_actor_kind"]["local_ai"] == {}
+    assert report["coverage"]["human_approved_records"] == 0
+    assert report["reconciled_by_actor_kind"]["chatgpt_ai"] == {"conditional": 2}
+
+
+@pytest.mark.parametrize("bad", ["source", "validation", "labels", "scope", "authorization", "template"])
+def test_chatgpt_packet_tampering_refused_even_with_recomputed_hash(tmp_path, monkeypatch, bad):
+    f = fixture(tmp_path, monkeypatch)
+    packet_path = tmp_path / "chatgpt-review.json"
+    packet = a.export_chatgpt(f.pilot, packet_path, authorized=True, preflight=f.preflight)
+    if bad == "source": packet["cases"][0]["visible_input"]["code"] = "forged source"
+    elif bad == "validation": packet["cases"].append(deepcopy(packet["cases"][0]))
+    elif bad == "labels": packet["cases"][0]["label"] = "finding"
+    elif bad == "scope": packet["authorization"]["scope"] = "all_records"
+    elif bad == "authorization": packet["authorization"]["operator_authorized"] = False
+    elif bad == "template": packet["first_pass_template"]["cases"].pop()
+    packet["packet_sha256"] = a.digest({k: v for k, v in packet.items() if k != "packet_sha256"})
+    packet_path.write_text(json.dumps(packet))
+    with pytest.raises(sem.SemanticError, match="source_or_scope"):
+        a.reconcile(f.pilot, complete_first(f), tmp_path / "refused", chatgpt_export=packet_path)
+    assert not (tmp_path / "refused").exists()
+
+
+def test_chatgpt_export_reloads_rights_on_every_call(tmp_path, monkeypatch):
+    from sentinel.train import data
+    f = fixture(tmp_path, monkeypatch)
+    output = tmp_path / "review.json"
+    a.export_chatgpt(f.pilot, output, authorized=True, preflight=f.preflight)
+    before = output.read_bytes()
+    def revoked(*args, **kwargs): raise data.GovernanceError("synthetic revoked source")
+    monkeypatch.setattr(data, "load_training_data", revoked)
+    with pytest.raises(data.GovernanceError): a.export_chatgpt(f.pilot, output, authorized=True)
+    assert before == output.read_bytes()
