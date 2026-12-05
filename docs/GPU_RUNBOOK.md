@@ -1065,7 +1065,33 @@ numbered source review packages, original labels, error details and token record
 on AWS. Exit code 2 is expected while review/authorization gates are pending, even
 when all available engineering checks pass. No receipt is replaced on rerun.
 
-For subsequent **local authoring and human review**, the same private directory
+After the real AWS preflight at `42f18eda5fe6bd4936964df2568ea2ef7ed47101`, the
+single next command is the focused **training annotation pilot**:
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.garden.v7_drafts pilot prepare
+```
+
+It verifies the unique original preflight/package, retains only its already-selected
+training members, and writes private individual worksheets and blank first-pass forms
+under `runs/garden/v7-semantic-v1/annotations/initial-stage-a/`. It prints the actual
+training denominator and validation cases not exported. The sampler for the reported
+83 cases considers both splits; do not annotate any validation members for training or
+replace them. No source is sent to any model or external service. Ambiguous preflight
+selection requires an explicit original `--preflight` path; existing outputs require
+a new `--output`, never overwrite. Its `shareable.json` alone is safe to share.
+
+Follow the [local annotation procedure](GARDEN_V7_ANNOTATION.md) for sealed first-pass
+assessment, label reconciliation, draft import, adversarial checks where authorized,
+qualified independent human review and measured quality/pair-yield reporting. The
+optional context extension remains outside Stage A; its four source-identity refusals
+are preserved. This command does not rerun context extraction, acquire sources,
+load weights, start GPU work or create human approvals.
+
+The older direct **local authoring and human review** interface remains available
+for compatibility. Prefer the pilot above to preserve blind-first-pass evidence and
+quality accounting. Direct replacements are now restricted to training records;
+validation sidecar rows remain untouched. The original private directory
 contains `candidate-drafts.json`. Copy it to an editable file; leave unchanged cases
 at `keep`, explicitly set a case to `replace`, and fill its blank claim roles from
 the numbered source and bound fact IDs. Do not copy advisory/fix conclusions into

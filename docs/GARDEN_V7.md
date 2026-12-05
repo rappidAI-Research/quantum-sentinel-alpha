@@ -246,9 +246,13 @@ authorization is pending is expected. It does not erase successfully produced re
 Rerun the same command after repairing an identified dependency; it creates/reuses an
 immutable result and never silently replaces a readiness receipt.
 
-Real AWS data, cached source availability, parser coverage and tokenizer lengths have
-not been measured for this v7 workflow in the development environment. Linux synthetic
-integration tests and small pinned tokenizer tests cannot establish real AWS compatibility.
+The owner has now supplied the real AWS preflight at `42f18eda`: 1,953/2,170 records
+have facts, all 2,962 original tasks pass token checks, and zero semantic training
+records are independently approved. See [the dated evidence update](GARDEN_V7_EVIDENCE.md#14-real-aws-stage-a-preflight-and-annotation-handoff-2026-12-05).
+Private source files remain inaccessible in the development environment. The new
+[training-only annotation procedure](GARDEN_V7_ANNOTATION.md) operates locally on the
+existing package; no real annotation-quality result is claimed here. Linux synthetic
+integration tests and small pinned tokenizer tests cannot alone establish AWS compatibility.
 There is no GPU command in this handoff. Qualified review, owner freeze, activation
 identity, a separately authorized GPU smoke test and a feasible cumulative budget are
 still required. The source-pinned fact parser is not a vulnerability verifier.

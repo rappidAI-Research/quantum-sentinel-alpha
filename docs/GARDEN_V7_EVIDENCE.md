@@ -254,3 +254,46 @@ Key inspected code paths are [`decision_scores.py`](../sentinel/eval/decision_sc
 | Historical source/schema inconsistencies limit retrospective audit. | Bind each new dataset/view/adapter/evaluation to exact hashes and declared scorer, representation, calibration, coverage and denominator. Preserve missing historical metadata honestly. | Better provenance itself improves model quality; it only improves what can be established. |
 
 The next reviewable deliverable is a CPU-only semantic dataset/sidecar specification and audit plan with explicit unknowns and evidence requirements. It must not be an automatic P2 retry, a continuation of old `garden-v7-region-v1`, a relabelled G1 adoption, or a claim that another GPU run is already warranted. New training, inference, data acquisition or source-scope expansion remains outside this historical reconstruction.
+
+## 14. Real AWS Stage A preflight and annotation handoff (2026-12-05)
+
+Source: owner-supplied `Garden-V7-shareable.json`, version
+`garden-v7-cpu-preflight-v1`, clean code commit
+`42f18eda5fe6bd4936964df2568ea2ef7ed47101`. The aggregate was inspected directly;
+its private sources, candidate files and review cases were **not** available in the
+development environment. These are supplied real execution measurements, not a
+claim of an independent rerun on AWS.
+
+| Measured result | Interpretation and limit |
+|---|---|
+| 2,170 governed records, 666 repositories; original data SHA `51ab4c9d54ea8139311877533a9aadf8b831ce4e70337279effa16cef7a12e9a` | Original v6 identity retained; training has 2,024 detection records from 610 repositories. Governance is not semantic adjudication. |
+| 77,506 coordinate-bound facts; 1,953 records available, 217 unresolved | Syntactic coverage across train **and** validation. All unresolved reasons are `source_parse_failure_or_limit`; this does not establish semantic insufficiency. |
+| 2,962 original tasks pass token checks; maximum total 3,064, maximum response 803 | Original detection/patch tasks only. New reviewed semantic evidence still needs its own token check; zero approved targets is not semantic token readiness. |
+| No detected repository/advisory/commit/pair overlap between training and validation | Verified grouping checks, not proof against every form of semantic similarity. |
+| 314 approximate near-code pairs with different labels: 293 train/train and 21 validation/validation | Bounded candidate search, explicitly incomplete recall. Ordinary vulnerable/corrected twins can be near-identical; this does not identify 314 defective labels. |
+| 83 selected cases, 48 initial and 35 pair additions; 430 strata, no mandatory contradiction cases | The sampler considers both splits. Its actual selected training-only count must be recovered locally; the aggregate does not supply that split count. Ordered-stratum selection is not an unbiased sample of the corpus. |
+| Zero qualified semantic training records; zero eligible matched tasks/steps | The training experiment remains blocked by actual semantic review, owner freeze and separate GPU authorization. |
+| Four optional-context source-identity refusals | Preserved outside Stage A. No source matching is relaxed and no extra context enters the annotation input. |
+
+The original aggregate's 13.83–34.58 review-hour range is the **planning assumption**
+of 10–25 minutes for all 83 potentially mixed-split cases, not observed author/reviewer effort.
+It is not the measured cost of a complete independent two-pass procedure.
+
+The focused [annotation procedure](GARDEN_V7_ANNOTATION.md) now extends the existing
+draft CLI: verify the original package, prepare only its training cases, seal a
+historical-metadata-blind first pass, reconcile against unchanged labels, import
+pending claims and measure actual qualified-review/pair yield. It preserves parser
+barriers, explicit unknowns, declared prior exposure, unstarted cases and missing
+time observations. Private drafts, originals and human attestations remain on AWS.
+
+Independent adversarial AI **software/procedure** review identified and corrected
+mutable sampling-policy acceptance, source-free sufficiency declarations, ambiguous
+checker independence, missing reconciliation attribution and a hardcoded context
+count. It did not evaluate real source annotations and is not qualified human review.
+
+Confirmed: the original CPU infrastructure works on the reported AWS artifacts.
+Inference: this supports attempting bounded annotation, not training. Hypothesis:
+better semantic evidence can improve security discrimination. Unknown: actual
+draft correctness, rejection distribution, complete-pair yield, human review time
+and representative cohort size. A source access limitation cannot be filled with
+invented annotations; the next action is the local preparation command in the runbook.

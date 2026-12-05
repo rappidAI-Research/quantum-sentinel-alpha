@@ -114,8 +114,33 @@ one job and run in the dedicated job. No mock result is described as GPU validat
 The final PR handoff records exact test counts, skipped categories and CI URLs because
 these depend on the pushed final commit.
 
-The single next owner action is the consolidated AWS **CPU** preflight from the
-runbook. Inspect/share only its aggregate report. If engineering gates pass, recruit
+At this review's original date, the next owner action was the consolidated AWS **CPU**
+preflight. It has since completed; see the dated update below. Inspect/share only
+aggregate reports. Once engineering gates pass, recruit
 qualified review for the bounded package and assess actual eligibility before deciding
 whether to freeze a training experiment. Until then, Garden v7 is a working candidate
 and audit system, not an approved dataset or a completed model improvement.
+
+## Annotation procedure review, 2026-12-05
+
+The owner supplied the real aggregate from `42f18eda`. A focused second review of
+`v7_drafts`, `v7_review`, `v7_semantics` and the new `v7_annotation` helper found:
+
+| Severity | Finding | Correction / remaining limit |
+|---|---|---|
+| High | Existing package samples train and validation; draft import could replace validation claims. | Pilot retains only original selected training IDs; direct draft replacements reject validation. Original validation artifacts stay unchanged. |
+| High | Case bindings alone do not authenticate displayed source/metadata or selection. | Reconstruct the original package from currently governed records with frozen 48/1234/None policy and original mandatory/pair rules; compare contents and aggregate sample identity. |
+| High | Existing role prompts expose historical labels before independent assessment. | Uniform single-case worksheets without label/advisory/sibling metadata; seal first-pass assessment before reconciliation. Original input names/comments and prior knowledge can still reveal clues; exposure is recorded. |
+| Medium | Sufficient/conditional declarations could lack bound references. | Require valid nonempty references for those declarations; AST reference validity still cannot prove security meaning. No-fact cases remain explicit technical barriers. |
+| Medium | An independent checker could have the author's ID; no-objection could retain concerns. | Refuse those contradictions, bind checks to exact candidate digests and distinguish human/local-AI observations. Independence remains a declared process property. |
+| Medium | Reconciliation lacked attribution; time and actor kinds could be conflated. | Explicit author/time and separate author, reconciliation, adversarial and digest-bound human-review durations; unmeasured values remain null. |
+| Scientific | Sorted 430-stratum initial selection is not a representative probability sample. | Preserve selection; report composition and pair yield, no naive corpus-yield extrapolation. Next tranche requires a prospective decision. |
+
+An independent GPT-6 Astra High reviewer inspected the procedure/code, not private
+AWS source. This is adversarial engineering review, not semantic annotation approval.
+Regression coverage includes artifact-shaped round trips, genuinely altered source
+or policy, governance revocation, protected/symlink paths, first-pass sealing, omitted
+cases, malformed evidence, unqualified/absent review, stale checks and pair closure.
+Actual source annotation correctness, qualified reviewer capacity and measured yield
+remain unavailable. The [next local command](GARDEN_V7_ANNOTATION.md#start-locally-on-aws)
+prepares existing authorized training cases; no new model experiment is started.

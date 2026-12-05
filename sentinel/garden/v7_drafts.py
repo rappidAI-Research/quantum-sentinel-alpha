@@ -88,6 +88,8 @@ def apply_drafts(sidecar: dict[str, Any], drafts: dict[str, Any], bundle: Any,
             continue
         if item["action"] != "replace":
             raise sem.SemanticError("local draft action must be keep or replace")
+        if row["original"]["split"] != "train":
+            raise sem.SemanticError("semantic training authoring cannot replace validation claims")
         if not isinstance(item["claims"], list) or not 1 <= len(item["claims"]) <= sem.MAX_CLAIMS:
             raise sem.SemanticError("replacement requires a bounded nonempty semantic claim list")
         facts = {fact["fact_id"]: fact for fact in row["mechanical_facts"]["facts"]}
@@ -116,7 +118,14 @@ def apply_drafts(sidecar: dict[str, Any], drafts: dict[str, Any], bundle: Any,
 
 def main(argv: list[str] | None = None) -> None:
     import argparse
+    import sys
     from sentinel.train.data import GovernanceError
+
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["pilot"]:
+        from sentinel.garden.v7_annotation import main as annotation_main
+        annotation_main(argv[1:])
+        return
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--garden-config", type=Path, default=Path("configs/garden/seed_v6.yaml"))

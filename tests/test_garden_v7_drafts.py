@@ -42,6 +42,8 @@ def test_draft_import_derives_quotes_hashes_and_preserves_every_unedited_case():
     sidecar = sem.build_sidecar(bundle, BASE, facts)
     before = deepcopy(sidecar)
     package = review.build_review_package(sidecar, bundle, sample_size=3)
+    # Author a training record while retaining validation in the untouched sidecar.
+    package["cases"].sort(key=lambda case: case["review_metadata"]["original"]["split"] != "train")
     form = filled_form(sidecar, package)
     changed = form["records"][0]["binding"]["record_id"]
     result = drafts.apply_drafts(sidecar, form, bundle, BASE)
@@ -147,3 +149,10 @@ def test_cli_blocks_protected_and_symlink_paths_before_governance(tmp_path, monk
         with pytest.raises(SystemExit):
             drafts.main(["--sidecar", str(path), "--drafts", str(real), "--output", str(tmp_path / "out.json")])
     assert not (tmp_path / "out.json").exists()
+
+
+def test_training_draft_import_cannot_replace_validation_claims():
+    bundle, _, sidecar = semantic_fixture(split="validation")
+    form = filled_form(sidecar, review.build_review_package(sidecar, bundle, sample_size=1))
+    with pytest.raises(sem.SemanticError, match="cannot replace validation"):
+        drafts.apply_drafts(sidecar, form, bundle, BASE)
