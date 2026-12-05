@@ -79,6 +79,8 @@ def accepted_cwes(truth: dict[str, Any]) -> set[str]:
 def score(cases: list[dict[str, Any]], predictions: list[dict[str, Any]]) -> QuickEvalMetrics:
     by_id = {prediction["case_id"]: prediction for prediction in predictions}
     case_ids = {case["case_id"] for case in cases}
+    if len(by_id) != len(predictions) or len(case_ids) != len(cases):
+        raise ValueError("duplicate case_ids in cases or predictions")
     unknown = set(by_id) - case_ids
     if unknown:
         raise ValueError(f"predictions contain unknown case_ids: {sorted(unknown)}")

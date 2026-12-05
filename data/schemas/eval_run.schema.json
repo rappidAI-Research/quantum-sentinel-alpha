@@ -23,6 +23,20 @@
     "predictions"
   ],
   "$defs": {
+    "region_ranges": {
+      "type": ["array", "null"],
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start_line", "end_line"],
+        "properties": {
+          "start_line": {"type": "integer", "minimum": 1},
+          "end_line": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+
     "nullable_number": {
       "type": [
         "number",
@@ -136,6 +150,10 @@
                 "object",
                 "null"
               ]
+            },
+            "training_run_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
             }
           }
         }
@@ -288,6 +306,16 @@
             "protocol": {"const": "ornith-bounded-v1"},
             "reasoning_tokens": {"type": "integer", "minimum": 1},
             "final_tokens": {"type": "integer", "minimum": 1}
+          }
+        },
+        "region_first_budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["region_tokens", "answer_tokens", "context_tokens"],
+          "properties": {
+            "region_tokens": {"type": "integer", "minimum": 1},
+            "answer_tokens": {"type": "integer", "minimum": 1},
+            "context_tokens": {"type": "integer", "minimum": 1}
           }
         },
         "seed_protocol": {
@@ -519,6 +547,32 @@
           "prompt_tokens": {
             "$ref": "#/$defs/nullable_count"
           },
+          "region_first": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ranges", "parsed_region", "region_tokens", "answer_tokens", "ended_on_turn",
+                         "logprob", "greedy_in_decisions", "missing_score_reason", "failure"],
+            "properties": {
+              "ranges": {"$ref": "#/$defs/region_ranges"},
+              "parsed_region": {"$ref": "#/$defs/region_ranges"},
+              "region_tokens": {"type": "integer", "minimum": 0},
+              "answer_tokens": {"type": "integer", "minimum": 0},
+              "ended_on_turn": {"type": "boolean"},
+              "logprob": {
+                "type": ["object", "null"],
+                "additionalProperties": false,
+                "required": ["finding", "no_finding", "abstain"],
+                "properties": {
+                  "finding": {"type": "number"},
+                  "no_finding": {"type": "number"},
+                  "abstain": {"type": "number"}
+                }
+              },
+              "greedy_in_decisions": {"type": "boolean"},
+              "missing_score_reason": {"type": ["string", "null"]},
+              "failure": {"type": ["string", "null"]}
+            }
+          },
           "generation_status": {
             "type": "object",
             "additionalProperties": false,
@@ -560,6 +614,7 @@
         "cases"
       ],
       "properties": {
+        "semantic_contract": {"type": "object"},
         "path": {
           "type": "string"
         },

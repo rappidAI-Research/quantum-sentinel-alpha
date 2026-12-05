@@ -194,3 +194,28 @@ Decided by Jonas Cikemgil (project owner): "Danach auf morgen und alles. Ich geb
 - **Evaluation-only use of records that are excluded from training for licence reasons** (a confirmation-set option). It needs its own assessment.
 - **Publication of adapter weights.**
 - **Any use of the final test or holdout outside the single final evaluation.**
+
+## Garden v7 authorization boundary — 2026-12-03
+
+The owner authorizes CPU-only research reconstruction, semantic candidate sidecars,
+local isolated source-fact extraction, review preparation, diagnostics and disabled
+trainer integration. This does **not** extend earlier DSO1 authorization to v7
+training, GPU inference, paid teachers, new data/source acquisition, rights approval,
+protected evaluation, label changes or publication. G0, G2, G1 seed 2 and original
+DSO2-P2 remain suspended. Preserve original E2 step 200 calibrated.
+
+V7 requires independently reviewed semantic targets, a frozen pair-closed cohort,
+matched control/candidate objective and protocol, successful provenance-bound CPU
+readiness, and a separate explicit owner activation/GPU decision. Empty review forms
+and schema-valid explanations grant no approval. Existing 147 historical review
+packages remain unresolved. See [v7 architecture](GARDEN_V7.md) and
+[prospective protocol](GARDEN_V7_PROTOCOL.md). No training is authorized by this PR.
+
+## DSO3 G0 scope — 2026-12-05
+
+The owner now requests the [G0 evidence-ablation pilot](DSO3_G0_PROTOCOL.md) ahead of
+further V7 annotation. It derives evidence-free detection replies from the already
+authorized, complete Garden v6 cohort. This does not authorize new source, labels,
+V7 semantic targets, protected splits, public weights, G2, or a further seed.
+Provision the CPU and GPU stages separately; neither implementation nor CPU
+preflight starts a GPU job. Only the operator starts each GPU stage explicitly.
