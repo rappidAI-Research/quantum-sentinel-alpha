@@ -1107,6 +1107,29 @@ explicitly marked `chatgpt_ai` and require this exact bound packet on import; th
 [handoff instructions](GARDEN_V7_ANNOTATION.md#authorized-chatgpt-handoff-2026-12-05)
 give the subsequent command. No SSH credentials need to be shared.
 
+**The real 77-case return is now prepared.** It contains 28 pending drafts and
+explicit unresolved/disputed dispositions, not a human-approved training cohort.
+See [actual annotation results](GARDEN_V7_ANNOTATION_RESULTS.md). After placing the
+private returned JSON on AWS, use one CPU-only command (choose a new output path):
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+.venv/bin/python -B -m sentinel.garden.v7_drafts pilot import-chatgpt \
+  --pilot runs/garden/v7-semantic-v1/annotations/initial-stage-a \
+  --chatgpt-export runs/garden/v7-semantic-v1/annotations/garden-v7-chatgpt-review.json \
+  --returned private/garden-v7-annotation-return.json \
+  --output private/garden-v7-annotation-import-1
+```
+
+This verifies the original governed pilot, every returned alias/source/label and
+actual candidate-bound AI check, then writes a new sealed session and pending report.
+No historical artifacts are overwritten, no human approval is supplied or inferred,
+and no tokenizer/model/GPU is loaded. On refusal, preserve the input and existing
+outputs; the error is a constant code. The resulting `report/shareable.json` is the
+code-free aggregate; all other returned/report files are private. Human reviewers
+use the existing bound `report/review-forms/` and qualified ledger workflow below.
+Final semantic token checks and separate training authorization remain required.
+
 The older direct **local authoring and human review** interface remains available
 for compatibility. Prefer the pilot above to preserve blind-first-pass evidence and
 quality accounting. Direct replacements are now restricted to training records;

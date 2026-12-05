@@ -297,3 +297,32 @@ better semantic evidence can improve security discrimination. Unknown: actual
 draft correctness, rejection distribution, complete-pair yield, human review time
 and representative cohort size. A source access limitation cannot be filled with
 invented annotations; the next action is the local preparation command in the runbook.
+
+## 15. Authorized real-source annotation completed (2026-12-05)
+
+This update supersedes section 14's source-access limitation for **only the 77
+selected training cases** that the owner subsequently authorized and uploaded.
+It does not grant access to other private material or protected/validation exports.
+The packet and 4,260 quote/line/fact bindings were checked, 77 separate first passes
+were sealed before label exposure, and 77 exact full-input-hash matches were found
+in the unchanged approved training manifest. The sample contains 37 repositories,
+32 complete pairs, only Go, and no unresolved parser cases.
+
+Actual outputs: 77 first-pass/reconciliation assessments, 28 proposed semantic
+drafts with 112 pending claims, 49 explicitly unchanged candidates, and separate
+adversarial AI checks. Reconciliation dispositions are 14 sufficient, 20 conditional,
+32 insufficient-context and 11 disputed. These are **AI assessments**, not proof of
+14 correct or 11 wrong historical labels. No independently human-approved records
+were created. Four pairs have drafts on both sides; no complete pair has both labels
+supported by the AI reconciliation. Training remains unready and unauthorized.
+
+The [full annotation record](GARDEN_V7_ANNOTATION_RESULTS.md) retains alternatives,
+selection bias, corrections, exposure limits, missing human timing and the practical
+qualified-review path. Sources/claims/reviewer records are private; only code-free
+aggregates enter this repository. A narrow `pilot import-chatgpt` adapter reuses the
+existing governed session/draft/report machinery to bind returned aliases on AWS,
+without invented record hashes, stale checker bindings or human attestations. The
+actual full AWS import and final qualified semantic token readiness remain pending.
+
+No dataset, historical result, target label, adoption criterion, four optional-context
+identity refusals, trained adapter or training authorization has changed.

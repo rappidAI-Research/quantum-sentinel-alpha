@@ -65,6 +65,45 @@ packet, `chatgpt_ai` authorship is refused. Old local-only sessions remain valid
 are not silently authorized for external processing. An AI draft or adversarial
 check cannot satisfy the qualified independent human review requirement.
 
+### Completed private annotation return
+
+The authorized 77-case packet has now been annotated and independently checked by
+AI; see [the measured annotation record](GARDEN_V7_ANNOTATION_RESULTS.md). The first
+pass was sealed before exposing original targets. Its 77 full-input hashes matched
+exactly one approved training entry each in the unchanged committed manifest.
+Only those entries' decision/CWE/span metadata was used for reconciliation; no
+advisory, fix, additional counterpart source or validation annotation was added.
+
+The returned file contains the sealed first pass, reconciliation assessments and
+alias-based proposed claims. It deliberately does not invent the AWS coordinator's
+record or candidate bindings. Import it through the existing pipeline:
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+.venv/bin/python -B -m sentinel.garden.v7_drafts pilot import-chatgpt \
+  --pilot runs/garden/v7-semantic-v1/annotations/initial-stage-a \
+  --chatgpt-export runs/garden/v7-semantic-v1/annotations/garden-v7-chatgpt-review.json \
+  --returned private/garden-v7-annotation-return.json \
+  --output private/garden-v7-annotation-import-1
+```
+
+Use a new output directory. The command reloads governance and the exact original
+pilot, reconstructs the authorized export, checks every alias, full-input/source
+hash and original label, and applies claims through the existing draft validator.
+All semantic edits and performed checker hashes are validated before publication.
+No performed check is rebound to a different candidate. A completed keep-only
+return is valid; a wholly unstarted return is refused. Supplied human authors,
+human checks, human timing and ledgers are refused by this AI-return path.
+
+The new private directory contains `returned-sealed.json`, an ordinary sealed
+`session/`, and `report/` with pending `candidates.json`, an empty `reviews.json`,
+blank bound human `review-forms/`, `shareable.json` and completion markers. Existing
+`pilot report` and qualified review commands remain usable. This is a return
+adapter for existing functions, not a new annotation or training framework.
+AWS source artifacts and the original dataset are never rewritten. **The actual
+full AWS import remains an operator check; local source-bound checks and synthetic
+integration tests do not establish that it has run.**
+
 ### Original local-only procedure
 
 From the existing repository/environment after checking out the updated PR commit:
@@ -268,7 +307,7 @@ The aggregate preserves package/training/validation-filtered denominators, start
 and unstarted coverage, source-reference availability, first-pass and reconciled
 evidence states, rejection reasons, structural draft completeness, actual human
 review decisions and approved pair-closed yield. Authors/checkers are separated into
-human and local AI. First-pass vs post-label changes measure reconciliation/anchoring,
+human, local AI and explicitly authorized ChatGPT AI. First-pass vs post-label changes measure reconciliation/anchoring,
 **not** independent agreement. Timing reports include observed sample counts, median,
 range, mean and P90 for authoring/reconciliation/checking/qualified review. Missing
 times remain missing. The old 10–25 minutes per case is an unmeasured planning range
@@ -304,11 +343,12 @@ when interpreting yield; original groups are not necessarily two-member twins.
 
 ## Current viability and scope boundary
 
-Infrastructure feasibility has real AWS evidence; **usable semantic training data do
-not yet exist**. There are zero independently approved semantic training records and
-no real draft-quality measurements accessible in this development environment. The
-annotation pilot is executable, but a training experiment is not presently viable to
-start. It remains a conditional research proposal requiring demonstrated defensible
+Infrastructure feasibility has real AWS evidence, and the authorized 77-case packet
+now has actual private first-pass assessments, reconciliations and pending drafts.
+The [annotation results](GARDEN_V7_ANNOTATION_RESULTS.md) separate those AI assessments
+from established semantic correctness. **No independently human-approved semantic
+training cohort has been produced.** A training experiment is not presently viable
+to start. It remains a conditional research proposal requiring demonstrated defensible
 annotations, independent qualified capacity, a representative pair-closed cohort,
 fresh token checks and separate owner decisions. Even excellent annotations could
 be post-hoc rationalizations or preferentially easy cases rather than a training
