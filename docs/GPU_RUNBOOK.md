@@ -1187,3 +1187,78 @@ The new output directory must not exist. Source stays local; only its `shareable
 is suitable for sharing. Review-pending exit code 2 is expected and does not erase
 completed outputs. Existing sidecars keep their recorded extractor automatically;
 do not force v2 when rechecking v1 claims or carry their reviews across versions.
+
+## DSO3 — G0 evidence ablation
+
+[Frozen single-seed protocol](DSO3_G0_PROTOCOL.md). Use the existing L40S environment,
+private Garden v6 exports, original E2 checkpoints and TO1 results. Do not regenerate data
+or substitute E2 Reduced. Keep the instance's pinned foundation and coding sandbox cache.
+
+**1. Pin the reviewed PR revision** on the AWS checkout. The command resolves the
+fetched revision once and detaches there. Confirm the printed SHA against the handoff,
+and keep that exact checkout for preflight, training, resume and evaluation.
+
+```bash
+cd ~/quantum-sentinel-alpha &&
+git fetch origin research/dso1-g1-preflight &&
+git checkout --detach "$(git rev-parse --verify 'FETCH_HEAD^{commit}')" &&
+git rev-parse HEAD
+```
+
+**2. CPU preflight and command preview.** The first command checks the full governed
+cohort, masks, real tokenizer, original calibrated E2 reference, development patch pairing,
+local model cache integrity, checkpoint space and existing coding sandbox isolation.
+It hashes cached files without loading weights into a model or accessing CUDA. It writes
+`runs/eval/dso3/dso3-g0-step200-v1/readiness.json` only after all checks pass. The preview
+commands only print commands; they do not train or evaluate.
+
+```bash
+bash scripts/dso1_gpu.sh g0 preflight &&
+.venv/bin/python -B -m sentinel.train --config configs/train/qlora_ornith15_9b_v6_dso3_g0.yaml --dry-run &&
+DRY_RUN=1 bash scripts/dso1_gpu.sh g0 train &&
+DRY_RUN=1 bash scripts/dso1_gpu.sh g0 evaluate
+```
+
+Recover missing original inputs from the approved private backup, including the two
+`runs/eval/to1/decision_w10/{dev-bf16,cal-bf16}/` step-200 scores, the matching
+`calibration/` file and `runs/qsa-qlora-ornith15-9b-v6-to1-decision_w10__step-000200-calibrated.json`
+under the same TO1 directory. Use the existing Docker setup above if the isolation probe fails.
+Do not edit a score, calibration, export or readiness receipt to force compatibility.
+
+**3. Training**, only after preflight passes and the operator approves:
+
+```bash
+G0_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g0 train
+```
+
+G0 writes a fresh adapter to `runs/train/qsa-qlora-ornith15-9b-v6-dso3-g0`.
+If interrupted, rerun with `g0 train --resume` and the same approval flag, commit and receipt.
+The latest complete optimizer checkpoint is retained; work since it may be replayed.
+The full two-epoch schedule is required; the primary comparison always uses its retained step 200.
+An attempt with no usable checkpoint requires preserving and archiving that attempt before a fresh start.
+
+**4. Evaluation**, separately approved after the training run completes:
+
+```bash
+G0_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g0 evaluate
+```
+
+This writes raw validation/development score artifacts, a validation-only calibration,
+checkpointed calibrated development answers and both patch/coding controls. The aggregate
+`runs/eval/dso3/dso3-g0-step200-v1/shareable.json` excludes source and individual responses.
+Rerun the same evaluation command to reuse validated completed stages and resume development generation.
+An unfinished score, patch or coding stage must restart that stage. Original E2 and V7 files are read-only.
+
+**5. Budget and stops.** On the historical L40S, E2 took 2.78 h; plan **3–3.5 h training**
+and **1–2.5 h evaluation** (385 scoring forwards, 239 generations with E2's cache mode,
+184 patch and 32 coding generations including controls). These are estimates, not measured G0
+throughput. At the historical **USD 1.861/h**, plan about **USD 7.45–11.17**, excluding idle time,
+CPU preparation on the rented instance and retries. The default deadlines are 4 h training plus
+2.5 h evaluation per invocation (~USD 12.10 combined) with a 60-second hard-stop grace each.
+Use the actual rate for cost tracking (`GPU_HOURLY_USD`). Shorter operator limits can be set with
+`G0_TRAIN_LIMIT_SECONDS` and `G0_EVAL_LIMIT_SECONDS`; account for earlier attempts before resuming.
+
+Stop on failed readiness, unverified model/adapter/dtype/tokens, CPU offloading, non-finite loss,
+OOM, corruption, missing isolation, calibration infeasibility or exhausted budget. A timeout,
+failed stage or missing artifact is incomplete, not evidence against G0. Do not reduce the cohort
+or change the precision, calibration or checkpoint to get a pass. Command deadlines do not stop AWS billing.

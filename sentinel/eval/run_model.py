@@ -36,7 +36,7 @@ from sentinel.eval.backends import (
 from sentinel.eval.bakeoff import load_bakeoff
 from sentinel.eval.coding_regression import SUITES, not_run
 from sentinel.eval.io import PROJECT_ROOT, load_jsonl
-from sentinel.eval.prompt import PROMPT_VERSION, PROMPTS
+from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION, PROMPTS
 from sentinel.eval.checkpoint import CheckpointError, EvalCheckpoint, canonical_sha256
 from sentinel.eval.execution import INCOMPLETE_EXIT_CODE, EvaluationIncomplete, RunLimits, StopController
 from sentinel.eval.progress import PROGRESS_MODES, ProgressReporter
@@ -261,6 +261,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.adapter and args.backend != "hf":
         parser.error("--adapter needs the hf backend")
+    if prompt_version == G0_PROMPT_VERSION:
+        parser.error("use the provenance-bound G0 evaluator for the evidence-ablation contract")
     if args.backend == "baseline":
         model_id, revision = "baseline/regex", None
     elif not is_immutable_revision(revision) and not args.allow_unpinned:

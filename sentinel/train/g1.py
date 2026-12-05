@@ -101,7 +101,7 @@ def check_gpu_smoke(path: Path, config: TrainConfig, data: TrainingData) -> None
 
 
 @contextmanager
-def exclusive_training_run(config: TrainConfig, *, resume: bool) -> Iterator[None]:
+def exclusive_training_run(config: TrainConfig, *, resume: bool, experiment: str = "G1 seed") -> Iterator[None]:
     """One writer per seed, including after a hard stop that left no run.json."""
     import fcntl
 
@@ -116,10 +116,10 @@ def exclusive_training_run(config: TrainConfig, *, resume: bool) -> Iterator[Non
             raise RuntimeError(f"another invocation owns {directory}") from exc
         run = directory / "run.json"
         if run.exists() and json.loads(run.read_text(encoding="utf-8")).get("status") == "completed":
-            raise ValueError("this G1 seed is already trained; use the evaluation stage")
+            raise ValueError(f"this {experiment} is already trained; use the evaluation stage")
         checkpoints = _checkpoints(directory)
         if checkpoints and not resume:
-            raise ValueError("this G1 seed has a saved checkpoint; recover with --resume")
+            raise ValueError(f"this {experiment} has a saved checkpoint; recover with --resume")
         if not checkpoints and run.exists():
             raise ValueError("this attempt has no checkpoint; archive its run directory before retrying")
         if resume and not checkpoints:

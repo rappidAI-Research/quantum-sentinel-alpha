@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from dataclasses import MISSING, asdict, dataclass
 from pathlib import Path
@@ -22,6 +23,10 @@ OPTIONAL_TOP_KEYS = {"init_adapter", "objective"}
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 SEMANTIC_LAYER = "garden-v7-semantic-evidence-v1"
 NORMALIZED_OBJECTIVE = "field-mean-v1"
+G0_LAYER = "garden-v6-g0-evidence-ablation-v1"
+G0_RUN_NAME = "qsa-qlora-ornith15-9b-v6-dso3-g0"
+G0_CONFIG = PROJECT_ROOT / "configs/train/qlora_ornith15_9b_v6_dso3_g0.yaml"
+E2_CONFIG = PROJECT_ROOT / "configs/train/qlora_ornith15_9b_v6_to1_decision_w10.yaml"
 
 
 def supervision_layer_version(layer: dict[str, Any] | None) -> str | None:
@@ -39,7 +44,7 @@ def supervision_layer_version(layer: dict[str, Any] | None) -> str | None:
         raise ValueError("conflicting supervision contract layer and version")
     if "layer" not in layer and historical == SUPERVISION_LAYER:
         return SUPERVISION_LAYER
-    if current in (SUPERVISION_LAYER, SEMANTIC_LAYER):
+    if current in (SUPERVISION_LAYER, SEMANTIC_LAYER, G0_LAYER):
         return current
     raise ValueError(f"unknown checkpoint supervision contract: {current or historical}")
 
@@ -263,7 +268,7 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
             raise ConfigError("objective.pair_rank_weight needs training.micro_batch_size 1 (a pair forms its own micro-batch)")
     if settings.cohort not in (None, REDUCED_COHORT):
         raise ConfigError("unknown data.cohort")
-    if settings.supervision_layer not in (None, SUPERVISION_LAYER, SEMANTIC_LAYER):
+    if settings.supervision_layer not in (None, SUPERVISION_LAYER, SEMANTIC_LAYER, G0_LAYER):
         raise ConfigError("unknown data.supervision_layer")
     semantic = settings.supervision_layer == SEMANTIC_LAYER
     if semantic:
@@ -282,7 +287,15 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
         raise ConfigError("semantic_arm requires the semantic supervision layer")
     if objective is not None and objective.normalization == NORMALIZED_OBJECTIVE and not semantic:
         raise ConfigError("field-mean-v1 is restricted to the explicitly gated semantic matched experiment")
-    if settings.supervision_layer is not None or settings.cohort is not None:
+    if settings.supervision_layer == G0_LAYER:
+        # Match every declared setting, including the LoRA module list and
+        # schedule. Only the supervision identity and fresh destination differ.
+        reference = yaml.safe_load(E2_CONFIG.read_text(encoding="utf-8"))
+        expected = {**reference, "run_name": G0_RUN_NAME, "output_dir": f"runs/train/{G0_RUN_NAME}",
+                    "data": {**reference["data"], "supervision_layer": G0_LAYER}}
+        if json.dumps(document, sort_keys=True) != json.dumps(expected, sort_keys=True):
+            raise ConfigError("G0 requires the exact E2 settings with only its supervision and output identity changed")
+    elif settings.supervision_layer is not None or settings.cohort is not None:
         if (foundation.model_id != "ornith-ai/Ornith-1.5-9B"
                 or foundation.revision != "489cb97981b8654bcfcf30ce1f94ed1b62e07b53"
                 or settings.garden_config != "configs/garden/seed_v6.yaml" or settings.train_fraction != 1.0

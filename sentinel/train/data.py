@@ -128,10 +128,11 @@ def load_training_data(
     if not tasks or unknown or "detection" not in tasks:
         raise GovernanceError(f"tasks must include 'detection' and only use {TASKS}, got {tasks}")
     region_first = supervision_layer == g1_contract.SUPERVISION_LAYER
-    from sentinel.train.config import SEMANTIC_LAYER
+    from sentinel.train.config import G0_LAYER, SEMANTIC_LAYER
 
+    g0 = supervision_layer == G0_LAYER
     semantic = supervision_layer == SEMANTIC_LAYER
-    if supervision_layer is not None and not region_first and not semantic:
+    if supervision_layer is not None and not region_first and not semantic and not g0:
         raise GovernanceError(f"unknown supervision layer: {supervision_layer}")
     if semantic and (semantic_sidecar is None or semantic_reviews is None or semantic_arm not in {"control", "candidate"}):
         raise GovernanceError("semantic layer requires sidecar, review ledger and explicit arm")
@@ -146,8 +147,10 @@ def load_training_data(
         retain_records = True
     if region_reviews is not None and not region_first:
         raise GovernanceError("region reviews require the Garden v7 region-first layer")
-    if (region_first or semantic) and (train_fraction != 1.0 or tasks != ("detection", "patch")):
-        raise GovernanceError("G1 requires the full authorized E2 cohort and both tasks")
+    if (region_first or semantic or g0) and (train_fraction != 1.0 or tasks != ("detection", "patch")):
+        raise GovernanceError("derived supervision requires the full authorized E2 cohort and both tasks")
+    if g0:
+        retain_records = True
     config = load_config(garden_config_path)
     if semantic:
         safe_local_path(config.workdir)
@@ -342,6 +345,10 @@ def load_training_data(
         for path in (semantic_sidecar, semantic_reviews):
             safe_local_path(path)
         data = apply_semantic_layer(data, json.loads(semantic_sidecar.read_text()), json.loads(semantic_reviews.read_text()), semantic_arm)
+    if g0:
+        from sentinel.train.g0 import derive
+
+        data = derive(data)
     return data
 
 

@@ -21,6 +21,7 @@ from typing import Any
 from sentinel.eval import g1_contract
 
 PARSER_VERSION = "3"
+G0_PARSER_VERSION = "g0-no-evidence-v1"
 
 DECISIONS = {"finding", "no_finding", "abstain"}
 FINDING_REQUIRED_KEYS = {"decision", "cwe", "start_line", "end_line", "evidence"}
@@ -61,7 +62,7 @@ def strip_reasoning(text: str) -> tuple[str, bool]:
     return text.strip(), truncated
 
 
-def _extract_object(text: str) -> dict[str, Any]:
+def _extract_object(text: str, *, unique: bool = False) -> dict[str, Any]:
     fenced = _FENCE.match(text)
     if fenced:
         text = fenced.group(1).strip()
@@ -69,7 +70,8 @@ def _extract_object(text: str) -> dict[str, Any]:
     if start < 0:
         raise OutputError("no JSON object in output")
     try:
-        value, end = json.JSONDecoder().raw_decode(text, start)
+        decoder = json.JSONDecoder(object_pairs_hook=_unique_json_fields if unique else None)
+        value, end = decoder.raw_decode(text, start)
     except json.JSONDecodeError as exc:
         raise OutputError(f"invalid JSON: {exc.msg}") from exc
     if "{" in text[end:]:
@@ -93,12 +95,18 @@ def _evidence(value: Any, required: bool) -> str | None:
     return value.strip()
 
 
-def _validate(payload: dict[str, Any], line_count: int) -> tuple[dict[str, Any] | None, str, str | None]:
+def _validate(payload: dict[str, Any], line_count: int, *, evidence_ablated: bool = False) -> tuple[dict[str, Any] | None, str, str | None]:
     decision = payload.get("decision")
     if not isinstance(decision, str) or decision.strip().lower() not in DECISIONS:
         raise OutputError(f"decision must be one of {sorted(DECISIONS)}")
     decision = decision.strip().lower()
 
+    if evidence_ablated:
+        # Versioned G0 shape. In particular, evidence/extra null fields are not
+        # training targets or valid G0 output. CWE and span checks are shared.
+        allowed = FINDING_REQUIRED_KEYS - {"evidence"} if decision == "finding" else {"decision"}
+        if set(payload) != allowed:
+            raise OutputError(f"G0 {decision} must contain exactly {sorted(allowed)}")
     if decision != "finding":
         # Null-valued finding fields are a harmless formatting variant; real values are not.
         payload = {key: value for key, value in payload.items() if value is not None or key == "decision"}
@@ -107,7 +115,7 @@ def _validate(payload: dict[str, Any], line_count: int) -> tuple[dict[str, Any] 
             raise OutputError(f"unexpected fields for {decision}: {sorted(extra)}")
         return None, decision, _evidence(payload.get("evidence"), required=False)
 
-    missing = FINDING_REQUIRED_KEYS - set(payload)
+    missing = (FINDING_REQUIRED_KEYS - ({"evidence"} if evidence_ablated else set())) - set(payload)
     if missing:
         raise OutputError(f"finding is missing fields: {sorted(missing)}")
     extra = set(payload) - FINDING_KEYS
@@ -138,7 +146,7 @@ def _validate(payload: dict[str, Any], line_count: int) -> tuple[dict[str, Any] 
         confidence = float(confidence)
 
     finding = {"cwe": cwe, "start_line": start, "end_line": end, "confidence": confidence}
-    return finding, decision, _evidence(payload["evidence"], required=True)
+    return finding, decision, _evidence(payload.get("evidence"), required=not evidence_ablated)
 
 
 def _unique_json_fields(items: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -152,6 +160,7 @@ def _unique_json_fields(items: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def parse_model_output(
     text: str, case: dict[str, Any], *, final_only: bool = False, generation_error: str | None = None,
+    evidence_ablated: bool = False,
 ) -> ParsedOutput:
     visible, truncated = (text.strip(), False) if final_only else strip_reasoning(text)
     base = {"schema_version": "1.0", "case_id": case["case_id"], "patch_verification": None}
@@ -168,8 +177,8 @@ def parse_model_output(
             if not isinstance(payload, dict):
                 raise OutputError("final answer is not a JSON object")
         else:
-            payload = _extract_object(visible)
-        finding, decision, evidence = _validate(payload, len(case["code"].splitlines()))
+            payload = _extract_object(visible, unique=evidence_ablated)
+        finding, decision, evidence = _validate(payload, len(case["code"].splitlines()), evidence_ablated=evidence_ablated)
     except OutputError as exc:
         prediction = {**base, "decision": "invalid", "finding": None, "error": str(exc)}
         return ParsedOutput(prediction=prediction, evidence=None, error=str(exc), visible_output=visible)

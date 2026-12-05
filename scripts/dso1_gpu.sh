@@ -12,6 +12,9 @@
 #   scripts/dso1_gpu.sh g1 audit               # read-only G1 regions and matched E2/X-S reference metadata
 #   scripts/dso1_gpu.sh g1 review              # CPU: verify unresolved fixed regions in the local terminal
 #   scripts/dso1_gpu.sh g1 reduced preflight    # CPU: freeze and tokenize the approved matched training cohort
+#   scripts/dso1_gpu.sh g0 preflight            # CPU: audit/freeze the DSO3 evidence ablation (full v6 cohort)
+#   G0_GPU_APPROVED=1 scripts/dso1_gpu.sh g0 train [--resume]   # separate G0 optimizer run
+#   G0_GPU_APPROVED=1 scripts/dso1_gpu.sh g0 evaluate           # step 200; no protected evaluation
 #   scripts/dso1_gpu.sh train <seed2|half_data>     # GPU about 2.8 h / 1.4 h: X-S, X-L
 #   scripts/dso1_gpu.sh evaluate <seed2|half_data>  # GPU about 1 h each: scores, plateau, comparison with E2 (no generation)
 #   DRY_RUN=1 scripts/dso1_gpu.sh x2         # print the commands, run nothing
@@ -335,7 +338,45 @@ g1() {
   esac
 }
 
+g0() {
+  umask 077
+  local stage=${1:-} cfg=configs/train/qlora_ornith15_9b_v6_dso3_g0.yaml
+  local py=${G0_PYTHON:-.venv/bin/python} seconds
+  [ "$#" -eq 0 ] || shift
+  case "$stage" in
+    preflight)
+      run env CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+        "$py" -B -m sentinel.eval.g0 preflight "$@"
+      return ;;
+    train) seconds=${G0_TRAIN_LIMIT_SECONDS:-14400} ;;
+    evaluate) seconds=${G0_EVAL_LIMIT_SECONDS:-9000} ;;
+    *) echo "usage: $0 g0 preflight|train [--resume]|evaluate" >&2; return 2 ;;
+  esac
+  if ! [[ "$seconds" =~ ^[1-9][0-9]{0,5}$ ]]; then
+    echo "G0 deadline must be a positive number of seconds" >&2; return 2
+  fi
+  if ! dry && [ "${G0_GPU_APPROVED:-0}" != 1 ]; then
+    echo "G0 GPU stages require separate operator approval (G0_GPU_APPROVED=1)" >&2; return 2
+  fi
+  local command=()
+  case "$stage" in
+    train)
+      if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != --resume ]; }; then
+        echo "only --resume may be added to the frozen G0 training command" >&2; return 2
+      fi
+      command=(-m sentinel.train --config "$cfg" "$@") ;;
+    evaluate)
+      if [ "$#" -ne 0 ]; then
+        echo "G0 always evaluates step 200 on the frozen splits; no arguments accepted" >&2; return 2
+      fi
+      command=(-m sentinel.eval.g0 evaluate --gpu-hourly-usd "$GPU_HOURLY_USD" --max-seconds "$seconds") ;;
+  esac
+  run env HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 timeout --foreground --signal=INT --kill-after=60s \
+    "$seconds" "$py" -B "${command[@]}"
+}
+
 case "${1:-}" in
+  g0) shift; g0 "$@" ;;
   g1) shift; g1 "$@" ;;
   x0) x0 ;;
   xf) xf ;;

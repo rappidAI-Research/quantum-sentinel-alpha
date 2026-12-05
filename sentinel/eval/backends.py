@@ -350,10 +350,10 @@ def describe_adapter(path: "Path", model_id: str, revision: str | None) -> dict[
         layer = training.get("supervision_layer")
         if layer is not None:
             from sentinel.eval.g1_contract import PROMPT_VERSION as REGION_PROMPT_VERSION, SUPERVISION_LAYER
-            from sentinel.eval.prompt import PROMPT_VERSION
-            from sentinel.train.config import SEMANTIC_LAYER, supervision_layer_version
+            from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION
+            from sentinel.train.config import G0_LAYER, SEMANTIC_LAYER, supervision_layer_version
 
-            contracts = {SUPERVISION_LAYER: REGION_PROMPT_VERSION, SEMANTIC_LAYER: PROMPT_VERSION}
+            contracts = {SUPERVISION_LAYER: REGION_PROMPT_VERSION, SEMANTIC_LAYER: PROMPT_VERSION, G0_LAYER: G0_PROMPT_VERSION}
             version = supervision_layer_version(layer)
             if (training.get("prompt_version") != contracts[version]
                     or layer.get("prompt_version", contracts[version]) != contracts[version]):

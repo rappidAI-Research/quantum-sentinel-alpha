@@ -210,3 +210,12 @@ readiness, and a separate explicit owner activation/GPU decision. Empty review f
 and schema-valid explanations grant no approval. Existing 147 historical review
 packages remain unresolved. See [v7 architecture](GARDEN_V7.md) and
 [prospective protocol](GARDEN_V7_PROTOCOL.md). No training is authorized by this PR.
+
+## DSO3 G0 scope — 2026-12-05
+
+The owner now requests the [G0 evidence-ablation pilot](DSO3_G0_PROTOCOL.md) ahead of
+further V7 annotation. It derives evidence-free detection replies from the already
+authorized, complete Garden v6 cohort. This does not authorize new source, labels,
+V7 semantic targets, protected splits, public weights, G2, or a further seed.
+Provision the CPU and GPU stages separately; neither implementation nor CPU
+preflight starts a GPU job. Only the operator starts each GPU stage explicitly.

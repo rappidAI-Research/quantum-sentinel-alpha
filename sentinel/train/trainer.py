@@ -24,9 +24,9 @@ from typing import Any, Callable
 
 from sentinel.eval import g1_contract
 from sentinel.eval.patch import PATCH_PROMPT_VERSION
-from sentinel.eval.prompt import PROMPT_VERSION
+from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION
 from sentinel.hf_revision import reset_cuda_peak_memory
-from sentinel.train.config import NORMALIZED_OBJECTIVE, SEMANTIC_LAYER, PROJECT_ROOT, ObjectiveSettings, TrainConfig, matching_modules, supervision_layer_version
+from sentinel.train.config import G0_LAYER, NORMALIZED_OBJECTIVE, SEMANTIC_LAYER, PROJECT_ROOT, ObjectiveSettings, TrainConfig, matching_modules, supervision_layer_version
 from sentinel.train.data import (
     IGNORE_INDEX,
     EncodedExample,
@@ -109,7 +109,9 @@ def load_foundation_model(config: TrainConfig) -> tuple[Any, Any]:
             bnb_4bit_compute_dtype=dtype,
         )
         kwargs["device_map"] = {"": torch.cuda.current_device()}
-    tokenizer = AutoTokenizer.from_pretrained(config.model_id, revision=config.revision)
+    cache_only = {"local_files_only": True} if config.data.supervision_layer == G0_LAYER else {}
+    tokenizer = AutoTokenizer.from_pretrained(config.model_id, revision=config.revision, **cache_only)
+    kwargs.update(cache_only)
     model, info = AutoModelForCausalLM.from_pretrained(config.model_id, output_loading_info=True, **kwargs)
     missing = list(info.get("missing_keys") or [])
     if missing:
@@ -231,6 +233,9 @@ def checkpoint_provenance(config: TrainConfig, data: TrainingData, init_adapter:
     if data.cohort is not None:
         provenance["cohort"] = data.cohort
         provenance["readiness_sha256"] = data.readiness_sha256
+    if config.data.supervision_layer == G0_LAYER:
+        provenance.update(readiness_sha256=data.readiness_sha256, encoding_digests=data.encoding_digests,
+                          objective=config.objective.as_dict())
     if init_adapter is not None:  # a continued run: its checkpoints descend from this adapter
         provenance["init_adapter_weights_sha256"] = init_adapter["weights_sha256"]
     return provenance
@@ -366,7 +371,8 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
             "data_sha256": provenance["data_sha256"],
             "prompt_version": supervision_prompt_version(provenance.get("supervision_layer")),
             "patch_prompt_version": PATCH_PROMPT_VERSION,
-            **({"checkpoint_step": state.step} if "semantic_evaluation" in provenance else {}),
+            **({"checkpoint_step": state.step} if ("semantic_evaluation" in provenance
+                or (provenance.get("supervision_layer") or {}).get("layer") == G0_LAYER) else {}),
             **{key: provenance[key] for key in ("supervision_layer", "cohort", "readiness_sha256", "objective", "encoding_digests", "activation_sha256", "semantic_evaluation", "decision_token_ids") if key in provenance},
         }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     torch.save(
@@ -629,6 +635,8 @@ def supervision_prompt_version(layer: dict[str, Any] | None) -> str:
         return g1_contract.PROMPT_VERSION
     if version == SEMANTIC_LAYER:
         return PROMPT_VERSION
+    if version == G0_LAYER:
+        return G0_PROMPT_VERSION
     raise ValueError(f"unknown checkpoint supervision contract: {version}")
 
 
@@ -646,7 +654,7 @@ def train(
     semantic_preflight: Path | None = None,
     semantic_preflight_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Semantic runs are gated and single-writer, including direct Python callers."""
+    """G0 and semantic runs are gated and single-writer, including direct Python callers."""
     from contextlib import nullcontext
 
     guard = nullcontext()
@@ -656,7 +664,19 @@ def train(
         data = verify_readiness(config, data, semantic_preflight, semantic_preflight_sha256, project_root)
         require_activation(config, data, semantic_approval, semantic_approval_sha256)
         guard = exclusive_semantic_run(config, resume=resume)
+    if config.data.supervision_layer == G0_LAYER:
+        from sentinel.eval.dso2 import guard_tree
+        from sentinel.train.g0 import readiness, require_gpu_approval
+        from sentinel.train.g1 import exclusive_training_run
+
+        require_gpu_approval()
+        data, _ = readiness(config, data)
+        guard_tree(config.output_dir)
+        guard = exclusive_training_run(config, resume=resume, experiment="G0 pilot")
     with guard:
+        if config.data.supervision_layer == G0_LAYER and not resume:
+            if any(path.name != "training.lock" for path in config.output_dir.iterdir()):
+                raise ValueError("G0 requires a fresh run directory; existing artifacts are preserved")
         return _train(config, data, resume=resume, model_loader=model_loader, revision_verifier=revision_verifier,
                       project_root=project_root, log=log, semantic_approval=semantic_approval,
                       semantic_approval_sha256=semantic_approval_sha256)
@@ -677,6 +697,7 @@ def _train(
     """Run QLoRA training. Writes run.json in every outcome and returns it."""
     region_first = config.data.supervision_layer == g1_contract.SUPERVISION_LAYER
     semantic = config.data.supervision_layer == SEMANTIC_LAYER
+    g0 = config.data.supervision_layer == G0_LAYER
     if config.data.supervision_layer != supervision_layer_version(data.supervision_layer):
         raise ValueError("configuration and training data disagree on the supervision contract")
     supervision_prompt_version(data.supervision_layer)
@@ -708,7 +729,17 @@ def _train(
         raise ValueError("configuration and training data disagree on the cohort")
     if data.cohort and (not data.readiness_sha256 or not data.region_budget or not data.encoding_digests):
         raise ValueError("the matched run requires the frozen CPU readiness receipt")
-    controlled = region_first or semantic or data.cohort is not None
+    if g0:
+        if not data.readiness_sha256 or not data.encoding_digests:
+            raise ValueError("G0 requires the frozen CPU readiness receipt")
+        # Reject a corrupt or incompatible resume before loading the foundation.
+        if resume:
+            checkpoints = _checkpoints(config.output_dir)
+            if not checkpoints:
+                raise ValueError("G0 has no resumable optimizer checkpoint")
+            verify_checkpoint_files(checkpoints[-1])
+            check_resume_provenance(checkpoints[-1], checkpoint_provenance(config, data))
+    controlled = region_first or semantic or g0 or data.cohort is not None
     output_dir = config.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     run_path = output_dir / "run.json"
@@ -732,6 +763,7 @@ def _train(
             **({"supervision_layer": data.supervision_layer} if data.supervision_layer is not None else {}),
             **({"activation_sha256": activation} if semantic else {}),
             **({"cohort": data.cohort, "readiness_sha256": data.readiness_sha256} if data.cohort else {}),
+            **({"readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests} if g0 else {}),
         },
         "foundation": {"model_id": config.model_id, "requested_revision": config.revision, "loaded_revision": None},
         "versions": _versions(),
@@ -763,6 +795,15 @@ def _train(
         run["foundation"]["loaded_revision"] = verification["revision"]
         if verification["revision"] != config.revision:
             raise FoundationMismatch(f"loaded revision {verification['revision']}, expected pinned {config.revision}")
+        if g0:
+            from sentinel.eval.preflight import kernels_optimized, placement
+            from sentinel.eval.cache_validation import selected_kernels
+
+            devices, kernels = placement(base), selected_kernels(base)
+            if devices["offloading"] or set(devices["parameters_by_device"]) != {"cuda"}:
+                raise RuntimeError("G0 NF4 training requires full GPU placement")
+            if len(kernels or {}) != 4 or kernels_optimized(kernels) is not True:
+                raise RuntimeError("G0 NF4 training requires the verified optimized Gated DeltaNet kernels")
         run["model_load_seconds"] = round(time.monotonic() - load_started, 3)
 
         train_examples, dropped_train = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn,
@@ -778,8 +819,8 @@ def _train(
             train_supervised_tokens=sum(sum(1 for t in e.labels if t != -100) for e in train_examples),
         )
         if controlled and (dropped_train or dropped_validation):
-            raise ValueError("G1 protocol refuses to drop overlength examples; run the pinned CPU token check")
-        if data.cohort and data.encoding_digests != {
+            raise ValueError("controlled training refuses to drop overlength examples; run the pinned CPU token check")
+        if (data.cohort or g0) and data.encoding_digests != {
             "train": encoding_sha256(train_examples), "validation": encoding_sha256(validation_examples),
         }:
             raise ValueError("live training tokenization differs from the frozen CPU audit")
@@ -861,6 +902,11 @@ def _train(
 
             if run["schedule"] != SCHEDULE:
                 raise ValueError("optimizer schedule differs from the frozen reduced cohort")
+        if g0:
+            from sentinel.train.g0 import SCHEDULE as G0_SCHEDULE
+
+            if run["schedule"] != G0_SCHEDULE:
+                raise ValueError("optimizer schedule differs from the frozen full E2 cohort")
 
         optimizer = torch.optim.AdamW(
             [p for p in model.parameters() if p.requires_grad], lr=config.training.learning_rate, weight_decay=config.training.weight_decay
@@ -965,11 +1011,13 @@ def _train(
                     "data_sha256": data.sha256,
                     "tasks": list(data.tasks),
                     # evaluate this adapter with the prompt it was trained on (checked by the eval runner)
-                    "prompt_version": g1_contract.PROMPT_VERSION if region_first else PROMPT_VERSION,
+                    "prompt_version": supervision_prompt_version(data.supervision_layer),
                     **({"supervision_layer": data.supervision_layer} if data.supervision_layer is not None else {}),
                     **({"objective": config.objective.as_dict(), "encoding_digests": data.encoding_digests, "activation_sha256": activation,
                         "readiness_sha256": data.readiness_sha256} if normalized else {}),
                     **({"cohort": data.cohort, "readiness_sha256": data.readiness_sha256} if data.cohort else {}),
+                    **({"readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
+                        "objective": config.objective.as_dict(), "checkpoint_step": state.step} if g0 else {}),
                     **({"semantic_evaluation": provenance["semantic_evaluation"], "checkpoint_step": state.step,
                         "decision_token_ids": decision_ids} if semantic else {}),
                     "patch_prompt_version": PATCH_PROMPT_VERSION if "patch" in data.tasks else None,
@@ -986,7 +1034,7 @@ def _train(
         return run
     except KeyboardInterrupt:
         run["status"] = "interrupted"
-        if controlled and not at_optimizer_boundary:
+        if g0 or (controlled and not at_optimizer_boundary):
             checkpoints = _checkpoints(output_dir)
             if checkpoints:
                 run["interrupt_checkpoint"] = str(checkpoints[-1])
@@ -997,8 +1045,9 @@ def _train(
         run.update(
             status="failed_oom",
             error=str(exc).splitlines()[0],
-            hint="reduce training.micro_batch_size (and raise gradient_accumulation_steps) or data.max_seq_len; "
-            "keep gradient_checkpointing on; resume from the last checkpoint with --resume",
+            hint=("free VRAM and verify the original GPU environment; preserve the frozen G0 settings and checkpoints" if g0
+                  else "reduce training.micro_batch_size (and raise gradient_accumulation_steps) or data.max_seq_len; "
+                       "keep gradient_checkpointing on; resume from the last checkpoint with --resume"),
         )
         raise
     except Exception as exc:

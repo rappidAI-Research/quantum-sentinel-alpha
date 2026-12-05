@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from sentinel.eval.io import validate_cases
+from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION, build_messages
 from sentinel.train.data import DECISION_PREFIX
 
 DECISIONS = ("finding", "no_finding", "abstain")
@@ -92,13 +93,19 @@ def score_rows(cases: list[dict[str, Any]], scorer: Callable[[dict[str, Any]], d
 class HFDecisionScorer:
     """Teacher-forced decision log-probabilities from a loaded `HFBackend` (same prompt rendering)."""
 
-    def __init__(self, backend: Any) -> None:
+    def __init__(self, backend: Any, *, prompt_version: str = PROMPT_VERSION) -> None:
         from sentinel.eval.g1_contract import PROMPT_VERSION as REGION_PROMPT_VERSION
 
         training = (getattr(backend, "adapter_info", None) or {}).get("training_run") or {}
         if training.get("prompt_version") == REGION_PROMPT_VERSION:
             raise ValueError("G1 decision scores require the region-first evaluation protocol")
+        if G0_PROMPT_VERSION in (prompt_version, training.get("prompt_version")):
+            from sentinel.eval.runner import check_adapter_prompt
+            check_adapter_prompt(backend, prompt_version)
+        elif prompt_version != PROMPT_VERSION:
+            raise ValueError("unsupported decision-first scoring prompt")
         self.backend = backend
+        self.prompt_version = prompt_version
         self.tokenizer = backend._tokenizer
         self.ids = decision_token_ids(self.tokenizer)
         from sentinel.eval.v7_contract import semantic, settings
@@ -111,10 +118,8 @@ class HFDecisionScorer:
     def __call__(self, case: dict[str, Any]) -> dict[str, Any]:
         import torch
 
-        from sentinel.eval.prompt import PROMPT_VERSION, build_messages
-
         template_kwargs = {"add_generation_prompt": True, "enable_thinking": self.backend.generation.enable_thinking}
-        rendered = self.tokenizer.apply_chat_template(build_messages(case, PROMPT_VERSION), tokenize=False, **template_kwargs)
+        rendered = self.tokenizer.apply_chat_template(build_messages(case, self.prompt_version), tokenize=False, **template_kwargs)
         prompt = list(self.tokenizer(rendered, add_special_tokens=False)["input_ids"])
         from sentinel.eval.v7_contract import check_context
         check_context(self.backend, len(prompt))
@@ -709,6 +714,8 @@ def main(argv: list[str] | None = None) -> int:
 
         if any(((entry or {}).get("training_run") or {}).get("prompt_version") == REGION_PROMPT_VERSION for entry in identities):
             raise SystemExit("use the dedicated G1 region-first evaluator for G1 adapters")
+        if any(((entry or {}).get("training_run") or {}).get("prompt_version") == G0_PROMPT_VERSION for entry in identities):
+            raise SystemExit("use the provenance-bound G0 evaluator for G0 adapters")
         from sentinel.eval.v7_contract import semantic, MAX_NEW_TOKENS
         from sentinel.eval.v7_contract import verify_score_inputs
         semantic_run = any(semantic((entry or {}).get("training_run")) for entry in identities)
