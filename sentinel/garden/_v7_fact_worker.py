@@ -13,6 +13,8 @@ import textwrap
 from pathlib import Path
 
 VERSION = "garden-v7-visible-ast-v1"
+V2_VERSION = "garden-v7-visible-ast-v2"
+FACT_VERSIONS = (VERSION, V2_VERSION)
 MAX_SOURCE_BYTES = 128_000
 MAX_FACTS = 256
 MAX_NODES = 50_000
@@ -34,8 +36,8 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def fact_id(code_hash, kind, ast_kind, start, end):
-    return "vf_" + digest(json.dumps([VERSION, code_hash, kind, ast_kind, start, end], separators=(",", ":")).encode())[:24]
+def fact_id(code_hash, kind, ast_kind, start, end, *, version=VERSION):
+    return "vf_" + digest(json.dumps([version, code_hash, kind, ast_kind, start, end], separators=(",", ":")).encode())[:24]
 
 
 def _python_nodes(code):
@@ -99,7 +101,7 @@ def _python_nodes(code):
         yield kind, type(node).__name__, start, end, node.lineno, node.end_lineno, attributes
 
 
-def _tree_nodes(language, code):
+def _tree_nodes(language, code, *, version=VERSION):
     # The production mount contains trusted copies prepared by the existing P2
     # helper. Test-only in-process imports never touch a scanned project.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -111,6 +113,8 @@ def _tree_nodes(language, code):
     if source.root.has_error:
         raise SyntaxError("parse_failure")
     definitions = syntax.FUNCTION_NODES | syntax.GO_FUNCTION_NODES | {"class_declaration", "class", "type_declaration"}
+    if version == V2_VERSION:
+        definitions |= {"func_literal", "abstract_class_declaration"}
     controls = {"if_statement", "for_statement", "for_in_statement", "while_statement", "do_statement", "switch_statement",
                 "expression_switch_statement", "type_switch_statement", "select_statement", "try_statement", "catch_clause",
                 "return_statement", "throw_statement", "break_statement", "continue_statement", "defer_statement", "go_statement"}
@@ -120,6 +124,12 @@ def _tree_nodes(language, code):
     for index, node in enumerate(source.walk()):
         if index >= MAX_NODES:
             raise ValueError("node_limit")
+        # The walker also visits anonymous keyword tokens. In the pinned
+        # grammars, `class` and `function` can name both a definition node and
+        # its keyword token; only named syntax nodes describe definitions.
+        # V1 replay remains exact for already-bound annotation packets.
+        if version == V2_VERSION and not node.is_named:
+            continue
         kind = ("definition" if node.type in definitions else "import" if node.type in {"import_declaration", "import_statement"}
                 else "call" if node.type in {"call_expression", "new_expression"} else "control" if node.type in controls
                 else "operation" if node.type in operations else None)
@@ -140,28 +150,32 @@ def _tree_nodes(language, code):
 
 
 def analyze(payload):
-    if not isinstance(payload, dict) or set(payload) != {"language", "code", "start_line"}:
+    required = {"language", "code", "start_line"}
+    if not isinstance(payload, dict) or not required <= set(payload) <= required | {"fact_version"}:
         raise ValueError("visible_only_payload_required")
+    version = payload.get("fact_version", VERSION)
+    if version not in FACT_VERSIONS:
+        raise ValueError("unsupported_fact_version")
     language, code, start_line = payload["language"], payload["code"], payload["start_line"]
     if not isinstance(language, str) or not isinstance(code, str) or type(start_line) is not int or not 1 <= start_line <= 10_000_000:
         raise ValueError("invalid_visible_input")
     raw = code.encode("utf-8")
     if len(raw) > MAX_SOURCE_BYTES:
         raise ValueError("source_limit")
-    result = {"version": VERSION, "code_sha256": digest(raw), "status": "unresolved", "facts": [], "relationships": [],
+    result = {"version": version, "code_sha256": digest(raw), "status": "unresolved", "facts": [], "relationships": [],
               "unknowns": list(UNKNOWNS), "parser_proof": {"python_version": sys.version.split()[0], "engine": "none", "grammar": language}}
     if language not in {"python", "javascript", "typescript", "go"}:
         result["unknowns"].append("unsupported_language")
         return result
     result["parser_proof"]["engine"] = "python-ast" if language == "python" else "garden-tree-sitter"
     try:
-        nodes = list(_python_nodes(code) if language == "python" else _tree_nodes(language, code))
+        nodes = list(_python_nodes(code) if language == "python" else _tree_nodes(language, code, version=version))
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         result["unknowns"].append("source_parse_failure_or_limit")
         return result
     nodes.sort(key=lambda n: (n[2], n[3], n[0], n[1]))
     for kind, ast_kind, start, end, first, last, attributes in nodes[:MAX_FACTS]:
-        result["facts"].append({"id": fact_id(result["code_sha256"], kind, ast_kind, start, end), "kind": kind,
+        result["facts"].append({"id": fact_id(result["code_sha256"], kind, ast_kind, start, end, version=version), "kind": kind,
                                 "ast_kind": ast_kind, "claim": CLAIMS[kind], **attributes,
                                 "evidence": {"start_byte": start, "end_byte": end, "start_line": start_line + first - 1,
                                              "end_line": start_line + last - 1, "sha256": digest(raw[start:end])}})

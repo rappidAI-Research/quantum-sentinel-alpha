@@ -122,9 +122,10 @@
                 ]
               },
               "extractor_version": {
-                "type": [
-                  "string",
-                  "null"
+                "enum": [
+                  "garden-v7-visible-ast-v1",
+                  "garden-v7-visible-ast-v2",
+                  null
                 ]
               },
               "facts": {

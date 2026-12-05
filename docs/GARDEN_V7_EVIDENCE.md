@@ -326,3 +326,24 @@ actual full AWS import and final qualified semantic token readiness remain pendi
 
 No dataset, historical result, target label, adoption criterion, four optional-context
 identity refusals, trained adapter or training authorization has changed.
+
+## 16. Targeted pipeline quality review, 2026-12-05
+
+The [quality follow-up](GARDEN_V7_HARDENING.md) separates reproducible implementation
+defects from unproved model-improvement hypotheses. Confirmed fixes cover lexical
+sampling starvation, runtime-configuration drift under a stale digest, indirect
+clearing of review disputes, typed original-label bindings, versioned syntax facts
+and annotation comparisons that previously ignored assumptions/roles.
+
+The new explicit local preparation balances future training draws across available
+languages while preserving the original 77-case selection. It reuses the established
+annotation workflow with a separate producer-bound manifest. The original packet's
+digests and 4,260 source/fact bindings were rechecked without executing or host-parsing
+private code; its 28 drafts, 112 claims and 49 keep dispositions are unchanged.
+
+Additional governed Python/JavaScript/TypeScript annotation has higher immediate
+information value than unverified corpus expansion. Vul4Py and PatchEval-Verified
+are documented as possible future behavioral evidence, with original-source rights,
+overlap and oracle quality still unresolved. No new corpus, label, model result or
+eligible-cohort count is claimed. Full AWS import and actual future-tranche yield
+remain unverified in this environment.

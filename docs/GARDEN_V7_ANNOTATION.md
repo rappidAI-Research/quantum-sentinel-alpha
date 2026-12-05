@@ -5,6 +5,13 @@ candidate importer and qualified human ledger. It changes no labels, splits,
 training configuration, model input, adoption criterion or training authorization.
 The original v6 identity and committed manifest remain unchanged.
 
+For a **new local tranche**, the [quality follow-up](GARDEN_V7_HARDENING.md) provides
+one combined CPU command using explicit `training-balanced-v2` selection and v2
+syntax facts. It prepares a separate producer-pinned pilot through this same
+authoring/review machinery. Legacy defaults and the actual 77-case return below
+remain exact; do not import the old return into a new selection. The new command
+does not export source or grant external annotation permission.
+
 The real AWS preflight at `42f18eda5fe6bd4936964df2568ea2ef7ed47101` produced an
 83-case package, including 35 added pair members. The historical sampler considered
 both training and validation; **83 is not a verified training-case denominator**.

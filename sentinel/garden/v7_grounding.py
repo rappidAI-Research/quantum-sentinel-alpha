@@ -17,7 +17,7 @@ from pathlib import Path
 
 from sentinel.eval.dso2_p2_context import ContextUnavailable, PARSER_VERSIONS, _prepare_parser
 from sentinel.eval.sandbox import ContainerExecutor, IsolationUnavailable
-from sentinel.garden._v7_fact_worker import CLAIMS, MAX_BATCH_BYTES, MAX_BATCH_RECORDS, MAX_FACTS, MAX_SOURCE_BYTES, UNKNOWNS, VERSION, fact_id
+from sentinel.garden._v7_fact_worker import CLAIMS, FACT_VERSIONS, MAX_BATCH_BYTES, MAX_BATCH_RECORDS, MAX_FACTS, MAX_SOURCE_BYTES, UNKNOWNS, VERSION, fact_id
 
 
 class FactUnavailable(ValueError):
@@ -67,7 +67,7 @@ def _sha(raw):
 
 
 def _missing(payload, reason):
-    return {"version": VERSION, "code_sha256": _sha(payload["code"].encode()), "status": "unresolved", "facts": [],
+    return {"version": payload.get("fact_version", VERSION), "code_sha256": _sha(payload["code"].encode()), "status": "unresolved", "facts": [],
             "relationships": [], "unknowns": [*UNKNOWNS, reason],
             "parser_proof": {"python_version": None, "engine": "none", "grammar": payload["language"]}}
 
@@ -76,10 +76,13 @@ def _validate_result(result, payload):
     """Bind every evidence span to untouched input without parsing on the host."""
     try:
         raw = payload["code"].encode()
+        version = payload.get("fact_version", VERSION)
+        if version not in FACT_VERSIONS:
+            raise ValueError
         code_hash = _sha(raw)
         if set(result) != {"version", "code_sha256", "status", "facts", "relationships", "unknowns", "parser_proof"}:
             raise ValueError
-        if result["version"] != VERSION or result["code_sha256"] != code_hash or result["status"] not in {"available", "unresolved"}:
+        if result["version"] != version or result["code_sha256"] != code_hash or result["status"] not in {"available", "unresolved"}:
             raise ValueError
         facts = result["facts"]
         if not isinstance(facts, list) or len(facts) > MAX_FACTS or result["relationships"] != [] or result["status"] == "unresolved" and facts:
@@ -125,7 +128,7 @@ def _validate_result(result, payload):
             last = payload["start_line"] + raw[:b].count(b"\n") - int(raw[b - 1:b] == b"\n")
             if type(evidence["start_line"]) is not int or type(evidence["end_line"]) is not int or (evidence["start_line"], evidence["end_line"]) != (first, last):
                 raise ValueError
-            expected_id = fact_id(code_hash, fact["kind"], fact["ast_kind"], a, b)
+            expected_id = fact_id(code_hash, fact["kind"], fact["ast_kind"], a, b, version=version)
             if fact["id"] != expected_id or expected_id in seen:
                 raise ValueError
             seen.add(expected_id)
@@ -194,16 +197,20 @@ def _trusted_bytes(path):
     return path.read_bytes()
 
 
-def extract_visible_facts(excerpts, *, executor=None, progress=None, time_budget_seconds=900):
+def extract_visible_facts(excerpts, *, executor=None, progress=None, time_budget_seconds=900, fact_version=VERSION):
     """Return (private_by_case, public_audit), never a security sufficiency claim.
 
     Each input is exactly {case_id, language, code, start_line?}. Coordinates are
     excerpt-local unless the caller supplies an original-file starting line.
     Discontiguous excerpts require separate segments; no original-file binding
     is inferred here. Parent governance owns split and original-source rights.
+    V1 is the default for exact replay of existing packets. New preparations
+    may explicitly select V2; existing facts or reviews are never rebound.
     """
     if type(time_budget_seconds) is not int or not 1 <= time_budget_seconds <= 1500:
         raise ValueError("invalid_fact_time_budget")
+    if fact_version not in FACT_VERSIONS:
+        raise ValueError("unsupported_fact_version")
     started = time.monotonic()
     payloads = {}
     for row in excerpts:
@@ -218,12 +225,14 @@ def extract_visible_facts(excerpts, *, executor=None, progress=None, time_budget
         if len(code.encode()) > MAX_SOURCE_BYTES:
             raise ValueError("visible_source_limit")
         payloads[case_id] = {"language": language, "code": code, "start_line": start}
+        if fact_version != VERSION:
+            payloads[case_id]["fact_version"] = fact_version
     executor = ContainerExecutor() if executor is None else executor
     if not isinstance(executor, _TrackedExecutor):
         executor = _TrackedExecutor(executor)
     worker = _trusted_bytes(Path(__file__).with_name("_v7_fact_worker.py"))
     wrapper = _trusted_bytes(__file__)
-    audit = {"version": VERSION, "cases": len(payloads), "isolation_available": False,
+    audit = {"version": fact_version, "cases": len(payloads), "isolation_available": False,
              "parser_probe_passed": False, "worker_sha256": _sha(worker), "wrapper_sha256": _sha(wrapper),
              "parser_versions": dict(PARSER_VERSIONS), "policy_sha256": executor.policy.sha256(),
              "batch_limits": {"records": MAX_BATCH_RECORDS, "source_bytes": MAX_BATCH_BYTES},
@@ -253,7 +262,10 @@ def extract_visible_facts(excerpts, *, executor=None, progress=None, time_budget
             probes = {"python": "def f(x):\n    return x.strip()\n", "javascript": "function f(x) { return x.trim(); }",
                       "typescript": "function f(x: string) { return x.trim(); }", "go": "func f(x string) string { return strings.TrimSpace(x) }"}
             for language, code in probes.items():
-                probe = _analyze({"language": language, "code": code, "start_line": 1}, executor, scripts)
+                probe_payload = {"language": language, "code": code, "start_line": 1}
+                if fact_version != VERSION:
+                    probe_payload["fact_version"] = fact_version
+                probe = _analyze(probe_payload, executor, scripts)
                 if probe["status"] != "available" or not any(f["kind"] == "call" for f in probe["facts"]):
                     raise FactUnavailable("fact_parser_probe_failure")
             audit["parser_probe_passed"] = True

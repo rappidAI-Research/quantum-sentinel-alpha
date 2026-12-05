@@ -1,8 +1,9 @@
 """Training-only annotation worksheets for the existing v7 draft/review workflow.
 
 No inference, source acquisition, source execution, or semantic truth validator.
-Only the existing frozen package's training selection is used. First-pass assessments
-are sealed before label reconciliation; actual human approvals still use v7_review.
+Uses the historical package or an explicitly pinned, versioned training selection.
+First-pass assessments are sealed before label reconciliation; actual human approvals
+still use v7_review.
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from sentinel.garden import v7_drafts as drafts, v7_review as review, v7_semanti
 from sentinel.garden.supervision import canonical_sha256 as digest
 
 VERSION = "garden-v7-annotation-pilot-v1"
+FUTURE_PILOT_VERSION = "garden-v7-annotation-pilot-v2"
 INITIAL_COMMIT = "42f18eda5fe6bd4936964df2568ea2ef7ed47101"
 ROOT = Path("runs/garden/v7-semantic-v1")
 STATES = {"sufficient", "conditional", "disputed", "insufficient_context", "unassessed"}
@@ -58,20 +60,30 @@ def reconcile_form(case_id):
 
 
 def validate_package(sidecar, package, bundle):
-    """Reconstruct historical sampling and displayed content, not just row digests."""
+    """Replay the explicitly versioned selection and all displayed content."""
     from sentinel.garden.v7_quality import _duplicate_audit
 
     sem.validate_sidecar(sidecar, bundle, sidecar["base_data_sha256"])
     require(isinstance(package, dict) and isinstance(package.get("policy"), dict), "package_policy_missing")
     policy = package["policy"]
+    if package.get("schema_version") == "garden-v7-review-package-v1":
+        require("selection_policy" not in policy, "package_selection_policy_differs")
+        selection_policy = "legacy-v1"
+        sampling_records = [*bundle.train, *bundle.validation]
+    else:
+        require(package.get("schema_version") == "garden-v7-review-package-v2"
+                and policy.get("selection_policy") == "training-balanced-v2", "package_selection_policy_differs")
+        selection_policy = "training-balanced-v2"
+        sampling_records = bundle.train
     require(all(policy.get(k) == v for k, v in {"sample_size": 48, "seed": 1234,
             "sample_per_stratum": None}.items()), "initial_sampling_policy_differs")
     # Reuse the original bounded duplicate check and sampler; no new selection.
-    _, duplicate = _duplicate_audit([*bundle.train, *bundle.validation])
+    _, duplicate = _duplicate_audit(sampling_records)
     mandatory = {rid for key in ("exact_groups", "normalized_groups") for group in duplicate[key]
                  if group["different_labels"] for rid in group["record_ids"]}
     expected = review.build_review_package(sidecar, bundle, sample_size=policy["sample_size"],
-        sample_per_stratum=policy["sample_per_stratum"], seed=policy["seed"], mandatory_record_ids=mandatory)
+        sample_per_stratum=policy["sample_per_stratum"], seed=policy["seed"], mandatory_record_ids=mandatory,
+        selection_policy=selection_policy)
     require(package == expected, "package_selection_or_display_differs")
 
 
@@ -144,13 +156,25 @@ def discover_preflight():
 
 
 def load_initial(folder, garden_config):
+    """Load only the frozen historical producer and selection contract."""
+    return _load_preflight(folder, garden_config)
+
+
+def _load_preflight(folder, garden_config, *, expected_code_commit=None):
+    """A supplied SHA pins the reported producer identity, not a signature."""
+    future = expected_code_commit is not None
+    require(not future or isinstance(expected_code_commit, str)
+            and re.fullmatch(r"[0-9a-f]{40}", expected_code_commit) is not None,
+            "expected_preflight_commit_invalid")
     folder = sem.safe_local_path(folder)
     data, sidecar = review.load_governed_sidecar(garden_config, folder / "candidates.json")
     public = _read(folder / "shareable.json")
     require(public.get("version") == "garden-v7-cpu-preflight-v1", "preflight_version_differs")
-    require(public.get("code", {}).get("commit") == INITIAL_COMMIT
+    require(public.get("code", {}).get("commit") == (expected_code_commit if future else INITIAL_COMMIT)
             and public["code"].get("dirty") is False, "initial_preflight_code_identity_differs")
     package = _read(folder / "review-package.json")
+    require(package.get("schema_version") == ("garden-v7-review-package-v2" if future
+            else "garden-v7-review-package-v1"), "preflight_selection_version_differs")
     bindings, worksheets = prepare_materials(sidecar, package, data.verified_records)
     base = public.get("evidence", {}).get("base", {})
     require(base.get("data_sha256") == data.sha256 and base.get("manifest_sha256") == sidecar["manifest_sha256"]
@@ -166,19 +190,25 @@ def load_initial(folder, garden_config):
     return data, sidecar, package, public, bindings, worksheets
 
 
-def _manifest(folder, garden_config, sidecar, package, public, bindings):
-    return {"schema_version": VERSION, "preflight": str(sem.safe_local_path(folder)),
+def _manifest(folder, garden_config, sidecar, package, public, bindings, *, expected_code_commit=None):
+    result = {"schema_version": VERSION, "preflight": str(sem.safe_local_path(folder)),
             "garden_config": str(sem.safe_local_path(garden_config)),
             "base_data_sha256": sidecar["base_data_sha256"], "manifest_sha256": sidecar["manifest_sha256"],
             "sidecar_sha256": digest(sidecar), "package_sha256": digest(package),
             "aggregate_sha256": digest(public), "bindings": bindings,
             "selection_sha256": digest(bindings), "package_total": len(package["cases"]),
             "training_selected": len(bindings), "validation_not_exported": len(package["cases"]) - len(bindings)}
+    if expected_code_commit is not None:
+        result.update(schema_version=FUTURE_PILOT_VERSION, expected_code_commit=expected_code_commit,
+                      selection_policy="training-balanced-v2")
+    return result
 
 
-def prepare(folder, garden_config, output):
-    data, sidecar, package, public, bindings, worksheets = load_initial(folder, garden_config)
-    manifest = _manifest(folder, garden_config, sidecar, package, public, bindings)
+def prepare(folder, garden_config, output, *, expected_code_commit=None):
+    data, sidecar, package, public, bindings, worksheets = _load_preflight(
+        folder, garden_config, expected_code_commit=expected_code_commit)
+    manifest = _manifest(folder, garden_config, sidecar, package, public, bindings,
+                         expected_code_commit=expected_code_commit)
     forms = {"schema_version": VERSION, "selection_sha256": digest(bindings),
              "cases": [first_pass(alias) for alias in bindings]}
     files = {"manifest.json": manifest, "first-pass-template.json": forms,
@@ -194,10 +224,18 @@ def prepare(folder, garden_config, output):
 def load_pilot(path):
     _verify_set(path)
     manifest = _read(path / "manifest.json")
-    loaded = load_initial(Path(manifest["preflight"]), Path(manifest["garden_config"]))
+    require(manifest.get("schema_version") in {VERSION, FUTURE_PILOT_VERSION}, "pilot_version_differs")
+    expected_commit = None
+    if manifest["schema_version"] == FUTURE_PILOT_VERSION:
+        require(manifest.get("selection_policy") == "training-balanced-v2"
+                and isinstance(manifest.get("expected_code_commit"), str), "pilot_future_policy_differs")
+        expected_commit = manifest["expected_code_commit"]
+    loaded = _load_preflight(Path(manifest["preflight"]), Path(manifest["garden_config"]),
+                            expected_code_commit=expected_commit)
     data, sidecar, package, public, bindings, worksheets = loaded
     require(manifest == _manifest(Path(manifest["preflight"]), Path(manifest["garden_config"]),
-                                  sidecar, package, public, bindings), "pilot_manifest_differs")
+                                  sidecar, package, public, bindings,
+                                  expected_code_commit=expected_commit), "pilot_manifest_differs")
     for alias, worksheet in worksheets.items():
         require(_read(path / "worksheets" / f"{alias}.json") == worksheet, "worksheet_differs")
     return loaded
@@ -472,7 +510,9 @@ def quality_report(bundle, original, current, package, bindings, first, reconcil
             "selected": _composition([r for r in bundle.train if r["record_id"] in selected], old),
             "approved": _composition([r for r in bundle.train if r["record_id"] in approved], old),
             "pair_closed": _composition([r for r in bundle.train if r["record_id"] in closed], old),
-            "interpretation": "Purposive feasibility sample; sorted strata, mandatory cases and pair closure preclude unbiased population-yield inference."},
+            "interpretation": ("Purposive training-only feasibility sample; marginal coverage, mandatory cases and pair closure preclude unbiased population-yield inference."
+                if package["schema_version"] == "garden-v7-review-package-v2" else
+                "Purposive feasibility sample; sorted strata, mandatory cases and pair closure preclude unbiased population-yield inference.")},
         "unmeasured": ["semantic correctness absent qualified review", "independent agreement without separate independent assessments",
                        "training benefit", "new semantic token feasibility until CPU preflight"],
         "optional_context": "Outside Stage A; original source-identity refusals remain unchanged in the original preflight."}
@@ -645,6 +685,7 @@ def main(argv=None):
     actions = parser.add_subparsers(dest="action", required=True)
     p = actions.add_parser("prepare")
     p.add_argument("--preflight", type=Path)
+    p.add_argument("--expected-code-commit", help="Pin the clean producer commit for an explicit future training-balanced-v2 preflight")
     p.add_argument("--garden-config", type=Path, default=Path("configs/garden/seed_v6.yaml"))
     p.add_argument("--output", type=Path, default=ROOT / "annotations/initial-stage-a")
     p = actions.add_parser("export-chatgpt")
@@ -675,7 +716,10 @@ def main(argv=None):
             if isinstance(value, Path):
                 sem.safe_local_path(value)
         if args.action == "prepare":
-            result = prepare(args.preflight or discover_preflight(), args.garden_config, args.output)
+            require(args.expected_code_commit is None or args.preflight is not None,
+                    "future_pilot_requires_explicit_preflight")
+            result = prepare(args.preflight or discover_preflight(), args.garden_config, args.output,
+                             expected_code_commit=args.expected_code_commit)
             print(json.dumps(result, sort_keys=True))
         elif args.action == "export-chatgpt":
             result = export_chatgpt(args.pilot, args.output, authorized=args.allow_chatgpt,

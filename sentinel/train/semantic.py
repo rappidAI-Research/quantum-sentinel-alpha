@@ -258,7 +258,10 @@ def verify_readiness(config: TrainConfig, data: TrainingData, path: Path | None,
         if receipt["arms"][arm]["config_sha256"] != current_config.sha256:
             raise GovernanceError("a matched configuration changed after preflight")
     arm = config.data.semantic_arm
-    if config.sha256 != configs[arm].sha256:
+    # The digest identifies the source YAML, not a possibly replaced dataclass.
+    # Direct Python callers must use its actual frozen runtime settings as well.
+    if (config.sha256 != configs[arm].sha256
+            or supervision.canonical_sha256(config.as_dict()) != supervision.canonical_sha256(configs[arm].as_dict())):
         raise GovernanceError("use the exact preflight-bound semantic configuration")
     _frozen_base(data)
     tokenizer, identity = load_tokenizer(None, offline=True)

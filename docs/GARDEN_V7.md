@@ -9,6 +9,10 @@ Read the [evidence reconstruction](GARDEN_V7_EVIDENCE.md),
 [prospective experiment](GARDEN_V7_PROTOCOL.md) and
 [independent technical review / delivery accounting](GARDEN_V7_REVIEW.md).
 
+The [targeted quality follow-up](GARDEN_V7_HARDENING.md) documents reproduced fixes,
+exact legacy compatibility and a new explicit training-only balanced annotation
+preparation. It reuses this workflow and preserves the original 77-case pilot.
+
 ## Decision from the existing evidence
 
 Keep original E2 full-cohort seed-1234 step-200 calibrated as the standalone reference.
@@ -249,9 +253,11 @@ immutable result and never silently replaces a readiness receipt.
 The owner has now supplied the real AWS preflight at `42f18eda`: 1,953/2,170 records
 have facts, all 2,962 original tasks pass token checks, and zero semantic training
 records are independently approved. See [the dated evidence update](GARDEN_V7_EVIDENCE.md#14-real-aws-stage-a-preflight-and-annotation-handoff-2026-12-05).
-Private source files remain inaccessible in the development environment. The new
+Subsequently, the owner authorized and supplied the selected 77 training cases for
+ChatGPT analysis: [actual annotation results](GARDEN_V7_ANNOTATION_RESULTS.md).
+The complete AWS exports remain unavailable here. The
 [training-only annotation procedure](GARDEN_V7_ANNOTATION.md) operates locally on the
-existing package; no real annotation-quality result is claimed here. Linux synthetic
+existing package; pending drafts are not established semantic correctness. Linux synthetic
 integration tests and small pinned tokenizer tests cannot alone establish AWS compatibility.
 There is no GPU command in this handoff. Qualified review, owner freeze, activation
 identity, a separately authorized GPU smoke test and a feasible cumulative budget are

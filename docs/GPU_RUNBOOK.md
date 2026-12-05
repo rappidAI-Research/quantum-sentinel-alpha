@@ -1165,3 +1165,25 @@ reported before owner freeze. Newly prepared control/candidate YAMLs are gated
 prospective configurations, not executable authorization. There is intentionally no
 GPU execution command in this handoff. CPU/GPU process termination does not stop AWS
 instance billing.
+
+### Garden v7: corrected future training-only annotation tranche
+
+Use the [targeted quality follow-up](GARDEN_V7_HARDENING.md) after checking out the
+reviewed PR revision. The original 77-case pilot and returned JSON remain separate.
+One command runs the existing CPU gates and writes a new local pilot:
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+.venv/bin/python -B -m sentinel.garden.v7 preflight \
+  --fact-version garden-v7-visible-ast-v2 \
+  --review-policy training-balanced-v2 \
+  --annotation-output runs/garden/v7-semantic-v1/annotations/balanced-stage-a-v2
+```
+
+This explicitly selects corrected syntax facts and a prospective balanced training
+draw, with separate producer-bound identity. It reuses `pilot reconcile` and `pilot
+report`; no external upload, AI inference, human approval or training is performed.
+The new output directory must not exist. Source stays local; only its `shareable.json`
+is suitable for sharing. Review-pending exit code 2 is expected and does not erase
+completed outputs. Existing sidecars keep their recorded extractor automatically;
+do not force v2 when rechecking v1 claims or carry their reviews across versions.

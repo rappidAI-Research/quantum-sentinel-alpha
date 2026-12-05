@@ -424,6 +424,7 @@ def audit_quality(bundle: VerifiedRecords, sidecar: dict[str, Any]) -> tuple[dic
         if len(signatures) > 1:
             variation.append(group["record_ids"])
     semantics["same_code_annotation_variation_groups"] = len(variation)
+    semantics["same_code_annotation_variation_method"] = "claim-text-role-assumptions-status-domain-v2"
     semantics["same_code_annotation_variation_interpretation"] = "different annotations of identical visible code require context review, not automatic contradiction adjudication"
     public = {"version": VERSION, "scope": "authorized train and validation only; protected data not inspected",
               "composition": composition, "duplicates": duplicate_public, "train_validation_overlap": overlap,
@@ -453,4 +454,5 @@ def audit_quality(bundle: VerifiedRecords, sidecar: dict[str, Any]) -> tuple[dic
 
 def _annotation_signature(row):
     """Private comparison of annotation content, excluding case-bound references."""
-    return tuple((c["text"], c["status"], c["evidence_domain"]) for c in row["semantic_claims"])
+    return tuple((c["text"], c["role"], tuple(c["assumptions"]), c["status"], c["evidence_domain"])
+                 for c in row["semantic_claims"])

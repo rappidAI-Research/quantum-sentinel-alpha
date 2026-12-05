@@ -82,7 +82,8 @@ def public_error(exc):
              "no_qualified_semantic_training_cohort", "visible_fact_parser_unavailable",
              "semantic_token_or_boundary_failures", "original_token_or_boundary_failures",
              "target_parser_rejected", "sequence_budget_exceeded_no_truncation",
-             "normalized_target_contains_control_special_token"}
+             "normalized_target_contains_control_special_token", "fact_version_differs_from_sidecar",
+             "unsupported_preparation_policy", "annotation_output_exists"}
     code = str(exc) if str(exc) in known else (
         "missing_dependency" if isinstance(exc, ImportError) else "missing_file" if isinstance(exc, FileNotFoundError)
         else "missing_field" if isinstance(exc, KeyError) else "validation_failure")
@@ -145,7 +146,8 @@ def token_audit(tokenizer, examples, records, limit=4096):
     return public, private
 
 
-def collect(*, sidecar_path=None, reviews_path=None, claims_path=None):
+def collect(*, sidecar_path=None, reviews_path=None, claims_path=None,
+            fact_version=None, review_policy="legacy-v1"):
     public = {"version": VERSION, "checks": {}, "evidence": {}, "gpu_approved": False,
               "training_approved": False, "source_acquisition": False, "historical_artifacts_modified": False}
     private, artifacts, values = {"errors": {}}, {}, {}
@@ -175,7 +177,13 @@ def collect(*, sidecar_path=None, reviews_path=None, claims_path=None):
         return state
 
     attempt("clean_code_identity", code_identity)
-    attempt("input_path_boundaries", lambda: [safe_path(path) for path in (sidecar_path, reviews_path, claims_path) if path is not None])
+    def input_boundaries():
+        if (fact_version is not None and fact_version not in v7_grounding.FACT_VERSIONS
+                or review_policy not in {"legacy-v1", "training-balanced-v2"}):
+            raise ValueError("unsupported_preparation_policy")
+        return [safe_path(path) for path in (sidecar_path, reviews_path, claims_path) if path is not None]
+
+    attempt("input_path_boundaries", input_boundaries)
     base = attempt("governed_original_v6", load_base, ("input_path_boundaries",))
     tokenizer = attempt("pinned_tokenizer", pinned_tokenizer)
     if tokenizer:
@@ -188,10 +196,19 @@ def collect(*, sidecar_path=None, reviews_path=None, claims_path=None):
             "validation_unchanged": True, "protected_exports_opened": False}
 
     def extract():
+        # Existing sidecars select their recorded extractor. Never silently rewrite
+        # facts/claims/review bindings merely because a newer parser policy exists.
+        selected_version = fact_version or v7_grounding.VERSION
+        if sidecar_path:
+            recorded_version = v7_semantics.sidecar_fact_version(read_json(sidecar_path))
+            if fact_version is not None and fact_version != recorded_version:
+                raise ValueError("fact_version_differs_from_sidecar")
+            selected_version = recorded_version
         excerpts = [{"case_id": r["record_id"], "language": r["input"]["language"], "code": r["input"]["code"], "start_line": 1}
                     for r in sorted([*bundle.train, *bundle.validation], key=lambda x: x["record_id"])]
         result = v7_grounding.extract_visible_facts(excerpts, progress=lambda p: print(
-            f"V7 visible facts: {p['completed']}/{p['total']}; available {p['available']}", flush=True))
+            f"V7 visible facts: {p['completed']}/{p['total']}; available {p['available']}", flush=True),
+            fact_version=selected_version)
         public["evidence"]["visible_facts"] = result[1]
         return result[0]
 
@@ -226,10 +243,14 @@ def collect(*, sidecar_path=None, reviews_path=None, claims_path=None):
         from sentinel.garden import v7_drafts
 
         duplicates = artifacts["quality-private.json"]["duplicates"]
+        if review_policy == "training-balanced-v2":
+            # Validation labels must not influence the new training selection,
+            # including indirect influence through mandatory conflict additions.
+            _, duplicates = v7_quality._duplicate_audit(bundle.train)
         mandatory = {rid for key in ("exact_groups", "normalized_groups") for group in duplicates[key]
                      if group["different_labels"] for rid in group["record_ids"]}
         package = v7_review.build_review_package(sidecar, bundle, sample_size=48, seed=1234,
-                                                mandatory_record_ids=mandatory)
+                                                mandatory_record_ids=mandatory, selection_policy=review_policy)
         artifacts["review-package.json"] = package
         artifacts["candidate-drafts.json"] = v7_drafts.export_drafts(sidecar, package)
         public["evidence"]["review_sample"] = {"cases": len(package["cases"]), **package["policy"],
@@ -395,18 +416,39 @@ def main(argv=None):
     parser.add_argument("--sidecar", type=Path)
     parser.add_argument("--claims", type=Path)
     parser.add_argument("--reviews", type=Path)
+    parser.add_argument("--fact-version", choices=v7_grounding.FACT_VERSIONS,
+                        help="Explicit extractor for new preparations; supplied sidecars otherwise retain their recorded version")
+    parser.add_argument("--review-policy", choices=("legacy-v1", "training-balanced-v2"), default="legacy-v1",
+                        help="Keep the historical draw, or explicitly freeze a new balanced training-only package")
+    parser.add_argument("--annotation-output", type=Path,
+                        help="Prepare local first-pass worksheets in a NEW directory for training-balanced-v2; no external transfer")
     args = parser.parse_args(argv)
+    if args.annotation_output is not None and args.review_policy != "training-balanced-v2":
+        parser.error("--annotation-output requires --review-policy training-balanced-v2; historical pilots stay unchanged")
     os.umask(0o077)
     os.environ.update(CUDA_VISIBLE_DEVICES="", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
     try:
         import fcntl
         root = safe_path(ROOT)
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if args.annotation_output is not None:
+            annotation_output = safe_path(args.annotation_output)
+            if annotation_output.exists():
+                raise ValueError("annotation_output_exists")
         lock_path = safe_path(root / "preflight.lock")
         with lock_path.open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            public, private, artifacts = collect(sidecar_path=args.sidecar, reviews_path=args.reviews, claims_path=args.claims)
-            publish(public, private, artifacts)
+            public, private, artifacts = collect(sidecar_path=args.sidecar, reviews_path=args.reviews, claims_path=args.claims,
+                                                fact_version=args.fact_version, review_policy=args.review_policy)
+            destination = publish(public, private, artifacts)
+            if args.annotation_output is not None:
+                from sentinel.garden.v7_annotation import prepare
+                if public["checks"]["clean_code_identity"]["status"] != "verified":
+                    raise ValueError("annotation preparation requires verified clean code")
+                prepared = prepare(destination, GARDEN, annotation_output,
+                                   expected_code_commit=public["code"]["commit"])
+                print(f"Local training-only worksheets prepared: {prepared['training_selected']}; no external transfer or training.")
+                print(f"Private annotation folder: {annotation_output}")
         return 2 if public["technical_blockers"] or public["scientific_blockers"] else 0
     except ERRORS as exc:
         # No raw exception/schema/source text in terminal. Preserve old outputs.

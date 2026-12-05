@@ -23,7 +23,7 @@ negative_scope. Nothing here authorizes GPU execution; activation remains separa
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from copy import deepcopy
 from datetime import datetime
 import json
@@ -209,23 +209,88 @@ def reviewed_rows(sidecar: dict[str, Any], ledger: dict[str, Any]) -> dict[str, 
     return result
 
 
+def _balanced_training_sample(records, side_rows, sample_size, sample_per_stratum, seed):
+    """Prospective record draws; only original metadata and parser availability.
+
+    Language turns prevent lexical starvation. Within each turn, decision counts
+    take priority, then uncovered metadata categories and underused strata. Hashes
+    break all remaining ties. Coverage is descriptive, not representativeness.
+    """
+    from sentinel.garden.analysis import source_of
+
+    metadata = {rid: {
+        "language": r["input"]["language"], "label": r["target"]["decision"],
+        "source": source_of(r), "parser": side_rows[rid]["mechanical_facts"]["status"],
+        "context": "present" if r["input"]["context"].strip() else "empty",
+        "length": "long" if (r["input"]["code"].count("\n")
+                              + int(bool(r["input"]["code"]) and not r["input"]["code"].endswith("\n"))) > 60 else "short",
+    } for rid, r in records.items()}
+    strata = {rid: (*m.values(), records[rid]["target"].get("cwe") or "none")
+              for rid, m in metadata.items()}
+    languages = sorted({m["language"] for m in metadata.values()},
+                       key=lambda language: canonical_sha256({"seed": seed, "language": language}))
+    selected, covered = set(), defaultdict(set)
+    labels, draws = Counter(), Counter()
+    while len(selected) < sample_size:
+        added = False
+        for language in languages:
+            candidates = [rid for rid, m in metadata.items() if m["language"] == language and rid not in selected
+                          and (sample_per_stratum is None or draws[strata[rid]] < sample_per_stratum)]
+            if not candidates:
+                continue
+            def priority(rid):
+                m = metadata[rid]
+                categories = {(name, m[name]) for name in ("source", "parser", "context", "length")}
+                return (labels[(language, m["label"])], -len(categories - covered[language]),
+                        draws[strata[rid]], canonical_sha256({"seed": seed, "record_id": rid}))
+            rid = min(candidates, key=priority)
+            selected.add(rid)
+            labels[(language, metadata[rid]["label"])] += 1
+            draws[strata[rid]] += 1
+            covered[language].update((name, metadata[rid][name]) for name in ("source", "parser", "context", "length"))
+            added = True
+            if len(selected) >= sample_size:
+                break
+        if not added:
+            break
+    return selected, metadata, len(set(strata.values()))
+
+
+def _sampling_coverage(metadata, selected):
+    return {name: {"available": dict(sorted(Counter(m[name] for m in metadata.values()).items())),
+                   "selected": dict(sorted(Counter(metadata[rid][name] for rid in selected).items())),
+                   "missing_categories": sorted({m[name] for m in metadata.values()}
+                                                - {metadata[rid][name] for rid in selected})}
+            for name in ("language", "label", "source", "parser", "context", "length")}
+
+
 def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: int = 48,
                          sample_per_stratum: int | None = None, seed: int = 0,
-                         mandatory_record_ids=()) -> dict[str, Any]:
+                         mandatory_record_ids=(), selection_policy: str = "legacy-v1") -> dict[str, Any]:
     """Private source package; mandatory contradictions can exceed the sample cap.
 
-    Round-robin across strata prevents large strata from consuming the initial
-    bounded sample. Mandatory cases and same-split approved pair members are then
-    added; each receives an independent blank review form. Historical labels and
-    advisories stay in review_metadata, never model input.
+    Legacy v1 is preserved for frozen-packet replay, including its lexical
+    stratum-order limitation. Explicit training-balanced-v2 uses language turns,
+    original decision counts and metadata coverage for future training packets.
+    Mandatory cases and same-split approved pair members are then added; each
+    receives an independent blank review form. Historical labels and advisories
+    stay in review_metadata, never model input.
     """
     validate_sidecar(sidecar, bundle, sidecar["base_data_sha256"])
+    if selection_policy not in {"legacy-v1", "training-balanced-v2"}:
+        raise SemanticError("unknown review selection policy")
+    future = selection_policy == "training-balanced-v2"
     if type(sample_size) is not int or sample_size < 0 or type(seed) is not int:
         raise SemanticError("invalid review sampling policy")
     if sample_per_stratum is not None and (type(sample_per_stratum) is not int or sample_per_stratum < 1):
         raise SemanticError("sample_per_stratum must be positive")
     records = {r["record_id"]: r for r in [*bundle.train, *bundle.validation]}
     side_rows = {r["original"]["record_id"]: r for r in sidecar["records"]}
+    if future:
+        if any(r["split"] != "train" for r in bundle.train):
+            raise SemanticError("future review sampling requires training records only")
+        records = {r["record_id"]: r for r in bundle.train}
+        side_rows = {rid: side_rows[rid] for rid in records}
     strata = defaultdict(list)
     if (not isinstance(mandatory_record_ids, (list, tuple, set, frozenset))
             or any(not isinstance(rid, str) or rid not in records for rid in mandatory_record_ids)):
@@ -234,12 +299,13 @@ def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: i
     mandatory_reasons = {rid: ["contradictory_code_labels"] for rid in mandatory}
     for rid, row in side_rows.items():
         record = records[rid]
-        stratum = (record["input"]["language"], record["target"]["decision"], record["target"].get("cwe") or "none",
-                   row["mechanical_facts"]["status"],
-                   "context_present" if record["input"]["context"].strip() else "excerpt_only", row["candidate"]["kind"],
-                   "long_or_unresolved" if row["disputed"] or row["mechanical_facts"]["status"] != "available"
-                   or len(record["input"]["code"].splitlines()) > 60 else "shorter_available")
-        strata[stratum].append(rid)
+        if not future:
+            stratum = (record["input"]["language"], record["target"]["decision"], record["target"].get("cwe") or "none",
+                       row["mechanical_facts"]["status"],
+                       "context_present" if record["input"]["context"].strip() else "excerpt_only", row["candidate"]["kind"],
+                       "long_or_unresolved" if row["disputed"] or row["mechanical_facts"]["status"] != "available"
+                       or len(record["input"]["code"].splitlines()) > 60 else "shorter_available")
+            strata[stratum].append(rid)
         if row["disputed"] or any(c["status"] in {"unsupported", "contradicted"} for c in row["semantic_claims"]):
             mandatory.add(rid)
             mandatory_reasons.setdefault(rid, []).append("unsupported_or_contradicted_claim")
@@ -257,6 +323,10 @@ def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: i
         if not added:
             break
         depth += 1
+    if future:
+        selected, metadata, stratum_count = _balanced_training_sample(
+            records, side_rows, sample_size, sample_per_stratum, seed)
+    initial_selected = set(selected)
     initial_stratified_count = len(selected)
     selected.update(mandatory)
     before_pair_closure = len(selected)
@@ -288,7 +358,9 @@ def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: i
                       "semantic_claims": deepcopy(row["semantic_claims"]), "candidate": deepcopy(row["candidate"]),
                       "context_assessment": deepcopy(row["context_assessment"]),
                       "review_form": blank_review_form(row)})
-    return {"schema_version": "garden-v7-review-package-v1", "sidecar_sha256": canonical_sha256(sidecar),
+        if future:
+            cases[-1]["sampled"] = rid in initial_selected
+    package = {"schema_version": "garden-v7-review-package-v1", "sidecar_sha256": canonical_sha256(sidecar),
             "policy": {"seed": seed, "sample_size": sample_size, "sample_per_stratum": sample_per_stratum,
                        "mandatory_contradictions": len(mandatory), "mandatory_count": len(mandatory),
                        "initial_stratified_count": initial_stratified_count, "added_pair_members": added_pair_members,
@@ -310,6 +382,18 @@ def build_review_package(sidecar: dict[str, Any], bundle: Any, *, sample_size: i
                 "contradictions_rule": "Contradicted semantic claims require explicit dispute_resolution for approval; never silently relabel v6.",
                 "code_label_conflict_rule": "Mandatory contradictory_code_labels flags identify potential conflicts, not verified semantic contradictions. Reconcile visible context and original labels in the review justification; defer or dispute unresolved cases. Software does not infer a resolution from matching code alone.",
                 "difficulty_proxy": "Long (>60 visible lines), disputed, or parser-unresolved versus shorter available syntax; not measured semantic difficulty."}}
+    if future:
+        package["schema_version"] = "garden-v7-review-package-v2"
+        package["policy"].update({"selection_policy": selection_policy, "split": "train",
+            "sampling_unit": "record_then_same_split_pair_closure", "strata": stratum_count,
+            "added_mandatory_records": before_pair_closure - initial_stratified_count,
+            "initial_coverage": _sampling_coverage(metadata, initial_selected),
+            "final_coverage": _sampling_coverage(metadata, selected),
+            "coverage_limit": "Purposive metadata coverage; missing categories remain explicit. No annotation or model outcomes in initial draws. Repository diversity is not guaranteed; source-category coverage does not control repository concentration."})
+        package["review_instructions"]["difficulty_proxy"] = (
+            "Initial sampling uses parser availability, visible context and source length (>60 lines), "
+            "not candidate or review outcomes; these categories do not measure semantic difficulty.")
+    return package
 
 
 def append_review_version(previous: dict[str, Any], review: dict[str, Any], sidecar: dict[str, Any], destination: Path) -> dict[str, Any]:
@@ -322,8 +406,12 @@ def append_review_version(previous: dict[str, Any], review: dict[str, Any], side
     updated = deepcopy(previous)
     rid = review.get("binding", {}).get("record_id")
     prior_review = next((r for r in previous["reviews"] if r["binding"]["record_id"] == rid), None)
+    # A deferred/rejected intermediate snapshot must not silently erase the
+    # dispute and let a later approval bypass adjudication. An unresolved defer
+    # remains possible by retaining label_status=disputed.
     if (prior_review is not None and (prior_review["decision"] == "dispute" or prior_review["label_status"] == "disputed")
-            and review.get("decision") == "approve" and not _nonempty(review.get("dispute_resolution"))):
+            and review.get("decision") != "dispute" and review.get("label_status") != "disputed"
+            and not _nonempty(review.get("dispute_resolution"))):
         raise SemanticError("superseding a disputed review requires explicit adjudication")
     updated["reviews"] = [r for r in updated["reviews"] if r["binding"]["record_id"] != rid]
     updated["reviews"].append(deepcopy(review))

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from sentinel.garden.supervision import canonical_sha256
-from sentinel.garden._v7_fact_worker import CLAIMS, VERSION as FACT_VERSION, fact_id
+from sentinel.garden._v7_fact_worker import CLAIMS, FACT_VERSIONS, VERSION as FACT_VERSION, fact_id
 
 VERSION = "garden-v7-semantic-v2"
 RENDER_VERSION = "claim-scoped-assumptions-v1"
@@ -87,6 +87,8 @@ def _mechanical(record: dict[str, Any], packet: dict[str, Any] | None) -> dict[s
     if packet is None:
         return {"status": "unresolved", "extractor_version": None, "facts": [],
                 "unknowns": ["parser_not_available"], "parser_proof": None}
+    if packet.get("version") not in FACT_VERSIONS:
+        raise SemanticError("unknown mechanical extractor version")
     if packet.get("code_sha256") != _hash(record["input"]["code"]):
         raise SemanticError("mechanical facts refer to another source")
     facts = []
@@ -177,6 +179,10 @@ def validate_structure(sidecar: dict[str, Any]) -> None:
         jsonschema.Draft202012Validator(json.loads(SCHEMA_PATH.read_text())).validate(sidecar)
     except jsonschema.ValidationError as exc:
         raise SemanticError("semantic sidecar schema is invalid") from exc
+    versions = {row["mechanical_facts"]["extractor_version"] for row in sidecar["records"]
+                if row["mechanical_facts"]["extractor_version"] is not None}
+    if len(versions) > 1:
+        raise SemanticError("mixed mechanical extractor versions are not supported")
     ids = set()
     for row in sidecar["records"]:
         rid = row["original"]["record_id"]
@@ -188,11 +194,13 @@ def validate_structure(sidecar: dict[str, Any]) -> None:
             raise SemanticError("duplicate mechanical fact identity")
         if row["mechanical_facts"]["status"] != "available" and facts:
             raise SemanticError("unresolved parser cannot supply facts")
+        version = row["mechanical_facts"]["extractor_version"]
         for fact in facts.values():
             ref = fact["source"]
-            expected_id = fact_id(row["original"]["source_sha256"], fact["kind"], fact["ast_kind"], ref["start_byte"], ref["end_byte"])
+            expected_id = fact_id(row["original"]["source_sha256"], fact["kind"], fact["ast_kind"],
+                                  ref["start_byte"], ref["end_byte"], version=version)
             if (fact["text"] != CLAIMS[fact["kind"]] or not fact["ast_kind"].isidentifier()
-                    or fact["fact_id"] != expected_id or row["mechanical_facts"]["extractor_version"] != FACT_VERSION):
+                    or fact["fact_id"] != expected_id or version not in FACT_VERSIONS):
                 raise SemanticError("mechanical observation differs from the versioned syntax contract")
         claims = row["semantic_claims"]
         if len({c["claim_id"] for c in claims}) != len(claims):
@@ -229,7 +237,11 @@ def validate_sidecar(sidecar: dict[str, Any], bundle: Any, base_data_sha256: str
         raise SemanticError("semantic sidecar must cover exactly the governed cohort")
     for row in sidecar["records"]:
         record = records[row["original"]["record_id"]]
-        if row["original"] != original_binding(record):
+        expected_original = original_binding(record)
+        # Python equality treats True, 1 and 1.0 alike; immutable JSON bindings
+        # must preserve the governed value's type as well as its numeric value.
+        if (row["original"] != expected_original
+                or canonical_sha256(row["original"]) != canonical_sha256(expected_original)):
             raise SemanticError("original record, label, evidence, or source binding changed")
         manifest = bundle.manifest[record["record_id"]]
         if manifest["supervision"]["input_sha256"] != row["original"]["input_sha256"]:
@@ -238,6 +250,14 @@ def validate_sidecar(sidecar: dict[str, Any], bundle: Any, base_data_sha256: str
             ref = fact["source"]
             if ref != source_ref(record, ref["start_byte"], ref["end_byte"]):
                 raise SemanticError("mechanical source quote/hash/location mismatch")
+
+
+def sidecar_fact_version(sidecar: dict[str, Any]) -> str:
+    """Select only the recorded extractor contract; never migrate old facts."""
+    validate_structure(sidecar)
+    versions = {row["mechanical_facts"]["extractor_version"] for row in sidecar["records"]
+                if row["mechanical_facts"]["extractor_version"] is not None}
+    return next(iter(versions), FACT_VERSION)
 
 
 def load_sidecar(path: Path, bundle: Any, base_data_sha256: str) -> dict[str, Any]:
