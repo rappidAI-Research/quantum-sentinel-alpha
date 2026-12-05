@@ -344,7 +344,6 @@ def test_region_first_training_replays_unsaved_window_with_the_same_weights(setu
 def test_g0_trainer_legacy_loss_checkpoint_and_resume(setup, monkeypatch):
     """Tiny synthetic CPU model; AWS placement and readiness are separately checked."""
     from sentinel.eval import cache_validation, preflight
-    from sentinel.eval.backends import describe_adapter
     from sentinel.eval.prompt import G0_PROMPT_VERSION, system_prompt
     from sentinel.train import g0
     from sentinel.train.config import E2_CONFIG, G0_LAYER
@@ -377,21 +376,21 @@ def test_g0_trainer_legacy_loss_checkpoint_and_resume(setup, monkeypatch):
         save(*args, **kwargs)
         raise KeyboardInterrupt
 
-    def named_loader(config):
-        model, tokenizer = loader(config)
-        model.config._name_or_path = model.name_or_path = config.model_id
-        return model, tokenizer
-
     with monkeypatch.context() as interrupted:
         interrupted.setattr(trainer, "save_checkpoint", stop_after_saving)
         with pytest.raises(KeyboardInterrupt):
-            train(cfg, data, model_loader=named_loader, log=lambda _: None)
+            train(cfg, data, model_loader=loader, log=lambda _: None)
     checkpoint = cfg.output_dir / "checkpoints/step-000002"
-    identity = describe_adapter(checkpoint / "adapter", cfg.model_id, cfg.revision)["training_run"]
+    # A random tiny model has its own vocabulary, so do not name it after the
+    # Hub foundation: PEFT would see resized embeddings and try to save them.
+    # tests/test_g0.py checks the full adapter identity at evaluation.
+    trainer.verify_checkpoint_files(checkpoint)
+    identity = json.loads((checkpoint / "adapter" / "training_run.json").read_text())
+    assert identity["base_model"] == cfg.model_id and identity["base_revision"] == cfg.revision
     assert identity["prompt_version"] == G0_PROMPT_VERSION and identity["checkpoint_step"] == 2
     assert identity["objective"] == {"decision_token_weight": 10.0, "patch_task_weight": 1.0}
     assert identity["encoding_digests"] == digests
-    result = train(cfg, data, resume=True, model_loader=named_loader, log=lambda _: None)
+    result = train(cfg, data, resume=True, model_loader=loader, log=lambda _: None)
     assert result["status"] == "completed" and result["state"]["step"] == 4
     assert result["resumed_from"] == str(checkpoint)
     assert result["data"]["train_dropped_overlength"] == []

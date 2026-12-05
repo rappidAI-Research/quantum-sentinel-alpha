@@ -269,6 +269,8 @@ def test_preflight_refuses_incompatible_or_protected_evaluation_before_model_wor
 
 def test_gpu_approval_precedes_input_reading_and_dry_run_never_executes(monkeypatch, capsys):
     monkeypatch.delenv("G0_GPU_APPROVED", raising=False)
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    monkeypatch.setenv("TRANSFORMERS_OFFLINE", "1")
     monkeypatch.setattr(workflow, "inputs", lambda: pytest.fail("unapproved GPU evaluation read inputs"))
     assert workflow.main(["evaluate"]) == 2
     with pytest.raises(GovernanceError, match="G0_GPU_APPROVED"):
