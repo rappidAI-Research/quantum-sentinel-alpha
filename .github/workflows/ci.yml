@@ -17,6 +17,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.17.0"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24.5"
+          cache: false
       - run: pip install -e '.[dev]'
       # Pinned coding-sandbox image, so the container isolation tests run against real containers.
       - run: docker pull python:3.12-slim@sha256:b18b261e1b4974b4f321451ad5251ded85abb22c2b8b262da527dda1d031ab30
@@ -56,3 +63,4 @@ jobs:
       - run: python -m pytest -q tests/test_inference_cache.py tests/test_preflight.py tests/test_eval_execution.py tests/test_dso1_phase1.py tests/test_research_reliability.py tests/test_g1_pipeline.py tests/test_g1_compatibility.py tests/test_train_integrity.py tests/test_train_smoke.py tests/test_dso2.py tests/test_dso2_archive.py tests/test_dso2_p1.py tests/test_dso2_p2.py tests/test_dso2_p2_tokens.py tests/test_dso2_p2_runtime.py tests/test_dso2_p2_protocol.py tests/test_dso2_p2_context.py
       - run: python -m pytest -q tests/test_garden_v7_training.py tests/test_garden_v7_eval.py tests/test_garden_v7_comparison.py tests/test_garden_v7_preflight.py tests/test_garden_v7_training_audit.py tests/test_garden_v7_workflow_audit.py
       - run: python -m pytest -q tests/test_g0.py
+      - run: python -m pytest -q tests/test_e2plus.py

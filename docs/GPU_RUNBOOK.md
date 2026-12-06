@@ -1262,3 +1262,72 @@ Stop on failed readiness, unverified model/adapter/dtype/tokens, CPU offloading,
 OOM, corruption, missing isolation, calibration infeasibility or exhausted budget. A timeout,
 failed stage or missing artifact is incomplete, not evidence against G0. Do not reduce the cohort
 or change the precision, calibration or checkpoint to get a pass. Command deadlines do not stop AWS billing.
+
+## E2+ — Targeted training data pilot
+
+See [E2+ protocol](E2PLUS_PROTOCOL.md). From the exact reviewed detached PR
+commit on AWS, use only the existing v6 exports and pinned tokenizer cache.
+CPU intake and preflight load no weights, open no protected cases and do not
+fetch any upstream repository. `E2PLUS_TOKENIZER_DIR` can explicitly name
+the existing pinned tokenizer snapshot.
+
+```bash
+cd ~/quantum-sentinel-alpha
+bash scripts/e2plus_aws.sh preflight
+bash scripts/e2plus_aws.sh prepare --out runs/garden/e2plus/review-initial.json
+```
+
+Preparation produces a private source rights/cache queue and the available
+records with a blank ledger. When qualified reviews and explicit rights are
+available, supply the existing-schema supplemental approvals file and prepare
+a new private package. Check source-license mismatches at both revisions;
+do not change manifest hashes. Copy the package's `ledger` into a separate
+private `reviews.json`, with the actual decisions described in the protocol.
+Freeze refuses empty or partial pairs, an unbalanced cleanroom share,
+duplicate content, and anything that cannot be encoded intact. Until that
+stage passes there is no runnable approved training cohort.
+
+```bash
+E2PLUS_DIR=runs/garden/e2plus
+bash scripts/e2plus_aws.sh prepare --rights "$E2PLUS_DIR/rights.yaml" \
+  --out "$E2PLUS_DIR/review-rights-cleared.json"
+# After genuine human review, use the separate rights and ledger files:
+bash scripts/e2plus_aws.sh freeze --rights "$E2PLUS_DIR/rights.yaml" \
+  --reviews "$E2PLUS_DIR/reviews.json" --out "$E2PLUS_DIR/readiness.json"
+E2PLUS_SHA=$(sha256sum "$E2PLUS_DIR/readiness.json" | cut -d' ' -f1)
+bash scripts/e2plus_aws.sh dry-run --arm control \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA"
+bash scripts/e2plus_aws.sh dry-run --arm data \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA"
+```
+
+After **separate GPU approval**, run each arm independently. Use the same
+receipt, branch revision and L40S environment; a resume adds `--resume`.
+Reuse the existing technical GPU checks before a full run. The objective
+arm is deliberately omitted from this launch sequence and requires its own
+`E2PLUS_OBJECTIVE_APPROVED=1` after the data-only comparison.
+
+```bash
+E2PLUS_GPU_APPROVED=1 bash scripts/e2plus_aws.sh train --arm control \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA"
+
+E2PLUS_GPU_APPROVED=1 bash scripts/e2plus_aws.sh train --arm data \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA"
+```
+
+For later evaluation, use each `checkpoints/step-000200/adapter` in the
+existing scoring and generation commands (see the protocol and the TO1
+section). Both arms need their own validation-only calibration and the same
+BF16/decode and patch/coding settings. Do not start the objective arm or use
+any protected split to compensate for an inconclusive outcome.
+
+Historical E2 ran in 2.78 hours on the L40S. As a planning envelope, reserve
+3–3.5 hours of training and 1–2.5 hours of evaluation per arm, or 8–12 GPU
+hours for the matched data pilot (~USD 14.89–22.33 at the historical USD
+1.861/h, excluding idle time and reruns). These are not E2+ measurements or
+current prices. The training wrapper defaults to a 4-hour wall limit per
+invocation with 60 seconds to exit. Track total time across attempts.
+Stop on readiness or provenance mismatch, GPU offloading or missing optimized
+kernels, memory exhaustion, non-finite loss, or incomplete evaluation.
+Keep receipts/checkpoints, do not relax gates, and remember that stopping the
+process does not stop AWS billing.

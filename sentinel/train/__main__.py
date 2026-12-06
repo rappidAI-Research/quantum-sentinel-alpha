@@ -90,6 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, ValueError) as exc:
         print(f"invalid training config: {exc}", file=sys.stderr)
         return 1
+    if config.e2plus_arm is not None:
+        parser.error("E2+ uses the SHA-bound sentinel.train.e2plus workflow")
     semantic = config.data.supervision_layer == SEMANTIC_LAYER
     controlled = config.data.supervision_layer == g1_contract.SUPERVISION_LAYER or config.data.cohort is not None
     if not semantic and any(v is not None for v in (args.semantic_sidecar, args.semantic_reviews, args.semantic_approval, args.semantic_approval_sha256,

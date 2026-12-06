@@ -26,7 +26,7 @@ from sentinel.eval import g1_contract
 from sentinel.eval.patch import PATCH_PROMPT_VERSION
 from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION
 from sentinel.hf_revision import reset_cuda_peak_memory
-from sentinel.train.config import G0_LAYER, NORMALIZED_OBJECTIVE, SEMANTIC_LAYER, PROJECT_ROOT, ObjectiveSettings, TrainConfig, matching_modules, supervision_layer_version
+from sentinel.train.config import E2PLUS_OBJECTIVE, G0_LAYER, NORMALIZED_OBJECTIVE, SEMANTIC_LAYER, PROJECT_ROOT, ObjectiveSettings, TrainConfig, matching_modules, supervision_layer_version
 from sentinel.train.data import (
     IGNORE_INDEX,
     EncodedExample,
@@ -236,6 +236,9 @@ def checkpoint_provenance(config: TrainConfig, data: TrainingData, init_adapter:
     if config.data.supervision_layer == G0_LAYER:
         provenance.update(readiness_sha256=data.readiness_sha256, encoding_digests=data.encoding_digests,
                           objective=config.objective.as_dict())
+    if config.e2plus_arm is not None:
+        provenance.update(e2plus=data.e2plus, readiness_sha256=data.readiness_sha256,
+                          encoding_digests=data.encoding_digests, objective=config.objective.as_dict())
     if init_adapter is not None:  # a continued run: its checkpoints descend from this adapter
         provenance["init_adapter_weights_sha256"] = init_adapter["weights_sha256"]
     return provenance
@@ -444,7 +447,8 @@ def semantic_decision_token_ids(tokenizer: Any, examples: list[EncodedExample]) 
     return complete
 
 
-def example_losses(logits: Any, labels: Any, batch: list[EncodedExample], decision_token_weight: float = 1.0) -> list[tuple[Any, int]]:
+def example_losses(logits: Any, labels: Any, batch: list[EncodedExample], decision_token_weight: float = 1.0,
+                   *, decision_share: float | None = None) -> list[tuple[Any, int]]:
     """(mean token loss, supervised tokens) of every example of a micro-batch. The decisive decision token
     of a detection example counts `decision_token_weight` times; 1.0 gives the plain mean token loss."""
     import torch
@@ -456,7 +460,16 @@ def example_losses(logits: Any, labels: Any, batch: list[EncodedExample], decisi
         positions = (shifted != IGNORE_INDEX).nonzero(as_tuple=True)[0]
         ce = F.cross_entropy(logits[row, :-1][positions].float(), shifted[positions], reduction="none")
         weights = torch.ones_like(ce)
-        if decision_token_weight != 1.0 and example.decision_index is not None:
+        if decision_share is not None and example.task == "detection":
+            i = example.decision_index
+            n = int(positions.numel())
+            if (n < 2 or i is None or not 1 <= i < len(example.labels) or example.labels[i] == IGNORE_INDEX
+                    or not bool((positions == i - 1).any())):
+                raise ValueError("fixed decision share requires a supervised decision and other response tokens")
+            # Keep all other E2 tokens equally weighted and patch loss on the
+            # exact legacy path. The shift is from label i to logit i-1.
+            weights[positions == i - 1] = (n - 1) * decision_share / (1.0 - decision_share)
+        elif decision_share is None and decision_token_weight != 1.0 and example.decision_index is not None:
             # the token at input position i is predicted by the logits at i - 1
             weights[positions == example.decision_index - 1] = decision_token_weight
         out.append(((weights * ce).sum() / weights.sum(), int(positions.numel())))
@@ -477,7 +490,10 @@ def objective_loss(model: Any, inputs: dict[str, Any], batch: list[EncodedExampl
         losses = field_losses(logits, inputs["labels"], batch, objective.decision_group_share)
         return torch.stack([loss * (objective.patch_task_weight if e.task == "patch" else 1.0)
                             for loss, e in zip(losses, batch)]).mean()
-    losses = example_losses(logits, inputs["labels"], batch, objective.decision_token_weight)
+    if objective.normalization == E2PLUS_OBJECTIVE:
+        losses = example_losses(logits, inputs["labels"], batch, decision_share=objective.decision_group_share)
+    else:
+        losses = example_losses(logits, inputs["labels"], batch, objective.decision_token_weight)
     weighted = [loss * (objective.patch_task_weight if e.task == "patch" else 1.0) for (loss, _), e in zip(losses, batch)]
     return torch.stack(weighted).mean()
 
@@ -642,7 +658,7 @@ def supervision_prompt_version(layer: dict[str, Any] | None) -> str:
 
 def train(
     config: TrainConfig,
-    data: TrainingData,
+    data: TrainingData | None,
     *,
     resume: bool = False,
     model_loader: Callable[[TrainConfig], tuple[Any, Any]] = load_foundation_model,
@@ -653,6 +669,8 @@ def train(
     semantic_approval_sha256: str | None = None,
     semantic_preflight: Path | None = None,
     semantic_preflight_sha256: str | None = None,
+    e2plus_readiness: Path | None = None,
+    e2plus_readiness_sha256: str | None = None,
 ) -> dict[str, Any]:
     """G0 and semantic runs are gated and single-writer, including direct Python callers."""
     from contextlib import nullcontext
@@ -673,10 +691,24 @@ def train(
         data, _ = readiness(config, data)
         guard_tree(config.output_dir)
         guard = exclusive_training_run(config, resume=resume, experiment="G0 pilot")
+    if config.e2plus_arm is not None:
+        from sentinel.eval.dso2 import guard_tree
+        from sentinel.train.e2plus import load_arm
+        from sentinel.train.g1 import exclusive_training_run
+
+        if os.environ.get("E2PLUS_GPU_APPROVED") != "1":
+            raise ValueError("E2+ training requires separate owner GPU approval")
+        if config.e2plus_arm == "objective" and os.environ.get("E2PLUS_OBJECTIVE_APPROVED") != "1":
+            raise ValueError("E2+ objective is a separate experiment requiring its own approval")
+        data = load_arm(config, e2plus_readiness, e2plus_readiness_sha256)
+        guard_tree(config.output_dir)
+        guard = exclusive_training_run(config, resume=resume, experiment="E2+ arm")
+    if data is None:
+        raise ValueError("verified training data is required")
     with guard:
-        if config.data.supervision_layer == G0_LAYER and not resume:
+        if (config.data.supervision_layer == G0_LAYER or config.e2plus_arm is not None) and not resume:
             if any(path.name != "training.lock" for path in config.output_dir.iterdir()):
-                raise ValueError("G0 requires a fresh run directory; existing artifacts are preserved")
+                raise ValueError("this experiment requires a fresh run directory; existing artifacts are preserved")
         return _train(config, data, resume=resume, model_loader=model_loader, revision_verifier=revision_verifier,
                       project_root=project_root, log=log, semantic_approval=semantic_approval,
                       semantic_approval_sha256=semantic_approval_sha256)
@@ -698,6 +730,10 @@ def _train(
     region_first = config.data.supervision_layer == g1_contract.SUPERVISION_LAYER
     semantic = config.data.supervision_layer == SEMANTIC_LAYER
     g0 = config.data.supervision_layer == G0_LAYER
+    e2plus = config.e2plus_arm is not None
+    if e2plus != (data.e2plus is not None) or (e2plus and (
+            data.e2plus.get("arm") != config.e2plus_arm or not data.readiness_sha256 or not data.encoding_digests)):
+        raise ValueError("E2+ training requires the bound matched arm and CPU readiness")
     if config.data.supervision_layer != supervision_layer_version(data.supervision_layer):
         raise ValueError("configuration and training data disagree on the supervision contract")
     supervision_prompt_version(data.supervision_layer)
@@ -729,17 +765,17 @@ def _train(
         raise ValueError("configuration and training data disagree on the cohort")
     if data.cohort and (not data.readiness_sha256 or not data.region_budget or not data.encoding_digests):
         raise ValueError("the matched run requires the frozen CPU readiness receipt")
-    if g0:
+    if g0 or e2plus:
         if not data.readiness_sha256 or not data.encoding_digests:
-            raise ValueError("G0 requires the frozen CPU readiness receipt")
+            raise ValueError("this controlled training run requires the frozen CPU readiness receipt")
         # Reject a corrupt or incompatible resume before loading the foundation.
         if resume:
             checkpoints = _checkpoints(config.output_dir)
             if not checkpoints:
-                raise ValueError("G0 has no resumable optimizer checkpoint")
+                raise ValueError("this controlled training run has no resumable optimizer checkpoint")
             verify_checkpoint_files(checkpoints[-1])
             check_resume_provenance(checkpoints[-1], checkpoint_provenance(config, data))
-    controlled = region_first or semantic or g0 or data.cohort is not None
+    controlled = region_first or semantic or g0 or e2plus or data.cohort is not None
     output_dir = config.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     run_path = output_dir / "run.json"
@@ -764,6 +800,8 @@ def _train(
             **({"activation_sha256": activation} if semantic else {}),
             **({"cohort": data.cohort, "readiness_sha256": data.readiness_sha256} if data.cohort else {}),
             **({"readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests} if g0 else {}),
+            **({"e2plus": data.e2plus, "readiness_sha256": data.readiness_sha256,
+                "encoding_digests": data.encoding_digests} if e2plus else {}),
         },
         "foundation": {"model_id": config.model_id, "requested_revision": config.revision, "loaded_revision": None},
         "versions": _versions(),
@@ -795,15 +833,15 @@ def _train(
         run["foundation"]["loaded_revision"] = verification["revision"]
         if verification["revision"] != config.revision:
             raise FoundationMismatch(f"loaded revision {verification['revision']}, expected pinned {config.revision}")
-        if g0:
+        if g0 or e2plus:
             from sentinel.eval.preflight import kernels_optimized, placement
             from sentinel.eval.cache_validation import selected_kernels
 
             devices, kernels = placement(base), selected_kernels(base)
             if devices["offloading"] or set(devices["parameters_by_device"]) != {"cuda"}:
-                raise RuntimeError("G0 NF4 training requires full GPU placement")
+                raise RuntimeError("controlled NF4 training requires full GPU placement")
             if len(kernels or {}) != 4 or kernels_optimized(kernels) is not True:
-                raise RuntimeError("G0 NF4 training requires the verified optimized Gated DeltaNet kernels")
+                raise RuntimeError("controlled NF4 training requires the verified optimized Gated DeltaNet kernels")
         run["model_load_seconds"] = round(time.monotonic() - load_started, 3)
 
         train_examples, dropped_train = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn,
@@ -820,7 +858,7 @@ def _train(
         )
         if controlled and (dropped_train or dropped_validation):
             raise ValueError("controlled training refuses to drop overlength examples; run the pinned CPU token check")
-        if (data.cohort or g0) and data.encoding_digests != {
+        if (data.cohort or g0 or e2plus) and data.encoding_digests != {
             "train": encoding_sha256(train_examples), "validation": encoding_sha256(validation_examples),
         }:
             raise ValueError("live training tokenization differs from the frozen CPU audit")
@@ -860,7 +898,7 @@ def _train(
                 "patch_task_weight": config.objective.patch_task_weight,
                 "pair_rank_weight": config.objective.pair_rank_weight,
             }
-            if normalized:
+            if normalized or (e2plus and config.objective.normalization == E2PLUS_OBJECTIVE):
                 run["objective"] = config.objective.as_dict()
         if pair_mode and not ({"finding", "no_finding"} <= set(decision_ids) and run["data"]["pairs"]["train"]):
             raise RuntimeError("objective.pair_rank_weight needs vulnerable/fixed pairs in the training data")

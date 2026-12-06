@@ -78,6 +78,7 @@ class TrainingData:
     readiness_sha256: str | None = None
     encoding_digests: dict[str, str] | None = None
     activation_sha256: str | None = None
+    e2plus: dict[str, Any] | None = None
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:

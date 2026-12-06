@@ -19,10 +19,12 @@ DEFAULT_TRAIN_CONFIG = PROJECT_ROOT / "configs" / "train" / "qlora_ornith15_9b.y
 # Every linear module of the pinned foundation (scripts/inspect_foundation.py); the LoRA regex is checked against it.
 LINEAR_MODULES = PROJECT_ROOT / "configs" / "train" / "ornith15_9b_linear_modules.txt"
 TOP_KEYS = {"schema_version", "run_name", "foundation", "data", "quantization", "lora", "training", "output_dir"}
-OPTIONAL_TOP_KEYS = {"init_adapter", "objective"}
+OPTIONAL_TOP_KEYS = {"init_adapter", "objective", "e2plus_arm"}
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 SEMANTIC_LAYER = "garden-v7-semantic-evidence-v1"
 NORMALIZED_OBJECTIVE = "field-mean-v1"
+E2PLUS_OBJECTIVE = "decision-share-v1"
+E2PLUS_ARMS = ("control", "data", "objective")
 G0_LAYER = "garden-v6-g0-evidence-ablation-v1"
 G0_RUN_NAME = "qsa-qlora-ornith15-9b-v6-dso3-g0"
 G0_CONFIG = PROJECT_ROOT / "configs/train/qlora_ornith15_9b_v6_dso3_g0.yaml"
@@ -161,12 +163,15 @@ class TrainConfig:
     output_dir: Path
     init_adapter: InitAdapterSettings | None = None
     objective: ObjectiveSettings | None = None
+    e2plus_arm: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         extra: dict[str, Any] = {"init_adapter": asdict(self.init_adapter)} if self.init_adapter else {}
         if self.objective is not None:
             # pair_rank_weight is recorded only when used, so v1 configs keep their recorded settings
             extra["objective"] = self.objective.as_dict()
+        if self.e2plus_arm is not None:
+            extra["e2plus_arm"] = self.e2plus_arm
         return {
             **extra,
             "run_name": self.run_name,
@@ -252,13 +257,13 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
         pair = objective.pair_rank_weight
         if not isinstance(pair, (int, float)) or isinstance(pair, bool) or not 0 <= float(pair) <= 100:
             raise ConfigError("objective.pair_rank_weight must be a number in [0, 100]")
-        if objective.normalization not in {"legacy", NORMALIZED_OBJECTIVE}:
+        if objective.normalization not in {"legacy", NORMALIZED_OBJECTIVE, E2PLUS_OBJECTIVE}:
             raise ConfigError("unknown objective normalization")
         share = objective.decision_group_share
         if isinstance(share, bool) or not isinstance(share, (int, float)) or not 0 < share < 1:
             raise ConfigError("decision_group_share must be in (0, 1)")
         if objective.normalization == "legacy" and share != 0.2:
-            raise ConfigError("decision_group_share requires field-mean-v1")
+            raise ConfigError("decision_group_share requires a normalized objective")
         if objective.normalization == NORMALIZED_OBJECTIVE and (objective.decision_token_weight != 1 or pair != 0):
             raise ConfigError("field-mean-v1 uses group shares, not token weights or pair ranking")
         objective = ObjectiveSettings(float(objective.decision_token_weight), float(objective.patch_task_weight), float(pair), objective.normalization, float(share))
@@ -266,6 +271,21 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
             raise ConfigError("objective.patch_task_weight needs the patch task in data.tasks")
         if objective.pair_rank_weight > 0 and training.micro_batch_size != 1:
             raise ConfigError("objective.pair_rank_weight needs training.micro_batch_size 1 (a pair forms its own micro-batch)")
+    e2plus_arm = document.get("e2plus_arm")
+    if "e2plus_arm" in document:
+        if e2plus_arm not in E2PLUS_ARMS:
+            raise ConfigError("unknown E2+ arm")
+        name = f"qsa-qlora-ornith15-9b-e2plus-{e2plus_arm}"
+        reference = yaml.safe_load(E2_CONFIG.read_text(encoding="utf-8"))
+        expected = {**reference, "e2plus_arm": e2plus_arm, "run_name": name,
+                    "output_dir": f"runs/train/{name}", "training": {**reference["training"], "max_steps": 346}}
+        if e2plus_arm == "objective":
+            expected["objective"] = {**reference["objective"], "normalization": E2PLUS_OBJECTIVE,
+                                     "decision_group_share": 0.2}
+        if json.dumps(document, sort_keys=True) != json.dumps(expected, sort_keys=True):
+            raise ConfigError("E2+ requires the frozen matched E2 settings and the arm-specific objective")
+    elif objective is not None and objective.normalization == E2PLUS_OBJECTIVE:
+        raise ConfigError("decision-share-v1 is restricted to the separate E2+ objective arm")
     if settings.cohort not in (None, REDUCED_COHORT):
         raise ConfigError("unknown data.cohort")
     if settings.supervision_layer not in (None, SUPERVISION_LAYER, SEMANTIC_LAYER, G0_LAYER):
@@ -329,6 +349,7 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
         output_dir=output_dir,
         init_adapter=init_adapter,
         objective=objective,
+        e2plus_arm=e2plus_arm,
     )
 
 
