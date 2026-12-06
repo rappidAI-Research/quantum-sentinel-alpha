@@ -122,7 +122,7 @@ def inputs() -> dict[str, Any]:
             "binding": binding}
 
 
-def audit_inference(tokenizer, identity, work):
+def audit_inference(tokenizer, identity, work, versions=(PROMPT_VERSION, G0_PROMPT_VERSION)):
     """Check actual prompts, including the forced prefix, and untranslated task budgets."""
     prefix = tokenizer(DECISION_PREFIX, add_special_tokens=False)["input_ids"]
 
@@ -138,7 +138,7 @@ def audit_inference(tokenizer, identity, work):
 
     report = {
         split: {version: max(length(build_messages(c, version), ANSWER_TOKENS, decision=True) for c in cohort.cases)
-                for version in (PROMPT_VERSION, G0_PROMPT_VERSION)}
+                for version in versions}
         for split, cohort in work["cohorts"].items()
     }
     report["patch_max_prompt_tokens"] = max(length(patch.build_patch_messages(c), PATCH_TOKENS) for c in work["patches"])
@@ -226,6 +226,7 @@ def candidate_checkpoint(config, data, receipt):
 
 class G0Backend(MatchedHFBackend):
     """Use the verified EOS path; reproduce the archived E2 stop policy for detection."""
+    label = "G0"
 
     def __init__(self, config, adapter, runtime, generation, tokens, effective_stops):
         super().__init__(config.model_id, config.revision, runtime, generation, adapter=adapter)
@@ -246,7 +247,7 @@ class G0Backend(MatchedHFBackend):
         super().load()
         from sentinel.eval.cache_validation import selected_kernels
         from sentinel.eval.preflight import kernels_optimized
-        self.verify_decision_ids("G0 evaluation", scores.decision_token_ids(self._tokenizer), self.expected_decision_ids)
+        self.verify_decision_ids(f"{self.label} evaluation", scores.decision_token_ids(self._tokenizer), self.expected_decision_ids)
         info, devices, kernels = self.describe(), placement(self._model), selected_kernels(self._model)
         dtypes = info["foundation_parameter_dtypes"]
         if (info["resolved_revision"] != self.revision or info["loaded_dtype"] != "bfloat16"
@@ -254,7 +255,7 @@ class G0Backend(MatchedHFBackend):
                 or any(k != "bfloat16" and k.startswith(("float", "bfloat")) for k in dtypes)
                 or devices["offloading"] or set(devices["parameters_by_device"]) != {"cuda"}
                 or len(kernels or {}) != 4 or kernels_optimized(kernels) is not True):
-            raise ValueError("G0 evaluation requires verified BF16 LoRA, GPU placement and optimized kernels")
+            raise ValueError(f"{self.label} evaluation requires verified BF16 LoRA, GPU placement and optimized kernels")
         self.loaded = True
 
 

@@ -17,7 +17,7 @@ from sentinel.garden.supervision import canonical_sha256
 from sentinel.garden.v7_review import _read_private_json, publish_private_json
 from sentinel.garden.v7_semantics import safe_local_path
 from sentinel.train.config import E2_CONFIG, E2PLUS_ARMS, PROJECT_ROOT, load_train_config
-from sentinel.train.data import IGNORE_INDEX, TASKS, complete_pairs, encode_all, encoding_sha256, load_training_data
+from sentinel.train.data import IGNORE_INDEX, TASKS, batches, complete_pairs, encode_all, encoding_sha256, load_training_data
 
 VERSION = "e2plus-matched-v1"
 PRIMARY_STEP = 200
@@ -83,6 +83,26 @@ def decision_shares(examples):
 def _token_lengths(encoded):
     return {"rows": len(encoded), "sum": sum(len(e.input_ids) for e in encoded),
             "median": median([len(e.input_ids) for e in encoded]), "max": max(len(e.input_ids) for e in encoded)}
+
+
+def exposure_at_step(encoded, step, *, seed=1234, accumulation=16):
+    remaining = step
+    counts = defaultdict(Counter)
+    if not encoded or step < 1:
+        raise ValueError("exposure requires a nonempty encoded view and positive checkpoint step")
+    for epoch in range(math.ceil(step / math.ceil(len(encoded) / accumulation))):
+        order = batches(encoded, 1, epoch, seed)
+        observed = order[:remaining * accumulation]
+        for (row,) in observed:
+            scope = "extra_slot" if row.record_id.startswith("e2plus-slot-") else "original_slot"
+            bucket = counts[f"{scope}/{row.task}"]
+            bucket["examples"] += 1
+            bucket["tokens"] += len(row.input_ids)
+            bucket["supervised_tokens"] += len(row.input_ids) - row.prompt_tokens
+        remaining -= math.ceil(len(observed) / accumulation)
+    if remaining:
+        raise ValueError("unable to reproduce the optimizer exposure")
+    return {k: dict(v) for k, v in sorted(counts.items())}
 
 
 def _check_similarity(accepted, originals):
@@ -200,6 +220,8 @@ def matched_views(base, accepted, tokenizer):
         views[arm] = replace(base, train=train, record_ids=ids, sha256=identity, examples_by_task=stats,
                              encoding_digests=digests)
         receipts[arm] = {"data_sha256": identity, "encoding_sha256": digests, "counts": stats,
+                         "checkpoint_exposure": {str(step): exposure_at_step(old + extra_encoded, step)
+                                                 for step in (PRIMARY_STEP, FINAL_STEP)},
                          "token_lengths": _token_lengths(old + extra_encoded),
                          "extra_token_lengths": _token_lengths(extra_encoded),
                          "extra_decision_shares": decision_shares(extra_encoded)}
@@ -243,10 +265,7 @@ def freeze_inputs(rights, reviews, tokenizer_dir):
                    "local_inputs": paths, "input_sha256": input_hashes, "plan": plan}
 
 
-def load_arm(config, path, digest):
-    if (config.e2plus_arm not in E2PLUS_ARMS or
-            config != replace(config_for(config.e2plus_arm), path=config.path)):
-        raise ValueError("use the frozen E2+ arm configuration")
+def load_frozen(path, digest):
     if path is None or not isinstance(digest, str) or not e2plus.SHA256.fullmatch(digest):
         raise ValueError("E2+ requires the frozen readiness path and file SHA256")
     path = _private_file(path)
@@ -262,9 +281,23 @@ def load_arm(config, path, digest):
     views, actual = freeze_inputs(**paths)
     if actual != receipt:
         raise ValueError("E2+ readiness does not reproduce from current governance, data and tokenizer")
-    view = views["control" if config.e2plus_arm == "control" else "data"]
-    return replace(view, readiness_sha256=digest, e2plus={"arm": config.e2plus_arm,
+    return views, receipt
+
+
+def bound_arm(arm, views, receipt, digest):
+    if arm not in E2PLUS_ARMS:
+        raise ValueError("unknown E2+ arm")
+    view = views["control" if arm == "control" else "data"]
+    return replace(view, readiness_sha256=digest, e2plus={"arm": arm,
                    "pairing_sha256": receipt["plan"]["slot_sha256"], "base_data_sha256": g1_regions.BASE_DATA_SHA256})
+
+
+def load_arm(config, path, digest):
+    if (config.e2plus_arm not in E2PLUS_ARMS or
+            config != replace(config_for(config.e2plus_arm), path=config.path)):
+        raise ValueError("use the frozen E2+ arm configuration")
+    views, receipt = load_frozen(path, digest)
+    return bound_arm(config.e2plus_arm, views, receipt, digest)
 
 
 def main(argv=None):

@@ -1315,11 +1315,53 @@ E2PLUS_GPU_APPROVED=1 bash scripts/e2plus_aws.sh train --arm data \
   --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA"
 ```
 
-For later evaluation, use each `checkpoints/step-000200/adapter` in the
-existing scoring and generation commands (see the protocol and the TO1
-section). Both arms need their own validation-only calibration and the same
-BF16/decode and patch/coding settings. Do not start the objective arm or use
-any protected split to compensate for an inconclusive outcome.
+The consolidated CPU evaluation preflight verifies the two completed Step-200
+adapters, all hashes in the training checkpoints, the existing development and
+validation inputs, tokenizer/stop contract and the offline coding sandbox.
+Use the same budget arguments for preflight, evaluation and every resume. Only
+after separate evaluation approval, run the second command:
+
+```bash
+bash scripts/e2plus_aws.sh eval-preflight \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA" \
+  --hourly-usd 1.861 --max-hours 5 --max-usd 9.305
+
+E2PLUS_EVAL_APPROVED=1 bash scripts/e2plus_aws.sh evaluate \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA" \
+  --hourly-usd 1.861 --max-hours 5 --max-usd 9.305
+```
+
+Per-case checkpointing covers decision scores, generated responses and patches.
+The 16-task coding stage restarts if interrupted while incomplete. Run the
+same evaluation command to resume. Both arms share one persistent budget
+ledger (maximum 5 hours, also bounded by the chosen dollar cap). A timeout
+ends the supervisor worker, not the AWS instance. Output is written privately
+under `runs/eval/e2plus-v2/primary/$E2PLUS_SHA/`. Only `shareable.json`
+contains the validated aggregate comparison; do not share case output.
+A software pause does not extend the budget or establish a failed scientific
+result.
+
+Both arms score the unchanged 146 validation and 239 development cases in
+native BF16, using the E2 non-thinking/greedy contract and identical stop
+and generation caps (384 for detection/coding, 1024 for patch), with a single
+matching execution environment and native cache on. Calibration is learned
+on validation separately per adapter. The report includes raw-ranking
+cross-pair AUC, pair ordering, and recall at an identical interpolated 15% FPR
+using decision scores. The latter uses labels as a diagnostic only, never
+for the deployed bias. Generated metrics (including strict recall, CWE/span,
+abstention and validity), patch/coding results and paired uncertainty
+remain separate. No protected files are opened.
+
+Predeclare advancement (pilot only): at least +8 pp development recall
+and a paired 95% recall-difference interval above zero; development FPR
+no more than +2 pp and at most 20%; no strict-recall loss; cross-pair AUC
+at most 0.01 lower and strict pair ordering at most 3 pp lower on each
+split; at most 2% invalid; at most one lost coding task and at most
+5 pp patch application loss. Patch application does not prove security.
+On 113 positives +8 pp needs at least 10 net detections; 99 negatives
+mean that +2 pp permits at most one net additional false positive.
+These are E2+ pilot gates, not changes to any historical adoption
+or release threshold. A passing seed does not authorize deployment.
 
 Historical E2 ran in 2.78 hours on the L40S. As a planning envelope, reserve
 3–3.5 hours of training and 1–2.5 hours of evaluation per arm, or 8–12 GPU
@@ -1331,3 +1373,40 @@ Stop on readiness or provenance mismatch, GPU offloading or missing optimized
 kernels, memory exhaustion, non-finite loss, or incomplete evaluation.
 Keep receipts/checkpoints, do not relax gates, and remember that stopping the
 process does not stop AWS billing.
+
+
+### E2+ v2 candidate and rights review
+
+Start here before trying a freeze. Read [the authored candidate protocol](E2PLUS_AUTHORED_V2.md).
+The consolidated package only inspects the existing cache, original committed
+metadata and pinned local tokenizer. It preserves current artifacts. Use a
+new output name for each version, and send only sanitized aggregates outside AWS.
+
+```bash
+cd ~/quantum-sentinel-alpha
+bash scripts/e2plus_aws.sh review --out runs/garden/e2plus/review-v2.json
+```
+
+Its repository groups include committed hashes, existing rights evidence,
+actual cached license witnesses if available, source status and unresolved
+per-file scope. After genuine rights review, supply the existing-schema
+`--rights runs/garden/e2plus/rights.yaml` and another `--out`. The same
+package contains a pending v1 ledger for verified source excerpts. Export its
+ledger object locally and record the actual qualified decisions; only that
+ledger and the reviewed supplemental rights file are inputs to the existing
+v1 freeze. A training refusal is correct when either is missing. Do not
+substitute other file revisions or invent a hash/approval.
+
+The authored suite is independent, contains no third-party source and can
+also be reproduced on a compatible Linux host with the existing pinned image
+and Node/Go toolchains:
+
+```bash
+bash scripts/e2plus_aws.sh authored-verify --out runs/garden/e2plus/authored-v2-verification.json
+```
+
+No v2 authored cases enter the v1 training loader. Do not pass evaluation-only
+families to a model-training job. A future alternative qualification requires
+an explicit owner decision. The separate objective arm requires passing
+primary advancement plus explicit objective approval; use the same frozen
+data as the data arm and set `--mode objective` for its later evaluation.

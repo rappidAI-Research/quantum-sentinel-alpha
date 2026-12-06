@@ -360,7 +360,8 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
     import torch
 
     path = output_dir / "checkpoints" / f"step-{state.step:06d}"
-    if ("supervision_layer" in provenance or "cohort" in provenance) and path.exists():
+    bound = any(key in provenance for key in ("supervision_layer", "cohort", "e2plus"))
+    if bound and path.exists():
         verify_checkpoint_files(path)
         check_resume_provenance(path, provenance)
         return path
@@ -368,14 +369,15 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
     if tmp.exists():
         shutil.rmtree(tmp)
     save_adapter(model, tmp / "adapter")
-    if "supervision_layer" in provenance or "cohort" in provenance:
+    if bound:
         (tmp / "adapter" / "training_run.json").write_text(json.dumps({
             "base_model": provenance["base_model"], "base_revision": provenance["base_revision"],
             "data_sha256": provenance["data_sha256"],
             "prompt_version": supervision_prompt_version(provenance.get("supervision_layer")),
             "patch_prompt_version": PATCH_PROMPT_VERSION,
             **({"checkpoint_step": state.step} if ("semantic_evaluation" in provenance
-                or (provenance.get("supervision_layer") or {}).get("layer") == G0_LAYER) else {}),
+                or "e2plus" in provenance or (provenance.get("supervision_layer") or {}).get("layer") == G0_LAYER) else {}),
+            **({"config_sha256": provenance["config_sha256"], "e2plus": provenance["e2plus"]} if "e2plus" in provenance else {}),
             **{key: provenance[key] for key in ("supervision_layer", "cohort", "readiness_sha256", "objective", "encoding_digests", "activation_sha256", "semantic_evaluation", "decision_token_ids") if key in provenance},
         }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     torch.save(
@@ -701,6 +703,10 @@ def train(
         if config.e2plus_arm == "objective" and os.environ.get("E2PLUS_OBJECTIVE_APPROVED") != "1":
             raise ValueError("E2+ objective is a separate experiment requiring its own approval")
         data = load_arm(config, e2plus_readiness, e2plus_readiness_sha256)
+        if config.e2plus_arm == "objective":
+            from sentinel.eval.e2plus import require_primary_advancement
+
+            require_primary_advancement(data.readiness_sha256)
         guard_tree(config.output_dir)
         guard = exclusive_training_run(config, resume=resume, experiment="E2+ arm")
     if data is None:
@@ -1056,6 +1062,9 @@ def _train(
                     **({"cohort": data.cohort, "readiness_sha256": data.readiness_sha256} if data.cohort else {}),
                     **({"readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
                         "objective": config.objective.as_dict(), "checkpoint_step": state.step} if g0 else {}),
+                    **({"e2plus": data.e2plus, "config_sha256": config.sha256,
+                        "readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
+                        "objective": config.objective.as_dict(), "checkpoint_step": state.step} if e2plus else {}),
                     **({"semantic_evaluation": provenance["semantic_evaluation"], "checkpoint_step": state.step,
                         "decision_token_ids": decision_ids} if semantic else {}),
                     "patch_prompt_version": PATCH_PROMPT_VERSION if "patch" in data.tasks else None,

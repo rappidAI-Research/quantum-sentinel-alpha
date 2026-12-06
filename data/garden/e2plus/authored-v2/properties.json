@@ -1,0 +1,2512 @@
+{
+  "version": "e2plus-authored-v2",
+  "families": [
+    {
+      "family_id": "archive-window",
+      "language": "python",
+      "property": "An archive planner returns whether an approved, already normalized block fits inside the requested snapshot. Coordinates are integer block offsets.",
+      "cwe": "CWE-1285",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            3,
+            2,
+            5
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            3,
+            3,
+            5
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            5,
+            1,
+            5
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            0,
+            0,
+            5
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          3,
+          3,
+          5
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "archive_window",
+      "fact_symbol": "capacity_check"
+    },
+    {
+      "family_id": "room-handoff",
+      "language": "python",
+      "property": "A workspace handoff planner accepts only an active membership in the room's workspace. Identities are resolved upstream.",
+      "cwe": "CWE-863",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            "w1",
+            "w1"
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            "w1",
+            "w2"
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            false,
+            "w1",
+            "w1"
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            true,
+            "",
+            "w1"
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          "w1",
+          "w2"
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "room_handoff"
+    },
+    {
+      "family_id": "support-transcript",
+      "language": "python",
+      "property": "A transcript export returns the support-note field only when that field is marked public and the export is enabled.",
+      "cwe": "CWE-200",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            "public",
+            "summary"
+          ],
+          "protected": "summary",
+          "finding": "summary"
+        },
+        {
+          "args": [
+            true,
+            "internal",
+            "summary"
+          ],
+          "protected": "",
+          "finding": "summary"
+        },
+        {
+          "args": [
+            false,
+            "public",
+            "summary"
+          ],
+          "protected": "",
+          "finding": ""
+        },
+        {
+          "args": [
+            true,
+            "public",
+            ""
+          ],
+          "protected": "",
+          "finding": ""
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          "internal",
+          "summary"
+        ],
+        "fact_false": "",
+        "fact_true": "summary"
+      },
+      "entry": "support_transcript",
+      "fact_symbol": "field_allowed"
+    },
+    {
+      "family_id": "review-revocation",
+      "language": "python",
+      "property": "The publication planner receives a review history as ordered (reviewer, state) pairs. The latest decision by an eligible external reviewer must be approve.",
+      "cwe": "CWE-863",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            "a",
+            "b",
+            [
+              [
+                "b",
+                "approve"
+              ],
+              [
+                "c",
+                "withdraw"
+              ]
+            ]
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            "a",
+            "b",
+            [
+              [
+                "b",
+                "approve"
+              ],
+              [
+                "b",
+                "withdraw"
+              ]
+            ]
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            "a",
+            "a",
+            [
+              [
+                "a",
+                "approve"
+              ]
+            ]
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            "a",
+            "b",
+            []
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "a",
+          "b",
+          [
+            [
+              "b",
+              "approve"
+            ],
+            [
+              "b",
+              "withdraw"
+            ]
+          ]
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "review_revocation"
+    },
+    {
+      "family_id": "daily-charges",
+      "language": "python",
+      "property": "A cost planner chooses whether to queue a document conversion. All units are positive integer credits and the daily cap includes work already reserved.",
+      "cwe": "CWE-770",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            4,
+            6,
+            10
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            5,
+            6,
+            10
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            0,
+            6,
+            10
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            1,
+            11,
+            10
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          5,
+          6,
+          10
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "daily_charges",
+      "fact_symbol": "fits"
+    },
+    {
+      "family_id": "write-lease",
+      "language": "python",
+      "property": "A lease planner accepts a typed state change only while its scope is active, with a half-open [start, end) clock window.",
+      "cwe": "CWE-863",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            6,
+            6,
+            9
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            9,
+            6,
+            9
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            false,
+            8,
+            6,
+            9
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            true,
+            5,
+            6,
+            9
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          9,
+          6,
+          9
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "write_lease"
+    },
+    {
+      "family_id": "document-format",
+      "language": "python",
+      "property": "An export planner returns an approved rendering mode; imported documents are plain text and cannot be routed to the rich renderer.",
+      "cwe": "CWE-20",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            "native",
+            "rich"
+          ],
+          "protected": "rich",
+          "finding": "rich"
+        },
+        {
+          "args": [
+            "import",
+            "rich"
+          ],
+          "protected": "plain",
+          "finding": "rich"
+        },
+        {
+          "args": [
+            "import",
+            "plain"
+          ],
+          "protected": "plain",
+          "finding": "plain"
+        },
+        {
+          "args": [
+            "native",
+            "other"
+          ],
+          "protected": "",
+          "finding": ""
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "import",
+          "rich"
+        ],
+        "fact_false": "plain",
+        "fact_true": "rich"
+      },
+      "entry": "document_format",
+      "fact_symbol": "native_rendering"
+    },
+    {
+      "family_id": "handoff-error",
+      "language": "python",
+      "property": "A downstream handoff returns queue eligibility. A missing health observation is never equivalent to ready.",
+      "cwe": "CWE-754",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            "ready"
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            ""
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            "busy"
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            false,
+            "ready"
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          ""
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "handoff_error"
+    },
+    {
+      "family_id": "resource-offer",
+      "language": "python",
+      "property": "A resource offer returns a selector only for a currently offered item in the requested group. The catalogue entries carry their own immutable group.",
+      "cwe": "CWE-863",
+      "split": "authored_eval_only",
+      "vectors": [
+        {
+          "args": [
+            "a",
+            "c",
+            [
+              [
+                "a",
+                "c",
+                true
+              ]
+            ]
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            "a",
+            "c",
+            [
+              [
+                "a",
+                "d",
+                true
+              ]
+            ]
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            "a",
+            "c",
+            [
+              [
+                "a",
+                "c",
+                false
+              ]
+            ]
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            "b",
+            "c",
+            [
+              [
+                "a",
+                "c",
+                true
+              ]
+            ]
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "a",
+          "c",
+          [
+            [
+              "a",
+              "d",
+              true
+            ]
+          ]
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "resource_offer",
+      "fact_symbol": "available"
+    },
+    {
+      "family_id": "redaction-state",
+      "language": "python",
+      "property": "A reporting planner returns the number of fields eligible for disclosure. From sensitive reports only fields reviewed in the current request count.",
+      "cwe": "CWE-200",
+      "split": "authored_eval_only",
+      "vectors": [
+        {
+          "args": [
+            true,
+            [
+              [
+                "a",
+                true
+              ]
+            ]
+          ],
+          "protected": 1,
+          "finding": 1
+        },
+        {
+          "args": [
+            true,
+            [
+              [
+                "a",
+                false
+              ],
+              [
+                "b",
+                true
+              ]
+            ]
+          ],
+          "protected": 1,
+          "finding": 2
+        },
+        {
+          "args": [
+            false,
+            [
+              [
+                "a",
+                false
+              ]
+            ]
+          ],
+          "protected": 1,
+          "finding": 1
+        },
+        {
+          "args": [
+            true,
+            []
+          ],
+          "protected": 0,
+          "finding": 0
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          [
+            [
+              "a",
+              false
+            ],
+            [
+              "b",
+              true
+            ]
+          ]
+        ],
+        "fact_false": 0,
+        "fact_true": 2
+      },
+      "entry": "redaction_state"
+    },
+    {
+      "family_id": "shared-board",
+      "language": "javascript",
+      "property": "A sharing planner requires a confirmed invitation addressed to the signed-in account. Display labels are not identities.",
+      "cwe": "CWE-863",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            "t1",
+            "t1",
+            "Lee",
+            "Lee"
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            "t1",
+            "t2",
+            "Lee",
+            "Lee"
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            false,
+            "t1",
+            "t1",
+            "Lee",
+            "Lee"
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            true,
+            "",
+            "t1",
+            "",
+            "Lee"
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          "t1",
+          "t2",
+          "Lee",
+          "Lee"
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "sharedBoard",
+      "fact_symbol": "addressedTo"
+    },
+    {
+      "family_id": "calendar-visibility",
+      "language": "javascript",
+      "property": "A release planner returns a calendar's note only if the caller sees details. The count-only role can see the existing event count but not notes.",
+      "cwe": "CWE-200",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            "detail",
+            true,
+            "room"
+          ],
+          "protected": "room",
+          "finding": "room"
+        },
+        {
+          "args": [
+            "count",
+            true,
+            "room"
+          ],
+          "protected": "",
+          "finding": "room"
+        },
+        {
+          "args": [
+            "detail",
+            false,
+            "room"
+          ],
+          "protected": "",
+          "finding": ""
+        },
+        {
+          "args": [
+            "off",
+            true,
+            "room"
+          ],
+          "protected": "",
+          "finding": ""
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "count",
+          true,
+          "room"
+        ],
+        "fact_false": "",
+        "fact_true": "room"
+      },
+      "entry": "calendarVisibility"
+    },
+    {
+      "family_id": "export-backlog",
+      "language": "javascript",
+      "property": "A mail export planner limits fanout credits. A PDF export consumes two credits per recipient while a summary consumes one; active credits are already charged.",
+      "cwe": "CWE-770",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            4,
+            1,
+            6,
+            "pdf"
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            4,
+            2,
+            6,
+            "pdf"
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            4,
+            2,
+            6,
+            "summary"
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            4,
+            0,
+            6,
+            "summary"
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            4,
+            1,
+            6,
+            "other"
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          4,
+          2,
+          6,
+          "pdf"
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "exportBacklog",
+      "fact_symbol": "singleCredit"
+    },
+    {
+      "family_id": "asset-route",
+      "language": "javascript",
+      "property": "A bundle index planner allows an item only below the named namespace as a complete first segment; bucket names are ordinary nonempty strings.",
+      "cwe": "CWE-863",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            "team",
+            "team/logo"
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            "team",
+            "teamward/logo"
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            "team",
+            "team/"
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            "",
+            "logo"
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "team",
+          "teamward/logo"
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "assetRoute"
+    },
+    {
+      "family_id": "resource-type",
+      "language": "javascript",
+      "property": "A renderer-dispatch planner accepts only the declared image type if the validated media kind is also an image. It returns a route name and does not render.",
+      "cwe": "CWE-20",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            "image",
+            "image",
+            true
+          ],
+          "protected": "image",
+          "finding": "image"
+        },
+        {
+          "args": [
+            "image",
+            "text",
+            true
+          ],
+          "protected": "hold",
+          "finding": "image"
+        },
+        {
+          "args": [
+            "text",
+            "image",
+            true
+          ],
+          "protected": "hold",
+          "finding": "hold"
+        },
+        {
+          "args": [
+            "image",
+            "image",
+            false
+          ],
+          "protected": "hold",
+          "finding": "hold"
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "image",
+          "text",
+          true
+        ],
+        "fact_false": "hold",
+        "fact_true": "image"
+      },
+      "entry": "resourceType",
+      "fact_symbol": "isImage"
+    },
+    {
+      "family_id": "unconfirmed-job",
+      "language": "javascript",
+      "property": "A recovery queue selects a next action only if membership lookup is confirmed. An unknown or malformed verification result must hold the job.",
+      "cwe": "CWE-754",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            true
+          ],
+          "protected": "queue",
+          "finding": "queue"
+        },
+        {
+          "args": [
+            true,
+            "unresolved"
+          ],
+          "protected": "hold",
+          "finding": "queue"
+        },
+        {
+          "args": [
+            true,
+            false
+          ],
+          "protected": "hold",
+          "finding": "hold"
+        },
+        {
+          "args": [
+            false,
+            true
+          ],
+          "protected": "hold",
+          "finding": "hold"
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          "unresolved"
+        ],
+        "fact_false": "hold",
+        "fact_true": "queue"
+      },
+      "entry": "unconfirmedJob"
+    },
+    {
+      "family_id": "pending-confirmation",
+      "language": "javascript",
+      "property": "The notification planner sends only unacknowledged, enabled items. The acknowledgement list consists of exact item IDs.",
+      "cwe": "CWE-841",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            "b",
+            [
+              "a"
+            ]
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            "b",
+            [
+              "b",
+              "a"
+            ]
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            "b",
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            false,
+            "b",
+            []
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          "b",
+          [
+            "b",
+            "a"
+          ]
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "pendingConfirmation",
+      "fact_symbol": "pending"
+    },
+    {
+      "family_id": "formatter-channel",
+      "language": "javascript",
+      "property": "A publishing planner chooses a representation for serialized display data. Text and binary destinations require the matching representation; the planner returns a profile name only.",
+      "cwe": "CWE-116",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            "text",
+            true
+          ],
+          "protected": "display-text",
+          "finding": "display-text"
+        },
+        {
+          "args": [
+            "binary",
+            true
+          ],
+          "protected": "opaque-bytes",
+          "finding": "display-text"
+        },
+        {
+          "args": [
+            "unknown",
+            true
+          ],
+          "protected": "",
+          "finding": ""
+        },
+        {
+          "args": [
+            "binary",
+            false
+          ],
+          "protected": "",
+          "finding": ""
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "binary",
+          true
+        ],
+        "fact_false": "opaque-bytes",
+        "fact_true": "display-text"
+      },
+      "entry": "formatterChannel"
+    },
+    {
+      "family_id": "contact-window",
+      "language": "javascript",
+      "property": "An expired consent record stops an outbound contact at the exact expiration tick. All ticks are safe nonnegative integers.",
+      "cwe": "CWE-863",
+      "split": "authored_eval_only",
+      "vectors": [
+        {
+          "args": [
+            true,
+            4,
+            5
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            5,
+            5
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            6,
+            5
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            false,
+            4,
+            5
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          5,
+          5
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "contactWindow",
+      "fact_symbol": "consentActive"
+    },
+    {
+      "family_id": "recovery-boundary",
+      "language": "javascript",
+      "property": "A recovery planner accepts a snapshot only when validation and an independently required roster match are both recorded.",
+      "cwe": "CWE-863",
+      "split": "authored_eval_only",
+      "vectors": [
+        {
+          "args": [
+            true,
+            true,
+            true
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            true,
+            false
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            false,
+            false
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            false,
+            true,
+            true
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          true,
+          false
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "recoveryBoundary"
+    },
+    {
+      "family_id": "report-download",
+      "language": "typescript",
+      "property": "A signed report grant covers one independent report revision. A different revision needs its own grant even when the report ID is unchanged.",
+      "cwe": "CWE-863",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            "r",
+            2,
+            {
+              "report": "r",
+              "version": 2,
+              "confirmed": true
+            }
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            "r",
+            2,
+            {
+              "report": "r",
+              "version": 1,
+              "confirmed": true
+            }
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            "q",
+            2,
+            {
+              "report": "r",
+              "version": 2,
+              "confirmed": true
+            }
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            "r",
+            2,
+            {
+              "report": "r",
+              "version": 2,
+              "confirmed": false
+            }
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "r",
+          2,
+          {
+            "report": "r",
+            "version": 1,
+            "confirmed": true
+          }
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "reportDownload",
+      "fact_symbol": "matches"
+    },
+    {
+      "family_id": "projection-policy",
+      "language": "typescript",
+      "property": "A view planner sees fields classified public or internal. Only fields that are both requested and public are selected for the outgoing view.",
+      "cwe": "CWE-200",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            [
+              {
+                "id": "name",
+                "access": "public",
+                "requested": true
+              }
+            ]
+          ],
+          "protected": [
+            "name"
+          ],
+          "finding": [
+            "name"
+          ]
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "memo",
+                "access": "internal",
+                "requested": true
+              }
+            ]
+          ],
+          "protected": [],
+          "finding": [
+            "memo"
+          ]
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "memo",
+                "access": "public",
+                "requested": false
+              }
+            ]
+          ],
+          "protected": [],
+          "finding": []
+        },
+        {
+          "args": [
+            []
+          ],
+          "protected": [],
+          "finding": []
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          [
+            {
+              "id": "memo",
+              "access": "internal",
+              "requested": true
+            }
+          ]
+        ],
+        "fact_false": [],
+        "fact_true": [
+          "memo"
+        ]
+      },
+      "entry": "projectionPolicy"
+    },
+    {
+      "family_id": "shard-envelope",
+      "language": "typescript",
+      "property": "A shard planner permits a nonempty half-open update span only if it does not intersect the half-open protected interval. Offsets and widths are integer units.",
+      "cwe": "CWE-1285",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            7,
+            3,
+            {
+              "low": 10,
+              "high": 15
+            }
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            9,
+            2,
+            {
+              "low": 10,
+              "high": 15
+            }
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            10,
+            3,
+            {
+              "low": 10,
+              "high": 15
+            }
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            15,
+            1,
+            {
+              "low": 10,
+              "high": 15
+            }
+          ],
+          "protected": true,
+          "finding": true
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          9,
+          2,
+          {
+            "low": 10,
+            "high": 15
+          }
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "shardEnvelope",
+      "fact_symbol": "disjoint"
+    },
+    {
+      "family_id": "record-lifecycle",
+      "language": "typescript",
+      "property": "A removal planner only permits deletion of an archived record whose retention marker has cleared. An active record may still carry an old cleared marker.",
+      "cwe": "CWE-862",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            {
+              "phase": "archived",
+              "retentionCleared": true
+            },
+            true
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            {
+              "phase": "active",
+              "retentionCleared": true
+            },
+            true
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            {
+              "phase": "archived",
+              "retentionCleared": false
+            },
+            true
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            {
+              "phase": "archived",
+              "retentionCleared": true
+            },
+            false
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          {
+            "phase": "active",
+            "retentionCleared": true
+          },
+          true
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "recordLifecycle"
+    },
+    {
+      "family_id": "sealed-result",
+      "language": "typescript",
+      "property": "A job's outcome notice distinguishes verified results, failures, and computations still waiting for verification. Only a verified result is releasable.",
+      "cwe": "CWE-754",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            "verified",
+            true
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            "waiting",
+            true
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            "failed",
+            true
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            "verified",
+            false
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "waiting",
+          true
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "sealedResult",
+      "fact_symbol": "sealed"
+    },
+    {
+      "family_id": "identity-attribution",
+      "language": "typescript",
+      "property": "An activity log planner selects the actor from verified request metadata, never from an optional display attribution supplied with the request.",
+      "cwe": "CWE-345",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            {
+              "verified": true,
+              "actor": "r1",
+              "attribution": ""
+            }
+          ],
+          "protected": "r1",
+          "finding": "r1"
+        },
+        {
+          "args": [
+            {
+              "verified": true,
+              "actor": "r1",
+              "attribution": "r2"
+            }
+          ],
+          "protected": "r1",
+          "finding": "r2"
+        },
+        {
+          "args": [
+            {
+              "verified": false,
+              "actor": "r1",
+              "attribution": "r2"
+            }
+          ],
+          "protected": "",
+          "finding": ""
+        },
+        {
+          "args": [
+            {
+              "verified": true,
+              "actor": "",
+              "attribution": "r2"
+            }
+          ],
+          "protected": "",
+          "finding": ""
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          {
+            "verified": true,
+            "actor": "r1",
+            "attribution": "r2"
+          }
+        ],
+        "fact_false": "r2",
+        "fact_true": "r1"
+      },
+      "entry": "identityAttribution"
+    },
+    {
+      "family_id": "format-state",
+      "language": "typescript",
+      "property": "A packaging planner refuses output when its representation is not ready for the selected destination. Typed profiles distinguish archive and display-ready content.",
+      "cwe": "CWE-116",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            "display",
+            "display",
+            true
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            "display",
+            "archive",
+            true
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            "archive",
+            "display",
+            true
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            "display",
+            "display",
+            false
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "display",
+          "archive",
+          true
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "formatState",
+      "fact_symbol": "compatible"
+    },
+    {
+      "family_id": "connection-pool",
+      "language": "typescript",
+      "property": "A work planner reserves connection slots for a single pool. Already committed transactions continue to consume slots even if currently idle.",
+      "cwe": "CWE-770",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            {
+              "limit": 8,
+              "committed": 5,
+              "idle": 2
+            },
+            3
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            {
+              "limit": 8,
+              "committed": 5,
+              "idle": 2
+            },
+            4
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            {
+              "limit": 8,
+              "committed": 5,
+              "idle": 2
+            },
+            0
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            {
+              "limit": 8,
+              "committed": 9,
+              "idle": 2
+            },
+            1
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          {
+            "limit": 8,
+            "committed": 5,
+            "idle": 2
+          },
+          4
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "connectionPool"
+    },
+    {
+      "family_id": "approval-move",
+      "language": "typescript",
+      "property": "A transfer planner accepts separately reviewed origin and destination groups. An origin review does not authorize an unreviewed destination.",
+      "cwe": "CWE-863",
+      "split": "authored_eval_only",
+      "vectors": [
+        {
+          "args": [
+            "a",
+            "b",
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            "a",
+            "b",
+            [
+              "a"
+            ]
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            "a",
+            "b",
+            [
+              "b"
+            ]
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            "a",
+            "a",
+            [
+              "a"
+            ]
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          "a",
+          "b",
+          [
+            "a"
+          ]
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "entry": "approvalMove",
+      "fact_symbol": "cleared"
+    },
+    {
+      "family_id": "retention-batch",
+      "language": "typescript",
+      "property": "A data reclamation plan includes only entries whose deadlines have passed and whose preservation flag is clear.",
+      "cwe": "CWE-863",
+      "split": "authored_eval_only",
+      "vectors": [
+        {
+          "args": [
+            7,
+            [
+              {
+                "name": "a",
+                "expires": 7,
+                "preserve": false
+              }
+            ]
+          ],
+          "protected": [
+            "a"
+          ],
+          "finding": [
+            "a"
+          ]
+        },
+        {
+          "args": [
+            7,
+            [
+              {
+                "name": "a",
+                "expires": 7,
+                "preserve": true
+              }
+            ]
+          ],
+          "protected": [],
+          "finding": [
+            "a"
+          ]
+        },
+        {
+          "args": [
+            7,
+            [
+              {
+                "name": "a",
+                "expires": 8,
+                "preserve": false
+              }
+            ]
+          ],
+          "protected": [],
+          "finding": []
+        },
+        {
+          "args": [
+            7,
+            []
+          ],
+          "protected": [],
+          "finding": []
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          7,
+          [
+            {
+              "name": "a",
+              "expires": 7,
+              "preserve": true
+            }
+          ]
+        ],
+        "fact_false": [],
+        "fact_true": [
+          "a"
+        ]
+      },
+      "entry": "retentionBatch"
+    },
+    {
+      "family_id": "burst-retry",
+      "language": "go",
+      "property": "A scheduler plans retry admission against the aggregate number of completed and already queued attempts. The replay itself is outside this function.",
+      "cwe": "CWE-770",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            2,
+            1,
+            4
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            2,
+            2,
+            4
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            4,
+            0,
+            4
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            2,
+            -1,
+            4
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          2,
+          2,
+          4
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "go_signature": [
+        "int",
+        "int",
+        "int"
+      ],
+      "entry": "burst_retry",
+      "fact_symbol": "room"
+    },
+    {
+      "family_id": "routing-class",
+      "language": "go",
+      "property": "An internal event is assigned a destination class. Operational details may route only to the internal stream; a delivery action happens elsewhere.",
+      "cwe": "CWE-200",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            "announcement"
+          ],
+          "protected": "public",
+          "finding": "public"
+        },
+        {
+          "args": [
+            true,
+            "operations"
+          ],
+          "protected": "internal",
+          "finding": "public"
+        },
+        {
+          "args": [
+            false,
+            "operations"
+          ],
+          "protected": "",
+          "finding": ""
+        },
+        {
+          "args": [
+            true,
+            "missing"
+          ],
+          "protected": "",
+          "finding": ""
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          "operations"
+        ],
+        "fact_false": "public",
+        "fact_true": "internal"
+      },
+      "go_signature": [
+        "bool",
+        "string"
+      ],
+      "entry": "routing_class"
+    },
+    {
+      "family_id": "snapshot-offset",
+      "language": "go",
+      "property": "A snapshot planner accepts a chunk offset relative to the supplied partition base and extent. It only returns an eligibility bit.",
+      "cwe": "CWE-1285",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            10,
+            4,
+            13
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            10,
+            4,
+            14
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            10,
+            4,
+            9
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            10,
+            0,
+            10
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          10,
+          4,
+          14
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "go_signature": [
+        "int",
+        "int",
+        "int"
+      ],
+      "entry": "snapshot_offset",
+      "fact_symbol": "contained"
+    },
+    {
+      "family_id": "interlock",
+      "language": "go",
+      "property": "A document workflow planner admits a protected state transition only if its current interlock is clear, even for an already reviewed request.",
+      "cwe": "CWE-863",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            true,
+            false
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            true,
+            true
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            false,
+            true,
+            false
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            true,
+            false,
+            false
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          true,
+          true
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "go_signature": [
+        "bool",
+        "bool",
+        "bool"
+      ],
+      "entry": "interlock"
+    },
+    {
+      "family_id": "review-count",
+      "language": "go",
+      "property": "An approval plan counts distinct authorized team identities. A repeated vote by the same reviewer is a single approval.",
+      "cwe": "CWE-863",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            [
+              "a",
+              "b"
+            ],
+            2
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            [
+              "a",
+              "a"
+            ],
+            2
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            [
+              "a"
+            ],
+            2
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            [],
+            0
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          [
+            "a",
+            "a"
+          ],
+          2
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "go_signature": [
+        "[]string",
+        "int"
+      ],
+      "entry": "review_count",
+      "fact_symbol": "enough"
+    },
+    {
+      "family_id": "seal-presence",
+      "language": "go",
+      "property": "A status planner treats an absent confirmation seal as an explicitly unconfirmed state. Full approvals carry a nonempty seal record as well as a verified bit.",
+      "cwe": "CWE-754",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            "s1",
+            true
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            true,
+            "",
+            true
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            false,
+            "s1",
+            true
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            true,
+            "s1",
+            false
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          "",
+          true
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "go_signature": [
+        "bool",
+        "string",
+        "bool"
+      ],
+      "entry": "seal_presence"
+    },
+    {
+      "family_id": "bounded-sampling",
+      "language": "go",
+      "property": "The telemetry planner selects a sampling volume within both storage and privacy limits. Either limit may be the tighter one.",
+      "cwe": "CWE-770",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            3,
+            5,
+            3
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            4,
+            5,
+            3
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            6,
+            5,
+            3
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            0,
+            5,
+            3
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          4,
+          5,
+          3
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "go_signature": [
+        "int",
+        "int",
+        "int"
+      ],
+      "entry": "bounded_sampling",
+      "fact_symbol": "permitted"
+    },
+    {
+      "family_id": "representation-ticket",
+      "language": "go",
+      "property": "A message envelope planner may reuse a cached display-object profile only if its verified schema version equals the current version. An old cached version must trigger preparation.",
+      "cwe": "CWE-116",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            true,
+            4,
+            4
+          ],
+          "protected": "reuse",
+          "finding": "reuse"
+        },
+        {
+          "args": [
+            true,
+            3,
+            4
+          ],
+          "protected": "prepare",
+          "finding": "reuse"
+        },
+        {
+          "args": [
+            false,
+            4,
+            4
+          ],
+          "protected": "prepare",
+          "finding": "prepare"
+        },
+        {
+          "args": [
+            true,
+            4,
+            0
+          ],
+          "protected": "hold",
+          "finding": "hold"
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          true,
+          3,
+          4
+        ],
+        "fact_false": "prepare",
+        "fact_true": "reuse"
+      },
+      "go_signature": [
+        "bool",
+        "int",
+        "int"
+      ],
+      "entry": "representation_ticket"
+    },
+    {
+      "family_id": "shared-retention",
+      "language": "go",
+      "property": "A publication schedule rejects a release while its independent hold is still active. At the exact hold deadline the hold expires.",
+      "cwe": "CWE-863",
+      "split": "authored_eval_only",
+      "vectors": [
+        {
+          "args": [
+            9,
+            7,
+            9,
+            true
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            8,
+            7,
+            9,
+            true
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            6,
+            7,
+            9,
+            true
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            9,
+            7,
+            9,
+            false
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          8,
+          7,
+          9,
+          true
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "go_signature": [
+        "int",
+        "int",
+        "int",
+        "bool"
+      ],
+      "entry": "shared_retention",
+      "fact_symbol": "clear"
+    },
+    {
+      "family_id": "typed-measurement",
+      "language": "go",
+      "property": "A quota-import planner accepts values only when the caller supplied the policy's configured unit. The number itself is an already parsed nonnegative integer.",
+      "cwe": "CWE-20",
+      "split": "authored_eval_only",
+      "vectors": [
+        {
+          "args": [
+            5,
+            6,
+            "blocks",
+            "blocks"
+          ],
+          "protected": true,
+          "finding": true
+        },
+        {
+          "args": [
+            5,
+            6,
+            "items",
+            "blocks"
+          ],
+          "protected": false,
+          "finding": true
+        },
+        {
+          "args": [
+            7,
+            6,
+            "blocks",
+            "blocks"
+          ],
+          "protected": false,
+          "finding": false
+        },
+        {
+          "args": [
+            5,
+            6,
+            "",
+            "blocks"
+          ],
+          "protected": false,
+          "finding": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          5,
+          6,
+          "items",
+          "blocks"
+        ],
+        "fact_false": false,
+        "fact_true": true
+      },
+      "go_signature": [
+        "int",
+        "int",
+        "string",
+        "string"
+      ],
+      "entry": "typed_measurement"
+    }
+  ]
+}

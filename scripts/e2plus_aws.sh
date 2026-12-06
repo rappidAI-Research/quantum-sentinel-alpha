@@ -11,7 +11,16 @@ case "$stage" in
   intake|prepare)
     exec "$py" -B -m sentinel.garden.e2plus "$stage" "$@"
     ;;
-  preflight|freeze)
+  authored-verify)
+    exec "$py" -B -m sentinel.garden.e2plus_authored "$@"
+    ;;
+  eval-preflight)
+    exec "$py" -B -m sentinel.eval.e2plus preflight "$@"
+    ;;
+  evaluate)
+    exec "$py" -B -m sentinel.eval.e2plus evaluate "$@"
+    ;;
+  preflight|freeze|review)
     tok="${E2PLUS_TOKENIZER_DIR:-${SENTINEL_FOUNDATION_DIR:-}}"
     if [ -z "$tok" ]; then
       tok=$("$py" -B - <<'PY'
@@ -22,6 +31,9 @@ c = load_train_config(E2_CONFIG)
 print(snapshot_download(c.model_id, revision=c.revision, local_files_only=True))
 PY
 )
+    fi
+    if [ "$stage" = "review" ]; then
+      exec "$py" -B -m sentinel.garden.e2plus_review --tokenizer-dir "$tok" "$@"
     fi
     exec "$py" -B -m sentinel.train.e2plus "$stage" --tokenizer-dir "$tok" "$@"
     ;;
@@ -37,7 +49,7 @@ PY
       "$py" -B -m sentinel.train.e2plus "$stage" "$@"
     ;;
   *)
-    echo "Usage: $0 [intake|preflight|prepare|freeze|dry-run|train] [options]" >&2
+    echo "Usage: $0 [intake|preflight|prepare|review|authored-verify|freeze|dry-run|train|eval-preflight|evaluate] [options]" >&2
     exit 2
     ;;
 esac
