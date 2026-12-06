@@ -212,7 +212,7 @@ def _command(language, directory, filename, isolation):
     name = "e2plus-authored-" + uuid4().hex[:12]
     cmd = [docker, "run", "--rm", "--pull=never", "--name", name, "--network=none", "--read-only",
            "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=96", "--memory=1g", "--cpus=2",
-           "--user=65534:65534", "--tmpfs=/tmp:rw,nosuid,nodev,size=640m,mode=1777",
+           "--user=65534:65534", "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=640m,mode=1777",
            "--mount", f"type=bind,src={directory},dst=/cases,readonly", "--workdir=/cases"]
     path = "/cases/" + filename
     executable = "/usr/local/bin/python"
@@ -222,7 +222,10 @@ def _command(language, directory, filename, isolation):
             raise ValueError("offline Go verification needs a compatible host toolchain")
         goroot = Path(subprocess.check_output([go, "env", "GOROOT"], text=True, timeout=10).strip()).resolve()
         cmd += ["--mount", f"type=bind,src={goroot},dst=/verify/go,readonly", "-e", "GOROOT=/verify/go"]
-        for k, v in {**go_env, "GOCACHE": "/tmp/e2plus-go-cache"}.items():
+        # go run executes its own freshly built probe. Only this UID-owned,
+        # transient build location may execute binaries; /tmp stays noexec.
+        cmd += ["--tmpfs=/probe-build:rw,exec,nosuid,nodev,size=192m,mode=0700,uid=65534,gid=65534"]
+        for k, v in {**go_env, "GOCACHE": "/tmp/e2plus-go-cache", "GOTMPDIR": "/probe-build"}.items():
             cmd += ["-e", f"{k}={v}"]
         executable = "/verify/go/bin/go"
     elif language != "python":

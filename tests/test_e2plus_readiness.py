@@ -59,6 +59,18 @@ def test_container_verification_has_no_network_or_writable_source(tmp_path, monk
         assert flag in args
     assert "dst=/cases,readonly" in " ".join(args)
     assert authored.IMAGE in args and env is None and cleanup
+    assert any(arg.startswith("--tmpfs=/tmp:rw,noexec,") for arg in args)
+    assert not any(arg.startswith("--tmpfs=/probe-build:") for arg in args)
+
+
+def test_go_only_executes_compiled_probe_inside_private_tmpfs(tmp_path, monkeypatch):
+    monkeypatch.setattr(authored.shutil, "which", lambda exe: "/usr/bin/" + exe)
+    monkeypatch.setattr(authored.subprocess, "check_output", lambda *_a, **_kw: "/usr/local/go\n")
+    args, _, _, _ = authored._command("go", tmp_path, "driver.go", "container")
+    assert "GOTMPDIR=/probe-build" in args
+    assert any(a.startswith("--tmpfs=/probe-build:rw,exec,nosuid,nodev,") and "uid=65534" in a for a in args)
+    assert any(a.startswith("--tmpfs=/tmp:rw,noexec,") for a in args)
+    assert "--network=none" in args and "--read-only" in args and "--privileged" not in args
 
 
 def test_rights_witness_verifies_revision_hashes_without_opening_source():
