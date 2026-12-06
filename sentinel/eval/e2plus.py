@@ -69,14 +69,17 @@ def candidate_checkpoint(config, data, receipt):
     run = archive.read(config.output_dir / "run.json")
     state = archive.read(directory / "state.json")
     schedule = receipt["plan"]["optimizer"]
-    if (archive.commit(run) != receipt["git"]["commit"] or run["status"] != "completed"
+    completed = run["status"] == "completed" and run["state"]["step"] == schedule["steps"]
+    paused = (run["status"] == "paused" and run["state"]["step"] == run.get("stop_at_step") == step
+              and run.get("endpoint_checkpoint") == str(directory))
+    if (archive.commit(run) != receipt["git"]["commit"] or not (completed or paused)
             or run["config"]["sha256"] != config.sha256 or run["seed"] != config.training.seed
             or run["schedule"] != {"steps_per_epoch": schedule["steps_per_epoch"], "total_steps": schedule["steps"]}
-            or run["state"]["step"] != schedule["steps"] or state["step"] != step
+            or state["step"] != step
             or run["data"]["sha256"] != data.sha256 or run["data"]["readiness_sha256"] != data.readiness_sha256
             or run["data"]["e2plus"] != data.e2plus or run["data"]["encoding_digests"] != data.encoding_digests
             or run["foundation"]["loaded_revision"] != config.revision):
-        raise ValueError("expected the completed matched E2+ run and its exact primary checkpoint")
+        raise ValueError("expected a completed or explicitly paused matched E2+ run and its exact primary checkpoint")
     adapter = directory / "adapter"
     identity = describe_adapter(adapter, config.model_id, config.revision)
     meta = identity.get("training_run")
@@ -101,9 +104,12 @@ def inputs(path, digest, mode, budget):
     if mode == "objective":
         require_primary_advancement(digest)
     views, receipt = training.load_frozen(path, digest)
+    authored = receipt.get("version") == training.AUTHORED_VERSION
+    if mode == "objective" and authored:
+        raise ValueError("authored qualification covers only the matched control and data comparison")
     configs, adapters, identities = {}, {}, {}
     for arm in ARMS[mode]:
-        config = configs[arm] = training.config_for(arm)
+        config = configs[arm] = training.config_for(arm, authored=authored)
         data = training.bound_arm(arm, views, receipt, digest)
         adapters[arm], identities[arm] = candidate_checkpoint(config, data, receipt)
     if len({v["weights_sha256"] for v in identities.values()}) != 2:

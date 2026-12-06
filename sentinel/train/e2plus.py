@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 from statistics import median
 
-from sentinel.garden import e2plus, g1_regions, render
+from sentinel.garden import e2plus, e2plus_authored, e2plus_qualification, g1_regions, render
 from sentinel.garden.code import normalized_tokens, shingles
 from sentinel.garden.pipeline import file_sha256, load_config
 from sentinel.garden.supervision import canonical_sha256
@@ -20,15 +20,25 @@ from sentinel.train.config import E2_CONFIG, E2PLUS_ARMS, PROJECT_ROOT, load_tra
 from sentinel.train.data import IGNORE_INDEX, TASKS, batches, complete_pairs, encode_all, encoding_sha256, load_training_data
 
 VERSION = "e2plus-matched-v1"
+AUTHORED_VERSION = "e2plus-matched-authored-v2"
+AUTHORED_ARMS = ("control", "data")
 PRIMARY_STEP = 200
 FINAL_STEP = 346
 NEAR_DUPLICATE = 0.90
 
 
-def config_for(arm):
+def config_for(arm, *, authored=False):
     if arm not in E2PLUS_ARMS:
         raise ValueError("unknown E2+ arm")
-    return load_train_config(PROJECT_ROOT / f"configs/train/qlora_ornith15_9b_e2plus_{arm}.yaml")
+    config = load_train_config(PROJECT_ROOT / f"configs/train/qlora_ornith15_9b_e2plus_{arm}.yaml")
+    if not authored:
+        return config
+    if arm not in AUTHORED_ARMS:
+        raise ValueError("the authored qualification authorizes only the matched control and data arms")
+    name = f"qsa-qlora-ornith15-9b-e2plus-authored-v2-{arm}"
+    output = config.output_dir.with_name(name)
+    digest = canonical_sha256({"source_config_sha256": config.sha256, "run_name": name, "output_dir": str(output)})
+    return replace(config, sha256=digest, run_name=name, output_dir=output)
 
 
 def load_base():
@@ -126,7 +136,7 @@ def _check_similarity(accepted, originals):
 
 
 def match_slots(accepted, base_records, old_sizes, new_sizes):
-    """Match complete pairs first, then standalone negatives; no replay ID is reused.
+    """Match complete pairs first, then standalone cases; no replay ID is reused.
 
     The same original rows remain in both arms. These IDs identify only the extra
     exposures. Prompt length is used for matching, never model scores or outcomes.
@@ -167,23 +177,32 @@ def match_slots(accepted, base_records, old_sizes, new_sizes):
             slots.append((best[label], group[label]))
     for row in sorted(singletons, key=lambda r: r["record_id"]):
         rid, language = row["record_id"], row["language"]
-        if row["label"]["decision"] != "no_finding":
+        decision = row["label"]["decision"]
+        allowed = {"no_finding", "abstain"} if row.get("origin") == e2plus_authored.VERSION else {"no_finding"}
+        if decision not in allowed:
             raise ValueError("standalone E2+ examples must be tested negative candidates")
         choices = [i for i in availability if lookup[i]["input"]["language"] == language
-                   and lookup[i]["target"]["decision"] == "no_finding"]
+                   and lookup[i]["target"]["decision"] == decision]
         if not choices:
-            raise ValueError(f"no distinct {language} E2 replay control for a standalone negative")
+            raise ValueError(f"no distinct {language} E2 replay control for standalone {decision}")
         best = min(choices, key=lambda i: (abs(old_sizes[i] - new_sizes[rid]), i))
         availability.remove(best)
         slots.append((best, rid))
     return slots
 
 
-def matched_views(base, accepted, tokenizer):
-    if not accepted or {r["language"] for r in accepted if r["pair_id"]} != set(e2plus.LANGUAGES):
-        raise ValueError("freeze needs independently reviewed upstream pairs in all four languages")
-    if len(accepted) > 450 or sum(1 for r in accepted if r["origin"] == "cleanroom") * 10 > len(accepted):
-        raise ValueError("freeze exceeds 450 additions or the 10% standalone cleanroom cap")
+def matched_views(base, accepted, tokenizer, *, authored=False):
+    origins = {r["origin"] for r in accepted}
+    if authored:
+        if origins != {e2plus_authored.VERSION}:
+            raise ValueError("authored matching requires qualified authored-v2 families only")
+    else:
+        if not origins <= {"upstream", "cleanroom"} or {
+                r["language"] for r in accepted if r["pair_id"] and r["origin"] == "upstream"
+        } != set(e2plus.LANGUAGES):
+            raise ValueError("v1 freeze needs independently reviewed upstream pairs in all four languages")
+        if len(accepted) > 450 or sum(1 for r in accepted if r["origin"] == "cleanroom") * 10 > len(accepted):
+            raise ValueError("freeze exceeds 450 additions or the 10% standalone cleanroom cap")
     if len({r["record_id"] for r in accepted} | set(base.record_ids)) != len(accepted) + len(base.record_ids):
         raise ValueError("duplicate or existing E2 record identity")
     originals = base.verified_records.train
@@ -212,7 +231,8 @@ def matched_views(base, accepted, tokenizer):
         extra_encoded = [replace(encoded[rid], record_id=row["record_id"]) for rid, row in zip(identifiers, extra, strict=True)]
         train = base.train + extra
         ids = tuple(sorted(set(base.record_ids) | set(identifiers)))
-        identity = canonical_sha256({"version": VERSION, "base": base.sha256, "arm": arm, "train": train,
+        identity = canonical_sha256({"version": AUTHORED_VERSION if authored else VERSION,
+                                     "base": base.sha256, "arm": arm, "train": train,
                                      "validation": base.validation, "slots": slots})
         stats = {"train": {**base.examples_by_task["train"], "detection": base.examples_by_task["train"]["detection"] + len(extra)},
                  "validation": base.examples_by_task["validation"]}
@@ -243,12 +263,17 @@ def _private_file(path):
     return path
 
 
-def freeze_inputs(rights, reviews, tokenizer_dir):
+def _freeze_git():
     from sentinel.train.trainer import git_state
 
     git = git_state(PROJECT_ROOT)
     if not git["commit"] or git["dirty"]:
         raise ValueError("use a clean committed checkout to freeze matched E2+ inputs")
+    return git
+
+
+def freeze_inputs(rights, reviews, tokenizer_dir):
+    git = _freeze_git()
     rights, reviews, tokenizer_dir = safe_local_path(rights), _private_file(reviews), safe_local_path(tokenizer_dir)
     rights = _private_file(rights)
     # Bind the original review and rights bytes before and after interpretation.
@@ -265,6 +290,36 @@ def freeze_inputs(rights, reviews, tokenizer_dir):
                    "local_inputs": paths, "input_sha256": input_hashes, "plan": plan}
 
 
+def authored_package(verification):
+    verification = _private_file(verification)
+    digest = file_sha256(verification)
+    package = e2plus_qualification.prepare(_read_private_json(verification), digest)
+    if file_sha256(verification) != digest:
+        raise ValueError("authored verification report changed during preparation")
+    return package
+
+
+def freeze_authored(verification, reviews, authorization, tokenizer_dir):
+    git = _freeze_git()
+    inputs = {name: _private_file(path) for name, path in (
+        ("verification", verification), ("reviews", reviews), ("authorization", authorization))}
+    hashes = {name: file_sha256(path) for name, path in inputs.items()}
+    package = authored_package(inputs["verification"])
+    accepted, qualification = e2plus_qualification.qualify(
+        package, _read_private_json(inputs["reviews"]), _read_private_json(inputs["authorization"]), hashes["reviews"])
+    if (package["bindings"]["verification_sha256"] != hashes["verification"]
+            or hashes != {name: file_sha256(path) for name, path in inputs.items()}):
+        raise ValueError("authored qualification inputs changed during verification")
+
+    tokenizer_dir = safe_local_path(tokenizer_dir)
+    views, plan = matched_views(load_base(), accepted, load_tokenizer(tokenizer_dir), authored=True)
+    return views, {"version": AUTHORED_VERSION, "base_data_sha256": g1_regions.BASE_DATA_SHA256, "git": git,
+                   "manifest_sha256": package["bindings"]["manifest_sha256"], "qualification": qualification,
+                   "configs": {arm: config_for(arm, authored=True).sha256 for arm in AUTHORED_ARMS},
+                   "local_inputs": {**{name: str(path) for name, path in inputs.items()}, "tokenizer_dir": str(tokenizer_dir)},
+                   "input_sha256": hashes, "plan": plan}
+
+
 def load_frozen(path, digest):
     if path is None or not isinstance(digest, str) or not e2plus.SHA256.fullmatch(digest):
         raise ValueError("E2+ requires the frozen readiness path and file SHA256")
@@ -275,74 +330,111 @@ def load_frozen(path, digest):
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("readiness receipt hash or size mismatch")
     receipt = json.loads(raw)
-    if receipt.get("version") != VERSION or set(receipt.get("local_inputs", {})) != {"rights", "reviews", "tokenizer_dir"}:
+    if receipt.get("version") == AUTHORED_VERSION:
+        freeze, fields = freeze_authored, {"verification", "reviews", "authorization", "tokenizer_dir"}
+    elif receipt.get("version") == VERSION:
+        freeze, fields = freeze_inputs, {"rights", "reviews", "tokenizer_dir"}
+    else:
+        raise ValueError("unknown E2+ readiness version")
+    if set(receipt.get("local_inputs", {})) != fields:
         raise ValueError("invalid E2+ readiness receipt")
     paths = {k: Path(v) for k, v in receipt["local_inputs"].items()}
-    views, actual = freeze_inputs(**paths)
+    views, actual = freeze(**paths)
     if actual != receipt:
         raise ValueError("E2+ readiness does not reproduce from current governance, data and tokenizer")
     return views, receipt
 
 
 def bound_arm(arm, views, receipt, digest):
-    if arm not in E2PLUS_ARMS:
+    authored = receipt.get("version") == AUTHORED_VERSION
+    if arm not in (AUTHORED_ARMS if authored else E2PLUS_ARMS):
         raise ValueError("unknown E2+ arm")
     view = views["control" if arm == "control" else "data"]
-    return replace(view, readiness_sha256=digest, e2plus={"arm": arm,
-                   "pairing_sha256": receipt["plan"]["slot_sha256"], "base_data_sha256": g1_regions.BASE_DATA_SHA256})
+    binding = {"arm": arm, "pairing_sha256": receipt["plan"]["slot_sha256"],
+               "base_data_sha256": g1_regions.BASE_DATA_SHA256}
+    if authored:
+        binding["authored_manifest_sha256"] = receipt["manifest_sha256"]
+    return replace(view, readiness_sha256=digest, e2plus=binding)
 
 
 def load_arm(config, path, digest):
-    if (config.e2plus_arm not in E2PLUS_ARMS or
-            config != replace(config_for(config.e2plus_arm), path=config.path)):
-        raise ValueError("use the frozen E2+ arm configuration")
+    if config.e2plus_arm not in E2PLUS_ARMS:
+        raise ValueError("use a frozen E2+ arm configuration")
     views, receipt = load_frozen(path, digest)
+    expected = config_for(config.e2plus_arm, authored=receipt.get("version") == AUTHORED_VERSION)
+    if config != replace(expected, path=config.path):
+        raise ValueError("use the frozen E2+ arm configuration for this readiness version")
     return bound_arm(config.e2plus_arm, views, receipt, digest)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("preflight", "freeze", "dry-run", "train"))
+    parser.add_argument("stage", choices=("preflight", "freeze", "authored-prepare", "authored-freeze", "dry-run", "train"))
     parser.add_argument("--tokenizer-dir", type=Path)
     parser.add_argument("--rights", type=Path)
     parser.add_argument("--reviews", type=Path)
+    parser.add_argument("--verification", type=Path)
+    parser.add_argument("--authorization", type=Path)
     parser.add_argument("--out", type=Path, default=e2plus.HOME_DIR / "preflight.json")
     parser.add_argument("--arm", choices=E2PLUS_ARMS)
+    parser.add_argument("--authored-v2", action="store_true")
     parser.add_argument("--readiness", type=Path)
     parser.add_argument("--readiness-sha256")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--stop-at-step", type=int, choices=(PRIMARY_STEP,))
     args = parser.parse_args(argv)
     try:
+        if args.stage not in {"dry-run", "train"} and any((
+                args.arm, args.authored_v2, args.readiness, args.readiness_sha256, args.resume, args.stop_at_step)):
+            parser.error("training options are only available for the dry-run and training stages")
+        if args.stage != "train" and (args.resume or args.stop_at_step):
+            parser.error("--resume and --stop-at-step apply only to training")
         if args.stage in {"dry-run", "train"}:
-            if not args.arm or args.tokenizer_dir or args.rights or args.reviews:
+            if not args.arm or any((args.tokenizer_dir, args.rights, args.reviews, args.verification, args.authorization)):
                 parser.error("use an explicit arm and existing readiness for the dry-run or training")
-            config = config_for(args.arm)
+            config = config_for(args.arm, authored=args.authored_v2)
             if args.stage == "train":
                 from sentinel.train.trainer import train
 
                 result = train(config, None, resume=args.resume, project_root=PROJECT_ROOT,
-                               e2plus_readiness=args.readiness, e2plus_readiness_sha256=args.readiness_sha256)
-                print(f"completed {args.arm}: {result['adapter']['path']}")
+                               e2plus_readiness=args.readiness, e2plus_readiness_sha256=args.readiness_sha256,
+                               stop_at_step=args.stop_at_step)
+                print(f"{result['status']} {args.arm} at step {result['state']['step']}")
                 return
-            if args.resume:
-                parser.error("--resume is only for training")
             data = load_arm(config, args.readiness, args.readiness_sha256)
             print(json.dumps({"arm": args.arm, "data_sha256": data.sha256, "counts": data.examples_by_task,
                               "readiness_sha256": data.readiness_sha256, "weights_loaded": False}, sort_keys=True))
             return
-        if not args.tokenizer_dir or args.arm or args.readiness or args.readiness_sha256 or args.resume:
-            parser.error("preflight and freeze require --tokenizer-dir and no training options")
         out = safe_local_path(args.out)
         out.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if args.stage == "freeze":
-            if args.rights is None or args.reviews is None:
-                raise ValueError("freeze requires separate rights approval and completed semantic reviews")
-            _, receipt = freeze_inputs(args.rights, args.reviews, args.tokenizer_dir)
+        if args.stage == "authored-prepare":
+            if not args.verification or any((args.authorization, args.reviews, args.rights, args.tokenizer_dir)):
+                parser.error("authored-prepare requires only the isolated --verification report and an output path")
+            package = authored_package(args.verification)
+            publish_private_json(package, out)
+            print(json.dumps({"candidate_families": len(package["families"]),
+                              "candidate_records": sum(len(e["members"]) for e in package["families"].values()),
+                              "eligible_training": 0, "bindings": package["bindings"]}, sort_keys=True))
+            return
+        if not args.tokenizer_dir:
+            parser.error("preflight and freeze require --tokenizer-dir")
+        if args.stage in {"freeze", "authored-freeze"}:
+            if args.stage == "freeze":
+                if not args.rights or not args.reviews or args.verification or args.authorization:
+                    raise ValueError("v1 freeze requires separate rights approval and completed semantic reviews")
+                _, receipt = freeze_inputs(args.rights, args.reviews, args.tokenizer_dir)
+            else:
+                if args.rights or not (args.verification and args.reviews and args.authorization):
+                    raise ValueError("authored-freeze requires verification, family reviews and separate owner authorization")
+                _, receipt = freeze_authored(args.verification, args.reviews, args.authorization, args.tokenizer_dir)
             publish_private_json(receipt, out)
-            print(json.dumps({"readiness_sha256": file_sha256(out), "optimizer": receipt["plan"]["optimizer"],
-                              "prompt_match": receipt["plan"]["prompt_match"], "views": receipt["plan"]["views"]}, sort_keys=True))
+            summary = {"readiness_sha256": file_sha256(out), "optimizer": receipt["plan"]["optimizer"],
+                       "prompt_match": receipt["plan"]["prompt_match"], "views": receipt["plan"]["views"]}
+            if "qualification" in receipt:
+                summary["qualification"] = receipt["qualification"]
+            print(json.dumps(summary, sort_keys=True))
         else:
-            if args.reviews is not None:
+            if args.reviews or args.verification or args.authorization:
                 raise ValueError("use the separate freeze stage to process completed reviewer decisions")
             rows, summary = e2plus.review_rows(args.rights)
             base = load_base()

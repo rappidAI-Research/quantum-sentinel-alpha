@@ -28,7 +28,10 @@ jobs:
       # Pinned coding-sandbox image, so the container isolation tests run against real containers.
       - run: docker pull python:3.12-slim@sha256:b18b261e1b4974b4f321451ad5251ded85abb22c2b8b262da527dda1d031ab30
       - name: Verify authored E2+ properties offline
-        run: python -m sentinel.garden.e2plus_authored
+        run: |
+          python -m sentinel.garden.e2plus_authored --out "$RUNNER_TEMP/e2plus-properties.json"
+          python -m sentinel.train.e2plus authored-prepare \
+            --verification "$RUNNER_TEMP/e2plus-properties.json" --out "$RUNNER_TEMP/e2plus-candidates.json"
       - run: pytest
       - run: python -m sentinel.foundation
   inference-cpu:
@@ -67,3 +70,4 @@ jobs:
       - run: python -m pytest -q tests/test_g0.py
       - run: python -m pytest -q tests/test_e2plus.py
       - run: python -m pytest -q tests/test_e2plus_readiness.py
+      - run: python -m pytest -q tests/test_e2plus_authored_training.py

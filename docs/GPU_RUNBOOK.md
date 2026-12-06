@@ -1315,7 +1315,7 @@ E2PLUS_GPU_APPROVED=1 bash scripts/e2plus_aws.sh train --arm data \
   --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA"
 ```
 
-The consolidated CPU evaluation preflight verifies the two completed Step-200
+The consolidated CPU evaluation preflight verifies the two matched Step-200
 adapters, all hashes in the training checkpoints, the existing development and
 validation inputs, tokenizer/stop contract and the offline coding sandbox.
 Use the same budget arguments for preflight, evaluation and every resume. Only
@@ -1405,8 +1405,92 @@ and Node/Go toolchains:
 bash scripts/e2plus_aws.sh authored-verify --out runs/garden/e2plus/authored-v2-verification.json
 ```
 
-No v2 authored cases enter the v1 training loader. Do not pass evaluation-only
-families to a model-training job. A future alternative qualification requires
-an explicit owner decision. The separate objective arm requires passing
-primary advancement plus explicit objective approval; use the same frozen
-data as the data arm and set `--mode objective` for its later evaluation.
+The public root-license check for this priority tier obtained 272 distinct
+revision/path witnesses across 84 repositories. All returned bytes matched
+the corresponding frozen hashes. The local offline cache had zero of the
+upstream repositories. The 226 unreviewed and eight conflicting priority
+records still require per-file rights decisions and exact governed excerpts
+before semantic approval. Keep the v1 objective arm behind the original
+primary advancement and approval requirements.
+
+### E2+ authored-v2 qualification and matched training
+
+From the exact clean reviewed checkout on AWS, use the existing pinned
+container image, Node/Go toolchains and cached Ornith tokenizer. The first
+two commands prepare a private worksheet for the 32 candidate families.
+See the [review and authorization fields](E2PLUS_AUTHORED_V2.md#family-review-and-authorization).
+
+```bash
+cd ~/quantum-sentinel-alpha
+umask 077
+E2PLUS_AUTHORED_DIR=runs/garden/e2plus/authored-v2
+mkdir -p "$E2PLUS_AUTHORED_DIR"
+bash scripts/e2plus_aws.sh authored-verify \
+  --out "$E2PLUS_AUTHORED_DIR/properties.json"
+bash scripts/e2plus_aws.sh authored-prepare \
+  --verification "$E2PLUS_AUTHORED_DIR/properties.json" \
+  --out "$E2PLUS_AUTHORED_DIR/candidates.json"
+
+python3 - "$E2PLUS_AUTHORED_DIR" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+directory = Path(sys.argv[1])
+package = json.loads((directory / "candidates.json").read_text())
+with (directory / "family-reviews.json").open("x") as stream:
+    json.dump(package["ledger"], stream, indent=2)
+    stream.write("\n")
+PY
+```
+
+After the qualified family reviews, compute the ledger hash. The owner
+uses the recorded bindings and this hash to complete the separate
+`owner-authorization.json`. Both files stay private. The following
+commands require a qualified cohort and the exact private E2 exports.
+Use a new receipt path after any approved revision to the review inputs.
+
+```bash
+sha256sum "$E2PLUS_AUTHORED_DIR/family-reviews.json"
+bash scripts/e2plus_aws.sh authored-freeze \
+  --verification "$E2PLUS_AUTHORED_DIR/properties.json" \
+  --reviews "$E2PLUS_AUTHORED_DIR/family-reviews.json" \
+  --authorization "$E2PLUS_AUTHORED_DIR/owner-authorization.json" \
+  --out "$E2PLUS_AUTHORED_DIR/readiness.json"
+E2PLUS_READINESS="$E2PLUS_AUTHORED_DIR/readiness.json"
+E2PLUS_SHA=$(sha256sum "$E2PLUS_READINESS" | cut -d' ' -f1)
+for arm in control data; do
+  bash scripts/e2plus_aws.sh dry-run --authored-v2 --arm "$arm" \
+    --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+done
+```
+
+After separate GPU approval, apply the same endpoint to both arms.
+`--stop-at-step 200` stops after the scheduled validation at Step 200 and
+leaves the checksummed optimizer, scheduler and RNG states. The cosine
+schedule is computed for 346 updates with 10 warmup updates. A paused
+arm is eligible for the primary comparison. A full successful continuation
+retains the same Step-200 checkpoint identity. For continuation use the
+same command for that arm with `--resume` in place of
+`--stop-at-step 200`. To recover an interrupted attempt that was targeting
+Step 200, use both flags while the last verified checkpoint is at or below
+Step 200. Evaluation accepts a deliberately paused or completed run.
+This endpoint is also available for the existing v1 matched trial.
+
+```bash
+for arm in control data; do
+  E2PLUS_GPU_APPROVED=1 bash scripts/e2plus_aws.sh train --authored-v2 \
+    --arm "$arm" --stop-at-step 200 \
+    --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+done
+
+bash scripts/e2plus_aws.sh eval-preflight \
+  --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+E2PLUS_EVAL_APPROVED=1 bash scripts/e2plus_aws.sh evaluate \
+  --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+```
+
+Use the evaluation invocation only after its separate GPU approval. The
+evaluation budget is shared and resumable using the same receipt and
+budget arguments. The authored evaluation-only families stay outside the
+primary comparison and calibration.

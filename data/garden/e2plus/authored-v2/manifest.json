@@ -1,5 +1,5 @@
 {
-  "activation": "prohibited_in_v1; separate prospective qualification and explicit owner decision required",
+  "activation": "excluded_from_v1; authored-v2 requires isolated verification, family review and explicit owner authorization",
   "authorship": "Created for this project; no third-party source, real targets, or evaluation-derived examples.",
   "eval_only_families": [
     "approval-move",
@@ -13,8 +13,8 @@
   ],
   "families": 40,
   "files": {
-    "properties.json": "9c19aab0efd141d4e408b08aff620428c3ae8d809084a8f4050b7a2b325949ad",
-    "records.jsonl": "ad09a890fa7a519f01a2eb951c86443411b55111d0c91bd8fcb59683adbed034"
+    "properties.json": "22e3835c8de1388ab8c91acf30e833ed1d539bbf16f6917fa9f8fbf02d758152",
+    "records.jsonl": "c4d43b1321ef82536fd9271a7911397ca814b94fe07b7d27f284a5471629c13d"
   },
   "records": 160,
   "train_candidate_families": [

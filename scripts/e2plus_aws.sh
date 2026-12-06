@@ -14,13 +14,16 @@ case "$stage" in
   authored-verify)
     exec "$py" -B -m sentinel.garden.e2plus_authored "$@"
     ;;
+  authored-prepare)
+    exec "$py" -B -m sentinel.train.e2plus "$stage" "$@"
+    ;;
   eval-preflight)
     exec "$py" -B -m sentinel.eval.e2plus preflight "$@"
     ;;
   evaluate)
     exec "$py" -B -m sentinel.eval.e2plus evaluate "$@"
     ;;
-  preflight|freeze|review)
+  preflight|freeze|review|authored-freeze)
     tok="${E2PLUS_TOKENIZER_DIR:-${SENTINEL_FOUNDATION_DIR:-}}"
     if [ -z "$tok" ]; then
       tok=$("$py" -B - <<'PY'
@@ -49,7 +52,7 @@ PY
       "$py" -B -m sentinel.train.e2plus "$stage" "$@"
     ;;
   *)
-    echo "Usage: $0 [intake|preflight|prepare|review|authored-verify|freeze|dry-run|train|eval-preflight|evaluate] [options]" >&2
+    echo "Usage: $0 [intake|preflight|prepare|review|authored-verify|authored-prepare|freeze|authored-freeze|dry-run|train|eval-preflight|evaluate] [options]" >&2
     exit 2
     ;;
 esac

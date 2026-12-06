@@ -1,129 +1,122 @@
-# E2+ authored v2: paired, test-backed candidates
+# E2+ authored v2
 
-This is a candidate protocol for a separate experiment, not a new Garden
-version or a change to the active Garden v6/v7 datasets. The v1 qualification
-path and 10% cap on its 24 standalone negatives remain unchanged. The v1
-freeze cannot accept any v2 record. Before an authored-mix intervention, the
-owner must explicitly choose the qualification method and independently
-review data quality. Tests do not act as human reviewers or rights approvals.
+The authored-v2 pilot compares a reviewed mix of static detection examples with
+a replay control under the original E2 objective. It uses the original
+Garden v6 detection and patch cohort. The v1 intake keeps its own source,
+review and standalone-negative rules. E2 Step 200 calibrated remains the
+historical reference.
 
-The starting point is E2 Step 200 calibrated. G0 lowered development recall
-from 41.59% to 29.20% and strict recall from 14.16% to 9.73%; removal of
-evidence also changed response lengths and relative Decision weights. G1
-missed its primary gate. Neither result supports repeating the run or
-combining a supervision change with the first data comparison.
+## Candidate corpus
 
-## Corpus and evidence
+The [manifest](../data/garden/e2plus/authored-v2/manifest.json) binds the
+[records](../data/garden/e2plus/authored-v2/records.jsonl) and
+[property vectors](../data/garden/e2plus/authored-v2/properties.json). All
+examples are project-authored pure policy functions. Each family has one
+visible finding, its corrected counterpart, an independently implemented hard
+negative, and an insufficient-context case. Their inputs are local fixture
+values. Properties concern the program's visible scope.
 
-[The immutable manifest](../data/garden/e2plus/authored-v2/manifest.json) binds
-the authored [candidate records](../data/garden/e2plus/authored-v2/records.jsonl)
-and [property vectors](../data/garden/e2plus/authored-v2/properties.json). There
-are 40 independent, scoped program families, ten per language. Each has a
-visible policy defect, a corrected twin, a separately implemented protected
-example and an insufficient-context case. All scenarios are first-party pure
-policy functions. They make eligibility, routing, projection, containment or
-capacity decisions over fixture values; there is no real service, runnable
-target, external dependency, delivery action or upstream code execution.
-Differences are checks on bounded security properties, not proofs of universal
-security or evidence of attackability in a deployment.
-
-| Partition | Families | Finding | No finding | Abstain | Total |
+| Partition | Families | Finding | No finding | Abstain | Records |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Candidate train | 32 | 32 | 64 | 32 | 128 |
+| Training candidates | 32 | 32 | 64 | 32 | 128 |
 | Authored evaluation only | 8 | 8 | 16 | 8 | 32 |
 | Total | 40 | 40 | 80 | 40 | 160 |
 
-The split keeps all variants of each family together (eight candidate and
-two evaluation families per language). It was set before the tests ran. The
-evaluation examples cannot be approved by the v1 intake and are not used in
-the primary comparison or to look for training improvements. If later used,
-report their results separately as authored generalization within this fixture
-design. It is not evidence of real-world generalization.
+The training candidate revision rewrites 24 families, six per language.
+Candidate median length rose from 4 to 11 physical lines. The whole corpus
+median rose from 4 to 10. Training findings, corrected twins, independent
+hard negatives and abstentions now have medians of 12, 12, 10.5 and 10
+lines, respectively. The changes exercise data flowing through several
+checks, including aggregate capacity, ordered workflow transitions,
+session expiration, type validation and integrity comparisons. The
+training candidates cover 15 CWE categories, up from 10. CWE-863 accounts
+for 2 of 32 candidate families, down from 8. The eight evaluation families
+retain their original records and properties, including six CWE-863
+families. The loader independently pins their digest.
 
-The verifier runs 563 deterministic assertions for the checked-in manifest:
-140 Python, 143 JavaScript, 140 TypeScript and 140 Go. It checks ordinary
-behavior, rejection and boundaries, and witnesses a regression in the finding
-variant that is absent from both protected variants. For abstention the same
-visible inputs are exercised with two possible implementations of an omitted
-dependency; the answer changes. The test vectors, outcomes, provenance, roles
-and suite identifiers never enter the prompt. The CLI has no input for
-arbitrary executable cases. CI uses the existing digest-pinned Debian/Python
-image, read-only authored probes, no Docker network, bounded memory, CPU and
-process count, and read-only mounts of the pinned CI Node and Go toolchains.
-The proof logs bind the corpus, verifier, check drivers, runtimes and image
-hashes. TypeScript tests execute type-stripped code, not a whole-program type
-check. Local trusted-process verification is logged as such and does not
-replace the container result.
+The verifier runs 704 property assertions, 176 per language. The revised
+families each have six ordinary, rejection and boundary vectors plus two
+completions of an omitted policy. Finding and corrected examples share a
+policy and input contract. The hard negative implements the same property
+independently. The missing policy can change the decision for the same
+visible input, which supports the abstention label. These finite checks
+verify the represented behavior. A qualified review determines whether every
+label remains justified by the visible code and stated property.
 
-## Real-world intake and shortcut findings
+CI runs the checked-in fixtures in the existing digest-pinned container,
+with a read-only source mount and no network. TypeScript probes exercise
+type-stripped behavior. The verification report binds complete driver hashes,
+assertions per language, verifier bytes, runtimes and corpus bytes. A
+trusted-process run also helps local debugging. Qualification requires the
+isolated report from the current revision.
 
-The existing authority and protected-split exclusions remain unchanged.
-There are 129 upstream pairs (103 GHSA/OSV and 26 MoreFixes/NVD, 86 repos);
-117 pairs are priority and 12 are in reserve. The first 234 records still
-need independent review; without additional rights entries, 226 lack
-repository approval and eight have license-hash mismatches. The consolidated
-package groups them by repository and shows exact revisions, recorded
-license files and hashes, existing approval conflicts, and, where available
-in the AWS cache, actual license Git blobs and hashes at both revisions.
-Root license evidence cannot establish terms or applicability to each file.
-Vendored paths are flagged and the proposed per-file scope stays unapproved
-until genuinely reviewed. Upstream code is read only after the existing
-governance gate; exact excerpt hashes are mandatory and no upstream tests or
-build scripts run. The local workspace has no upstream cache or v6 exports,
-so upstream source bytes and full v6 token/context distributions were not
-verified here. The package is private. Aggregate stdout contains no source.
+The pinned Ornith tokenizer audit checked all 128 proposed responses.
+Median prompt length was 505 tokens and median response length was 32
+tokens. The source remains identifiable. All authored inputs include a
+policy context and only eight families still use a missing dependency
+parameter. The original E2 manifest's finding and negative medians are 20
+and 31 lines. The lexical screen found zero exact or at least 0.90 shingle
+matches across the authored split, and no identical or normalized identities
+against the six committed Garden manifests. The verified private v6 exports
+are still required to measure actual replay length gaps and near-duplicates
+against the original source.
 
-The code-free original E2 manifest has 1,047 finding, 755 negative and 222
-abstention training records. The priority upstream cohort is 117/117/0.
-Among the authored additions the major class falls from 100% negatives in v1
-to 50% in v2. A source indicator can still be useful: the v1 upstream
-renderer uses `snippet.<ext>` and an empty context, while E2 uses original
-paths and often context. V2 uses identical filename/context within each
-family and the same E2 renderer. All v2 snippets are notably shorter
-(median around 4–5 lines) than original E2 findings and negatives (20 and
-31 lines in the manifest). Their omission patterns can be identifiable.
-The code-free audit measures category and lexical cue frequencies, code and
-reply lengths, Decision token shares, duplication against authorized
-available records, and exact exclusion hashes against all six committed
-manifests. Report format/source differences as confounds. Do not blanket
-normalize legacy E2 inputs; an input formatting experiment would have to
-be a separately matched intervention. Do not make stronger source or
-generalization claims until real-source review is finished.
+## Family review and authorization
 
-The local pinned-tokenizer audit observed these concrete differences:
+Run `authored-verify`, then `authored-prepare` with that exact isolated
+report. The package includes only the 32 candidate families and their
+fixture evidence. Its `ledger` starts with all reviews pending. Copy the
+ledger to a private file and keep its version, bindings and entries.
 
-| Quantity | Observed |
+A qualified independent human reviewer can mark a family `accepted` after
+reviewing all four variants. Retain the family and binding identities. Add
+`actor` with `type: "human"` and the real reviewer ID, a timezone-aware ISO
+`timestamp`, and `attestation: "reviewed_all_four_visible_cases_and_property_scope"`.
+Under `assessment` give one entry each for `finding`, `corrected`,
+`hard_negative` and `abstain`. Each assessment has the frozen `decision`,
+concrete `evidence` grounded in 1-based inclusive `anchors` as pairs
+`[[start, end]]`. The finding assessment also confirms the frozen `cwe`
+and anchors that overlap its finding span. A family can stay `pending`.
+Use `rejected`, `disputed` or `insufficient_context` with the actual actor,
+timestamp and reason to exclude a resolved family. A disagreement excludes
+the entire family.
+
+The owner authorization is a separate private JSON object with the
+following fields.
+
+| Field | Required value |
 | --- | --- |
-| `snippet.<ext>` origin cue | 0/2,024 original E2 paths vs 234/234 planned priority upstream inputs |
-| V2 candidate prompt tokens | median 414.5; max 475 |
-| V2 candidate response tokens | median 32; max 60 |
-| V2 legacy E2 Decision fraction, median | 15.75% finding, 25.64% negative, 24.10% abstain |
-| Historical manifest overlap | zero identical content/normalized hashes; six metadata-only manifests |
-| Authored lexical duplicate screen | zero exact or ≥ 0.90 shingle matches outside authored families in the available corpus |
+| `version` | `e2plus-authored-v2-qualification` |
+| `bindings` | The package's `manifest_sha256` and `verification_sha256`, plus `reviews_sha256` from the exact final ledger file |
+| `actor` | `{"type":"human","id":"<actual owner ID>"}` |
+| `timestamp` | The actual authorization time in ISO 8601 with timezone |
+| `decision` | `authorize_authored_v2_matched_data` |
 
-These are static and token measurements, not outcomes or a learned shortcut
-probe. Actual E2 prompt/response token lengths, context frequency and
-near-duplicates with original source remain AWS checks.
+The isolated report, family assessments and owner authorization establish
+different prerequisites. The application never fills in the human fields.
+With an empty ledger, zero authored records qualify.
 
-## Qualification decision still needed
+## Matched comparison
 
-1. **Upstream:** verify rights for the exact file/revisions, including the
-   eight hash conflicts, then both sides' visible label, CWE, scope and
-   evidence with the existing qualified-human ledger. Treat uncertainty as
-   unresolved; do not make a new negative out of an unverified fix.
-2. **Authored v2:** decide whether bounded execution, followed by qualified
-   family-level semantic scrutiny, is acceptable as a separate experiment.
-   Inspect ordinary, protected, misclassified and missing-context cases
-   side-by-side. Require family exclusion on disagreement, hold out the
-   eight frozen groups, and check length/format balance against an
-   independently reviewed replay control. This proposal grants no permission
-   to extend the v1 cap or add these cases to its training run.
-3. **Training:** first freeze and dry-run the original matched data-only
-   E2+ protocol with genuinely approved inputs. Maintain the fixed seed,
-   346 updates, shared slot placement and unchanged patch task. Record exact
-   original/replayed exposure and tokens at Step 200 and Step 346. Run the
-   objective variant on the identical data only after the completed primary
-   evaluation clears its prospective gates and the owner separately approves.
+`authored-freeze` loads exact governed v6 exports and the pinned tokenizer.
+It revalidates the private inputs and renders approved families with the E2
+response and review evidence. Family identities, verification results and
+reviewer identities stay outside model inputs. The authored evaluation split
+stays outside training, replay, calibration and primary evaluation. Freeze
+rejects stale approvals, collisions, incomplete families, missing replay
+matches and sequence overflow.
 
-See the [AWS runbook](GPU_RUNBOOK.md) for executable CPU and separately
-authorized training/evaluation steps.
+Both arms start with the 2,758 original detection and patch tasks and add the
+same detection slots in the same order. Replay uses distinct E2 examples of
+the same language and decision. The finding and corrected variants match
+an original complete pair. The two remaining variants match same-label
+originals by prompt length. The frozen receipt reports the matching gaps
+and exposure at Steps 200 and 346. The authored paths have separate run
+directories and support the data-only comparison. The E2 seed, tokenizer,
+patch task, 10× decision weight, learning-rate schedule and evaluation
+contract carry over from the [matched protocol](E2PLUS_PROTOCOL.md).
+
+Use the [AWS runbook](GPU_RUNBOOK.md#e2-authored-v2-qualification-and-matched-training)
+for CPU preparation, the separate GPU approvals, the Step-200 endpoint and
+continuation. Actual private-cohort validation requires the AWS-side v6
+exports and genuine reviewer and owner inputs.

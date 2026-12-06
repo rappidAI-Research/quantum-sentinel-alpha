@@ -22,8 +22,10 @@ from sentinel.garden.v7_semantics import safe_local_path
 
 DATA = AMENDMENT / "authored-v2"
 VERSION = "e2plus-authored-v2"
-FROZEN_MANIFEST_SHA = "1dd85ea78b7c6b9b8f550d99b2d40f4ada410e6918ec3a52a8147268b4647a4a"
+FROZEN_MANIFEST_SHA = "c87a3cdea355622b26a3b22abc6d01a211e29bbb649a6547b130a53df6718452"
+EVAL_ONLY_SHA = "017c5f3b8853680b3d5266e73906f6d9e356d6820e5e8f0dc39b43d63d78c735"
 IMAGE = "python:3.12-slim@sha256:b18b261e1b4974b4f321451ad5251ded85abb22c2b8b262da527dda1d031ab30"
+CONTAINER_ISOLATION = "read-only Docker; network none"
 ROLES = {"finding": "finding", "corrected": "no_finding", "hard_negative": "no_finding", "abstain": "abstain"}
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
@@ -87,6 +89,10 @@ def load_dataset():
             raise ValueError("authored split differs from its frozen family assignment")
     if set(manifest["train_candidate_families"]) & set(manifest["eval_only_families"]):
         raise ValueError("authored family crosses the training/evaluation boundary")
+    evaluation_ids = manifest["eval_only_families"]
+    if canonical_sha256({"families": {k: families[k] for k in evaluation_ids},
+                         "groups": {k: groups[k] for k in evaluation_ids}}) != EVAL_ONLY_SHA:
+        raise ValueError("authored evaluation-only records or properties differ from the original split")
     return manifest, families, groups
 
 
@@ -185,6 +191,14 @@ def _go(cases):
     return "probe.go", "\n".join(script + calls_script)
 
 
+def driver_source(cases, language):
+    if language == "python":
+        return _python(cases)
+    if language == "go":
+        return _go(cases)
+    return _node(cases, language)
+
+
 def _command(language, directory, filename, isolation):
     timeout = 120 if language == "go" else 45
     go_env = {"GO111MODULE": "off", "GOTOOLCHAIN": "local", "GOENV": "off", "GOPROXY": "off",
@@ -244,8 +258,7 @@ def verify(isolation="container"):
     counts = {}
     for language in LANGUAGES:
         cases = list(invocation_suite(families, groups, language))
-        fname, source = _python(cases) if language == "python" else (
-            _go(cases) if language == "go" else _node(cases, language))
+        fname, source = driver_source(cases, language)
         with tempfile.TemporaryDirectory(prefix="e2plus-authored-") as dirname:
             directory = Path(dirname).resolve()
             directory.chmod(0o755)
@@ -271,7 +284,7 @@ def verify(isolation="container"):
                             "driver_sha256": sha256(source.encode()).hexdigest()}
     return {"version": VERSION, "manifest_sha256": FROZEN_MANIFEST_SHA, "inputs": manifest["files"],
             "verification_code_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
-            "isolation": "read-only Docker; network none" if isolation == "container" else "bounded trusted local processes",
+            "isolation": CONTAINER_ISOLATION if isolation == "container" else "bounded trusted local processes",
             "image": IMAGE if isolation == "container" else None, "platform": platform.platform(),
             "families": len(families), "examples": len(families) * len(ROLES),
             "checks": sum(x["checks"] for x in counts.values()), "by_language": counts,

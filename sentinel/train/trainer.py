@@ -673,6 +673,7 @@ def train(
     semantic_preflight_sha256: str | None = None,
     e2plus_readiness: Path | None = None,
     e2plus_readiness_sha256: str | None = None,
+    stop_at_step: int | None = None,
 ) -> dict[str, Any]:
     """G0 and semantic runs are gated and single-writer, including direct Python callers."""
     from contextlib import nullcontext
@@ -717,7 +718,7 @@ def train(
                 raise ValueError("this experiment requires a fresh run directory; existing artifacts are preserved")
         return _train(config, data, resume=resume, model_loader=model_loader, revision_verifier=revision_verifier,
                       project_root=project_root, log=log, semantic_approval=semantic_approval,
-                      semantic_approval_sha256=semantic_approval_sha256)
+                      semantic_approval_sha256=semantic_approval_sha256, stop_at_step=stop_at_step)
 
 
 def _train(
@@ -731,12 +732,18 @@ def _train(
     log: Callable[[str], None] = print,
     semantic_approval: Path | None = None,
     semantic_approval_sha256: str | None = None,
+    stop_at_step: int | None = None,
 ) -> dict[str, Any]:
     """Run QLoRA training. Writes run.json in every outcome and returns it."""
     region_first = config.data.supervision_layer == g1_contract.SUPERVISION_LAYER
     semantic = config.data.supervision_layer == SEMANTIC_LAYER
     g0 = config.data.supervision_layer == G0_LAYER
     e2plus = config.e2plus_arm is not None
+    if stop_at_step is not None:
+        from sentinel.train.e2plus import FINAL_STEP, PRIMARY_STEP
+
+        if not e2plus or stop_at_step != PRIMARY_STEP or config.training.max_steps != FINAL_STEP:
+            raise ValueError("the Step-200 endpoint requires the frozen 346-step E2+ schedule")
     if e2plus != (data.e2plus is not None) or (e2plus and (
             data.e2plus.get("arm") != config.e2plus_arm or not data.readiness_sha256 or not data.encoding_digests)):
         raise ValueError("E2+ training requires the bound matched arm and CPU readiness")
@@ -781,6 +788,8 @@ def _train(
                 raise ValueError("this controlled training run has no resumable optimizer checkpoint")
             verify_checkpoint_files(checkpoints[-1])
             check_resume_provenance(checkpoints[-1], checkpoint_provenance(config, data))
+            if stop_at_step is not None and int(checkpoints[-1].name.removeprefix("step-")) > stop_at_step:
+                raise ValueError("the latest checkpoint is past the requested endpoint; resume the full schedule")
     controlled = region_first or semantic or g0 or e2plus or data.cohort is not None
     output_dir = config.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -940,6 +949,9 @@ def _train(
             total_steps = steps_per_epoch * config.training.num_epochs
         if config.training.max_steps is not None:
             total_steps = min(total_steps, config.training.max_steps)
+        if stop_at_step is not None and total_steps != config.training.max_steps:
+            raise ValueError("live training cannot reproduce the frozen 346-step E2+ schedule")
+        endpoint = total_steps if stop_at_step is None else stop_at_step
         run["schedule"] = {"steps_per_epoch": steps_per_epoch, "total_steps": total_steps}
         if data.cohort:
             from sentinel.train.reduced import SCHEDULE
@@ -975,7 +987,7 @@ def _train(
         window_loss = 0.0  # mean loss of the current optimizer step (sum of loss / window)
         window_tokens, window_started = 0, time.monotonic()
         optimizer.zero_grad(set_to_none=True)
-        while state.step < total_steps and state.epoch < config.training.num_epochs:
+        while state.step < endpoint and state.epoch < config.training.num_epochs:
             epoch_batches, windows = epoch_plan(state.epoch)
             examples_in_step: dict[int, int] = {}
             step_ends: set[int] = set()
@@ -1035,11 +1047,19 @@ def _train(
                     log(json.dumps(evaluation))
                 if state.step % config.training.save_every_steps == 0:
                     save_checkpoint(model, optimizer, scheduler, state, output_dir, config.training.keep_last_checkpoints, provenance)
-                if state.step >= total_steps:
+                if state.step >= endpoint:
                     break
             if state.batch_in_epoch >= len(epoch_batches):
                 state.epoch += 1
                 state.batch_in_epoch = 0
+
+        if stop_at_step is not None:
+            if state.step != stop_at_step or not state.evaluations or state.evaluations[-1]["step"] != stop_at_step:
+                raise RuntimeError("controlled endpoint did not reach the scheduled Step-200 validation")
+            checkpoint = save_checkpoint(model, optimizer, scheduler, state, output_dir,
+                                         config.training.keep_last_checkpoints, provenance)
+            run.update(status="paused", stop_at_step=stop_at_step, endpoint_checkpoint=str(checkpoint))
+            return run
 
         evaluation = {"step": state.step, **evaluate_validation(model, validation_examples, config.training.micro_batch_size, pad_id, decision_ids, oracle_regions=region_first, objective=config.objective)}
         state.evaluations.append(evaluation)
@@ -1092,7 +1112,7 @@ def _train(
         run.update(
             status="failed_oom",
             error=str(exc).splitlines()[0],
-            hint=("free VRAM and verify the original GPU environment; preserve the frozen G0 settings and checkpoints" if g0
+            hint=("free VRAM and verify the original GPU environment before resuming the frozen run" if g0 or e2plus
                   else "reduce training.micro_batch_size (and raise gradient_accumulation_steps) or data.max_seq_len; "
                        "keep gradient_checkpointing on; resume from the last checkpoint with --resume"),
         )

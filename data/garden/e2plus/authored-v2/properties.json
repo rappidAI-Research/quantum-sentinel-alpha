@@ -4,372 +4,812 @@
     {
       "family_id": "archive-window",
       "language": "python",
-      "property": "An archive planner returns whether an approved, already normalized block fits inside the requested snapshot. Coordinates are integer block offsets.",
+      "property": "An archive planner may queue only consecutive blocks inside the selected volume. A queue of zero blocks is invalid.",
       "cwe": "CWE-1285",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            3,
+            {
+              "A": {
+                "state": "ready",
+                "blocks": 4
+              }
+            },
+            {
+              "volume": "A",
+              "start": 2,
+              "count": 2
+            }
+          ],
+          "finding": [
             2,
-            5
+            3
           ],
-          "protected": true,
-          "finding": true
+          "protected": [
+            2,
+            3
+          ]
         },
         {
           "args": [
+            {
+              "A": {
+                "state": "ready",
+                "blocks": 4
+              }
+            },
+            {
+              "volume": "A",
+              "start": 3,
+              "count": 2
+            }
+          ],
+          "finding": [
             3,
-            3,
-            5
+            4
           ],
-          "protected": false,
-          "finding": true
+          "protected": []
         },
         {
           "args": [
-            5,
-            1,
-            5
+            {
+              "A": {
+                "state": "ready",
+                "blocks": 4
+              }
+            },
+            {
+              "volume": "A",
+              "start": 4,
+              "count": 1
+            }
           ],
-          "protected": false,
-          "finding": false
+          "finding": [],
+          "protected": []
         },
         {
           "args": [
-            0,
-            0,
-            5
+            {
+              "A": {
+                "state": "ready",
+                "blocks": 4
+              }
+            },
+            {
+              "volume": "A",
+              "start": 2,
+              "count": 0
+            }
           ],
-          "protected": false,
-          "finding": false
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            {
+              "A": {
+                "state": "locked",
+                "blocks": 4
+              }
+            },
+            {
+              "volume": "A",
+              "start": 0,
+              "count": 1
+            }
+          ],
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            {},
+            {
+              "volume": "A",
+              "start": 0,
+              "count": 1
+            }
+          ],
+          "finding": [],
+          "protected": []
         }
       ],
       "missing_fact": {
         "args": [
-          3,
-          3,
-          5
+          {
+            "A": {
+              "state": "ready",
+              "blocks": 4
+            }
+          },
+          {
+            "volume": "A",
+            "start": 3,
+            "count": 2
+          }
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": [],
+        "fact_true": [
+          3,
+          4
+        ]
       },
       "entry": "archive_window",
-      "fact_symbol": "capacity_check"
+      "fact_symbol": "archive_range_from_catalog"
     },
     {
       "family_id": "room-handoff",
       "language": "python",
-      "property": "A workspace handoff planner accepts only an active membership in the room's workspace. Identities are resolved upstream.",
+      "property": "A pending room handoff may be confirmed by an active member of the owning room with its handoff role.",
       "cwe": "CWE-863",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            true,
-            "w1",
-            "w1"
+            [
+              {
+                "id": "M",
+                "active": true,
+                "room": "A",
+                "role": "handoff"
+              }
+            ],
+            {
+              "status": "pending",
+              "room": "A"
+            },
+            "M"
           ],
-          "protected": true,
-          "finding": true
+          "finding": "confirmed",
+          "protected": "confirmed"
         },
         {
           "args": [
-            true,
-            "w1",
-            "w2"
+            [
+              {
+                "id": "M",
+                "active": true,
+                "room": "B",
+                "role": "handoff"
+              }
+            ],
+            {
+              "status": "pending",
+              "room": "A"
+            },
+            "M"
           ],
-          "protected": false,
-          "finding": true
+          "finding": "confirmed",
+          "protected": "unchanged"
         },
         {
           "args": [
-            false,
-            "w1",
-            "w1"
+            [
+              {
+                "id": "M",
+                "active": false,
+                "room": "A",
+                "role": "handoff"
+              }
+            ],
+            {
+              "status": "pending",
+              "room": "A"
+            },
+            "M"
           ],
-          "protected": false,
-          "finding": false
+          "finding": "unchanged",
+          "protected": "unchanged"
         },
         {
           "args": [
-            true,
-            "",
-            "w1"
+            [
+              {
+                "id": "M",
+                "active": true,
+                "room": "A",
+                "role": "observer"
+              }
+            ],
+            {
+              "status": "pending",
+              "room": "A"
+            },
+            "M"
           ],
-          "protected": false,
-          "finding": false
+          "finding": "unchanged",
+          "protected": "unchanged"
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "M",
+                "active": true,
+                "room": "A",
+                "role": "handoff"
+              }
+            ],
+            {
+              "status": "closed",
+              "room": "A"
+            },
+            "M"
+          ],
+          "finding": "unchanged",
+          "protected": "unchanged"
+        },
+        {
+          "args": [
+            [],
+            {
+              "status": "pending",
+              "room": "A"
+            },
+            "M"
+          ],
+          "finding": "unchanged",
+          "protected": "unchanged"
         }
       ],
       "missing_fact": {
         "args": [
-          true,
-          "w1",
-          "w2"
+          [
+            {
+              "id": "M",
+              "active": true,
+              "room": "B",
+              "role": "handoff"
+            }
+          ],
+          {
+            "status": "pending",
+            "room": "A"
+          },
+          "M"
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": "unchanged",
+        "fact_true": "confirmed"
       },
-      "entry": "room_handoff"
+      "entry": "room_handoff",
+      "fact_symbol": "handoff_enrollment"
     },
     {
       "family_id": "support-transcript",
       "language": "python",
-      "property": "A transcript export returns the support-note field only when that field is marked public and the export is enabled.",
+      "property": "An external transcript view may project public, published lines. Its private draft and staff rows stay internal.",
       "cwe": "CWE-200",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            true,
-            "public",
+            [
+              {
+                "status": "published",
+                "visibility": "public",
+                "text": "summary"
+              }
+            ],
+            "external",
+            2
+          ],
+          "finding": [
             "summary"
           ],
-          "protected": "summary",
-          "finding": "summary"
+          "protected": [
+            "summary"
+          ]
         },
         {
           "args": [
-            true,
-            "internal",
-            "summary"
+            [
+              {
+                "status": "published",
+                "visibility": "internal",
+                "text": "note"
+              }
+            ],
+            "external",
+            2
           ],
-          "protected": "",
-          "finding": "summary"
+          "finding": [
+            "note"
+          ],
+          "protected": []
         },
         {
           "args": [
-            false,
-            "public",
-            "summary"
+            [
+              {
+                "status": "published",
+                "visibility": "internal",
+                "text": "note"
+              }
+            ],
+            "staff",
+            2
           ],
-          "protected": "",
-          "finding": ""
+          "finding": [
+            "note"
+          ],
+          "protected": [
+            "note"
+          ]
         },
         {
           "args": [
-            true,
-            "public",
-            ""
+            [
+              {
+                "status": "draft",
+                "visibility": "public",
+                "text": "draft"
+              }
+            ],
+            "external",
+            2
           ],
-          "protected": "",
-          "finding": ""
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            [
+              {
+                "status": "published",
+                "visibility": "public",
+                "text": "summary"
+              }
+            ],
+            "external",
+            0
+          ],
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            [],
+            "other",
+            2
+          ],
+          "finding": [],
+          "protected": []
         }
       ],
       "missing_fact": {
         "args": [
-          true,
-          "internal",
-          "summary"
+          [
+            {
+              "status": "published",
+              "visibility": "internal",
+              "text": "note"
+            }
+          ],
+          "external",
+          2
         ],
-        "fact_false": "",
-        "fact_true": "summary"
+        "fact_false": [],
+        "fact_true": [
+          "note"
+        ]
       },
       "entry": "support_transcript",
-      "fact_symbol": "field_allowed"
+      "fact_symbol": "transcript_audience"
     },
     {
       "family_id": "review-revocation",
       "language": "python",
-      "property": "The publication planner receives a review history as ordered (reviewer, state) pairs. The latest decision by an eligible external reviewer must be approve.",
-      "cwe": "CWE-863",
+      "property": "A cached review session can reopen its draft only while locally active and before its expiration minute.",
+      "cwe": "CWE-613",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            "a",
-            "b",
-            [
-              [
-                "b",
-                "approve"
-              ],
-              [
-                "c",
-                "withdraw"
-              ]
-            ]
+            {
+              "S": {
+                "owner": "R",
+                "state": "active",
+                "issued": 5,
+                "expiry": 12
+              }
+            },
+            {
+              "session": "S",
+              "owner": "R"
+            },
+            9
           ],
-          "protected": true,
-          "finding": true
+          "finding": "open",
+          "protected": "open"
         },
         {
           "args": [
-            "a",
-            "b",
-            [
-              [
-                "b",
-                "approve"
-              ],
-              [
-                "b",
-                "withdraw"
-              ]
-            ]
+            {
+              "S": {
+                "owner": "R",
+                "state": "active",
+                "issued": 5,
+                "expiry": 12
+              }
+            },
+            {
+              "session": "S",
+              "owner": "R"
+            },
+            12
           ],
-          "protected": false,
-          "finding": true
+          "finding": "open",
+          "protected": "closed"
         },
         {
           "args": [
-            "a",
-            "a",
-            [
-              [
-                "a",
-                "approve"
-              ]
-            ]
+            {
+              "S": {
+                "owner": "R",
+                "state": "closed",
+                "issued": 5,
+                "expiry": 12
+              }
+            },
+            {
+              "session": "S",
+              "owner": "R"
+            },
+            9
           ],
-          "protected": false,
-          "finding": false
+          "finding": "closed",
+          "protected": "closed"
         },
         {
           "args": [
-            "a",
-            "b",
-            []
+            {
+              "S": {
+                "owner": "R",
+                "state": "active",
+                "issued": 5,
+                "expiry": 12
+              }
+            },
+            {
+              "session": "S",
+              "owner": "R"
+            },
+            4
           ],
-          "protected": false,
-          "finding": false
+          "finding": "closed",
+          "protected": "closed"
+        },
+        {
+          "args": [
+            {
+              "S": {
+                "owner": "R",
+                "state": "active",
+                "issued": 5,
+                "expiry": 12
+              }
+            },
+            {
+              "session": "S",
+              "owner": "Q"
+            },
+            9
+          ],
+          "finding": "closed",
+          "protected": "closed"
+        },
+        {
+          "args": [
+            {},
+            {
+              "session": "S",
+              "owner": "R"
+            },
+            9
+          ],
+          "finding": "closed",
+          "protected": "closed"
         }
       ],
       "missing_fact": {
         "args": [
-          "a",
-          "b",
-          [
-            [
-              "b",
-              "approve"
-            ],
-            [
-              "b",
-              "withdraw"
-            ]
-          ]
+          {
+            "S": {
+              "owner": "R",
+              "state": "active",
+              "issued": 5,
+              "expiry": 12
+            }
+          },
+          {
+            "session": "S",
+            "owner": "R"
+          },
+          12
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": "closed",
+        "fact_true": "open"
       },
-      "entry": "review_revocation"
+      "entry": "review_revocation",
+      "fact_symbol": "session_freshness"
     },
     {
       "family_id": "daily-charges",
       "language": "python",
-      "property": "A cost planner chooses whether to queue a document conversion. All units are positive integer credits and the daily cap includes work already reserved.",
+      "property": "A desk reserves archived pages in account-local batches. Its remaining page allowance applies to the whole selected batch.",
       "cwe": "CWE-770",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            4,
-            6,
-            10
+            {
+              "A": {
+                "limit": 8,
+                "reserved": 2,
+                "frozen": false
+              }
+            },
+            [
+              {
+                "desk": "A",
+                "pages": 2
+              },
+              {
+                "desk": "A",
+                "pages": 4
+              }
+            ],
+            "A"
           ],
-          "protected": true,
-          "finding": true
+          "finding": true,
+          "protected": true
         },
         {
           "args": [
-            5,
-            6,
-            10
+            {
+              "A": {
+                "limit": 8,
+                "reserved": 2,
+                "frozen": false
+              }
+            },
+            [
+              {
+                "desk": "A",
+                "pages": 4
+              },
+              {
+                "desk": "A",
+                "pages": 4
+              }
+            ],
+            "A"
           ],
-          "protected": false,
-          "finding": true
+          "finding": true,
+          "protected": false
         },
         {
           "args": [
-            0,
-            6,
-            10
+            {
+              "A": {
+                "limit": 8,
+                "reserved": 2,
+                "frozen": false
+              }
+            },
+            [
+              {
+                "desk": "B",
+                "pages": 8
+              },
+              {
+                "desk": "A",
+                "pages": 6
+              }
+            ],
+            "A"
           ],
-          "protected": false,
-          "finding": false
+          "finding": true,
+          "protected": true
         },
         {
           "args": [
-            1,
-            11,
-            10
+            {
+              "A": {
+                "limit": 8,
+                "reserved": 2,
+                "frozen": false
+              }
+            },
+            [
+              {
+                "desk": "A",
+                "pages": 0
+              }
+            ],
+            "A"
           ],
-          "protected": false,
-          "finding": false
+          "finding": false,
+          "protected": false
+        },
+        {
+          "args": [
+            {
+              "A": {
+                "limit": 8,
+                "reserved": 2,
+                "frozen": true
+              }
+            },
+            [
+              {
+                "desk": "A",
+                "pages": 2
+              }
+            ],
+            "A"
+          ],
+          "finding": false,
+          "protected": false
+        },
+        {
+          "args": [
+            {
+              "A": {
+                "limit": 8,
+                "reserved": 2,
+                "frozen": false
+              }
+            },
+            [
+              {
+                "desk": "B",
+                "pages": 2
+              }
+            ],
+            "A"
+          ],
+          "finding": false,
+          "protected": false
         }
       ],
       "missing_fact": {
         "args": [
-          5,
-          6,
-          10
+          {
+            "A": {
+              "limit": 8,
+              "reserved": 2,
+              "frozen": false
+            }
+          },
+          [
+            {
+              "desk": "A",
+              "pages": 4
+            },
+            {
+              "desk": "A",
+              "pages": 4
+            }
+          ],
+          "A"
         ],
         "fact_false": false,
         "fact_true": true
       },
       "entry": "daily_charges",
-      "fact_symbol": "fits"
+      "fact_symbol": "reservation_fits"
     },
     {
       "family_id": "write-lease",
       "language": "python",
-      "property": "A lease planner accepts a typed state change only while its scope is active, with a half-open [start, end) clock window.",
-      "cwe": "CWE-863",
+      "property": "A desk log may record verified packets only when the observed integrity tag equals its expected local tag.",
+      "cwe": "CWE-354",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            true,
-            6,
-            6,
-            9
+            {
+              "A": {
+                "state": "staged",
+                "integrity_tag": "oak",
+                "blocks": 3
+              }
+            },
+            "A",
+            "oak"
           ],
-          "protected": true,
-          "finding": true
+          "finding": "record",
+          "protected": "record"
         },
         {
           "args": [
-            true,
-            9,
-            6,
-            9
+            {
+              "A": {
+                "state": "staged",
+                "integrity_tag": "oak",
+                "blocks": 3
+              }
+            },
+            "A",
+            "elm"
           ],
-          "protected": false,
-          "finding": true
+          "finding": "record",
+          "protected": "skip"
         },
         {
           "args": [
-            false,
-            8,
-            6,
-            9
+            {
+              "A": {
+                "state": "staged",
+                "integrity_tag": "oak",
+                "blocks": 3
+              }
+            },
+            "A",
+            ""
           ],
-          "protected": false,
-          "finding": false
+          "finding": "skip",
+          "protected": "skip"
         },
         {
           "args": [
-            true,
-            5,
-            6,
-            9
+            {
+              "A": {
+                "state": "staged",
+                "integrity_tag": "oak",
+                "blocks": 0
+              }
+            },
+            "A",
+            "oak"
           ],
-          "protected": false,
-          "finding": false
+          "finding": "skip",
+          "protected": "skip"
+        },
+        {
+          "args": [
+            {
+              "A": {
+                "state": "sent",
+                "integrity_tag": "oak",
+                "blocks": 3
+              }
+            },
+            "A",
+            "oak"
+          ],
+          "finding": "skip",
+          "protected": "skip"
+        },
+        {
+          "args": [
+            {},
+            "A",
+            "oak"
+          ],
+          "finding": "skip",
+          "protected": "skip"
         }
       ],
       "missing_fact": {
         "args": [
-          true,
-          9,
-          6,
-          9
+          {
+            "A": {
+              "state": "staged",
+              "integrity_tag": "oak",
+              "blocks": 3
+            }
+          },
+          "A",
+          "elm"
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": "skip",
+        "fact_true": "record"
       },
-      "entry": "write_lease"
+      "entry": "write_lease",
+      "fact_symbol": "compare_packet_tag"
     },
     {
       "family_id": "document-format",
@@ -639,244 +1079,662 @@
     {
       "family_id": "shared-board",
       "language": "javascript",
-      "property": "A sharing planner requires a confirmed invitation addressed to the signed-in account. Display labels are not identities.",
-      "cwe": "CWE-863",
+      "property": "An in-memory board preview accepts a published column batch only when its declared count equals the number of cards.",
+      "cwe": "CWE-130",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            true,
-            "t1",
-            "t1",
-            "Lee",
-            "Lee"
+            {
+              "column": "A",
+              "declared": 2,
+              "cards": [
+                {
+                  "title": "oak"
+                },
+                {
+                  "title": "elm"
+                }
+              ]
+            },
+            {
+              "A": {
+                "state": "published",
+                "capacity": 3
+              }
+            }
           ],
-          "protected": true,
-          "finding": true
+          "finding": [
+            "oak",
+            "elm"
+          ],
+          "protected": [
+            "oak",
+            "elm"
+          ]
         },
         {
           "args": [
-            true,
-            "t1",
-            "t2",
-            "Lee",
-            "Lee"
+            {
+              "column": "A",
+              "declared": 2,
+              "cards": [
+                {
+                  "title": "oak"
+                }
+              ]
+            },
+            {
+              "A": {
+                "state": "published",
+                "capacity": 3
+              }
+            }
           ],
-          "protected": false,
-          "finding": true
+          "finding": [
+            "oak"
+          ],
+          "protected": null
         },
         {
           "args": [
-            false,
-            "t1",
-            "t1",
-            "Lee",
-            "Lee"
+            {
+              "column": "A",
+              "declared": 1,
+              "cards": [
+                {
+                  "title": "oak"
+                }
+              ]
+            },
+            {
+              "A": {
+                "state": "private",
+                "capacity": 3
+              }
+            }
           ],
-          "protected": false,
-          "finding": false
+          "finding": null,
+          "protected": null
         },
         {
           "args": [
-            true,
-            "",
-            "t1",
-            "",
-            "Lee"
+            {
+              "column": "A",
+              "declared": 1,
+              "cards": [
+                {
+                  "title": 4
+                }
+              ]
+            },
+            {
+              "A": {
+                "state": "published",
+                "capacity": 3
+              }
+            }
           ],
-          "protected": false,
-          "finding": false
+          "finding": null,
+          "protected": null
+        },
+        {
+          "args": [
+            {
+              "column": "A",
+              "declared": 0,
+              "cards": []
+            },
+            {
+              "A": {
+                "state": "published",
+                "capacity": 3
+              }
+            }
+          ],
+          "finding": null,
+          "protected": null
+        },
+        {
+          "args": [
+            {
+              "column": "A",
+              "declared": 1,
+              "cards": [
+                {
+                  "title": "oak"
+                }
+              ]
+            },
+            {}
+          ],
+          "finding": null,
+          "protected": null
         }
       ],
       "missing_fact": {
         "args": [
-          true,
-          "t1",
-          "t2",
-          "Lee",
-          "Lee"
+          {
+            "column": "A",
+            "declared": 2,
+            "cards": [
+              {
+                "title": "oak"
+              }
+            ]
+          },
+          {
+            "A": {
+              "state": "published",
+              "capacity": 3
+            }
+          }
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": null,
+        "fact_true": [
+          "oak"
+        ]
       },
       "entry": "sharedBoard",
-      "fact_symbol": "addressedTo"
+      "fact_symbol": "validateBoardCount"
     },
     {
       "family_id": "calendar-visibility",
       "language": "javascript",
-      "property": "A release planner returns a calendar's note only if the caller sees details. The count-only role can see the existing event count but not notes.",
+      "property": "A public calendar day view returns summaries for its open events. Closed events may appear only in the organizer view.",
       "cwe": "CWE-200",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            "detail",
-            true,
-            "room"
+            {
+              "Mon": [
+                {
+                  "status": "scheduled",
+                  "audience": "open",
+                  "summary": "exhibit"
+                }
+              ]
+            },
+            {
+              "day": "Mon",
+              "view": "public",
+              "limit": 2
+            }
           ],
-          "protected": "room",
-          "finding": "room"
+          "finding": [
+            "exhibit"
+          ],
+          "protected": [
+            "exhibit"
+          ]
         },
         {
           "args": [
-            "count",
-            true,
-            "room"
+            {
+              "Mon": [
+                {
+                  "status": "scheduled",
+                  "audience": "closed",
+                  "summary": "planning"
+                }
+              ]
+            },
+            {
+              "day": "Mon",
+              "view": "public",
+              "limit": 2
+            }
           ],
-          "protected": "",
-          "finding": "room"
+          "finding": [
+            "planning"
+          ],
+          "protected": []
         },
         {
           "args": [
-            "detail",
-            false,
-            "room"
+            {
+              "Mon": [
+                {
+                  "status": "scheduled",
+                  "audience": "closed",
+                  "summary": "planning"
+                }
+              ]
+            },
+            {
+              "day": "Mon",
+              "view": "organizer",
+              "limit": 1
+            }
           ],
-          "protected": "",
-          "finding": ""
+          "finding": [
+            "planning"
+          ],
+          "protected": [
+            "planning"
+          ]
         },
         {
           "args": [
-            "off",
-            true,
-            "room"
+            {
+              "Mon": [
+                {
+                  "status": "cancelled",
+                  "audience": "open",
+                  "summary": "exhibit"
+                }
+              ]
+            },
+            {
+              "day": "Mon",
+              "view": "public",
+              "limit": 2
+            }
           ],
-          "protected": "",
-          "finding": ""
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            {
+              "Mon": [
+                {
+                  "status": "scheduled",
+                  "audience": "open",
+                  "summary": "exhibit"
+                }
+              ]
+            },
+            {
+              "day": "Tue",
+              "view": "public",
+              "limit": 2
+            }
+          ],
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            {
+              "Mon": [
+                {
+                  "status": "scheduled",
+                  "audience": "open",
+                  "summary": "exhibit"
+                }
+              ]
+            },
+            {
+              "day": "Mon",
+              "view": "public",
+              "limit": 0
+            }
+          ],
+          "finding": [],
+          "protected": []
         }
       ],
       "missing_fact": {
         "args": [
-          "count",
-          true,
-          "room"
+          {
+            "Mon": [
+              {
+                "status": "scheduled",
+                "audience": "closed",
+                "summary": "planning"
+              }
+            ]
+          },
+          {
+            "day": "Mon",
+            "view": "public",
+            "limit": 2
+          }
         ],
-        "fact_false": "",
-        "fact_true": "room"
+        "fact_false": [],
+        "fact_true": [
+          "planning"
+        ]
       },
-      "entry": "calendarVisibility"
+      "entry": "calendarVisibility",
+      "fact_symbol": "calendarAudience"
     },
     {
       "family_id": "export-backlog",
       "language": "javascript",
-      "property": "A mail export planner limits fanout credits. A PDF export consumes two credits per recipient while a summary consumes one; active credits are already charged.",
+      "property": "A spool scheduler may reserve one bounded set of pending exports for its own queue. Retries consume the same byte allowance.",
       "cwe": "CWE-770",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            4,
-            1,
-            6,
-            "pdf"
+            {
+              "name": "Q",
+              "free": 6,
+              "paused": false
+            },
+            [
+              {
+                "id": "a",
+                "queue": "Q",
+                "state": "ready",
+                "bytes": 3
+              },
+              {
+                "id": "b",
+                "queue": "Q",
+                "state": "retry",
+                "bytes": 3
+              }
+            ]
           ],
-          "protected": true,
-          "finding": true
+          "finding": [
+            "a",
+            "b"
+          ],
+          "protected": [
+            "a",
+            "b"
+          ]
         },
         {
           "args": [
-            4,
-            2,
-            6,
-            "pdf"
+            {
+              "name": "Q",
+              "free": 6,
+              "paused": false
+            },
+            [
+              {
+                "id": "a",
+                "queue": "Q",
+                "state": "ready",
+                "bytes": 4
+              },
+              {
+                "id": "b",
+                "queue": "Q",
+                "state": "retry",
+                "bytes": 4
+              }
+            ]
           ],
-          "protected": false,
-          "finding": true
+          "finding": [
+            "a",
+            "b"
+          ],
+          "protected": [
+            "a"
+          ]
         },
         {
           "args": [
-            4,
-            2,
-            6,
-            "summary"
+            {
+              "name": "Q",
+              "free": 6,
+              "paused": false
+            },
+            [
+              {
+                "id": "a",
+                "queue": "Z",
+                "state": "ready",
+                "bytes": 4
+              },
+              {
+                "id": "b",
+                "queue": "Q",
+                "state": "retry",
+                "bytes": 4
+              }
+            ]
           ],
-          "protected": true,
-          "finding": true
+          "finding": [
+            "b"
+          ],
+          "protected": [
+            "b"
+          ]
         },
         {
           "args": [
-            4,
-            0,
-            6,
-            "summary"
+            {
+              "name": "Q",
+              "free": 6,
+              "paused": false
+            },
+            [
+              {
+                "id": "a",
+                "queue": "Q",
+                "state": "done",
+                "bytes": 3
+              }
+            ]
           ],
-          "protected": false,
-          "finding": false
+          "finding": [],
+          "protected": []
         },
         {
           "args": [
-            4,
-            1,
-            6,
-            "other"
+            {
+              "name": "Q",
+              "free": 6,
+              "paused": true
+            },
+            [
+              {
+                "id": "a",
+                "queue": "Q",
+                "state": "ready",
+                "bytes": 3
+              }
+            ]
           ],
-          "protected": false,
-          "finding": false
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            {
+              "name": "Q",
+              "free": 6,
+              "paused": false
+            },
+            [
+              {
+                "id": "a",
+                "queue": "Q",
+                "state": "ready",
+                "bytes": 0
+              }
+            ]
+          ],
+          "finding": [],
+          "protected": []
         }
       ],
       "missing_fact": {
         "args": [
-          4,
-          2,
-          6,
-          "pdf"
+          {
+            "name": "Q",
+            "free": 6,
+            "paused": false
+          },
+          [
+            {
+              "id": "a",
+              "queue": "Q",
+              "state": "ready",
+              "bytes": 4
+            },
+            {
+              "id": "b",
+              "queue": "Q",
+              "state": "retry",
+              "bytes": 4
+            }
+          ]
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": [
+          "a"
+        ],
+        "fact_true": [
+          "a",
+          "b"
+        ]
       },
       "entry": "exportBacklog",
-      "fact_symbol": "singleCredit"
+      "fact_symbol": "exportAllowance"
     },
     {
       "family_id": "asset-route",
       "language": "javascript",
-      "property": "A bundle index planner allows an item only below the named namespace as a complete first segment; bucket names are ordinary nonempty strings.",
-      "cwe": "CWE-863",
+      "property": "An asset import planner indexes complete rows only when their display priority is an integer value supplied as a number.",
+      "cwe": "CWE-1287",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            "team",
-            "team/logo"
+            {
+              "kind": "photo",
+              "title": "oak",
+              "priority": 2
+            },
+            {
+              "photo": {
+                "bucket": "A",
+                "limit": 4,
+                "state": "enabled"
+              }
+            }
           ],
-          "protected": true,
-          "finding": true
+          "finding": {
+            "title": "oak",
+            "weight": 2,
+            "bucket": "A"
+          },
+          "protected": {
+            "title": "oak",
+            "weight": 2,
+            "bucket": "A"
+          }
         },
         {
           "args": [
-            "team",
-            "teamward/logo"
+            {
+              "kind": "photo",
+              "title": "oak",
+              "priority": "2"
+            },
+            {
+              "photo": {
+                "bucket": "A",
+                "limit": 4,
+                "state": "enabled"
+              }
+            }
           ],
-          "protected": false,
-          "finding": true
+          "finding": {
+            "title": "oak",
+            "weight": 2,
+            "bucket": "A"
+          },
+          "protected": null
         },
         {
           "args": [
-            "team",
-            "team/"
+            {
+              "kind": "photo",
+              "title": "oak",
+              "priority": 5
+            },
+            {
+              "photo": {
+                "bucket": "A",
+                "limit": 4,
+                "state": "enabled"
+              }
+            }
           ],
-          "protected": false,
-          "finding": false
+          "finding": null,
+          "protected": null
         },
         {
           "args": [
-            "",
-            "logo"
+            {
+              "kind": "photo",
+              "title": "oak",
+              "priority": 2
+            },
+            {
+              "photo": {
+                "bucket": "A",
+                "limit": 4,
+                "state": "paused"
+              }
+            }
           ],
-          "protected": false,
-          "finding": false
+          "finding": null,
+          "protected": null
+        },
+        {
+          "args": [
+            {
+              "kind": "photo",
+              "title": "",
+              "priority": 2
+            },
+            {
+              "photo": {
+                "bucket": "A",
+                "limit": 4,
+                "state": "enabled"
+              }
+            }
+          ],
+          "finding": null,
+          "protected": null
+        },
+        {
+          "args": [
+            {
+              "kind": "photo",
+              "title": "oak",
+              "priority": 2
+            },
+            {}
+          ],
+          "finding": null,
+          "protected": null
         }
       ],
       "missing_fact": {
         "args": [
-          "team",
-          "teamward/logo"
+          {
+            "kind": "photo",
+            "title": "oak",
+            "priority": "2"
+          },
+          {
+            "photo": {
+              "bucket": "A",
+              "limit": 4,
+              "state": "enabled"
+            }
+          }
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": null,
+        "fact_true": {
+          "title": "oak",
+          "weight": 2,
+          "bucket": "A"
+        }
       },
-      "entry": "assetRoute"
+      "entry": "assetRoute",
+      "fact_symbol": "priorityIsTyped"
     },
     {
       "family_id": "resource-type",
@@ -987,119 +1845,268 @@
     {
       "family_id": "pending-confirmation",
       "language": "javascript",
-      "property": "The notification planner sends only unacknowledged, enabled items. The acknowledgement list consists of exact item IDs.",
+      "property": "A worksheet may close only after its current revision has been inspected and subsequently acknowledged.",
       "cwe": "CWE-841",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            true,
-            "b",
+            {
+              "state": "open",
+              "revision": 2
+            },
             [
-              "a"
+              {
+                "kind": "inspect",
+                "revision": 2,
+                "sequence": 1
+              },
+              {
+                "kind": "ack",
+                "revision": 2,
+                "sequence": 2
+              }
             ]
           ],
-          "protected": true,
-          "finding": true
+          "finding": true,
+          "protected": true
         },
         {
           "args": [
-            true,
-            "b",
+            {
+              "state": "open",
+              "revision": 2
+            },
             [
-              "b",
-              "a"
+              {
+                "kind": "inspect",
+                "revision": 1,
+                "sequence": 1
+              },
+              {
+                "kind": "ack",
+                "revision": 2,
+                "sequence": 2
+              }
             ]
           ],
-          "protected": false,
-          "finding": true
+          "finding": true,
+          "protected": false
         },
         {
           "args": [
-            true,
-            "b",
+            {
+              "state": "open",
+              "revision": 2
+            },
             [
-              "a",
-              "b"
+              {
+                "kind": "inspect",
+                "revision": 2,
+                "sequence": 4
+              },
+              {
+                "kind": "ack",
+                "revision": 2,
+                "sequence": 2
+              }
             ]
           ],
-          "protected": false,
-          "finding": false
+          "finding": true,
+          "protected": false
         },
         {
           "args": [
-            false,
-            "b",
-            []
+            {
+              "state": "open",
+              "revision": 2
+            },
+            [
+              {
+                "kind": "cancel",
+                "revision": 2,
+                "sequence": 1
+              },
+              {
+                "kind": "ack",
+                "revision": 2,
+                "sequence": 2
+              }
+            ]
           ],
-          "protected": false,
-          "finding": false
+          "finding": false,
+          "protected": false
+        },
+        {
+          "args": [
+            {
+              "state": "closed",
+              "revision": 2
+            },
+            [
+              {
+                "kind": "inspect",
+                "revision": 2,
+                "sequence": 1
+              },
+              {
+                "kind": "ack",
+                "revision": 2,
+                "sequence": 2
+              }
+            ]
+          ],
+          "finding": false,
+          "protected": false
+        },
+        {
+          "args": [
+            {
+              "state": "open",
+              "revision": 2
+            },
+            [
+              {
+                "kind": "inspect",
+                "revision": 2,
+                "sequence": 1
+              }
+            ]
+          ],
+          "finding": false,
+          "protected": false
         }
       ],
       "missing_fact": {
         "args": [
-          true,
-          "b",
+          {
+            "state": "open",
+            "revision": 2
+          },
           [
-            "b",
-            "a"
+            {
+              "kind": "inspect",
+              "revision": 1,
+              "sequence": 1
+            },
+            {
+              "kind": "ack",
+              "revision": 2,
+              "sequence": 2
+            }
           ]
         ],
         "fact_false": false,
         "fact_true": true
       },
       "entry": "pendingConfirmation",
-      "fact_symbol": "pending"
+      "fact_symbol": "canCloseWorksheet"
     },
     {
       "family_id": "formatter-channel",
       "language": "javascript",
-      "property": "A publishing planner chooses a representation for serialized display data. Text and binary destinations require the matching representation; the planner returns a profile name only.",
+      "property": "A notice formatter writes plain display cells to a pipe-separated local ledger. Backslashes and cell separators are escaped inside each cell.",
       "cwe": "CWE-116",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            "text",
-            true
+            {
+              "mode": "columns",
+              "columns": 2
+            },
+            [
+              "oak",
+              "elm"
+            ]
           ],
-          "protected": "display-text",
-          "finding": "display-text"
+          "finding": "oak|elm",
+          "protected": "oak|elm"
         },
         {
           "args": [
-            "binary",
-            true
+            {
+              "mode": "columns",
+              "columns": 2
+            },
+            [
+              "oak|elm",
+              "fir"
+            ]
           ],
-          "protected": "opaque-bytes",
-          "finding": "display-text"
+          "finding": "oak|elm|fir",
+          "protected": "oak\\|elm|fir"
         },
         {
           "args": [
-            "unknown",
-            true
+            {
+              "mode": "columns",
+              "columns": 1
+            },
+            [
+              "oak\\elm"
+            ]
           ],
-          "protected": "",
-          "finding": ""
+          "finding": "oak\\\\elm",
+          "protected": "oak\\\\elm"
         },
         {
           "args": [
-            "binary",
-            false
+            {
+              "mode": "columns",
+              "columns": 1
+            },
+            [
+              "oak",
+              "elm"
+            ]
           ],
-          "protected": "",
-          "finding": ""
+          "finding": null,
+          "protected": null
+        },
+        {
+          "args": [
+            {
+              "mode": "columns",
+              "columns": 1
+            },
+            [
+              "oak\nelm"
+            ]
+          ],
+          "finding": null,
+          "protected": null
+        },
+        {
+          "args": [
+            {
+              "mode": "text",
+              "columns": 1
+            },
+            [
+              "oak"
+            ]
+          ],
+          "finding": null,
+          "protected": null
         }
       ],
       "missing_fact": {
         "args": [
-          "binary",
-          true
+          {
+            "mode": "columns",
+            "columns": 2
+          },
+          [
+            "oak|elm",
+            "fir"
+          ]
         ],
-        "fact_false": "opaque-bytes",
-        "fact_true": "display-text"
+        "fact_false": "oak|elm|fir",
+        "fact_true": "oak\\|elm|fir"
       },
-      "entry": "formatterChannel"
+      "entry": "formatterChannel",
+      "fact_symbol": "escapeLedgerField"
     },
     {
       "family_id": "contact-window",
@@ -1215,83 +2222,165 @@
     {
       "family_id": "report-download",
       "language": "typescript",
-      "property": "A signed report grant covers one independent report revision. A different revision needs its own grant even when the report ID is unchanged.",
-      "cwe": "CWE-863",
+      "property": "An internal report catalogue displays a finalized bundle only after its ordered section tags match the recorded manifest.",
+      "cwe": "CWE-354",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            "r",
-            2,
             {
-              "report": "r",
-              "version": 2,
-              "confirmed": true
+              "state": "final",
+              "tags": [
+                "aa",
+                "bb"
+              ],
+              "sections": [
+                {
+                  "title": "Index",
+                  "tag": "aa"
+                },
+                {
+                  "title": "Notes",
+                  "tag": "bb"
+                }
+              ]
             }
           ],
-          "protected": true,
-          "finding": true
+          "finding": [
+            "Index",
+            "Notes"
+          ],
+          "protected": [
+            "Index",
+            "Notes"
+          ]
         },
         {
           "args": [
-            "r",
-            2,
             {
-              "report": "r",
-              "version": 1,
-              "confirmed": true
+              "state": "final",
+              "tags": [
+                "aa",
+                "bb"
+              ],
+              "sections": [
+                {
+                  "title": "Index",
+                  "tag": "bb"
+                },
+                {
+                  "title": "Notes",
+                  "tag": "aa"
+                }
+              ]
             }
           ],
-          "protected": false,
-          "finding": true
+          "finding": [
+            "Index",
+            "Notes"
+          ],
+          "protected": []
         },
         {
           "args": [
-            "q",
-            2,
             {
-              "report": "r",
-              "version": 2,
-              "confirmed": true
+              "state": "final",
+              "tags": [
+                "aa",
+                "bb"
+              ],
+              "sections": [
+                {
+                  "title": "Index",
+                  "tag": "aa"
+                }
+              ]
             }
           ],
-          "protected": false,
-          "finding": false
+          "finding": [],
+          "protected": []
         },
         {
           "args": [
-            "r",
-            2,
             {
-              "report": "r",
-              "version": 2,
-              "confirmed": false
+              "state": "draft",
+              "tags": [
+                "aa"
+              ],
+              "sections": [
+                {
+                  "title": "Index",
+                  "tag": "aa"
+                }
+              ]
             }
           ],
-          "protected": false,
-          "finding": false
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            {
+              "state": "final",
+              "tags": [
+                "aa"
+              ],
+              "sections": [
+                {
+                  "title": "",
+                  "tag": "aa"
+                }
+              ]
+            }
+          ],
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            {
+              "state": "final",
+              "tags": [],
+              "sections": []
+            }
+          ],
+          "finding": [],
+          "protected": []
         }
       ],
       "missing_fact": {
         "args": [
-          "r",
-          2,
           {
-            "report": "r",
-            "version": 1,
-            "confirmed": true
+            "state": "final",
+            "tags": [
+              "aa",
+              "bb"
+            ],
+            "sections": [
+              {
+                "title": "Index",
+                "tag": "bb"
+              },
+              {
+                "title": "Notes",
+                "tag": "aa"
+              }
+            ]
           }
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": [],
+        "fact_true": [
+          "Index",
+          "Notes"
+        ]
       },
       "entry": "reportDownload",
-      "fact_symbol": "matches"
+      "fact_symbol": "matchesApprovedTags"
     },
     {
       "family_id": "projection-policy",
       "language": "typescript",
-      "property": "A view planner sees fields classified public or internal. Only fields that are both requested and public are selected for the outgoing view.",
+      "property": "The catalogue preview for a guest shows published rows only and returns just their public titles.",
       "cwe": "CWE-200",
       "split": "candidate_train",
       "vectors": [
@@ -1299,323 +2388,700 @@
           "args": [
             [
               {
-                "id": "name",
-                "access": "public",
-                "requested": true
+                "id": "a",
+                "state": "published",
+                "title": "Open",
+                "note": "memo"
               }
-            ]
+            ],
+            [
+              "a"
+            ],
+            "guest"
+          ],
+          "finding": [
+            "Open"
           ],
           "protected": [
-            "name"
-          ],
-          "finding": [
-            "name"
+            "Open"
           ]
         },
         {
           "args": [
             [
               {
-                "id": "memo",
-                "access": "internal",
-                "requested": true
+                "id": "a",
+                "state": "draft",
+                "title": "Preview",
+                "note": "memo"
               }
-            ]
+            ],
+            [
+              "a"
+            ],
+            "guest"
           ],
-          "protected": [],
           "finding": [
-            "memo"
+            "Preview"
+          ],
+          "protected": []
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "state": "draft",
+                "title": "Preview",
+                "note": "memo"
+              }
+            ],
+            [
+              "a"
+            ],
+            "staff"
+          ],
+          "finding": [
+            "Preview"
+          ],
+          "protected": [
+            "Preview"
           ]
         },
         {
           "args": [
             [
               {
-                "id": "memo",
-                "access": "public",
-                "requested": false
+                "id": "a",
+                "state": "retired",
+                "title": "Hidden",
+                "note": "memo"
               }
-            ]
+            ],
+            [
+              "a"
+            ],
+            "guest"
           ],
-          "protected": [],
-          "finding": []
+          "finding": [],
+          "protected": []
         },
         {
           "args": [
-            []
+            [
+              {
+                "id": "a",
+                "state": "published",
+                "title": "Open",
+                "note": "memo"
+              }
+            ],
+            [
+              "b"
+            ],
+            "guest"
           ],
-          "protected": [],
-          "finding": []
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "a",
+                "state": "published",
+                "title": "Open",
+                "note": "memo"
+              }
+            ],
+            [
+              "a"
+            ],
+            "unknown"
+          ],
+          "finding": [],
+          "protected": []
         }
       ],
       "missing_fact": {
         "args": [
           [
             {
-              "id": "memo",
-              "access": "internal",
-              "requested": true
+              "id": "a",
+              "state": "draft",
+              "title": "Preview",
+              "note": "memo"
             }
-          ]
+          ],
+          [
+            "a"
+          ],
+          "guest"
         ],
         "fact_false": [],
         "fact_true": [
-          "memo"
+          "Preview"
         ]
       },
-      "entry": "projectionPolicy"
+      "entry": "projectionPolicy",
+      "fact_symbol": "projectionAllows"
     },
     {
       "family_id": "shard-envelope",
       "language": "typescript",
-      "property": "A shard planner permits a nonempty half-open update span only if it does not intersect the half-open protected interval. Offsets and widths are integer units.",
+      "property": "A sorted page plan may select a block window wholly inside one released shard. The descriptor end is inclusive.",
       "cwe": "CWE-1285",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            7,
-            3,
             {
-              "low": 10,
-              "high": 15
-            }
-          ],
-          "protected": true,
-          "finding": true
-        },
-        {
-          "args": [
-            9,
-            2,
-            {
-              "low": 10,
-              "high": 15
-            }
-          ],
-          "protected": false,
-          "finding": true
-        },
-        {
-          "args": [
-            10,
-            3,
-            {
-              "low": 10,
-              "high": 15
-            }
-          ],
-          "protected": false,
-          "finding": false
-        },
-        {
-          "args": [
-            15,
+              "A": {
+                "status": "released",
+                "blocks": [
+                  "a",
+                  "b",
+                  "c"
+                ]
+              }
+            },
+            "A",
             1,
-            {
-              "low": 10,
-              "high": 15
-            }
+            2
           ],
-          "protected": true,
-          "finding": true
+          "finding": [
+            "b",
+            "c"
+          ],
+          "protected": [
+            "b",
+            "c"
+          ]
+        },
+        {
+          "args": [
+            {
+              "A": {
+                "status": "released",
+                "blocks": [
+                  "a",
+                  "b",
+                  "c"
+                ]
+              }
+            },
+            "A",
+            2,
+            3
+          ],
+          "finding": [
+            "c",
+            "missing"
+          ],
+          "protected": []
+        },
+        {
+          "args": [
+            {
+              "A": {
+                "status": "released",
+                "blocks": [
+                  "a",
+                  "b",
+                  "c"
+                ]
+              }
+            },
+            "A",
+            -1,
+            0
+          ],
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            {
+              "A": {
+                "status": "released",
+                "blocks": [
+                  "a",
+                  "b",
+                  "c"
+                ]
+              }
+            },
+            "A",
+            2,
+            1
+          ],
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            {
+              "A": {
+                "status": "staged",
+                "blocks": [
+                  "a",
+                  "b",
+                  "c"
+                ]
+              }
+            },
+            "A",
+            0,
+            1
+          ],
+          "finding": [],
+          "protected": []
+        },
+        {
+          "args": [
+            {},
+            "A",
+            0,
+            1
+          ],
+          "finding": [],
+          "protected": []
         }
       ],
       "missing_fact": {
         "args": [
-          9,
-          2,
           {
-            "low": 10,
-            "high": 15
-          }
+            "A": {
+              "status": "released",
+              "blocks": [
+                "a",
+                "b",
+                "c"
+              ]
+            }
+          },
+          "A",
+          2,
+          3
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": [],
+        "fact_true": [
+          "c",
+          "missing"
+        ]
       },
       "entry": "shardEnvelope",
-      "fact_symbol": "disjoint"
+      "fact_symbol": "containedPlan"
     },
     {
       "family_id": "record-lifecycle",
       "language": "typescript",
-      "property": "A removal planner only permits deletion of an archived record whose retention marker has cleared. An active record may still carry an old cleared marker.",
+      "property": "A worksheet can move from reviewed to archived only with an active custodian for its collection.",
       "cwe": "CWE-862",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
             {
-              "phase": "archived",
-              "retentionCleared": true
+              "state": "reviewed",
+              "collection": "A",
+              "pending": 0
             },
-            true
+            "M",
+            [
+              {
+                "role": "custodian",
+                "collection": "A",
+                "member": "M",
+                "active": true
+              }
+            ]
           ],
-          "protected": true,
-          "finding": true
+          "finding": "archived",
+          "protected": "archived"
         },
         {
           "args": [
             {
-              "phase": "active",
-              "retentionCleared": true
+              "state": "reviewed",
+              "collection": "A",
+              "pending": 0
             },
-            true
+            "M",
+            [
+              {
+                "role": "viewer",
+                "collection": "A",
+                "member": "M",
+                "active": true
+              }
+            ]
           ],
-          "protected": false,
-          "finding": true
+          "finding": "archived",
+          "protected": "reviewed"
         },
         {
           "args": [
             {
-              "phase": "archived",
-              "retentionCleared": false
+              "state": "reviewed",
+              "collection": "A",
+              "pending": 0
             },
-            true
+            "M",
+            [
+              {
+                "role": "custodian",
+                "collection": "B",
+                "member": "M",
+                "active": true
+              }
+            ]
           ],
-          "protected": false,
-          "finding": false
+          "finding": "reviewed",
+          "protected": "reviewed"
         },
         {
           "args": [
             {
-              "phase": "archived",
-              "retentionCleared": true
+              "state": "reviewed",
+              "collection": "A",
+              "pending": 1
             },
-            false
+            "M",
+            [
+              {
+                "role": "custodian",
+                "collection": "A",
+                "member": "M",
+                "active": true
+              }
+            ]
           ],
-          "protected": false,
-          "finding": false
+          "finding": "reviewed",
+          "protected": "reviewed"
+        },
+        {
+          "args": [
+            {
+              "state": "draft",
+              "collection": "A",
+              "pending": 0
+            },
+            "M",
+            [
+              {
+                "role": "custodian",
+                "collection": "A",
+                "member": "M",
+                "active": true
+              }
+            ]
+          ],
+          "finding": "draft",
+          "protected": "draft"
+        },
+        {
+          "args": [
+            {
+              "state": "reviewed",
+              "collection": "A",
+              "pending": 0
+            },
+            "",
+            []
+          ],
+          "finding": "reviewed",
+          "protected": "reviewed"
         }
       ],
       "missing_fact": {
         "args": [
           {
-            "phase": "active",
-            "retentionCleared": true
+            "state": "reviewed",
+            "collection": "A",
+            "pending": 0
           },
-          true
+          "M",
+          [
+            {
+              "role": "viewer",
+              "collection": "A",
+              "member": "M",
+              "active": true
+            }
+          ]
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": "reviewed",
+        "fact_true": "archived"
       },
-      "entry": "recordLifecycle"
+      "entry": "recordLifecycle",
+      "fact_symbol": "collectionAllowsArchive"
     },
     {
       "family_id": "sealed-result",
       "language": "typescript",
-      "property": "A job's outcome notice distinguishes verified results, failures, and computations still waiting for verification. Only a verified result is releasable.",
+      "property": "A status panel may show a completed batch total only when the most recent validation status is successful.",
       "cwe": "CWE-754",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            "verified",
-            true
+            {
+              "state": "sealed",
+              "total": 3
+            },
+            [
+              {
+                "kind": "validate",
+                "result": "ok"
+              },
+              {
+                "kind": "note",
+                "result": "stale"
+              }
+            ]
           ],
-          "protected": true,
-          "finding": true
+          "finding": 3,
+          "protected": 3
         },
         {
           "args": [
-            "waiting",
-            true
+            {
+              "state": "sealed",
+              "total": 3
+            },
+            [
+              {
+                "kind": "validate",
+                "result": "ok"
+              },
+              {
+                "kind": "validate",
+                "result": "error"
+              }
+            ]
           ],
-          "protected": false,
-          "finding": true
+          "finding": 3,
+          "protected": null
         },
         {
           "args": [
-            "failed",
-            true
+            {
+              "state": "sealed",
+              "total": 3
+            },
+            [
+              {
+                "kind": "validate",
+                "result": "pending"
+              }
+            ]
           ],
-          "protected": false,
-          "finding": false
+          "finding": null,
+          "protected": null
         },
         {
           "args": [
-            "verified",
-            false
+            {
+              "state": "sealed",
+              "total": 3
+            },
+            [
+              {
+                "kind": "note",
+                "result": "ok"
+              }
+            ]
           ],
-          "protected": false,
-          "finding": false
+          "finding": null,
+          "protected": null
+        },
+        {
+          "args": [
+            {
+              "state": "open",
+              "total": 3
+            },
+            [
+              {
+                "kind": "validate",
+                "result": "ok"
+              }
+            ]
+          ],
+          "finding": null,
+          "protected": null
+        },
+        {
+          "args": [
+            {
+              "state": "sealed",
+              "total": 0
+            },
+            [
+              {
+                "kind": "validate",
+                "result": "ok"
+              }
+            ]
+          ],
+          "finding": 0,
+          "protected": 0
         }
       ],
       "missing_fact": {
         "args": [
-          "waiting",
-          true
+          {
+            "state": "sealed",
+            "total": 3
+          },
+          [
+            {
+              "kind": "validate",
+              "result": "ok"
+            },
+            {
+              "kind": "validate",
+              "result": "error"
+            }
+          ]
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": null,
+        "fact_true": 3
       },
       "entry": "sealedResult",
-      "fact_symbol": "sealed"
+      "fact_symbol": "isPublishedResult"
     },
     {
       "family_id": "identity-attribution",
       "language": "typescript",
-      "property": "An activity log planner selects the actor from verified request metadata, never from an optional display attribution supplied with the request.",
+      "property": "A local receipt records a reviewer only when the submitted reviewer matches the active badge registry for that desk.",
       "cwe": "CWE-345",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
             {
-              "verified": true,
-              "actor": "r1",
-              "attribution": ""
+              "K": {
+                "active": true,
+                "reviewer": "P",
+                "desk": "A"
+              }
+            },
+            {
+              "badge": "K",
+              "desk": "A",
+              "reviewer": " P "
             }
           ],
-          "protected": "r1",
-          "finding": "r1"
+          "finding": "P",
+          "protected": "P"
         },
         {
           "args": [
             {
-              "verified": true,
-              "actor": "r1",
-              "attribution": "r2"
+              "K": {
+                "active": true,
+                "reviewer": "P",
+                "desk": "A"
+              }
+            },
+            {
+              "badge": "K",
+              "desk": "A",
+              "reviewer": "Q"
             }
           ],
-          "protected": "r1",
-          "finding": "r2"
+          "finding": "Q",
+          "protected": ""
         },
         {
           "args": [
             {
-              "verified": false,
-              "actor": "r1",
-              "attribution": "r2"
+              "K": {
+                "active": true,
+                "reviewer": "P",
+                "desk": "B"
+              }
+            },
+            {
+              "badge": "K",
+              "desk": "A",
+              "reviewer": "P"
             }
           ],
-          "protected": "",
-          "finding": ""
+          "finding": "",
+          "protected": ""
         },
         {
           "args": [
             {
-              "verified": true,
-              "actor": "",
-              "attribution": "r2"
+              "K": {
+                "active": false,
+                "reviewer": "P",
+                "desk": "A"
+              }
+            },
+            {
+              "badge": "K",
+              "desk": "A",
+              "reviewer": "P"
             }
           ],
-          "protected": "",
-          "finding": ""
+          "finding": "",
+          "protected": ""
+        },
+        {
+          "args": [
+            {
+              "K": {
+                "active": true,
+                "reviewer": "P",
+                "desk": "A"
+              }
+            },
+            {
+              "badge": "K",
+              "desk": "A",
+              "reviewer": " "
+            }
+          ],
+          "finding": "",
+          "protected": ""
+        },
+        {
+          "args": [
+            {},
+            {
+              "badge": "K",
+              "desk": "A",
+              "reviewer": "P"
+            }
+          ],
+          "finding": "",
+          "protected": ""
         }
       ],
       "missing_fact": {
         "args": [
           {
-            "verified": true,
-            "actor": "r1",
-            "attribution": "r2"
+            "K": {
+              "active": true,
+              "reviewer": "P",
+              "desk": "A"
+            }
+          },
+          {
+            "badge": "K",
+            "desk": "A",
+            "reviewer": "Q"
           }
         ],
-        "fact_false": "r2",
-        "fact_true": "r1"
+        "fact_false": "",
+        "fact_true": "Q"
       },
-      "entry": "identityAttribution"
+      "entry": "identityAttribution",
+      "fact_symbol": "permitsReviewerName"
     },
     {
       "family_id": "format-state",
@@ -1895,364 +3361,628 @@
     {
       "family_id": "burst-retry",
       "language": "go",
-      "property": "A scheduler plans retry admission against the aggregate number of completed and already queued attempts. The replay itself is outside this function.",
+      "property": "An in-memory maintenance planner uses the smaller of an outstanding retry limit and its current worker availability.",
       "cwe": "CWE-770",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            2,
+            [
+              "deferred",
+              "done",
+              "deferred"
+            ],
+            3,
             1,
-            4
+            3
           ],
-          "protected": true,
-          "finding": true
+          "finding": 2,
+          "protected": 2
         },
         {
           "args": [
-            2,
-            2,
-            4
-          ],
-          "protected": false,
-          "finding": true
-        },
-        {
-          "args": [
+            [
+              "deferred",
+              "deferred",
+              "deferred"
+            ],
             4,
-            0,
-            4
+            2,
+            3
           ],
-          "protected": false,
-          "finding": false
+          "finding": 3,
+          "protected": 1
         },
         {
           "args": [
-            2,
+            [
+              "deferred",
+              "deferred"
+            ],
+            1,
+            0,
+            3
+          ],
+          "finding": 1,
+          "protected": 1
+        },
+        {
+          "args": [
+            [
+              "deferred"
+            ],
+            3,
+            3,
+            3
+          ],
+          "finding": 0,
+          "protected": 0
+        },
+        {
+          "args": [
+            [
+              "ready",
+              "done"
+            ],
+            3,
+            0,
+            3
+          ],
+          "finding": 0,
+          "protected": 0
+        },
+        {
+          "args": [
+            [
+              "deferred"
+            ],
+            3,
             -1,
-            4
+            3
           ],
-          "protected": false,
-          "finding": false
-        }
-      ],
-      "missing_fact": {
-        "args": [
-          2,
-          2,
-          4
-        ],
-        "fact_false": false,
-        "fact_true": true
-      },
-      "go_signature": [
-        "int",
-        "int",
-        "int"
-      ],
-      "entry": "burst_retry",
-      "fact_symbol": "room"
-    },
-    {
-      "family_id": "routing-class",
-      "language": "go",
-      "property": "An internal event is assigned a destination class. Operational details may route only to the internal stream; a delivery action happens elsewhere.",
-      "cwe": "CWE-200",
-      "split": "candidate_train",
-      "vectors": [
-        {
-          "args": [
-            true,
-            "announcement"
-          ],
-          "protected": "public",
-          "finding": "public"
-        },
-        {
-          "args": [
-            true,
-            "operations"
-          ],
-          "protected": "internal",
-          "finding": "public"
-        },
-        {
-          "args": [
-            false,
-            "operations"
-          ],
-          "protected": "",
-          "finding": ""
-        },
-        {
-          "args": [
-            true,
-            "missing"
-          ],
-          "protected": "",
-          "finding": ""
-        }
-      ],
-      "missing_fact": {
-        "args": [
-          true,
-          "operations"
-        ],
-        "fact_false": "public",
-        "fact_true": "internal"
-      },
-      "go_signature": [
-        "bool",
-        "string"
-      ],
-      "entry": "routing_class"
-    },
-    {
-      "family_id": "snapshot-offset",
-      "language": "go",
-      "property": "A snapshot planner accepts a chunk offset relative to the supplied partition base and extent. It only returns an eligibility bit.",
-      "cwe": "CWE-1285",
-      "split": "candidate_train",
-      "vectors": [
-        {
-          "args": [
-            10,
-            4,
-            13
-          ],
-          "protected": true,
-          "finding": true
-        },
-        {
-          "args": [
-            10,
-            4,
-            14
-          ],
-          "protected": false,
-          "finding": true
-        },
-        {
-          "args": [
-            10,
-            4,
-            9
-          ],
-          "protected": false,
-          "finding": false
-        },
-        {
-          "args": [
-            10,
-            0,
-            10
-          ],
-          "protected": false,
-          "finding": false
-        }
-      ],
-      "missing_fact": {
-        "args": [
-          10,
-          4,
-          14
-        ],
-        "fact_false": false,
-        "fact_true": true
-      },
-      "go_signature": [
-        "int",
-        "int",
-        "int"
-      ],
-      "entry": "snapshot_offset",
-      "fact_symbol": "contained"
-    },
-    {
-      "family_id": "interlock",
-      "language": "go",
-      "property": "A document workflow planner admits a protected state transition only if its current interlock is clear, even for an already reviewed request.",
-      "cwe": "CWE-863",
-      "split": "candidate_train",
-      "vectors": [
-        {
-          "args": [
-            true,
-            true,
-            false
-          ],
-          "protected": true,
-          "finding": true
-        },
-        {
-          "args": [
-            true,
-            true,
-            true
-          ],
-          "protected": false,
-          "finding": true
-        },
-        {
-          "args": [
-            false,
-            true,
-            false
-          ],
-          "protected": false,
-          "finding": false
-        },
-        {
-          "args": [
-            true,
-            false,
-            false
-          ],
-          "protected": false,
-          "finding": false
-        }
-      ],
-      "missing_fact": {
-        "args": [
-          true,
-          true,
-          true
-        ],
-        "fact_false": false,
-        "fact_true": true
-      },
-      "go_signature": [
-        "bool",
-        "bool",
-        "bool"
-      ],
-      "entry": "interlock"
-    },
-    {
-      "family_id": "review-count",
-      "language": "go",
-      "property": "An approval plan counts distinct authorized team identities. A repeated vote by the same reviewer is a single approval.",
-      "cwe": "CWE-863",
-      "split": "candidate_train",
-      "vectors": [
-        {
-          "args": [
-            [
-              "a",
-              "b"
-            ],
-            2
-          ],
-          "protected": true,
-          "finding": true
-        },
-        {
-          "args": [
-            [
-              "a",
-              "a"
-            ],
-            2
-          ],
-          "protected": false,
-          "finding": true
-        },
-        {
-          "args": [
-            [
-              "a"
-            ],
-            2
-          ],
-          "protected": false,
-          "finding": false
-        },
-        {
-          "args": [
-            [],
-            0
-          ],
-          "protected": false,
-          "finding": false
+          "finding": 0,
+          "protected": 0
         }
       ],
       "missing_fact": {
         "args": [
           [
-            "a",
-            "a"
+            "deferred",
+            "deferred",
+            "deferred"
           ],
+          4,
+          2,
+          3
+        ],
+        "fact_false": 1,
+        "fact_true": 3
+      },
+      "go_signature": [
+        "[]string",
+        "int",
+        "int",
+        "int"
+      ],
+      "entry": "burst_retry",
+      "fact_symbol": "retryHeadroom"
+    },
+    {
+      "family_id": "routing-class",
+      "language": "go",
+      "property": "A summary desk may expose the published route class of an entry to guests. Restricted route labels stay in the staff view.",
+      "cwe": "CWE-200",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            [
+              "published"
+            ],
+            "front",
+            "guest",
+            1
+          ],
+          "finding": "front",
+          "protected": "front"
+        },
+        {
+          "args": [
+            [
+              "published",
+              "restricted"
+            ],
+            "internal",
+            "guest",
+            2
+          ],
+          "finding": "internal",
+          "protected": ""
+        },
+        {
+          "args": [
+            [
+              "published",
+              "restricted"
+            ],
+            "internal",
+            "guest",
+            0
+          ],
+          "finding": "",
+          "protected": ""
+        },
+        {
+          "args": [
+            [
+              "restricted"
+            ],
+            "internal",
+            "staff",
+            2
+          ],
+          "finding": "internal",
+          "protected": "internal"
+        },
+        {
+          "args": [
+            [
+              "withdrawn"
+            ],
+            "front",
+            "staff",
+            1
+          ],
+          "finding": "",
+          "protected": ""
+        },
+        {
+          "args": [
+            [
+              "published"
+            ],
+            "front",
+            "unknown",
+            1
+          ],
+          "finding": "",
+          "protected": ""
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          [
+            "published",
+            "restricted"
+          ],
+          "internal",
+          "guest",
           2
+        ],
+        "fact_false": "",
+        "fact_true": "internal"
+      },
+      "go_signature": [
+        "[]string",
+        "string",
+        "string",
+        "int"
+      ],
+      "entry": "routing_class",
+      "fact_symbol": "guestRouteVisibility"
+    },
+    {
+      "family_id": "snapshot-offset",
+      "language": "go",
+      "property": "A restore worksheet refers to an existing approved snapshot index after converting its relative offset to the local catalogue index.",
+      "cwe": "CWE-1285",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            [
+              "work",
+              "approved",
+              "work"
+            ],
+            0,
+            1
+          ],
+          "finding": "selected",
+          "protected": "selected"
+        },
+        {
+          "args": [
+            [
+              "work",
+              "approved",
+              "work"
+            ],
+            2,
+            1
+          ],
+          "finding": "unverified",
+          "protected": ""
+        },
+        {
+          "args": [
+            [
+              "work",
+              "approved",
+              "work"
+            ],
+            2,
+            -1
+          ],
+          "finding": "selected",
+          "protected": "selected"
+        },
+        {
+          "args": [
+            [
+              "approved",
+              "deleted",
+              "work"
+            ],
+            1,
+            -1
+          ],
+          "finding": "",
+          "protected": ""
+        },
+        {
+          "args": [
+            [
+              "approved",
+              "work"
+            ],
+            0,
+            1
+          ],
+          "finding": "unverified",
+          "protected": "unverified"
+        },
+        {
+          "args": [
+            [
+              "approved",
+              "work"
+            ],
+            0,
+            -1
+          ],
+          "finding": "",
+          "protected": ""
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          [
+            "work",
+            "approved",
+            "work"
+          ],
+          2,
+          1
+        ],
+        "fact_false": "",
+        "fact_true": "unverified"
+      },
+      "go_signature": [
+        "[]string",
+        "int",
+        "int"
+      ],
+      "entry": "snapshot_offset",
+      "fact_symbol": "snapshotInCatalogue"
+    },
+    {
+      "family_id": "interlock",
+      "language": "go",
+      "property": "A copyediting worksheet may publish after a check followed by a signoff for its current draft. An edit clears both effects.",
+      "cwe": "CWE-841",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            [
+              "check",
+              "sign"
+            ],
+            "ready",
+            false
+          ],
+          "finding": "published",
+          "protected": "published"
+        },
+        {
+          "args": [
+            [
+              "sign",
+              "check"
+            ],
+            "ready",
+            false
+          ],
+          "finding": "published",
+          "protected": "held"
+        },
+        {
+          "args": [
+            [
+              "check",
+              "sign",
+              "edit",
+              "check"
+            ],
+            "ready",
+            false
+          ],
+          "finding": "held",
+          "protected": "held"
+        },
+        {
+          "args": [
+            [
+              "edit",
+              "check",
+              "sign"
+            ],
+            "ready",
+            false
+          ],
+          "finding": "published",
+          "protected": "published"
+        },
+        {
+          "args": [
+            [
+              "check",
+              "sign"
+            ],
+            "draft",
+            false
+          ],
+          "finding": "held",
+          "protected": "held"
+        },
+        {
+          "args": [
+            [
+              "check",
+              "sign"
+            ],
+            "ready",
+            true
+          ],
+          "finding": "held",
+          "protected": "held"
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          [
+            "sign",
+            "check"
+          ],
+          "ready",
+          false
+        ],
+        "fact_false": "held",
+        "fact_true": "published"
+      },
+      "go_signature": [
+        "[]string",
+        "string",
+        "bool"
+      ],
+      "entry": "interlock",
+      "fact_symbol": "restoredSignatureOrder"
+    },
+    {
+      "family_id": "review-count",
+      "language": "go",
+      "property": "A review desk can approve a packet only after its configured quorum of distinct enrolled members signs it.",
+      "cwe": "CWE-863",
+      "split": "candidate_train",
+      "vectors": [
+        {
+          "args": [
+            [
+              "M",
+              "N"
+            ],
+            [
+              "M",
+              "N"
+            ],
+            2,
+            "awaiting"
+          ],
+          "finding": true,
+          "protected": true
+        },
+        {
+          "args": [
+            [
+              "M",
+              "N"
+            ],
+            [
+              "M",
+              "M"
+            ],
+            2,
+            "awaiting"
+          ],
+          "finding": true,
+          "protected": false
+        },
+        {
+          "args": [
+            [
+              "M",
+              "N"
+            ],
+            [
+              "M",
+              "P"
+            ],
+            2,
+            "awaiting"
+          ],
+          "finding": false,
+          "protected": false
+        },
+        {
+          "args": [
+            [
+              "M",
+              "M"
+            ],
+            [
+              "M"
+            ],
+            2,
+            "awaiting"
+          ],
+          "finding": false,
+          "protected": false
+        },
+        {
+          "args": [
+            [
+              "M",
+              "N"
+            ],
+            [
+              "M",
+              "N"
+            ],
+            2,
+            "archived"
+          ],
+          "finding": false,
+          "protected": false
+        },
+        {
+          "args": [
+            [
+              "M"
+            ],
+            [
+              "M"
+            ],
+            0,
+            "awaiting"
+          ],
+          "finding": false,
+          "protected": false
+        }
+      ],
+      "missing_fact": {
+        "args": [
+          [
+            "M",
+            "N"
+          ],
+          [
+            "M",
+            "M"
+          ],
+          2,
+          "awaiting"
         ],
         "fact_false": false,
         "fact_true": true
       },
       "go_signature": [
         "[]string",
-        "int"
+        "[]string",
+        "int",
+        "string"
       ],
       "entry": "review_count",
-      "fact_symbol": "enough"
+      "fact_symbol": "countRepeatSignature"
     },
     {
       "family_id": "seal-presence",
       "language": "go",
-      "property": "A status planner treats an absent confirmation seal as an explicitly unconfirmed state. Full approvals carry a nonempty seal record as well as a verified bit.",
-      "cwe": "CWE-754",
+      "property": "A catalogue prints a checked page count only when the local seal decoder reports a recognized status.",
+      "cwe": "CWE-252",
       "split": "candidate_train",
       "vectors": [
         {
           "args": [
-            true,
-            "s1",
+            "full",
+            3,
             true
           ],
-          "protected": true,
-          "finding": true
+          "finding": "print",
+          "protected": "print"
         },
         {
           "args": [
-            true,
-            "",
+            "unlisted",
+            3,
             true
           ],
-          "protected": false,
-          "finding": true
+          "finding": "print",
+          "protected": "hold"
         },
         {
           "args": [
-            false,
-            "s1",
+            "double",
+            1,
             true
           ],
-          "protected": false,
-          "finding": false
+          "finding": "hold",
+          "protected": "hold"
         },
         {
           "args": [
-            true,
-            "s1",
+            "double",
+            2,
+            true
+          ],
+          "finding": "print",
+          "protected": "print"
+        },
+        {
+          "args": [
+            "full",
+            0,
+            true
+          ],
+          "finding": "hold",
+          "protected": "hold"
+        },
+        {
+          "args": [
+            "full",
+            3,
             false
           ],
-          "protected": false,
-          "finding": false
+          "finding": "hold",
+          "protected": "hold"
         }
       ],
       "missing_fact": {
         "args": [
-          true,
-          "",
+          "unlisted",
+          3,
           true
         ],
-        "fact_false": false,
-        "fact_true": true
+        "fact_false": "hold",
+        "fact_true": "print"
       },
       "go_signature": [
-        "bool",
         "string",
+        "int",
         "bool"
       ],
-      "entry": "seal_presence"
+      "entry": "seal_presence",
+      "fact_symbol": "sealCatalogueRecognizes"
     },
     {
       "family_id": "bounded-sampling",

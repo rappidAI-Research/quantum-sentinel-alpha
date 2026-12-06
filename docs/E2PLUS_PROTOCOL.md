@@ -147,3 +147,7 @@ practical gain against both a repeat seed and independent authorized evidence
 before proposing a release change. No historical thresholds are changed.
 
 See the [AWS runbook](GPU_RUNBOOK.md#e2---targeted-training-data-pilot).
+The [authored-v2 protocol](E2PLUS_AUTHORED_V2.md) describes the separate
+family qualification, authorization and matched data arm. The
+[controlled endpoint](GPU_RUNBOOK.md#e2-authored-v2-qualification-and-matched-training)
+supports pausing either trial at Step 200 with the 346-step schedule.
