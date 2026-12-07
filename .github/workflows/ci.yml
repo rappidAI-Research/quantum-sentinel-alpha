@@ -70,4 +70,5 @@ jobs:
       - run: python -m pytest -q tests/test_g0.py
       - run: python -m pytest -q tests/test_e2plus.py
       - run: python -m pytest -q tests/test_e2plus_readiness.py
+      - run: python -m pytest -q tests/test_e2plus_step346.py
       - run: python -m pytest -q tests/test_e2plus_authored_training.py

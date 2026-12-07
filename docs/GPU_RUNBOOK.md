@@ -1494,3 +1494,65 @@ Use the evaluation invocation only after its separate GPU approval. The
 evaluation budget is shared and resumable using the same receipt and
 budget arguments. The authored evaluation-only families stay outside the
 primary comparison and calibration.
+
+### E2+ authored-v2 Step-346 exploratory evaluation
+
+Step 200 is the only primary endpoint. Its completed evaluation and failed
+gate remain authoritative. This separate protocol
+(`e2plus-step346-exploratory-evaluation-v1`) evaluates the final Step-346
+checkpoints of the same completed control and data runs. It does not
+replace the primary gate or authorize the objective arm. Development
+diagnostics are exploratory, and every threshold is selected only on each
+checkpoint's own Validation scores.
+
+The final checkpoint is selected explicitly as `checkpoints/step-000346`.
+Its checksums, provenance, `state.json` step and adapter
+`training_run.json` step, configuration, data, readiness, prompt and
+objective must match. The run must be completed through its 346-step
+schedule. The frozen readiness receipt is never rewritten. Its commit stays
+the training provenance and must equal the commit in each `run.json`.
+Every other receipt field must reproduce exactly from the current clean
+checkout. The frozen commit must be a clean ancestor of that checkout,
+so the evaluation needs the complete branch history. The plan records
+`training_git` and the evaluation `git` separately.
+
+The CPU preflight re-verifies all Step-200 artifacts read-only. The full
+primary report must reproduce from them, including the gate result. It
+also verifies the historical E2 Step-200 scores, calibration and generation
+with the G0 reference verifier. Cohorts, patch and coding suites, prompt,
+tokenizer, stops, runtime, decoding and the validation-only calibration cap
+must equal the primary plan. Run from the same checkout directory as the
+Step-200 evaluation, because the case-file paths are bound. The preflight
+writes `plan.json` and the Step-200 diagnostics, including the Control
+versus historical E2 recall decomposition, without GPU work.
+
+```bash
+cd ~/quantum-sentinel-alpha
+git fetch origin research/dso1-g1-preflight
+git checkout research/dso1-g1-preflight
+git merge --ff-only FETCH_HEAD
+test -z "$(git status --porcelain)"
+E2PLUS_READINESS=runs/garden/e2plus/authored-v2/readiness.json
+E2PLUS_SHA=$(sha256sum "$E2PLUS_READINESS" | cut -d' ' -f1)
+bash scripts/e2plus_aws.sh step346-preflight \
+  --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+```
+
+After separate GPU approval, run the evaluation in a persistent terminal.
+It has its own directory, plan and budget ledger under
+`runs/eval/e2plus-v2/exploratory-step346/$E2PLUS_SHA/`. The default
+ceiling is 5 h at 1.861 USD/h across both arms and all attempts. The
+primary approval variable does not cover this run. A stopped run resumes
+with the same command and budget arguments.
+
+```bash
+E2PLUS_STEP346_APPROVED=1 bash scripts/e2plus_aws.sh step346-evaluate \
+  --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+```
+
+Share only `shareable.json`, plus `step200-diagnostics.json` if useful.
+Both contain aggregates and no source or case-level outputs. Score files,
+generated replies, patches and checkpoints stay on AWS. If the code changes
+after a CPU preflight but before the GPU run, the immutable plan is
+refused. In that case, rename the unused directory and keep it. Never
+delete or edit a Step-200 or historical artifact.

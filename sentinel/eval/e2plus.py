@@ -57,10 +57,12 @@ def _publish(path, value):
         publish_private_json(value, path)
 
 
-def candidate_checkpoint(config, data, receipt):
+def candidate_checkpoint(config, data, receipt, step=training.PRIMARY_STEP):
     from sentinel.train.trainer import checkpoint_provenance, check_resume_provenance, verify_checkpoint_files
 
-    step = training.PRIMARY_STEP
+    if step not in (training.PRIMARY_STEP, training.FINAL_STEP):
+        raise ValueError("only the primary Step-200 and final Step-346 checkpoints can be evaluated")
+    label = "primary" if step == training.PRIMARY_STEP else f"Step-{step}"
     directory = config.output_dir / f"checkpoints/step-{step:06d}"
     dso2.guard_tree(directory)
     verify_checkpoint_files(directory)
@@ -70,7 +72,8 @@ def candidate_checkpoint(config, data, receipt):
     state = archive.read(directory / "state.json")
     schedule = receipt["plan"]["optimizer"]
     completed = run["status"] == "completed" and run["state"]["step"] == schedule["steps"]
-    paused = (run["status"] == "paused" and run["state"]["step"] == run.get("stop_at_step") == step
+    paused = (step == training.PRIMARY_STEP and run["status"] == "paused"
+              and run["state"]["step"] == run.get("stop_at_step") == step
               and run.get("endpoint_checkpoint") == str(directory))
     if (archive.commit(run) != receipt["git"]["commit"] or not (completed or paused)
             or run["config"]["sha256"] != config.sha256 or run["seed"] != config.training.seed
@@ -79,7 +82,7 @@ def candidate_checkpoint(config, data, receipt):
             or run["data"]["sha256"] != data.sha256 or run["data"]["readiness_sha256"] != data.readiness_sha256
             or run["data"]["e2plus"] != data.e2plus or run["data"]["encoding_digests"] != data.encoding_digests
             or run["foundation"]["loaded_revision"] != config.revision):
-        raise ValueError("expected a completed or explicitly paused matched E2+ run and its exact primary checkpoint")
+        raise ValueError(f"expected a completed or explicitly paused matched E2+ run and its exact {label} checkpoint")
     adapter = directory / "adapter"
     identity = describe_adapter(adapter, config.model_id, config.revision)
     meta = identity.get("training_run")
@@ -88,7 +91,7 @@ def candidate_checkpoint(config, data, receipt):
                 "readiness_sha256": data.readiness_sha256, "e2plus": data.e2plus,
                 "encoding_digests": data.encoding_digests, "objective": config.objective.as_dict()}
     if not meta or any(meta.get(k) != v for k, v in expected.items()):
-        raise ValueError("Step-200 adapter metadata differs from the frozen matched E2+ arm")
+        raise ValueError(f"Step-{step} adapter metadata differs from the frozen matched E2+ arm")
     return adapter, {k: identity[k] for k in ("weights_sha256", "config_sha256", "training_run_sha256")}
 
 

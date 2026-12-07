@@ -23,6 +23,12 @@ case "$stage" in
   evaluate)
     exec "$py" -B -m sentinel.eval.e2plus evaluate "$@"
     ;;
+  step346-preflight)
+    exec "$py" -B -m sentinel.eval.e2plus_step346 preflight "$@"
+    ;;
+  step346-evaluate)
+    exec "$py" -B -m sentinel.eval.e2plus_step346 evaluate "$@"
+    ;;
   preflight|freeze|review|authored-freeze)
     tok="${E2PLUS_TOKENIZER_DIR:-${SENTINEL_FOUNDATION_DIR:-}}"
     if [ -z "$tok" ]; then
@@ -52,7 +58,7 @@ PY
       "$py" -B -m sentinel.train.e2plus "$stage" "$@"
     ;;
   *)
-    echo "Usage: $0 [intake|preflight|prepare|review|authored-verify|authored-prepare|freeze|authored-freeze|dry-run|train|eval-preflight|evaluate] [options]" >&2
+    echo "Usage: $0 [intake|preflight|prepare|review|authored-verify|authored-prepare|freeze|authored-freeze|dry-run|train|eval-preflight|evaluate|step346-preflight|step346-evaluate] [options]" >&2
     exit 2
     ;;
 esac

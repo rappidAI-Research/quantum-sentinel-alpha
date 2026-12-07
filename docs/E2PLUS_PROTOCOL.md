@@ -151,3 +151,12 @@ The [authored-v2 protocol](E2PLUS_AUTHORED_V2.md) describes the separate
 family qualification, authorization and matched data arm. The
 [controlled endpoint](GPU_RUNBOOK.md#e2-authored-v2-qualification-and-matched-training)
 supports pausing either trial at Step 200 with the 346-step schedule.
+
+The separate [Step-346 exploratory evaluation](GPU_RUNBOOK.md#e2-authored-v2-step-346-exploratory-evaluation)
+evaluates the final checkpoints of the completed matched runs with the same
+cohorts, settings and validation-only calibration. It compares them with
+the Step-200 checkpoints and historical E2. It copies the primary gate
+result unchanged, cannot replace it, and cannot authorize the objective arm.
+Its Development diagnostics are exploratory. The frozen readiness commit
+stays the training provenance. A later evaluation commit must descend from
+it cleanly, and every other receipt field must reproduce exactly.

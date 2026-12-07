@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 from statistics import median
 
 from sentinel.garden import e2plus, e2plus_authored, e2plus_qualification, g1_regions, render
@@ -320,7 +321,7 @@ def freeze_authored(verification, reviews, authorization, tokenizer_dir):
                    "input_sha256": hashes, "plan": plan}
 
 
-def load_frozen(path, digest):
+def _reproduce(path, digest):
     if path is None or not isinstance(digest, str) or not e2plus.SHA256.fullmatch(digest):
         raise ValueError("E2+ requires the frozen readiness path and file SHA256")
     path = _private_file(path)
@@ -340,9 +341,43 @@ def load_frozen(path, digest):
         raise ValueError("invalid E2+ readiness receipt")
     paths = {k: Path(v) for k, v in receipt["local_inputs"].items()}
     views, actual = freeze(**paths)
+    return views, receipt, actual
+
+
+def load_frozen(path, digest):
+    views, receipt, actual = _reproduce(path, digest)
     if actual != receipt:
         raise ValueError("E2+ readiness does not reproduce from current governance, data and tokenizer")
     return views, receipt
+
+
+def _is_ancestor(ancestor, descendant):
+    import subprocess
+
+    done = subprocess.run(["git", "merge-base", "--is-ancestor", ancestor, descendant], cwd=PROJECT_ROOT,
+                          capture_output=True, timeout=30, check=False)
+    if done.returncode not in (0, 1):
+        raise ValueError("the frozen readiness commit is not in local Git history; fetch the complete branch")
+    return done.returncode == 0
+
+
+def load_frozen_for_evaluation(path, digest):
+    """Re-verify a frozen receipt from a later, clean evaluation commit; returns the evaluation Git state.
+
+    Training keeps `load_frozen`, which binds the exact freeze commit. An evaluation implemented after
+    training reproduces every other receipt field exactly from the same governed inputs with the current
+    code, and keeps the receipt's own commit as training provenance. That commit must be a clean ancestor
+    of the clean evaluation checkout. The receipt is never rewritten.
+    """
+    views, receipt, actual = _reproduce(path, digest)
+    frozen, current = receipt.get("git"), actual["git"]
+    if {k: v for k, v in actual.items() if k != "git"} != {k: v for k, v in receipt.items() if k != "git"}:
+        raise ValueError("E2+ readiness does not reproduce from current governance, data and tokenizer")
+    if (not isinstance(frozen, dict) or set(frozen) != {"commit", "dirty"} or frozen["dirty"] is not False
+            or not isinstance(frozen["commit"], str) or not re.fullmatch(r"[0-9a-f]{40}", frozen["commit"])
+            or not _is_ancestor(frozen["commit"], current["commit"])):
+        raise ValueError("the frozen readiness commit must be a clean ancestor of the clean evaluation checkout")
+    return views, receipt, current
 
 
 def bound_arm(arm, views, receipt, digest):
