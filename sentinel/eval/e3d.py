@@ -90,8 +90,11 @@ def _decision_logprobs(model, ids, decision_ids):
 
 
 def reason(model, tokenizer, transition, stop_ids, decision_ids, case, reasoning_tokens=REASONING_TOKENS,
-           final_tokens=FINAL_TOKENS, pad_id=0):
-    """One case: bounded reasoning, decision score at the decision prefix, then a separately budgeted answer."""
+           final_tokens=FINAL_TOKENS, pad_id=0, keep_text=False):
+    """One case: bounded reasoning, decision score at the decision prefix, then a separately budgeted answer.
+
+    `keep_text` (E3-D2) also returns the private reasoning and answer text; E3-D rows are unchanged without it.
+    """
     started = time.monotonic()
     rendered = tokenizer.apply_chat_template(messages(case), tokenize=False, add_generation_prompt=True, enable_thinking=True)
     prompt = list(tokenizer(rendered, add_special_tokens=False)["input_ids"])
@@ -113,7 +116,8 @@ def reason(model, tokenizer, transition, stop_ids, decision_ids, case, reasoning
     from sentinel.eval.parse import parse_model_output
 
     parsed = parse_model_output(text, case)
-    return {"case_id": case["case_id"], "logprob": logprob, "final_decision": parsed.prediction["decision"],
+    extra = {"reasoning_text": thought, "final_text": text} if keep_text else {}
+    return {**extra, "case_id": case["case_id"], "logprob": logprob, "final_decision": parsed.prediction["decision"],
             "final_valid": parsed.prediction["decision"] != "invalid" and stopped, "structure": structured_fields(thought),
             "reasoning_tokens": len(reasoning), "inserted_tokens": len(inserted), "final_tokens": len(answer),
             "reasoning_budget_exhausted": not natural and failure is None, "final_budget_exhausted": not stopped,

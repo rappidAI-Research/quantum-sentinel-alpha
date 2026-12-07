@@ -128,6 +128,55 @@ then not automatically justified.
 
 It needs `E3D_GPU_APPROVED=1`.
 
+## E3-D2 — extended thinking (1024 reasoning tokens)
+
+E3-D exhausted its 256-token reasoning budget on 92.47% of Validation and 95.40% of Development cases.
+Structured completion was 0% and 0.42%. E3-D2 changes only the reasoning budget, from 256 to 1024 tokens,
+with no 512-token step. These stay identical to E3-D:
+
+- the E2 Step-200 adapter (verified BF16)
+- the E3-D prompt, checked by its SHA-256
+- greedy decoding with the verified KV cache
+- the separate 256-token final answer
+- the decision-prefix score
+
+The completed E3-D evaluation is verified read only and compared case by case.
+
+**Order**
+
+1. Validation runs first.
+2. Development runs only if the pre-registered rule holds on Validation. That decision is frozen in
+   `continuation.json` before any Development generation. The rule requires both:
+   - natural thinking termination for at least 50% of cases
+   - at least one of these effects against the direct E2 score:
+     - cross-pair AUC +0.01
+     - recall at 15% FPR +0.03
+     - reasoning-on-uncertain net recall +0.03 with a net FPR increase of at most +0.02
+
+**Report**
+
+The direct E2, E3-D and E3-D2 rows sit side by side, with every existing metric. Paired 95% cluster
+intervals cover E3-D2 minus E2 and E3-D2 minus E3-D, both threshold-free and at the Validation thresholds.
+The report also covers:
+
+- termination: natural, forced or failure
+- structure under the strict E3-D parser and a tolerant parser (list markers, headings, emphasis and
+  letter case)
+- per-field presence and agreement of the stated decision
+- token and latency distributions
+- discrimination by termination type
+- QuickEval metrics, including strict recall, of the unbiased greedy final answers, next to historical
+  E2's calibrated generation
+
+**Privacy, resumability and budgets**
+
+- Reasoning and answer texts are kept privately in `runs/eval/e3/d2-v1/<split>/cases.jsonl` for re-parsing.
+  The shareable files hold aggregates only.
+- Each split has its own resumable case store and budget ledger. The defaults are 3 h for Validation and
+  4 h for Development, with a ceiling of 4 h per split. The budget is not part of the plan identity, so a
+  larger cap keeps the generated cases.
+- It needs `E3D2_GPU_APPROVED=1`.
+
 ## Running
 
 See [GPU_RUNBOOK.md](GPU_RUNBOOK.md#e3--discriminative-reasoning-training).

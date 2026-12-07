@@ -1599,3 +1599,35 @@ E3-C and E3-D are prepared but not approved:
 bash scripts/e3_aws.sh c-preflight --arm classification --e3ab-shareable-sha256 "$(sha256sum runs/eval/e3/ab-v1/shareable.json | cut -d' ' -f1)"
 bash scripts/e3_aws.sh d-preflight
 ```
+
+### E3-D2 extended thinking
+
+E3-D2 runs after a completed E3-D in `runs/eval/e3/d-v1/`. It reads E3-D only and writes under
+`runs/eval/e3/d2-v1/`. The CPU preflight checks four things:
+
+- the E3-D prompt, its 256/256 budgets and its bindings
+- the native thinking transition
+- that every prompt fits the context with 1024 + 256 tokens
+- a worst-case runtime estimate per split, from E3-D's measured throughput
+
+```bash
+bash scripts/e3_aws.sh d2-preflight
+```
+
+Validation first, after approval, in a persistent terminal:
+
+```bash
+E3D2_GPU_APPROVED=1 bash scripts/e3_aws.sh d2-run --split validation
+```
+
+That run writes `validation-shareable.json` and `continuation.json`. Development is refused unless
+`justified` is true:
+
+```bash
+E3D2_GPU_APPROVED=1 bash scripts/e3_aws.sh d2-run --split development
+```
+
+- **Stop:** Ctrl-C or `pkill -INT -f "sentinel.eval.e3d2 run"`.
+- **Resume:** repeat the same command. Completed cases are reused, and `--max-hours` (at most 4) raises
+  a split's cap without losing them.
+- **Share:** only `validation-shareable.json`, `continuation.json` and `shareable.json`.

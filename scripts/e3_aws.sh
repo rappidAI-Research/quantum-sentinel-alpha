@@ -27,8 +27,10 @@ case "$stage" in
   c-evaluate) exec "$py" -B -m sentinel.train.e3c evaluate --tokenizer-dir "$tok" "$@" ;;
   d-preflight) exec "$py" -B -m sentinel.eval.e3d preflight --tokenizer-dir "$tok" "$@" ;;
   d-run) exec "$py" -B -m sentinel.eval.e3d run --tokenizer-dir "$tok" "$@" ;;
+  d2-preflight) exec "$py" -B -m sentinel.eval.e3d2 preflight --tokenizer-dir "$tok" "$@" ;;
+  d2-run) exec "$py" -B -m sentinel.eval.e3d2 run --tokenizer-dir "$tok" "$@" ;;
   *)
-    echo "Usage: $0 [ab-preflight|ab-run|ab-report|c-preflight|c-train|c-evaluate|d-preflight|d-run] [options]" >&2
+    echo "Usage: $0 [ab-preflight|ab-run|ab-report|c-preflight|c-train|c-evaluate|d-preflight|d-run|d2-preflight|d2-run] [options]" >&2
     exit 2
     ;;
 esac
