@@ -1556,3 +1556,46 @@ generated replies, patches and checkpoints stay on AWS. If the code changes
 after a CPU preflight but before the GPU run, the immutable plan is
 refused. In that case, rename the unused directory and keep it. Never
 delete or edit a Step-200 or historical artifact.
+
+## E3 — Discriminative Reasoning Training
+
+The [protocol](E3_PROTOCOL.md) defines E3. Only E3-A/B runs now. E3-C and E3-D wait for E3-A/B review and
+their own approvals. All stages read the governed Garden v6 export and the historical E2 Step-200
+artifacts in place. They write only under `runs/eval/e3/` and `runs/train/e3c/`.
+
+```bash
+cd ~/quantum-sentinel-alpha
+git fetch origin research/dso1-g1-preflight
+git checkout research/dso1-g1-preflight
+git merge --ff-only FETCH_HEAD
+test -z "$(git status --porcelain --untracked-files=no)"
+bash scripts/e3_aws.sh ab-preflight
+```
+
+The CPU preflight verifies the governed data, both cohorts and the historical E2 scores, calibration and
+generation. It also renders and tokenizes every prompt with the pinned tokenizer, locates the code span,
+builds the group-disjoint folds and writes `runs/eval/e3/ab-v1/plan.json`. It then prints the folds and a
+runtime and cost estimate from the real token counts. Run the GPU stage in a persistent terminal and only
+after approval:
+
+```bash
+E3_GPU_APPROVED=1 bash scripts/e3_aws.sh ab-run
+```
+
+The default budget is 3 h at 1.861 USD/h, with a ceiling of 4 h. Pass the same `--max-hours`, `--max-usd`
+and `--hourly-usd` to preflight and run.
+
+- **Interrupt:** Ctrl-C or `kill -INT <pid>`.
+- **Resume:** repeat the same command. Completed feature shards and cross-validation results are reused.
+- **After extraction:** if the CPU analysis alone was interrupted, `bash scripts/e3_aws.sh ab-report`
+  finishes it without the GPU.
+
+The selection is frozen in `selection.json` before Development is scored. Share only
+`runs/eval/e3/ab-v1/shareable.json`. Features, heads and score files stay on AWS.
+
+E3-C and E3-D are prepared but not approved:
+
+```bash
+bash scripts/e3_aws.sh c-preflight --arm classification --e3ab-shareable-sha256 "$(sha256sum runs/eval/e3/ab-v1/shareable.json | cut -d' ' -f1)"
+bash scripts/e3_aws.sh d-preflight
+```
