@@ -103,10 +103,17 @@ def _apply_text(text: str, hunks: list[tuple[int, list[str]]], *, loose: bool) -
     return "\n".join(out)
 
 
-def apply(patch: str, root: Path) -> dict[str, str]:
-    """Apply in place under `root`; returns {path: "modified"|"created"|"deleted"|"modified_loose"}."""
+def apply(patch: str, root: Path, include=None) -> dict[str, str]:
+    """Apply in place under `root`; returns {path: "modified"|"created"|"deleted"|"modified_loose"|"skipped"}.
+
+    `include(path)` restricts application to the files a tree holds (e.g. extracted source files).
+    """
     result = {}
     for fp in parse(patch):
+        name = fp.new or fp.old
+        if include is not None and not include(name):
+            result[name] = "skipped"
+            continue
         if fp.new is None:
             target = root / fp.old
             if target.exists():

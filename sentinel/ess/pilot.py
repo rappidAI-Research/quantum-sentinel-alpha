@@ -548,10 +548,12 @@ def fixed_tree_reproducible(cve: str, outcome: dict[str, Any]) -> bool:
         root = Path(tmp) / "tree"
         shutil.copytree(RUNS / "cases" / cve / "vulnerable", root)
         try:
-            diffapply.apply(patch, root)
+            diffapply.apply(patch, root, include=verify.extractable)
         except diffapply.PatchError:
             return False
         for rel, digest in (outcome.get("fixed_files") or {}).items():
+            if not verify.extractable(rel):
+                continue
             path = root / rel
             got = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
             if got != digest:
@@ -750,8 +752,11 @@ def materialize(log=print) -> int:
         if verify.tree_manifest(case_root / "vulnerable")["tree_sha256"] != family["vulnerable_tree_sha256"]:
             raise SystemExit(f"{cve}: the extracted tree differs from the frozen corpus")
         shutil.copytree(case_root / "vulnerable", case_root / "fixed")
-        diffapply.apply((private / "fix.patch").read_text(errors="surrogateescape"), case_root / "fixed")
+        diffapply.apply((private / "fix.patch").read_text(errors="surrogateescape"), case_root / "fixed",
+                        include=verify.extractable)
         for rel, digest in (family.get("fixed_files") or {}).items():
+            if not verify.extractable(rel):
+                continue  # configuration and other non-source files are not part of the tree
             path = case_root / "fixed" / rel
             if (hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None) != digest:
                 raise SystemExit(f"{cve}: the corrected file {rel} differs from the verified one")

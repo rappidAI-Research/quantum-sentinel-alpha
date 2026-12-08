@@ -138,7 +138,66 @@ Supervision (`supervision.jsonl`): one record per item.
 
 The exact counts are in `data/ess/pilot_v1/summary.json`; the aggregate audit is in `audit.json`.
 
-RESULTS_PLACEHOLDER
+### Counts
+
+| Stage | Families |
+| --- | ---: |
+| PatchEval-Verified cases discovered | 230 |
+| Excluded by Garden overlap (CVE 91, commit 87, short commit 80, snippet hash 70, same-named repository 4; reasons overlap) | 103 |
+| Eligible | 127 (tier 1: 49, tier 2: 52, tier 3: 26) |
+| Images pulled and executed (in plan order) | 58 |
+| `verified_property_difference` | 55 (49 test-level, 6 script exit) |
+| `unsupported_or_disputed` | 3 (the PoC passes on the vulnerable tree: 1; the original fix fails the strengthened PoC: 2) |
+| `incomplete` | 0 at the end; 5 were incomplete until two parser defects were fixed and re-derived from recorded output |
+| Verified but not selected (CWE cap 8, repository already selected 5, language quota 1) | 14 |
+| Verified but not buildable (function over 150 lines even after narrowing) | 1 |
+| **Frozen pilot** | **40**: Go 14, JavaScript 13, Python 13; tier 1: 35, tier 2: 5; 21 primary CWEs |
+| Eligible, not processed (stopped at 40) | 69 |
+
+### Corpus and checks
+
+- **Items:** 98 per condition (40 vulnerable, 40 corrected, 18 insufficient context), so 392 model inputs across A–D.
+- **Line maps and reproducibility:** exact line maps for 40/40. All 40 corrected trees are reproducible by the
+  pure-Python patch applier. A rebuild from the committed metadata matches the frozen input manifest, and
+  `materialize` (pull, export without execution, patch, hash checks) was tested end to end.
+- **Context:**
+  - callees in B for 22/40 families, callers for 21/40 (6 matched by name only)
+  - 20/40 vulnerable C prompts lost context blocks to the 3,584-token budget
+- **Abstention items:** 18/40 families have one (12 with resolved callers, 6 with name-matched callers). In
+  10 of them the caller's context was restricted to blocks unchanged by the fix. 21 families have no caller
+  whose input is identical in both trees.
+- **Licenses** (automated detection from the pinned trees):
+
+  | License | Families |
+  | --- | ---: |
+  | MIT | 14 |
+  | Apache-2.0 | 10 |
+  | AGPL-3.0 | 8 |
+  | BSD-3-Clause | 4 |
+  | BSD-3-Clause and PSF-2.0 | 1 |
+  | unknown | 1 |
+  | no root license file | 2 |
+
+  None is redistributed. The two unlicensed repositories and the AGPL families need a rights decision before
+  any use beyond this internal diagnostic evaluation.
+- **No code committed:** a verbatim scan of 21,149 code lines of the target files found none in the
+  committed files.
+
+### Audit (`audit.json`)
+
+- **Inferability:** in 28/40 families the verified fix also changes code outside the function under
+  analysis. The median is 3 changed lines inside and 6 outside. Condition A therefore cannot show the whole
+  verified difference in most families, which supports the hypothesis that function-level labels are often
+  not fully inferable from the excerpt. D shows units touched by the fix for 35/40 families.
+- **Length shortcut:** "shorter is vulnerable" gives a matched-pair AUC of 0.78 (code lines, A) to 0.88
+  (prompt characters, B), but a cross-pair AUC of only 0.52–0.55. Pair-level metrics are length-confounded;
+  cross-pair AUC is the primary metric.
+- **Lexical shortcut:** leave-one-family-out naive Bayes reaches a cross-pair AUC of 0.50–0.56 in every
+  condition.
+- **Fix vocabulary in comments:** corrected items carry more security words in comments than vulnerable
+  ones (A: 0.40 against 0.12 per item; D: 1.20 against 0.28). This is a real lexical cue in corrected code
+  and has to be considered when reading no-finding decisions.
+- **Redaction:** 4 advisory identifiers were removed from visible text.
 
 ## ESS-1 — frozen context-utility protocol (`sentinel/ess/ess1.py`, `PREREGISTRATION`)
 
@@ -179,6 +238,15 @@ training.
 
 **Contamination:** PatchEval cases and their fixes are public, and foundation pretraining may include them.
 Garden overlap was removed for the E2/Q1 fine-tuning data only.
+
+## Estimates
+
+| Item | Estimate |
+| --- | --- |
+| ESS-0 verification (done here) | 58 images, about 34 GB downloaded in total, at most 30 GB on disk at a time. 3 workers took about 2 h; the median PoC run takes 2 s per state, and pulling and exporting dominate |
+| `materialize` on AWS | 40 images, about 23 GB downloaded, one at a time (peak about 3 GB on disk); trees about 0.5 GB; about 40–60 min CPU; no GPU |
+| ESS-1 GPU per arm | 392 prompts of at most 3,584 tokens; one teacher-forced pass plus greedy generation (at most 384 tokens) each. Expected about 0.3–0.6 h per arm including the load, so about 1–2 h (2–4 USD at 1.861 USD/h) for the three arms. Cap 3 h per arm (5.6 USD), ceiling 5 h. GPU memory as in Q: BF16 about 20–26 GiB |
+| Teacher (prepared, not sent) | 392 requests, about 656,000 prompt tokens with the local tokenizer plus about 157,000 answer tokens. Claude Opus 5.5 about 5.8 USD (2.9 USD batch); Claude Sonnet 5.5 about 2.9 USD (1.4 USD batch). Thinking tokens and provider tokenizer differences come on top; list prices as of preparation |
 
 ## Commands
 

@@ -367,6 +367,12 @@ def is_license_file(relative: str) -> bool:
     return len(path.parts) == 1 and bool(_LICENSE_FILE.match(path.name))
 
 
+def extractable(relative: str) -> bool:
+    """Whether a repository path is part of an extracted tree (source, manifest or root license file)."""
+    path = _safe_relative(relative)
+    return path is not None and _keep_source(path)
+
+
 def tree_manifest(root: Path) -> dict[str, Any]:
     """Hashes of the extracted source tree; root license files are tracked separately (rights manifest)."""
     files = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
