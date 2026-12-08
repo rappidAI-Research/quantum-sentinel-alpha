@@ -197,10 +197,10 @@ def _tiny_q1(tmp_path, monkeypatch):
 
 
 def test_q1_pauses_at_200_with_the_346_step_schedule_and_resumes_exactly(tmp_path, monkeypatch):
+    config, data, options = _tiny_q1(tmp_path, monkeypatch)  # skips without torch and peft
     import torch
     from safetensors.torch import load_file
 
-    config, data, options = _tiny_q1(tmp_path, monkeypatch)
     paused = trainer.train(config, data, stop_at_step=200, **options)
     full = trainer.train(replace(config, output_dir=tmp_path / "uninterrupted"), data, **options)
     assert paused["status"] == "paused" and paused["state"]["step"] == 200
@@ -306,6 +306,7 @@ def test_q_stages_evaluate_foundations_and_adapters_identically_and_compare_them
             "details": {"tasks": {t["task_id"]: {"passed": i == 0} for i, t in enumerate(suite.tasks)}}})
 
     monkeypatch.setattr(q, "QBackend", Backend)
+    monkeypatch.setattr(g0, "release_gpu", lambda: None)  # no CUDA in this CPU fixture
     monkeypatch.setattr(scores, "HFDecisionScorer", Scorer)
     monkeypatch.setattr(type(work["coding"]), "run", code_run)
     monkeypatch.setattr(q, "stage_inputs", lambda *_: pytest.fail("the CPU plan is built by the test"))
