@@ -29,6 +29,8 @@ G0_LAYER = "garden-v6-g0-evidence-ablation-v1"
 G0_RUN_NAME = "qsa-qlora-ornith15-9b-v6-dso3-g0"
 G0_CONFIG = PROJECT_ROOT / "configs/train/qlora_ornith15_9b_v6_dso3_g0.yaml"
 E2_CONFIG = PROJECT_ROOT / "configs/train/qlora_ornith15_9b_v6_to1_decision_w10.yaml"
+Q1_RUN_NAME = "qsa-qlora-qwen35-9b-v6-q1-decision_w10"
+Q1_CONFIG = PROJECT_ROOT / "configs/train/qlora_qwen35_9b_v6_q1_decision_w10.yaml"
 
 
 def supervision_layer_version(layer: dict[str, Any] | None) -> str | None:

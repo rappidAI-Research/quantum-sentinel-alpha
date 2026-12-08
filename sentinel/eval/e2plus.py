@@ -215,19 +215,22 @@ def _generation_metrics(doc, cohort, verify_binding=None):
     return recomputed
 
 
-def _evaluation_arm(root, plan, arm, cfg, adapter, cohorts, patch_cases, coding, stop, deadline):
+def _evaluation_arm(root, plan, arm, cfg, adapter, cohorts, patch_cases, coding, stop, deadline, backend_factory=None,
+                    environment="matched-environment.json"):
+    """`backend_factory` (Q0/Q1) may load a foundation without an adapter; E2+ uses the G0 backend. Arms of one
+    foundation share `environment`; arms of different foundations record their own (Q compares them)."""
     path = root / arm
     binding = canonical_sha256(plan)
     tokens = plan["tokenizer"]
     generation = GenerationSettings(max_new_tokens=g0.ANSWER_TOKENS)
-    backend = g0.G0Backend(cfg, adapter, RUNTIME, generation, tokens, tokens["stop_ids"])
+    backend = (backend_factory or g0.G0Backend)(cfg, adapter, RUNTIME, generation, tokens, tokens["stop_ids"])
     backend.label = f"E2+ {arm}"
     backend.set_abort_check(stop.abort_requested)
     backend.load()
     env = runner.execution_environment(backend)
-    _publish(root / "matched-environment.json", env)
+    _publish(root / environment, env)
     expected_weight = plan["arms"][arm]["weights_sha256"]
-    if backend.adapter_info["weights_sha256"] != expected_weight:
+    if (backend.adapter_info or {}).get("weights_sha256") != expected_weight:
         raise ValueError("adapter bytes changed since opening the evaluation plan")
     scorer = scores.HFDecisionScorer(backend, prompt_version=PROMPT_VERSION)
     documents, rows_by_split = {}, {}

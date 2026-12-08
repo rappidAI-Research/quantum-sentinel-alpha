@@ -26,7 +26,7 @@ from sentinel.eval import g1_contract
 from sentinel.eval.patch import PATCH_PROMPT_VERSION
 from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION
 from sentinel.hf_revision import reset_cuda_peak_memory
-from sentinel.train.config import E2PLUS_OBJECTIVE, G0_LAYER, NORMALIZED_OBJECTIVE, SEMANTIC_LAYER, PROJECT_ROOT, ObjectiveSettings, TrainConfig, matching_modules, supervision_layer_version
+from sentinel.train.config import E2PLUS_OBJECTIVE, G0_LAYER, NORMALIZED_OBJECTIVE, SEMANTIC_LAYER, PROJECT_ROOT, Q1_RUN_NAME, ObjectiveSettings, TrainConfig, matching_modules, supervision_layer_version
 from sentinel.train.data import (
     IGNORE_INDEX,
     EncodedExample,
@@ -239,6 +239,9 @@ def checkpoint_provenance(config: TrainConfig, data: TrainingData, init_adapter:
     if config.e2plus_arm is not None:
         provenance.update(e2plus=data.e2plus, readiness_sha256=data.readiness_sha256,
                           encoding_digests=data.encoding_digests, objective=config.objective.as_dict())
+    if data.q1 is not None:
+        provenance.update(q1=data.q1, readiness_sha256=data.readiness_sha256,
+                          encoding_digests=data.encoding_digests, objective=config.objective.as_dict())
     if init_adapter is not None:  # a continued run: its checkpoints descend from this adapter
         provenance["init_adapter_weights_sha256"] = init_adapter["weights_sha256"]
     return provenance
@@ -360,7 +363,7 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
     import torch
 
     path = output_dir / "checkpoints" / f"step-{state.step:06d}"
-    bound = any(key in provenance for key in ("supervision_layer", "cohort", "e2plus"))
+    bound = any(key in provenance for key in ("supervision_layer", "cohort", "e2plus", "q1"))
     if bound and path.exists():
         verify_checkpoint_files(path)
         check_resume_provenance(path, provenance)
@@ -375,9 +378,10 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
             "data_sha256": provenance["data_sha256"],
             "prompt_version": supervision_prompt_version(provenance.get("supervision_layer")),
             "patch_prompt_version": PATCH_PROMPT_VERSION,
-            **({"checkpoint_step": state.step} if ("semantic_evaluation" in provenance
-                or "e2plus" in provenance or (provenance.get("supervision_layer") or {}).get("layer") == G0_LAYER) else {}),
+            **({"checkpoint_step": state.step} if ("semantic_evaluation" in provenance or "e2plus" in provenance
+                or "q1" in provenance or (provenance.get("supervision_layer") or {}).get("layer") == G0_LAYER) else {}),
             **({"config_sha256": provenance["config_sha256"], "e2plus": provenance["e2plus"]} if "e2plus" in provenance else {}),
+            **({"config_sha256": provenance["config_sha256"], "q1": provenance["q1"]} if "q1" in provenance else {}),
             **{key: provenance[key] for key in ("supervision_layer", "cohort", "readiness_sha256", "objective", "encoding_digests", "activation_sha256", "semantic_evaluation", "decision_token_ids") if key in provenance},
         }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     torch.save(
@@ -710,10 +714,21 @@ def train(
             require_primary_advancement(data.readiness_sha256)
         guard_tree(config.output_dir)
         guard = exclusive_training_run(config, resume=resume, experiment="E2+ arm")
+    if config.run_name == Q1_RUN_NAME:
+        from sentinel.eval.dso2 import guard_tree
+        from sentinel.train.g1 import exclusive_training_run
+
+        if os.environ.get("Q1_TRAIN_APPROVED") != "1":
+            raise ValueError("Q1 training requires separate owner GPU approval (Q1_TRAIN_APPROVED=1)")
+        if data is None or data.q1 is None or not data.readiness_sha256 or not data.encoding_digests:
+            raise ValueError("Q1 training requires the bound CPU readiness (sentinel.train.q1)")
+        guard_tree(config.output_dir)
+        guard = exclusive_training_run(config, resume=resume, experiment="Q1 run")
     if data is None:
         raise ValueError("verified training data is required")
     with guard:
-        if (config.data.supervision_layer == G0_LAYER or config.e2plus_arm is not None) and not resume:
+        if (config.data.supervision_layer == G0_LAYER or config.e2plus_arm is not None
+                or config.run_name == Q1_RUN_NAME) and not resume:
             if any(path.name != "training.lock" for path in config.output_dir.iterdir()):
                 raise ValueError("this experiment requires a fresh run directory; existing artifacts are preserved")
         return _train(config, data, resume=resume, model_loader=model_loader, revision_verifier=revision_verifier,
@@ -739,11 +754,14 @@ def _train(
     semantic = config.data.supervision_layer == SEMANTIC_LAYER
     g0 = config.data.supervision_layer == G0_LAYER
     e2plus = config.e2plus_arm is not None
+    q1 = data.q1 is not None
+    if q1 != (config.run_name == Q1_RUN_NAME):
+        raise ValueError("Q1 training requires the Q1 configuration and its bound readiness")
     if stop_at_step is not None:
         from sentinel.train.e2plus import FINAL_STEP, PRIMARY_STEP
 
-        if not e2plus or stop_at_step != PRIMARY_STEP or config.training.max_steps != FINAL_STEP:
-            raise ValueError("the Step-200 endpoint requires the frozen 346-step E2+ schedule")
+        if stop_at_step != PRIMARY_STEP or not ((e2plus and config.training.max_steps == FINAL_STEP) or q1):
+            raise ValueError("the Step-200 endpoint requires the frozen 346-step E2+ or Q1 schedule")
     if e2plus != (data.e2plus is not None) or (e2plus and (
             data.e2plus.get("arm") != config.e2plus_arm or not data.readiness_sha256 or not data.encoding_digests)):
         raise ValueError("E2+ training requires the bound matched arm and CPU readiness")
@@ -778,7 +796,7 @@ def _train(
         raise ValueError("configuration and training data disagree on the cohort")
     if data.cohort and (not data.readiness_sha256 or not data.region_budget or not data.encoding_digests):
         raise ValueError("the matched run requires the frozen CPU readiness receipt")
-    if g0 or e2plus:
+    if g0 or e2plus or q1:
         if not data.readiness_sha256 or not data.encoding_digests:
             raise ValueError("this controlled training run requires the frozen CPU readiness receipt")
         # Reject a corrupt or incompatible resume before loading the foundation.
@@ -790,7 +808,7 @@ def _train(
             check_resume_provenance(checkpoints[-1], checkpoint_provenance(config, data))
             if stop_at_step is not None and int(checkpoints[-1].name.removeprefix("step-")) > stop_at_step:
                 raise ValueError("the latest checkpoint is past the requested endpoint; resume the full schedule")
-    controlled = region_first or semantic or g0 or e2plus or data.cohort is not None
+    controlled = region_first or semantic or g0 or e2plus or q1 or data.cohort is not None
     output_dir = config.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     run_path = output_dir / "run.json"
@@ -817,6 +835,8 @@ def _train(
             **({"readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests} if g0 else {}),
             **({"e2plus": data.e2plus, "readiness_sha256": data.readiness_sha256,
                 "encoding_digests": data.encoding_digests} if e2plus else {}),
+            **({"q1": data.q1, "readiness_sha256": data.readiness_sha256,
+                "encoding_digests": data.encoding_digests} if q1 else {}),
         },
         "foundation": {"model_id": config.model_id, "requested_revision": config.revision, "loaded_revision": None},
         "versions": _versions(),
@@ -848,7 +868,11 @@ def _train(
         run["foundation"]["loaded_revision"] = verification["revision"]
         if verification["revision"] != config.revision:
             raise FoundationMismatch(f"loaded revision {verification['revision']}, expected pinned {config.revision}")
-        if g0 or e2plus:
+        if q1:
+            # Qwen ships text_config.use_cache=true; E2 trained with Ornith's false (no cache during training).
+            base.config.use_cache = False
+            run["foundation"]["training_use_cache"] = False
+        if g0 or e2plus or q1:
             from sentinel.eval.preflight import kernels_optimized, placement
             from sentinel.eval.cache_validation import selected_kernels
 
@@ -873,7 +897,7 @@ def _train(
         )
         if controlled and (dropped_train or dropped_validation):
             raise ValueError("controlled training refuses to drop overlength examples; run the pinned CPU token check")
-        if (data.cohort or g0 or e2plus) and data.encoding_digests != {
+        if (data.cohort or g0 or e2plus or q1) and data.encoding_digests != {
             "train": encoding_sha256(train_examples), "validation": encoding_sha256(validation_examples),
         }:
             raise ValueError("live training tokenization differs from the frozen CPU audit")
@@ -949,8 +973,8 @@ def _train(
             total_steps = steps_per_epoch * config.training.num_epochs
         if config.training.max_steps is not None:
             total_steps = min(total_steps, config.training.max_steps)
-        if stop_at_step is not None and total_steps != config.training.max_steps:
-            raise ValueError("live training cannot reproduce the frozen 346-step E2+ schedule")
+        if stop_at_step is not None and total_steps != (346 if q1 else config.training.max_steps):
+            raise ValueError("live training cannot reproduce the frozen 346-step E2+ or Q1 schedule")
         endpoint = total_steps if stop_at_step is None else stop_at_step
         run["schedule"] = {"steps_per_epoch": steps_per_epoch, "total_steps": total_steps}
         if data.cohort:
@@ -958,7 +982,7 @@ def _train(
 
             if run["schedule"] != SCHEDULE:
                 raise ValueError("optimizer schedule differs from the frozen reduced cohort")
-        if g0:
+        if g0 or q1:
             from sentinel.train.g0 import SCHEDULE as G0_SCHEDULE
 
             if run["schedule"] != G0_SCHEDULE:
@@ -1085,6 +1109,9 @@ def _train(
                     **({"e2plus": data.e2plus, "config_sha256": config.sha256,
                         "readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
                         "objective": config.objective.as_dict(), "checkpoint_step": state.step} if e2plus else {}),
+                    **({"q1": data.q1, "config_sha256": config.sha256,
+                        "readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
+                        "objective": config.objective.as_dict(), "checkpoint_step": state.step} if q1 else {}),
                     **({"semantic_evaluation": provenance["semantic_evaluation"], "checkpoint_step": state.step,
                         "decision_token_ids": decision_ids} if semantic else {}),
                     "patch_prompt_version": PATCH_PROMPT_VERSION if "patch" in data.tasks else None,
@@ -1112,7 +1139,7 @@ def _train(
         run.update(
             status="failed_oom",
             error=str(exc).splitlines()[0],
-            hint=("free VRAM and verify the original GPU environment before resuming the frozen run" if g0 or e2plus
+            hint=("free VRAM and verify the original GPU environment before resuming the frozen run" if g0 or e2plus or q1
                   else "reduce training.micro_batch_size (and raise gradient_accumulation_steps) or data.max_seq_len; "
                        "keep gradient_checkpointing on; resume from the last checkpoint with --resume"),
         )

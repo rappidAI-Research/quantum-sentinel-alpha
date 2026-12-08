@@ -37,6 +37,7 @@ class Foundation:
     basis: str
     bakeoff_config: Path
     baseline_candidate: str
+    status: str = "selected"
 
 
 def load_foundation(path: Path = FOUNDATION_CONFIG) -> Foundation:
@@ -48,8 +49,10 @@ def load_foundation(path: Path = FOUNDATION_CONFIG) -> Foundation:
         raise ValueError(f"foundation config is missing keys: {sorted(missing)}")
     if document["schema_version"] != "1.0":
         raise ValueError("unsupported foundation config schema_version")
-    if document["foundation_status"] != "selected":
-        raise ValueError("foundation_status must be 'selected' once a training foundation is chosen")
+    status = document["foundation_status"]
+    if status not in ("selected", "experimental") or (status == "experimental" and Path(path) == FOUNDATION_CONFIG):
+        raise ValueError("foundation_status must be 'selected' once a training foundation is chosen "
+                         "('experimental' only for a separately pinned experiment foundation)")
     if not is_immutable_revision(document["revision"]):
         raise ValueError("foundation revision must be a 40-character commit SHA")
 
@@ -72,6 +75,7 @@ def load_foundation(path: Path = FOUNDATION_CONFIG) -> Foundation:
         basis=decision["basis"],
         bakeoff_config=PROJECT_ROOT / comparison["bakeoff_config"],
         baseline_candidate=comparison["baseline_candidate"],
+        status=status,
     )
 
 

@@ -1631,3 +1631,57 @@ E3D2_GPU_APPROVED=1 bash scripts/e3_aws.sh d2-run --split development
 - **Resume:** repeat the same command. Completed cases are reused, and `--max-hours` (at most 4) raises
   a split's cap without losing them.
 - **Share:** only `validation-shareable.json`, `continuation.json` and `shareable.json`.
+
+## Q0/Q1 — Foundation transfer
+
+See [the protocol](Q_PROTOCOL.md). All stages write under `runs/q/` and `runs/train/qsa-qlora-qwen35-9b-v6-q1-decision_w10/`. Ornith caches, checkpoints and artifacts are only read.
+
+1. Download the pinned Qwen files and verify them. This is the only stage that uses the network; it fetches the 11 loaded files and the LICENSE (about 19.3 GB) and no README or preprocessor files.
+2. Run the CPU preflight. It hashes every Qwen file against the pin and compares the config, tensor layout, chat template and tokens with Ornith. It then freezes the Q1 readiness (every example encoded with both tokenizers) and the Q0 plan, and prints storage, GPU-memory, runtime and cost estimates.
+
+```bash
+bash scripts/q_aws.sh download
+```
+
+```bash
+bash scripts/q_aws.sh preflight
+```
+
+Each GPU stage needs its own approval. Each runs under a persistent wall-time and cost ledger (`budget.json`) that spans every resumed attempt; `--max-hours` raises the cap up to the stage ceiling.
+
+| Stage | Default | Ceiling |
+| --- | --- | --- |
+| Q0 | 3 h | 4 h |
+| Training to Step 200 | 6 h | 8 h |
+| Training to Step 346 | 4 h | 6 h |
+| Evaluation at Step 200 | 3 h | 4 h |
+| Evaluation at Step 346 | 2 h | 3 h |
+
+```bash
+Q0_GPU_APPROVED=1 bash scripts/q_aws.sh q0
+```
+
+```bash
+Q1_TRAIN_APPROVED=1 bash scripts/q_aws.sh train --until 200
+```
+
+```bash
+Q1_EVAL_APPROVED=1 bash scripts/q_aws.sh eval --stage q1-step200
+```
+
+```bash
+Q1_TRAIN_APPROVED=1 bash scripts/q_aws.sh train --until 346
+```
+
+```bash
+Q1_EVAL_APPROVED=1 bash scripts/q_aws.sh eval --stage q1-step346
+```
+
+```bash
+bash scripts/q_aws.sh export
+```
+
+- **Stop:** Ctrl-C, or `pkill -INT -f "sentinel.eval.q"`.
+- **Resume:** repeat the same command. Evaluations resume per case. Training resumes from the last 10-step checkpoint and stops itself shortly before the budget limit.
+- **Code changes during a stage:** a commit between the preflight and a GPU stage changes that stage's frozen plan. Rename the unused stage directory; never delete results.
+- **Share:** `runs/q/shareable.json`, which holds aggregates only.

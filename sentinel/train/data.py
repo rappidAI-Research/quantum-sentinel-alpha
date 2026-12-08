@@ -79,6 +79,7 @@ class TrainingData:
     encoding_digests: dict[str, str] | None = None
     activation_sha256: str | None = None
     e2plus: dict[str, Any] | None = None
+    q1: dict[str, Any] | None = None  # Q1 foundation transfer: the bound Qwen readiness (sentinel.train.q1)
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:

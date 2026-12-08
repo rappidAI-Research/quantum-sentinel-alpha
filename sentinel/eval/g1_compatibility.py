@@ -22,11 +22,12 @@ AUDIT_VERSION = "g1-reduced-cpu-compatibility-v1"
 REQUIRED_PACKAGES = ("torch", "transformers", "peft", "accelerate", "bitsandbytes", "flash-linear-attention", "causal-conv1d")
 
 
-def load_tokenizer(tokenizer_dir: Path | None, *, offline: bool = False) -> tuple[Any, dict[str, Any]]:
+def load_tokenizer(tokenizer_dir: Path | None, *, offline: bool = False, config: Any = None) -> tuple[Any, dict[str, Any]]:
+    """The pinned tokenizer and its native token proof; `config` selects the foundation (default: Ornith G1)."""
     from huggingface_hub import hf_hub_download
     from transformers import AutoConfig, AutoTokenizer
 
-    config = reduced.config_for("g1", 1234)
+    config = config or reduced.config_for("g1", 1234)
     if tokenizer_dir is None:
         paths = [Path(hf_hub_download(config.model_id, name, revision=config.revision, local_files_only=offline)) for name in TOKENIZER_FILES]
         tokenizer_dir = paths[0].parent
