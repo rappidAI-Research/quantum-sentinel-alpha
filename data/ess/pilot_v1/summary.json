@@ -1,0 +1,107 @@
+{
+ "acquired": {
+  "images_pulled_and_executed": 44
+ },
+ "corpus": {
+  "families": 32,
+  "languages": {
+   "go": 10,
+   "javascript": 13,
+   "python": 9
+  },
+  "licenses": {
+   "AGPL-3.0": 3,
+   "Apache-2.0": 7,
+   "BSD-3-Clause": 2,
+   "MIT": 5,
+   "none": 14,
+   "unknown": 1
+  },
+  "primary_cwes": {
+   "CWE-116": 1,
+   "CWE-20": 1,
+   "CWE-22": 4,
+   "CWE-285": 2,
+   "CWE-345": 1,
+   "CWE-502": 1,
+   "CWE-522": 1,
+   "CWE-601": 1,
+   "CWE-610": 2,
+   "CWE-73": 5,
+   "CWE-732": 1,
+   "CWE-77": 2,
+   "CWE-78": 1,
+   "CWE-863": 2,
+   "CWE-89": 1,
+   "CWE-918": 1,
+   "CWE-94": 5
+  },
+  "tiers": {
+   "1": 32
+  },
+  "typescript_families": 0,
+  "variants": {
+   "corrected": 32,
+   "insufficient": 12,
+   "vulnerable": 32
+  }
+ },
+ "discovered": {
+  "eligible": 127,
+  "eligible_by_language_and_tier": {
+   "go/tier1": 16,
+   "go/tier2": 14,
+   "go/tier3": 12,
+   "javascript/tier1": 21,
+   "javascript/tier2": 13,
+   "javascript/tier3": 9,
+   "python/tier1": 12,
+   "python/tier2": 25,
+   "python/tier3": 5
+  },
+  "excluded_by_garden_overlap": 103,
+  "patcheval_verified_cases": 230
+ },
+ "human_review": "none: properties, scopes and labels were derived by this pipeline, not independently reviewed",
+ "not_processed_eligible": 83,
+ "selection": {
+  "by_language": {
+   "go": 10,
+   "javascript": 13,
+   "python": 9
+  },
+  "decisions": {
+   "not_processed": 83,
+   "rejected": 6,
+   "selected": 32,
+   "verified_not_selected": 6
+  },
+  "open_slots": {
+   "go": 4,
+   "python": 4
+  },
+  "quotas": {
+   "go": 14,
+   "javascript": 13,
+   "python": 13
+  },
+  "selected": 32,
+  "slot_moves": [],
+  "target": 40
+ },
+ "typescript": "PatchEval-Verified has no TypeScript cases (one .ts file in one JavaScript case); TypeScript is supported by the extractor but not represented in the pilot",
+ "verification": {
+  "by_reason": {
+   "unsupported_or_disputed:poc_passes_on_vulnerable_tree": 1,
+   "unsupported_or_disputed:reference_fix_fails_poc": 2,
+   "verified_property_difference:poc_fails_on_vulnerable_and_passes_after_original_fix": 37,
+   "verified_property_difference:script_poc_exits_nonzero_on_vulnerable_and_zero_after_original_fix": 4
+  },
+  "by_status": {
+   "unsupported_or_disputed": 3,
+   "verified_property_difference": 41
+  },
+  "processed": 44
+ },
+ "version": "ess-pilot-v1"
+}

@@ -1685,3 +1685,42 @@ bash scripts/q_aws.sh export
 - **Resume:** repeat the same command. Evaluations resume per case. Training resumes from the last 10-step checkpoint and stops itself shortly before the budget limit.
 - **Code changes during a stage:** a commit between the preflight and a GPU stage changes that stage's frozen plan. Rename the unused stage directory; never delete results.
 - **Share:** `runs/q/shareable.json`, which holds aggregates only.
+
+## ESS-0/ESS-1 — Executable semantic supervision (pilot and context utility)
+
+See [the protocol](ESS_PROTOCOL.md). The pilot corpus is committed as metadata under `data/ess/pilot_v1/`; code is rebuilt on the host from digest-pinned PatchEval images. Nothing in a PatchEval image is ever started: `materialize` only creates and exports containers. The pure-Python patch applier rebuilds the corrected trees, and every file is checked against the frozen hashes. Docker is needed for the pull and export only.
+
+1. Rebuild the model-visible inputs and prove that they match the frozen manifest. This is CPU only, uses the network for the dataset and images, and peaks at about 3 GB of disk because each image is removed after export.
+
+```bash
+bash scripts/ess_aws.sh materialize
+```
+
+2. Run the threshold-free length and lexical baselines (CPU).
+
+```bash
+bash scripts/ess_aws.sh baselines
+```
+
+3. Run each arm. Each needs its own approval and runs under a persistent wall-time and cost ledger: default cap 3 h, ceiling 5 h per arm, resumable per item. The Q1 arms need the Q1 checkpoints.
+
+```bash
+ESS1_GPU_APPROVED=1 bash scripts/ess_aws.sh run --arm ornith_e2_step200
+```
+
+```bash
+ESS1_GPU_APPROVED=1 bash scripts/ess_aws.sh run --arm qwen_q1_step200
+```
+
+```bash
+ESS1_GPU_APPROVED=1 bash scripts/ess_aws.sh run --arm qwen_q1_step346
+```
+
+4. Write the aggregate report, which contains no code and no inputs.
+
+```bash
+bash scripts/ess_aws.sh report
+```
+
+- **Teacher arm:** prepared only. `bash scripts/ess_aws.sh teacher-requests` writes the prompts locally and prints a cost estimate. Sending them needs `ESS1_TEACHER_APPROVED=1` and a separately approved provider and model; Garden code never enters these requests.
+- **Share:** `runs/ess/ess1/shareable.json`.

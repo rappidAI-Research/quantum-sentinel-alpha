@@ -1,0 +1,1620 @@
+{
+ "images": {
+  "CVE-2015-1326": {
+   "compressed_bytes": 457584626,
+   "digest": "sha256:7084bf21accddef3980657933957bd2cf4792b8b03c329471361853ec9934840",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2015-1326"
+  },
+  "CVE-2015-3295": {
+   "compressed_bytes": 439513216,
+   "digest": "sha256:3acae29f24b227c7924dce0a99d0a4da8377a66c1262a6bd462e55bbb9936794",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2015-3295"
+  },
+  "CVE-2015-8213": {
+   "compressed_bytes": 432973710,
+   "digest": "sha256:fe2c7a5042e6725a5c44edf1d12763814a825bf4288b0647e4c470a3e68e1453",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2015-8213"
+  },
+  "CVE-2016-1000232": {
+   "compressed_bytes": 426726108,
+   "digest": "sha256:98d82754a7d7671c3d9c89390975baf0b3f0630d98b75f4048857405acc091b9",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2016-1000232"
+  },
+  "CVE-2016-10548": {
+   "compressed_bytes": 429030936,
+   "digest": "sha256:010b4eea164e1190acb860d5c269e4e395bc1c69cfba7efd46231df1395c41e1",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2016-10548"
+  },
+  "CVE-2017-0360": {
+   "compressed_bytes": 354707790,
+   "digest": "sha256:f63c2355e066957679b936a4d55e2cb1dacd85b846bebd59382f6904149dcd4e",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2017-0360"
+  },
+  "CVE-2017-1000189": {
+   "compressed_bytes": 436224402,
+   "digest": "sha256:a85f7fe9bf0bd2da41ce313058fdff2d40f273ed829dbb97b417ad432cee1038",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2017-1000189"
+  },
+  "CVE-2017-1001003": {
+   "compressed_bytes": 436779758,
+   "digest": "sha256:c07f2b8434c9a2a5055dbaad4d18467dcc40e05192dbc8df07668ac9bf2e1140",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2017-1001003"
+  },
+  "CVE-2017-1001004": {
+   "compressed_bytes": 428418277,
+   "digest": "sha256:24179c41fb179f9b3dcf208f48dd452af00dc354714c8a8992f756bb7e635710",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2017-1001004"
+  },
+  "CVE-2017-16025": {
+   "compressed_bytes": 433511480,
+   "digest": "sha256:f445380681e8b8eb86d757d84d5566447d306666dc61048185a9d18985e92a7c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2017-16025"
+  },
+  "CVE-2017-16042": {
+   "compressed_bytes": 426171328,
+   "digest": "sha256:70611f78dfbe9ed01b6b9eb166ab8d3e324c5db142a470a5fc79aab70cbacaf3",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2017-16042"
+  },
+  "CVE-2017-16083": {
+   "compressed_bytes": 430893407,
+   "digest": "sha256:3ce2861a5e158c67a217b5cdbdef943e7723b0880c5d3b63f5dd1a4d1a55ca2c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2017-16083"
+  },
+  "CVE-2017-16100": {
+   "compressed_bytes": 349254487,
+   "digest": "sha256:56c84ebf7aa6bf05114e296c5a80894d7eb1e09ed870b47e35f729f006acd464",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2017-16100"
+  },
+  "CVE-2017-16198": {
+   "compressed_bytes": 436188707,
+   "digest": "sha256:9c0e599f1f646ef065684197fe95b48ecc33cd8dcbfb62e69cca7e5ec088fdcf",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2017-16198"
+  },
+  "CVE-2017-7233": {
+   "compressed_bytes": 401470040,
+   "digest": "sha256:76bd03b065bd657437133308129d1b941fce478b62fb38c592efed7b620563e6",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2017-7233"
+  },
+  "CVE-2018-12976": {
+   "compressed_bytes": 537087341,
+   "digest": "sha256:8b9facd838a6e11cccdb76aa3de4d9a677c6a6d1f9915d45930c9af641018073",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-12976"
+  },
+  "CVE-2018-14574": {
+   "compressed_bytes": 464941939,
+   "digest": "sha256:fc0570acd9aa5b112a385fb6b533e81173917e538809b30ded82e6150f99f44d",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-14574"
+  },
+  "CVE-2018-16482": {
+   "compressed_bytes": 434696689,
+   "digest": "sha256:56457a348afac077adab95d82768aa749ede90e2354ab420ea8c63e70b98687c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-16482"
+  },
+  "CVE-2018-18074": {
+   "compressed_bytes": 427239833,
+   "digest": "sha256:27c688ba24fa682791148e2f2aa8d9222ca0bd31b097204a6c1718833eed0e82",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-18074"
+  },
+  "CVE-2018-20834": {
+   "compressed_bytes": 427832248,
+   "digest": "sha256:cce820446cf4594e92d1bc9b89860954223a527f4d63ba37e51f8c93c840cd07",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-20834"
+  },
+  "CVE-2018-3733": {
+   "compressed_bytes": 431691407,
+   "digest": "sha256:3cd9c7be3d620d355d33ee978a5c17913e1ed1665b0f2d6d94f43f56805c5082",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-3733"
+  },
+  "CVE-2018-3734": {
+   "compressed_bytes": 426335192,
+   "digest": "sha256:bef21fab5904e00f158fbd400cd536d15c398a91bd0e645761b9c7db7316c272",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-3734"
+  },
+  "CVE-2018-3772": {
+   "compressed_bytes": 427648536,
+   "digest": "sha256:50f729732b730492ebd8a8397b3a9e5f70215230b9b4d59ba45065d4f40347e1",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-3772"
+  },
+  "CVE-2018-3778": {
+   "compressed_bytes": 442988206,
+   "digest": "sha256:3487556ca9710bdc56cba37cd5e79360612451429fcc1285355ce86c99cf3013",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-3778"
+  },
+  "CVE-2018-3785": {
+   "compressed_bytes": 456094638,
+   "digest": "sha256:8e2347da32742d5b16d98a6add4b315ef2524550904fe869100516db8b02d6c7",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-3785"
+  },
+  "CVE-2018-7753": {
+   "compressed_bytes": 420216921,
+   "digest": "sha256:a1aec46e6f52c9c55271863ebdbce48736e72bc5169d650e29edba6750e3cd41",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2018-7753"
+  },
+  "CVE-2019-10787": {
+   "compressed_bytes": 490238306,
+   "digest": "sha256:20575b21e67859200a0853d6c0818b2e0c1a3874f32da1367c067773f8a4a3d3",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2019-10787"
+  },
+  "CVE-2019-10788": {
+   "compressed_bytes": 442058659,
+   "digest": "sha256:db992176204eaf6f5b4300d7127bdb0040338af29291cb0695b70bc2a776a3f3",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2019-10788"
+  },
+  "CVE-2019-10792": {
+   "compressed_bytes": 436717224,
+   "digest": "sha256:af58d1719ea57f8cf467c9f11babaf38ced412075a8cb1efd9dadf4154c3bda7",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2019-10792"
+  },
+  "CVE-2019-10795": {
+   "compressed_bytes": 432446687,
+   "digest": "sha256:9c6af7685dc6ae89d393ddb90bff9364ce5da90bfca41a5a27d2eb7f88a94889",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2019-10795"
+  },
+  "CVE-2019-10856": {
+   "compressed_bytes": 435009570,
+   "digest": "sha256:8eb94925fcf1cea86e0a727e6ac8e076946d977221f591e2a92a43b16cd87793",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2019-10856"
+  },
+  "CVE-2019-15597": {
+   "compressed_bytes": 479307627,
+   "digest": "sha256:e17b2b6bd6ac97c180c8f2e09d1c82522d1157d814adba6bac93e36eb7d88a17",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2019-15597"
+  },
+  "CVE-2019-16789": {
+   "compressed_bytes": 411493014,
+   "digest": "sha256:195b05d6e15e1d7ffaa51ba48389c608829a4131d54ad4fda980fa82349a64b4",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2019-16789"
+  },
+  "CVE-2019-19499": {
+   "compressed_bytes": 2514188781,
+   "digest": "sha256:417778dbb3a924fe15f25e2bd882554cdc603a771d88554b5e125f781e13380a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2019-19499"
+  },
+  "CVE-2019-7539": {
+   "compressed_bytes": 529129857,
+   "digest": "sha256:84aad11c28e6d52d9745125048ab25a155112822f327d579d538b4a12d5b9cdf",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2019-7539"
+  },
+  "CVE-2020-10691": {
+   "compressed_bytes": 453733228,
+   "digest": "sha256:249dd544a3c3cfd2e45f60b5dd1bc048bea91f6b4e6035edf705ec0cc6760154",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-10691"
+  },
+  "CVE-2020-11053": {
+   "compressed_bytes": 481899537,
+   "digest": "sha256:a934c8289b0811040bfda3331c1ba6904c05ba3703bbf0f4d73a32093d1b94e8",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-11053"
+  },
+  "CVE-2020-15084": {
+   "compressed_bytes": 429933525,
+   "digest": "sha256:4d3864a83cb1dc5f7dc4c1ba048d3680739f070a81e561f998d7c3335a57c5a5",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-15084"
+  },
+  "CVE-2020-15233": {
+   "compressed_bytes": 444875224,
+   "digest": "sha256:a670fe82c3672e3e1a3cd1e98ffb551b8a357583f7e3721517b66476cc6207c4",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-15233"
+  },
+  "CVE-2020-15278": {
+   "compressed_bytes": 421312163,
+   "digest": "sha256:759f1577badf88c4a2e711443287d66d3bc13b1b36c3218ba9968b389e8f4898",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-15278"
+  },
+  "CVE-2020-17479": {
+   "compressed_bytes": 454172020,
+   "digest": "sha256:185fdaa4356a14d8b779ab166cbcd4291c73376bb3e8c3972d09cba6abbaa87c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-17479"
+  },
+  "CVE-2020-25459": {
+   "compressed_bytes": 1650891781,
+   "digest": "sha256:df4e834a6a45ad54ff3894308dfcc8fab5367ef1fd4b91dcf32113236fcda179",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-25459"
+  },
+  "CVE-2020-26215": {
+   "compressed_bytes": 498065409,
+   "digest": "sha256:1bbbdcedf2d9a1d721532b94ea2a57359efdebb8f699e8a7b2c957f6fede95f3",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-26215"
+  },
+  "CVE-2020-26226": {
+   "compressed_bytes": 466679561,
+   "digest": "sha256:540604f57bd58539e0ffe3a58e7e838e3114518aa3db5a702b840c22a9f06464",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-26226"
+  },
+  "CVE-2020-26237": {
+   "compressed_bytes": 451013735,
+   "digest": "sha256:9705f53bf7d1d26678d68f1ceea5b6bd9c484a8d391cb0618f11ab961ea08823",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-26237"
+  },
+  "CVE-2020-26294": {
+   "compressed_bytes": 428363734,
+   "digest": "sha256:45e9ad24671ad5efa3d0bc4aa8a1826d5049d4f534b8b75367265459a7673be4",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-26294"
+  },
+  "CVE-2020-26299": {
+   "compressed_bytes": 448034321,
+   "digest": "sha256:3f27af579eb38ee2d498a0dd228a6e978f67f8c3558bca4685fe4bb0dd08185c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-26299"
+  },
+  "CVE-2020-28360": {
+   "compressed_bytes": 332501378,
+   "digest": "sha256:d1b60f642786ddff99b1bd3cbcd838fb699311c808e1212d967db5ebab8383dc",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-28360"
+  },
+  "CVE-2020-28437": {
+   "compressed_bytes": 426262672,
+   "digest": "sha256:73460c1619bc3a98bff6cdecd710107b1852e327f612be235f0f7bab6027b4f4",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-28437"
+  },
+  "CVE-2020-28494": {
+   "compressed_bytes": 427198003,
+   "digest": "sha256:11247ca5fd29d361ef54c279ac6bcad9ff7dc1b90452ab22672c3962c9db794a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-28494"
+  },
+  "CVE-2020-29529": {
+   "compressed_bytes": 400954399,
+   "digest": "sha256:5dfeba90e36fc6b382b38fb3738997e482904bf837410847d011a3487085f0bd",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-29529"
+  },
+  "CVE-2020-4037": {
+   "compressed_bytes": 482779802,
+   "digest": "sha256:b4b60b553700c2047e807e8f4e45d83d0da2f1a328c5a2795372ace9f9fb0cfc",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-4037"
+  },
+  "CVE-2020-4053": {
+   "compressed_bytes": 503627849,
+   "digest": "sha256:eb07b5a2ff730d0db458f0e818ec3bb1f89b30f2639ca55259075414a3fa3f71",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-4053"
+  },
+  "CVE-2020-7613": {
+   "compressed_bytes": 460157093,
+   "digest": "sha256:e9d4adfba02b6584739dd0872416f2829d4ce1f0109d323650fb4cff49a8b45f",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7613"
+  },
+  "CVE-2020-7627": {
+   "compressed_bytes": 564125996,
+   "digest": "sha256:a1f1963bc36868ffc4f94a13a47abee115b08804c94430095f245496ac83d051",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7627"
+  },
+  "CVE-2020-7631": {
+   "compressed_bytes": 427789862,
+   "digest": "sha256:429184865b8e83c9eadfac7d87e25e0207050d3615c34bf05e1535ace26bb37d",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7631"
+  },
+  "CVE-2020-7640": {
+   "compressed_bytes": 426257365,
+   "digest": "sha256:9b37a1489903c19a04517e0f07265b6795eb34c15bd1ef28f407f4c24f0a1bcb",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7640"
+  },
+  "CVE-2020-7649": {
+   "compressed_bytes": 445759893,
+   "digest": "sha256:293ecee37fbf9498ec63129d4217d1f2d2ede5950286cdf7bb6b702c053a68fa",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7649"
+  },
+  "CVE-2020-7674": {
+   "compressed_bytes": 428335142,
+   "digest": "sha256:a61a454edc339ea164fafe7bef021b5cbbbd1e9df917e3766d9dddb94ac66b1a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7674"
+  },
+  "CVE-2020-7675": {
+   "compressed_bytes": 441914888,
+   "digest": "sha256:97640a8ea203785c1a70b36c9ecde1b3e6f0d5c1a150255da88f6b37a718c8fc",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7675"
+  },
+  "CVE-2020-7687": {
+   "compressed_bytes": 426180501,
+   "digest": "sha256:1731696e208a7ed3ef1921e7feab4ef986d97b41481cacd3a608f82127859882",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7687"
+  },
+  "CVE-2020-7764": {
+   "compressed_bytes": 459086786,
+   "digest": "sha256:92780e126364820c7be6e106715ea757035089c1ae5c41f3dcd507858428f3b8",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7764"
+  },
+  "CVE-2020-7781": {
+   "compressed_bytes": 427985485,
+   "digest": "sha256:10ec826b35354f1b51a61d87d7352290eb61184bdc253c1e832ba31ad4d84552",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7781"
+  },
+  "CVE-2020-7795": {
+   "compressed_bytes": 433182044,
+   "digest": "sha256:4c614788a81614bd079cdcb47248fcd11ad1c36671638af82cb5b0406de30272",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-7795"
+  },
+  "CVE-2020-8132": {
+   "compressed_bytes": 427019345,
+   "digest": "sha256:7b416acee9b61cd211e085136e4de2359757afcd03ea79e9e34a98c776a9a9d7",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-8132"
+  },
+  "CVE-2020-8559": {
+   "compressed_bytes": 757886409,
+   "digest": "sha256:adeda3d64e77db0d4b2fc376dfd1f75be3427458fb000324a2441c1fef28e7bd",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2020-8559"
+  },
+  "CVE-2021-21291": {
+   "compressed_bytes": 545113017,
+   "digest": "sha256:956dfec7cd63bc4026072f2f7bda8467c191672ee3f9b233116c666d5f304431",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-21291"
+  },
+  "CVE-2021-21321": {
+   "compressed_bytes": 474349239,
+   "digest": "sha256:06e71cc4b87afbc8946427c9211178a5bc8da75e230b22909ce29939ef13d600",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-21321"
+  },
+  "CVE-2021-21354": {
+   "compressed_bytes": 414077752,
+   "digest": "sha256:535bc63047b2dd8ffa63ffd7216afb663877d9e996ff4a829d97bd04a523094d",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-21354"
+  },
+  "CVE-2021-21360": {
+   "compressed_bytes": 427198232,
+   "digest": "sha256:f5804666520848b3b8a4089ca67a66d653f541a69a32b71b23f98f11c477a177",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-21360"
+  },
+  "CVE-2021-21384": {
+   "compressed_bytes": 437123060,
+   "digest": "sha256:348467541c63eb7331ad13d36bc5876fd0838b26474ad640e1c949de477bedc7",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-21384"
+  },
+  "CVE-2021-21411": {
+   "compressed_bytes": 546614959,
+   "digest": "sha256:7b5828350688e1d598e51b93045ef5ab7f716d198b004d6b1327d66deef56d3a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-21411"
+  },
+  "CVE-2021-21432": {
+   "compressed_bytes": 568516943,
+   "digest": "sha256:026fcdea83e70a8b586a83c60aaf48e0720b8e823604072822cc19176c8ec410",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-21432"
+  },
+  "CVE-2021-22538": {
+   "compressed_bytes": 786933480,
+   "digest": "sha256:2132227e7e24734db59e72994ba365d6dcf2ad115e5659f071cd23b3286a1dab",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-22538"
+  },
+  "CVE-2021-23363": {
+   "compressed_bytes": 433187398,
+   "digest": "sha256:d31b38e03c58c844d7f08b00556c24308a258f0ea14ce5dc1b63eee65adad1b8",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-23363"
+  },
+  "CVE-2021-23376": {
+   "compressed_bytes": 579464742,
+   "digest": "sha256:b99a6d2d7f685f1038fbb593c1ef0b5e3496e2b8291740389593fb2f9a2c13cd",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-23376"
+  },
+  "CVE-2021-23384": {
+   "compressed_bytes": 436158865,
+   "digest": "sha256:4eaa2b5b15c49cf5668a5b355c3d14278e7fdc2d57ce7df17574bf55ec68729b",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-23384"
+  },
+  "CVE-2021-23387": {
+   "compressed_bytes": 430930428,
+   "digest": "sha256:af6ba54f9641af93549adc0a1c5de40c0977747d0c16390edf04acb5ed06bfb7",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-23387"
+  },
+  "CVE-2021-23727": {
+   "compressed_bytes": 440398246,
+   "digest": "sha256:3ae282c5e5eaeb2b34520ee56b4e376bf2d6ad200402f87a2b1eedeb21651228",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-23727"
+  },
+  "CVE-2021-26921": {
+   "compressed_bytes": 676714358,
+   "digest": "sha256:a0f9952094517bc95899e64b2b589ee88dd15ee8f619e921296cfed00e11a461",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-26921"
+  },
+  "CVE-2021-29417": {
+   "compressed_bytes": 412785351,
+   "digest": "sha256:e151dc126087d0164e04f758aaaeecf0f176e97fdbf08602a90020a0e195fec2",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-29417"
+  },
+  "CVE-2021-31542": {
+   "compressed_bytes": 453418078,
+   "digest": "sha256:d27e615e114a2d7e819f4ba16e2a6925770ab522204843eec73347e2992c0697",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-31542"
+  },
+  "CVE-2021-3155": {
+   "compressed_bytes": 536184526,
+   "digest": "sha256:0564501955eb848b406faa97dddd2275d54260189280955dd6c3db339153d096",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-3155"
+  },
+  "CVE-2021-32701": {
+   "compressed_bytes": 639435753,
+   "digest": "sha256:69af21bf0e821f0c74b99fdd051d618a43edba9c5492918e0ce7d60afa5c516d",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-32701"
+  },
+  "CVE-2021-32783": {
+   "compressed_bytes": 543062548,
+   "digest": "sha256:9b109898883f9d7c979370587a337f586f4242eaa6d3df4910374ef469a20db4",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-32783"
+  },
+  "CVE-2021-32796": {
+   "compressed_bytes": 443918803,
+   "digest": "sha256:c06ab25e35d782f2cd0133c7a71ba9a8b76dacae0fb731ef316e2d2bb0f99c0e",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-32796"
+  },
+  "CVE-2021-32803": {
+   "compressed_bytes": 458749018,
+   "digest": "sha256:2134a3d0329621ceaeb27c8a633cb441f0d25d621f045414326e86a6f43e93df",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-32803"
+  },
+  "CVE-2021-32804": {
+   "compressed_bytes": 464407413,
+   "digest": "sha256:ae72d16328b8da8765370aeb60073c8a974db67624e98c6404bb9ea89036cfa3",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-32804"
+  },
+  "CVE-2021-3281": {
+   "compressed_bytes": 456935646,
+   "digest": "sha256:41070d992c0da3d42aa55ec4be96982a4e5c1ff90aeb5effd5458ffa37f63da9",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-3281"
+  },
+  "CVE-2021-33203": {
+   "compressed_bytes": 437945065,
+   "digest": "sha256:55df8e7a1aadea6fc95d097763cbbb32d157df66d9efe46ada5f090233f26d6d",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-33203"
+  },
+  "CVE-2021-33420": {
+   "compressed_bytes": 431974676,
+   "digest": "sha256:64947afd92a9d90729c5c6593004bdabaaf47cb271c384868f121975f4e4f37b",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-33420"
+  },
+  "CVE-2021-35042": {
+   "compressed_bytes": 468048286,
+   "digest": "sha256:8d814e28d33379bffa12279840067ee48cea41574fa4a3af26598c1adb6b347a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-35042"
+  },
+  "CVE-2021-3583": {
+   "compressed_bytes": 454182745,
+   "digest": "sha256:0e25bab0a342c2b99139fbe000c0f0987e11d6f52f809cc0ad247362fb299750",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-3583"
+  },
+  "CVE-2021-36157": {
+   "compressed_bytes": 804382830,
+   "digest": "sha256:57cf1cbdcdaa82dd862709e22d70b0c79d4cad82ac077ef45b60f7183403706c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-36157"
+  },
+  "CVE-2021-3664": {
+   "compressed_bytes": 472516370,
+   "digest": "sha256:ff7c64620834328240423d2f26831b4656b546111dd2f58f4670e4a898604af5",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-3664"
+  },
+  "CVE-2021-37712": {
+   "compressed_bytes": 459230615,
+   "digest": "sha256:0f520d4134398798bb181dc912add1ca86e93eaf7c7bd0361dcf53a0aa7e2ea5",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-37712"
+  },
+  "CVE-2021-37713": {
+   "compressed_bytes": 459250665,
+   "digest": "sha256:4ea6fd92fb498ab0dbbccd319f7bd47ef3b977ef1bd48abb239ad40199197744",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-37713"
+  },
+  "CVE-2021-39163": {
+   "compressed_bytes": 442328254,
+   "digest": "sha256:b4b7210b7655474dc27bac6bbccd6098863f299e2c4c5abfd4452b24f5bbf0b8",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-39163"
+  },
+  "CVE-2021-3987": {
+   "compressed_bytes": 408700837,
+   "digest": "sha256:6df3ea7a54fc19bca6df1e600ac4504d6c23a7dfa8057dee7f089dadf7123904",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-3987"
+  },
+  "CVE-2021-41125": {
+   "compressed_bytes": 440585401,
+   "digest": "sha256:7cbafa1af8fa90182eaada020ab69856ffa68b0cabae585b683570f54c36689c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-41125"
+  },
+  "CVE-2021-41246": {
+   "compressed_bytes": 457015729,
+   "digest": "sha256:f389ff18703b138a4d584812288586152b7dd2ca039e23b14f2bb225f629e57b",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-41246"
+  },
+  "CVE-2021-41803": {
+   "compressed_bytes": 1273328696,
+   "digest": "sha256:d22b8fa76ed5d8f6020b34d8b756271d06765b997144420ccacea59818195940",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-41803"
+  },
+  "CVE-2021-4315": {
+   "compressed_bytes": 443876766,
+   "digest": "sha256:5a3251ce14940a12e71604a27f712749439076d5f32d1115d647d70c04595249",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-4315"
+  },
+  "CVE-2021-43798": {
+   "compressed_bytes": 966520234,
+   "digest": "sha256:b1467f75f40a5de85073b4285c19edff0ddad9d29fe1228c5a506726b3ed9792",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-43798"
+  },
+  "CVE-2021-45452": {
+   "compressed_bytes": 453508688,
+   "digest": "sha256:993cacfbd6afcb78c8e2b77d3ca7baa918b04e4a90f1442748ccc68bd1dc24a1",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-45452"
+  },
+  "CVE-2021-46561": {
+   "compressed_bytes": 449503138,
+   "digest": "sha256:b04c71b9d13bb544b4463f456ccccdfd6b9b618cd2c1939c8ce3cd2192ea8178",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2021-46561"
+  },
+  "CVE-2022-0155": {
+   "compressed_bytes": 432948476,
+   "digest": "sha256:7347cc2fc1af6aaac72db4944a2b614b4351888a381301926f989b1d68c5220e",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-0155"
+  },
+  "CVE-2022-0235": {
+   "compressed_bytes": 470753918,
+   "digest": "sha256:f7be3f2e87d6e86a2e17f6adf329d4ead207ea3324e6352fab7ce17d85f8f065",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-0235"
+  },
+  "CVE-2022-0436": {
+   "compressed_bytes": 423348680,
+   "digest": "sha256:6a22e56acc97423a3ea43063ad81b454c383a60e79b0b4b070d814821ebba1e5",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-0436"
+  },
+  "CVE-2022-0512": {
+   "compressed_bytes": 491653294,
+   "digest": "sha256:c18e694d58faa86e88714ee29c291f7eca9a493a8c02eda014925cc1d960c343",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-0512"
+  },
+  "CVE-2022-0577": {
+   "compressed_bytes": 441714295,
+   "digest": "sha256:31003e4ea7b33d015b56af5b7784732ef962be20408e795015af12af42fa96f5",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-0577"
+  },
+  "CVE-2022-0639": {
+   "compressed_bytes": 491653499,
+   "digest": "sha256:654728406e24401b2783af035b856fb374cf7ca3461988176e75cd676c7eef4c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-0639"
+  },
+  "CVE-2022-0686": {
+   "compressed_bytes": 491654645,
+   "digest": "sha256:c4db1f87291ba2d0fc74e433df25a0ee5807a6e9126baac8f23ba30d1f4ec0e2",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-0686"
+  },
+  "CVE-2022-0691": {
+   "compressed_bytes": 491652636,
+   "digest": "sha256:60964616570c8a6c280a8de4fc97bfa3194ade8d39da5a82f0ccba340c8306d2",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-0691"
+  },
+  "CVE-2022-0722": {
+   "compressed_bytes": 427813600,
+   "digest": "sha256:aee0f7f6074340fc423a5ec395a24adc8223df931d153c9c5301158839c407db",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-0722"
+  },
+  "CVE-2022-1883": {
+   "compressed_bytes": 581123313,
+   "digest": "sha256:98e99390fcf59626baaadde2bd6f020287ca84f90d55b715d6af9b9b5dbff68f",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-1883"
+  },
+  "CVE-2022-1986": {
+   "compressed_bytes": 1165449229,
+   "digest": "sha256:77b2b9803e14231ad0708e34a73c5044f10cb52444ee55097b7e7a177c52382e",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-1986"
+  },
+  "CVE-2022-1992": {
+   "compressed_bytes": 888303030,
+   "digest": "sha256:23a0ef3aec2762f63cbcba9361e3479f1a78cab92366d00c3c34f442a56e51df",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-1992"
+  },
+  "CVE-2022-2024": {
+   "compressed_bytes": 925651301,
+   "digest": "sha256:107c2d629fa0f49da721ed3fca3f007ff0b64778c598f95cf578dd12729f85fc",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-2024"
+  },
+  "CVE-2022-21683": {
+   "compressed_bytes": 441301744,
+   "digest": "sha256:42542c89683e282d9a0d0b2535ead783a15532b145367ce9966fb30fdbc8bb23",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-21683"
+  },
+  "CVE-2022-21699": {
+   "compressed_bytes": 484802717,
+   "digest": "sha256:13c6de4bfd1af27f2942a7ff9b21156b8c80144ab68c1c5687a8edee88d2dcb3",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-21699"
+  },
+  "CVE-2022-21712": {
+   "compressed_bytes": 394042449,
+   "digest": "sha256:abd7a708b3cb2d0eaad4943446867bb71916986f4760d0af69e43be43c5d9b77",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-21712"
+  },
+  "CVE-2022-23536": {
+   "compressed_bytes": 977595109,
+   "digest": "sha256:c9cb2df4546aefaac9638d3eb887abf1768b4117f2ab1deea07f4fc04d942bc7",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-23536"
+  },
+  "CVE-2022-23538": {
+   "compressed_bytes": 401119200,
+   "digest": "sha256:2549d68dda6944f19a9be2a6012297495396515587b74a7dc61e1dfd9d5cbe17",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-23538"
+  },
+  "CVE-2022-23542": {
+   "compressed_bytes": 659729662,
+   "digest": "sha256:42c5eb9664658d43ca2b028b1b32dccdb2e8d75fd27c6fe5e711b2987d4b6392",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-23542"
+  },
+  "CVE-2022-23857": {
+   "compressed_bytes": 524340964,
+   "digest": "sha256:4b9a7c90f2c6a351bdef5caf9c90bd5e9570211e0616ee8d900a1d3ab0ef331c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-23857"
+  },
+  "CVE-2022-24065": {
+   "compressed_bytes": 395167024,
+   "digest": "sha256:21c9b00423cd1aa117a0295d24fde0e85524a7f3d09989f1e700bc1c674cdfa0",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-24065"
+  },
+  "CVE-2022-2421": {
+   "compressed_bytes": 456301887,
+   "digest": "sha256:3a5f6b21b7a7ef045e6e0f175e304335b28cdcc647017fcc2045c0a15a9ae3df",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-2421"
+  },
+  "CVE-2022-24450": {
+   "compressed_bytes": 445354527,
+   "digest": "sha256:8199f0290b0088af2185128c7f7f257b04e4e956aa3573cb6ffb98629c98aceb",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-24450"
+  },
+  "CVE-2022-24738": {
+   "compressed_bytes": 679734704,
+   "digest": "sha256:bc9a5fff7b0d2fe5f95068e65e6c44b079cb10483e819105b204e32b1f437357",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-24738"
+  },
+  "CVE-2022-24794": {
+   "compressed_bytes": 459464434,
+   "digest": "sha256:9372a130a40dba019529b188ab714b337545e5b361633be30b426a3db3001109",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-24794"
+  },
+  "CVE-2022-24825": {
+   "compressed_bytes": 425797727,
+   "digest": "sha256:205d052553136a305a202688163420d4f082f03afe5101974db5eb9c2e10c225",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-24825"
+  },
+  "CVE-2022-28346": {
+   "compressed_bytes": 449990038,
+   "digest": "sha256:6b992e6bf7e0412379e1e3993be6e678278a1334a86b3160f480fe31b4a94150",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-28346"
+  },
+  "CVE-2022-28347": {
+   "compressed_bytes": 459740881,
+   "digest": "sha256:4cd2e371382e144459b2831fdbf521d37dfbbb27f60c969c23e32af16c777d54",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-28347"
+  },
+  "CVE-2022-2900": {
+   "compressed_bytes": 427815128,
+   "digest": "sha256:ccc222f98c2e6b3af520b758a25e0b337f87c5d6546b36c4bc700e4e429da75b",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-2900"
+  },
+  "CVE-2022-29188": {
+   "compressed_bytes": 425809459,
+   "digest": "sha256:85a436bf01b6b5707b2c95823c847b01d643826ec20f4c2c66a805a7f47d9c4c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-29188"
+  },
+  "CVE-2022-29217": {
+   "compressed_bytes": 424972344,
+   "digest": "sha256:3c4042b378ddd555d6ce7b55607ac329dc99958a67dd26817664e6486568d870",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-29217"
+  },
+  "CVE-2022-29822": {
+   "compressed_bytes": 378545214,
+   "digest": "sha256:e18dbf1a5f92e3750733577cbf0f5883daaec296373ba89925fc3a96a14a3249",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-29822"
+  },
+  "CVE-2022-31130": {
+   "compressed_bytes": 1539776702,
+   "digest": "sha256:f531026b5d6dde9a9d25ab8c42c3ebf16851394be85741d99a040e8cc9863820",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-31130"
+  },
+  "CVE-2022-31145": {
+   "compressed_bytes": 928181056,
+   "digest": "sha256:afb5ad6a67fa15e840b2e1aabbe95fdc1fb2758e6dd507854071408c7666456b",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-31145"
+  },
+  "CVE-2022-31506": {
+   "compressed_bytes": 415100474,
+   "digest": "sha256:8b9d49abed853d68cd0fe1b4ae9988e2bb2de6c67fcba65493b3ff0e3d5e5964",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-31506"
+  },
+  "CVE-2022-3298": {
+   "compressed_bytes": 421756221,
+   "digest": "sha256:2f48ebd6ab184b2d725115cccf3f7ee6923d01b46fae921368fdfc3b73106ce5",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-3298"
+  },
+  "CVE-2022-35936": {
+   "compressed_bytes": 663139993,
+   "digest": "sha256:da42ff28c62aec4dc274dd7fb138709284f90f26853949cf4f68fc844301442d",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-35936"
+  },
+  "CVE-2022-35949": {
+   "compressed_bytes": 471141744,
+   "digest": "sha256:0b42d60969b5659d69b5c314a546cc948d99b858c2949177fe8d0a2df93ce5d8",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-35949"
+  },
+  "CVE-2022-36009": {
+   "compressed_bytes": 411842019,
+   "digest": "sha256:9cf9b68c13ee4499c2b76f00b63d05ff7d7994f77f7a060a510e06846d16ae55",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-36009"
+  },
+  "CVE-2022-36087": {
+   "compressed_bytes": 415285228,
+   "digest": "sha256:336e3ce10335a93674d3731ccb952231d4b66034960a75fc99ab1bd3806593b0",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-36087"
+  },
+  "CVE-2022-36103": {
+   "compressed_bytes": 882811035,
+   "digest": "sha256:cadd83f68fa45abadabd631b957d870be837e9213b7588bcef672143ca8b9975",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-36103"
+  },
+  "CVE-2022-37109": {
+   "compressed_bytes": 605081980,
+   "digest": "sha256:91ac07189689f83c4349adb154c33d8e0c43ab0a5e56c069e2be1aa867fb8e2a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-37109"
+  },
+  "CVE-2022-3920": {
+   "compressed_bytes": 847122450,
+   "digest": "sha256:972db9f39db6f5e3f02d3d65b781a01538082579441dcd88ba0bd26795a6f47c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-3920"
+  },
+  "CVE-2022-39286": {
+   "compressed_bytes": 410318077,
+   "digest": "sha256:ccc51b81e2f62120f06e982552521e5ac6e01573f0515b1161bb2002ef6f1d94",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-39286"
+  },
+  "CVE-2022-39340": {
+   "compressed_bytes": 687716101,
+   "digest": "sha256:dc579f68906d0aafcef8c2921b8b565cdfaf5f09455b8c178618c2b287919e05",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-39340"
+  },
+  "CVE-2022-41672": {
+   "compressed_bytes": 673676198,
+   "digest": "sha256:44f13baadcb21b3d64c503ce943b5c5ac92fdbf6f397156fd3a2a169ff8d0179",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-41672"
+  },
+  "CVE-2022-46146": {
+   "compressed_bytes": 433664319,
+   "digest": "sha256:66f25c8dd7d48ee3c5de39dda97b07f96a591ec6e7322af4904ca677cd546403",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-46146"
+  },
+  "CVE-2022-4643": {
+   "compressed_bytes": 484857983,
+   "digest": "sha256:e154f7b51983c5489e0be3d52122beebd06fc373f78a3b40436db5519e32385c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-4643"
+  },
+  "CVE-2022-4724": {
+   "compressed_bytes": 423393493,
+   "digest": "sha256:e36f10fd03d9a7c4c9e3b4468caa98ddef923a2ea5588a61ac44018264f2c464",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2022-4724"
+  },
+  "CVE-2023-22480": {
+   "compressed_bytes": 1015335658,
+   "digest": "sha256:5de886274a86e45b492b34424f98bcc98b274c968196bfc8b8b4a4f0bd331475",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-22480"
+  },
+  "CVE-2023-22736": {
+   "compressed_bytes": 908962551,
+   "digest": "sha256:6e52196dea29707ba22e099fcc8fe87ee3e5a752ff420c0d36bc4c4a924c0cc3",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-22736"
+  },
+  "CVE-2023-23947": {
+   "compressed_bytes": 931735919,
+   "digest": "sha256:e900f214b1aab4559d1d69cb5b46ac3c354ab9d2f17cc589eac1c7239424f65f",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-23947"
+  },
+  "CVE-2023-24623": {
+   "compressed_bytes": 400935680,
+   "digest": "sha256:0b631baed3268bfddb1c5b609508f4f3438dc5635f617a0bf1016656b212ac71",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-24623"
+  },
+  "CVE-2023-25165": {
+   "compressed_bytes": 580719526,
+   "digest": "sha256:38b0dae6850e60aa64db13d523c9fbb8e5046d32d891806f8a7e9dd059a81d3c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-25165"
+  },
+  "CVE-2023-25168": {
+   "compressed_bytes": 888870983,
+   "digest": "sha256:20564fe7719d6665f9a149aa03f63910d8b367f98571504e412f9ee288469b07",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-25168"
+  },
+  "CVE-2023-25173": {
+   "compressed_bytes": 549735089,
+   "digest": "sha256:4816e5557ac1c8d30e38af9e14e4076a405bf2063992db0b99b4cc4997725a3e",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-25173"
+  },
+  "CVE-2023-26125": {
+   "compressed_bytes": 452005187,
+   "digest": "sha256:a3809568273c88ea3ff68e6c3162c2db1ddbbb4a4dbfcea812f3e0d729dcc059",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-26125"
+  },
+  "CVE-2023-26145": {
+   "compressed_bytes": 438826808,
+   "digest": "sha256:3fb378a7ba5d4d46aa02f44b85a3352940229c032e864089e031fa4f72b1bf11",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-26145"
+  },
+  "CVE-2023-28155": {
+   "compressed_bytes": 500263688,
+   "digest": "sha256:5230873c5b634625cfec9d6eb86a5ffffd6654623faa4358f0e00c24ed2c93bb",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-28155"
+  },
+  "CVE-2023-29159": {
+   "compressed_bytes": 557950188,
+   "digest": "sha256:04fa661d410b878f8107796890b78436e24c055f2db91887275c29ca512ca635",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-29159"
+  },
+  "CVE-2023-30172": {
+   "compressed_bytes": 822159492,
+   "digest": "sha256:a5529d0e4dd0cc43dd812854f4d8551aff60a572c9fc4cd5efe4a923832e9896",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-30172"
+  },
+  "CVE-2023-30625": {
+   "compressed_bytes": 1478802856,
+   "digest": "sha256:d2fe047e74fc405a5b718bad59ac0e79a9be3b3ae1fb8f565f354dfed3bf9082",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-30625"
+  },
+  "CVE-2023-32303": {
+   "compressed_bytes": 399830642,
+   "digest": "sha256:02c2c1ea81d3cb15824f66ca74343ff43ce5961311c8ba55af48829c2241c474",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-32303"
+  },
+  "CVE-2023-33967": {
+   "compressed_bytes": 611433231,
+   "digest": "sha256:2a3c2888649ad32221a809ac99967334fde78441c08cd95213ee473141d9c46e",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-33967"
+  },
+  "CVE-2023-33977": {
+   "compressed_bytes": 444461321,
+   "digest": "sha256:1286c2fd413ad057d0026389c0a42cd2fc1a3a27652335c4eae787fd46d02a04",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-33977"
+  },
+  "CVE-2023-34233": {
+   "compressed_bytes": 404510164,
+   "digest": "sha256:b712ef660628a5d4e79ec05eaf8ba92cfcdf65a635a9d4eec988162ebd87d515",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-34233"
+  },
+  "CVE-2023-34457": {
+   "compressed_bytes": 413852514,
+   "digest": "sha256:fb5348ce8375492576c7020963f29efea9dbe744a062a970fabac968cd856ee1",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-34457"
+  },
+  "CVE-2023-39631": {
+   "compressed_bytes": 411359869,
+   "digest": "sha256:5e675912f097e84869abfec3b1de9c98f46f68af79edc19d2f1e534e7d67e6b6",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-39631"
+  },
+  "CVE-2023-39660": {
+   "compressed_bytes": 495995764,
+   "digest": "sha256:c0cd6d567fef5a003b4fadedc380679e8382f404783d0d44e90f3a0afe2c2366",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-39660"
+  },
+  "CVE-2023-40029": {
+   "compressed_bytes": 988279494,
+   "digest": "sha256:0bc4531e28bd5651b79318329c8b150f0ec5b2d5271326f6ade3511e594c4e60",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-40029"
+  },
+  "CVE-2023-40267": {
+   "compressed_bytes": 418982537,
+   "digest": "sha256:6895612c9849ec37a6249e586d119c08b85c4c70f7f68a963d228c5694cbb9fd",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-40267"
+  },
+  "CVE-2023-41039": {
+   "compressed_bytes": 395557033,
+   "digest": "sha256:03c0fb54c8439c318616857af890b5f1b6a6154f380949130b40a2c9e818f9a4",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-41039"
+  },
+  "CVE-2023-41040": {
+   "compressed_bytes": 392789404,
+   "digest": "sha256:ed663ce3d7e1ff75a65d4ccd130d62362149cca03af17cbfc3e6c859066add5d",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-41040"
+  },
+  "CVE-2023-41891": {
+   "compressed_bytes": 919467319,
+   "digest": "sha256:f3dcf838f4137aafaf86a1b97af4abd5e7b14c8b01ed6f816e1177eb3fe2e1f2",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-41891"
+  },
+  "CVE-2023-45128": {
+   "compressed_bytes": 486396290,
+   "digest": "sha256:fccbb11722bb0e13aa239c551fa4e712be4f820dad3fd0e77a124980b98f198b",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-45128"
+  },
+  "CVE-2023-45809": {
+   "compressed_bytes": 443956938,
+   "digest": "sha256:74ec17514b17a9768f3cd312e2c14e59ec8ab024a59f0508f37b4b6dd2a1d505",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-45809"
+  },
+  "CVE-2023-49736": {
+   "compressed_bytes": 983051268,
+   "digest": "sha256:585b2b499b226f06ed1baa7c5aaa85d08423163c7281fd5ef13b896dcbfae96a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-49736"
+  },
+  "CVE-2023-50726": {
+   "compressed_bytes": 1378059315,
+   "digest": "sha256:d57760d5a7440d80bf9089b3f560aa2af304cb695590134c2f8836edfd43e71c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-50726"
+  },
+  "CVE-2023-5122": {
+   "compressed_bytes": 664985764,
+   "digest": "sha256:3975df85a1e230f9b62254cd56fe0c96367ddc97c1540eb4d2d1786989893acc",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-5122"
+  },
+  "CVE-2023-52081": {
+   "compressed_bytes": 435959056,
+   "digest": "sha256:384895304d078eebf3ad279e0b1c8f659e5e4c520307a7029596fdf5ed0971fb",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-52081"
+  },
+  "CVE-2023-6831": {
+   "compressed_bytes": 1494219369,
+   "digest": "sha256:c02a045bc62794531664688a4bc9f7634905bab0faeab77be627eb2d3d957f30",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2023-6831"
+  },
+  "CVE-2024-0243": {
+   "compressed_bytes": 595431303,
+   "digest": "sha256:b42004ebac4925d0e887e006f1850c7761c5d2fec72b35286a2878fa1914de59",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-0243"
+  },
+  "CVE-2024-10220": {
+   "compressed_bytes": 508920559,
+   "digest": "sha256:c136c4f7209a47580cd8983f305cddc6115f93b68ca389d5d04e34be8e4ef07e",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-10220"
+  },
+  "CVE-2024-1724": {
+   "compressed_bytes": 497966218,
+   "digest": "sha256:bc7d68112035fdd5558d7d4ce2370d0936a83c06f765dd30b106cc2be937bf12",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-1724"
+  },
+  "CVE-2024-21542": {
+   "compressed_bytes": 377529753,
+   "digest": "sha256:079f0119deb904d35e224c037539996de65f2e8c9b9a0a69a0efb921313e1537",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-21542"
+  },
+  "CVE-2024-22199": {
+   "compressed_bytes": 487211284,
+   "digest": "sha256:3e0342da6eec66b723140d84d4731f16b73a6d9b501315532ba0e239deda8c03",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-22199"
+  },
+  "CVE-2024-23334": {
+   "compressed_bytes": 462451609,
+   "digest": "sha256:fb3e121765e721b936865278350898798ab60c9eaec7eb34e538846f086b3ca7",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-23334"
+  },
+  "CVE-2024-24579": {
+   "compressed_bytes": 718403451,
+   "digest": "sha256:826eb7869df4157470523ba8abfcdffa9736ef6a7eac14953172d0c74d848244",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-24579"
+  },
+  "CVE-2024-24747": {
+   "compressed_bytes": 949894857,
+   "digest": "sha256:aae90d9ab51f92a02e0889bd25a48d59456d566e68b3ff346818675557723959",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-24747"
+  },
+  "CVE-2024-25620": {
+   "compressed_bytes": 631968615,
+   "digest": "sha256:d2426c70543342ed2e56e1a7e690602f2ef1bf0a64e285ee007bbccf2975a955",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-25620"
+  },
+  "CVE-2024-27289": {
+   "compressed_bytes": 435459578,
+   "digest": "sha256:aeb7105babe279b5ab80f96b71ff9e49262074fc8ab95ac6b67aabf9c204d4e1",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-27289"
+  },
+  "CVE-2024-27302": {
+   "compressed_bytes": 574698935,
+   "digest": "sha256:75428e6bcee8adb7c42dd0fe12e8e0648c2566d600840f2df81d496fc1bacebd",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-27302"
+  },
+  "CVE-2024-29041": {
+   "compressed_bytes": 435792169,
+   "digest": "sha256:de6e56d150b56caa39a917834ce4641924b210b3ea7e0510df2776fa583e7d4a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-29041"
+  },
+  "CVE-2024-30260": {
+   "compressed_bytes": 460701821,
+   "digest": "sha256:76f99ca3eb657dd840068ac64f911d6d7b0b65d83039b641bee6bab7e828e6ad",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-30260"
+  },
+  "CVE-2024-3571": {
+   "compressed_bytes": 690671335,
+   "digest": "sha256:be3457bad81978afd49d433763a6f90c318209e9c9688118c6b573e4610ffac7",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-3571"
+  },
+  "CVE-2024-3848": {
+   "compressed_bytes": 2096198312,
+   "digest": "sha256:ab6a2055192115f8d4db5941f88633f5f1341f4137f92da0d063419c8a12ebb0",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-3848"
+  },
+  "CVE-2024-39330": {
+   "compressed_bytes": 465634326,
+   "digest": "sha256:9aaa833d2198109c5ac04238203ebcf0843f55c9bc2d78aa1101bf2c49a1e48a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-39330"
+  },
+  "CVE-2024-39877": {
+   "compressed_bytes": 724221986,
+   "digest": "sha256:2c7250c5d09877497cfde500dcc0261055e3748bc191d2093dea527bc73a474d",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-39877"
+  },
+  "CVE-2024-42005": {
+   "compressed_bytes": 476589331,
+   "digest": "sha256:d323dbbbec091ec46cc04418de9ca63bc0d3fa35584cde8b799f16facd9d1b52",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-42005"
+  },
+  "CVE-2024-43405": {
+   "compressed_bytes": 1138450574,
+   "digest": "sha256:ce4242d84fcd59bd8f61777a6654d1fadfa1574998b2491a870b06bbbe21fcef",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-43405"
+  },
+  "CVE-2024-45043": {
+   "compressed_bytes": 1394853874,
+   "digest": "sha256:2069b04e16165c75a1a3e13e281bc30294024ffb3d243ce02bcbe5175e7f8104",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-45043"
+  },
+  "CVE-2024-45388": {
+   "compressed_bytes": 501594943,
+   "digest": "sha256:856d2c9ffe00bb31601fb4a265cc0830c02a61ec0681dbabcd4b9bb9f1470a71",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-45388"
+  },
+  "CVE-2024-47616": {
+   "compressed_bytes": 1030196531,
+   "digest": "sha256:deb13b1af58f571102361714b8f86a1bf248e2b9db8c7038c368dbf93c057d10",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-47616"
+  },
+  "CVE-2024-48911": {
+   "compressed_bytes": 435805600,
+   "digest": "sha256:cb11d67a477c14e9dd5a6f3d255a581702c7153d392e31aa51a4b18f93a5245f",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-48911"
+  },
+  "CVE-2024-49750": {
+   "compressed_bytes": 405759555,
+   "digest": "sha256:85c2e8889ed731e3beb838c18f0c56c06bf8ea881dcd1de2f0d6701bf9c02d0d",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-49750"
+  },
+  "CVE-2024-5138": {
+   "compressed_bytes": 485564162,
+   "digest": "sha256:74e0c164074ff35c20b9c05ca60ac889e5173ccc0c694a7ce992f80ebb3733ab",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-5138"
+  },
+  "CVE-2024-52010": {
+   "compressed_bytes": 883072643,
+   "digest": "sha256:d4a49d8c6db88adbf195fdc204a12fa8f6c18efd20a6926d1c7fa769cd2fc3f7",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-52010"
+  },
+  "CVE-2024-52309": {
+   "compressed_bytes": 816705627,
+   "digest": "sha256:4576c9a19d03e068568e462f14c9099051fb81a75ba5a5f7008cdac15f332a8d",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-52309"
+  },
+  "CVE-2024-53900": {
+   "compressed_bytes": 520897501,
+   "digest": "sha256:8d58f4354b96043e87226c9f8791ffe177f872e477c5d4ac6ee498b287cd680e",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-53900"
+  },
+  "CVE-2024-54132": {
+   "compressed_bytes": 776970635,
+   "digest": "sha256:c891341583bc0a584f9cd734fba4fde5dd6d12c0f90552f9439e35bb4620672b",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-54132"
+  },
+  "CVE-2024-56362": {
+   "compressed_bytes": 700924645,
+   "digest": "sha256:b9cebe1f571e728ef2b6428283745f93fa52ac38a38e83bc9d7373b0e36cbb61",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-56362"
+  },
+  "CVE-2024-5823": {
+   "compressed_bytes": 705264261,
+   "digest": "sha256:9921aefa2df0088d21d159a363083310abb0878bc4bc54d2ec28c55eb118056a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-5823"
+  },
+  "CVE-2024-6257": {
+   "compressed_bytes": 647727814,
+   "digest": "sha256:b499ba838ffa725daf53ba2beafc7bfcf9ae2da6b3e1de1f29e9a407fd540ee8",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2024-6257"
+  },
+  "CVE-2025-23042": {
+   "compressed_bytes": 723418369,
+   "digest": "sha256:d0359378d5be7d651f48b80e426c4ecd0c738f5e0071ab942171f6aaef91a8d0",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-23042"
+  },
+  "CVE-2025-23221": {
+   "compressed_bytes": 443902810,
+   "digest": "sha256:3e3b4f4bfdc41eececdfa9d26fdbc36265daec02bc61fac9d369af953f478595",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-23221"
+  },
+  "CVE-2025-24366": {
+   "compressed_bytes": 790953643,
+   "digest": "sha256:cdd5e93255022fc0afa18af45c2dbc5761f1be5a5916ab512df464042550f010",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-24366"
+  },
+  "CVE-2025-24806": {
+   "compressed_bytes": 564773659,
+   "digest": "sha256:b93056ad484ac6c7d3e8eeb933fd4b4a94ddcb811c49c6b4e5ae000c222baf8a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-24806"
+  },
+  "CVE-2025-24882": {
+   "compressed_bytes": 494403492,
+   "digest": "sha256:30cf2a5017c28d1b1b4d203fd1906db52d61f30e04fdad9cd96de2713caffa13",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-24882"
+  },
+  "CVE-2025-24976": {
+   "compressed_bytes": 730660578,
+   "digest": "sha256:c4e855598bb9683749ebef3ea6b23dfb4f9ad48951fbca44698af70843b60c09",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-24976"
+  },
+  "CVE-2025-27154": {
+   "compressed_bytes": 394013554,
+   "digest": "sha256:74bc3fb3178bef6f56277dacd1825b75b8d93d8eb3e720a8ddbc5a529622e37c",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-27154"
+  },
+  "CVE-2025-29778": {
+   "compressed_bytes": 1506392776,
+   "digest": "sha256:5991979dc2d2d92ce1c91f6da2b37fc6ba366081a78eb57896685ab14ad79448",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-29778"
+  },
+  "CVE-2025-43859": {
+   "compressed_bytes": 416187670,
+   "digest": "sha256:20d377387117a52450dfe023de11024d4d855f33fff0fed4963762456d7d49b9",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-43859"
+  },
+  "CVE-2025-46331": {
+   "compressed_bytes": 878268753,
+   "digest": "sha256:85475379afd971345638833da4e91b3dc405d948590dc72c366d6404f1079426",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-46331"
+  },
+  "CVE-2025-48374": {
+   "compressed_bytes": 2238202479,
+   "digest": "sha256:cad6f3c0e5047c2a311680c6f6ef073eda58dd8abae0325470acd82294490d6a",
+   "layers": 1,
+   "media_type": "application/vnd.docker.distribution.manifest.v2+json",
+   "tag": "cve-2025-48374"
+  }
+ },
+ "method": "anonymous registry manifest GET by tag; Docker-Content-Digest header",
+ "note": "Images are pulled by digest only; a tag that moves later does not change these pins.",
+ "registry": "ghcr.io",
+ "repository": "patcheval-cve/patcheval-cve",
+ "resolved_at": "2026-12-08",
+ "version": "ess-patcheval-images-v1"
+}

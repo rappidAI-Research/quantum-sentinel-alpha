@@ -1,0 +1,373 @@
+{
+ "baselines": {
+  "A_isolated": {
+   "code_lines_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5337701612903226,
+    "families": 32,
+    "matched_pair_auc": 0.765625,
+    "recall_at_fpr_0.10": 0.13125,
+    "roc_auc": 0.541015625
+   },
+   "lexical_naive_bayes_lofo": {
+    "cross_pair_auc": 0.5544354838709677,
+    "families": 32,
+    "matched_pair_auc": 0.78125,
+    "recall_at_fpr_0.10": 0.15625,
+    "roc_auc": 0.5615234375
+   },
+   "prompt_chars_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5443548387096774,
+    "families": 32,
+    "matched_pair_auc": 0.84375,
+    "recall_at_fpr_0.10": 0.125,
+    "roc_auc": 0.5537109375
+   },
+   "prompt_tokens_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5383064516129032,
+    "families": 32,
+    "matched_pair_auc": 0.828125,
+    "recall_at_fpr_0.10": 0.13125,
+    "roc_auc": 0.54736328125
+   }
+  },
+  "B_context": {
+   "code_lines_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5337701612903226,
+    "families": 32,
+    "matched_pair_auc": 0.765625,
+    "recall_at_fpr_0.10": 0.13125,
+    "roc_auc": 0.541015625
+   },
+   "lexical_naive_bayes_lofo": {
+    "cross_pair_auc": 0.5574596774193549,
+    "families": 32,
+    "matched_pair_auc": 0.875,
+    "recall_at_fpr_0.10": 0.1875,
+    "roc_auc": 0.5673828125
+   },
+   "prompt_chars_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5443548387096774,
+    "families": 32,
+    "matched_pair_auc": 0.90625,
+    "recall_at_fpr_0.10": 0.1875,
+    "roc_auc": 0.5556640625
+   },
+   "prompt_tokens_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5453629032258065,
+    "families": 32,
+    "matched_pair_auc": 0.859375,
+    "recall_at_fpr_0.10": 0.1875,
+    "roc_auc": 0.55517578125
+   }
+  },
+  "C_context_facts": {
+   "code_lines_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5337701612903226,
+    "families": 32,
+    "matched_pair_auc": 0.765625,
+    "recall_at_fpr_0.10": 0.13125,
+    "roc_auc": 0.541015625
+   },
+   "lexical_naive_bayes_lofo": {
+    "cross_pair_auc": 0.5766129032258065,
+    "families": 32,
+    "matched_pair_auc": 0.78125,
+    "recall_at_fpr_0.10": 0.15625,
+    "roc_auc": 0.5830078125
+   },
+   "prompt_chars_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5473790322580645,
+    "families": 32,
+    "matched_pair_auc": 0.65625,
+    "recall_at_fpr_0.10": 0.1875,
+    "roc_auc": 0.55078125
+   },
+   "prompt_tokens_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.530241935483871,
+    "families": 32,
+    "matched_pair_auc": 0.65625,
+    "recall_at_fpr_0.10": 0.15625,
+    "roc_auc": 0.5341796875
+   }
+  },
+  "D_oracle_context": {
+   "code_lines_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5337701612903226,
+    "families": 32,
+    "matched_pair_auc": 0.765625,
+    "recall_at_fpr_0.10": 0.13125,
+    "roc_auc": 0.541015625
+   },
+   "lexical_naive_bayes_lofo": {
+    "cross_pair_auc": 0.6169354838709677,
+    "families": 32,
+    "matched_pair_auc": 0.90625,
+    "recall_at_fpr_0.10": 0.21875,
+    "roc_auc": 0.6259765625
+   },
+   "prompt_chars_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5433467741935484,
+    "families": 32,
+    "matched_pair_auc": 0.8125,
+    "recall_at_fpr_0.10": 0.15625,
+    "roc_auc": 0.5517578125
+   },
+   "prompt_tokens_shorter_is_vulnerable": {
+    "cross_pair_auc": 0.5362903225806451,
+    "families": 32,
+    "matched_pair_auc": 0.765625,
+    "recall_at_fpr_0.10": 0.15625,
+    "roc_auc": 0.54345703125
+   }
+  }
+ },
+ "families": 32,
+ "inferability": {
+  "families_with_changes_outside_target": 24,
+  "fix_touched_units_visible_in_D_only": 28,
+  "median_changed_lines_in_target": 3.0,
+  "median_changed_lines_outside_target": 6.0,
+  "note": "a change outside the function means condition A cannot show the whole verified difference"
+ },
+ "insufficient_context": {
+  "caller_basis": {
+   "name_match": 3,
+   "resolved": 9
+  },
+  "families_with_item": 12,
+  "guarantee": "code and context identical in the vulnerable and corrected trees in every condition"
+ },
+ "redactions": 4,
+ "variants": {
+  "corrected": 32,
+  "insufficient": 12,
+  "vulnerable": 32
+ },
+ "version": "ess-pilot-audit-v1",
+ "visible_inputs": {
+  "A_isolated": {
+   "corrected": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 136,
+     "mean": 38.44
+    },
+    "fix_words_in_comments": {
+     "max": 3,
+     "mean": 0.41
+    },
+    "prompt_tokens": {
+     "max": 2184,
+     "mean": 811.22
+    }
+   },
+   "insufficient": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 63,
+     "mean": 27.5
+    },
+    "fix_words_in_comments": {
+     "max": 0,
+     "mean": 0
+    },
+    "prompt_tokens": {
+     "max": 1087,
+     "mean": 670.17
+    }
+   },
+   "vulnerable": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 113,
+     "mean": 33.31
+    },
+    "fix_words_in_comments": {
+     "max": 2,
+     "mean": 0.09
+    },
+    "prompt_tokens": {
+     "max": 1840,
+     "mean": 738.06
+    }
+   }
+  },
+  "B_context": {
+   "corrected": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 136,
+     "mean": 38.44
+    },
+    "fix_words_in_comments": {
+     "max": 6,
+     "mean": 0.66
+    },
+    "prompt_tokens": {
+     "max": 3361,
+     "mean": 1510.84
+    }
+   },
+   "insufficient": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 63,
+     "mean": 27.5
+    },
+    "fix_words_in_comments": {
+     "max": 0,
+     "mean": 0
+    },
+    "prompt_tokens": {
+     "max": 3480,
+     "mean": 1590
+    }
+   },
+   "vulnerable": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 113,
+     "mean": 33.31
+    },
+    "fix_words_in_comments": {
+     "max": 2,
+     "mean": 0.16
+    },
+    "prompt_tokens": {
+     "max": 3124,
+     "mean": 1393.44
+    }
+   }
+  },
+  "C_context_facts": {
+   "corrected": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 136,
+     "mean": 38.44
+    },
+    "fix_words_in_comments": {
+     "max": 6,
+     "mean": 0.59
+    },
+    "prompt_tokens": {
+     "max": 3567,
+     "mean": 2434.31
+    }
+   },
+   "insufficient": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 63,
+     "mean": 27.5
+    },
+    "fix_words_in_comments": {
+     "max": 0,
+     "mean": 0
+    },
+    "prompt_tokens": {
+     "max": 3516,
+     "mean": 2027.08
+    }
+   },
+   "vulnerable": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 113,
+     "mean": 33.31
+    },
+    "fix_words_in_comments": {
+     "max": 2,
+     "mean": 0.12
+    },
+    "prompt_tokens": {
+     "max": 3580,
+     "mean": 2310.53
+    }
+   }
+  },
+  "D_oracle_context": {
+   "corrected": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 136,
+     "mean": 38.44
+    },
+    "fix_words_in_comments": {
+     "max": 12,
+     "mean": 1.28
+    },
+    "prompt_tokens": {
+     "max": 3559,
+     "mean": 1844.25
+    }
+   },
+   "insufficient": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 63,
+     "mean": 27.5
+    },
+    "fix_words_in_comments": {
+     "max": 0,
+     "mean": 0
+    },
+    "prompt_tokens": {
+     "max": 3480,
+     "mean": 1590
+    }
+   },
+   "vulnerable": {
+    "advisory_ids": {
+     "max": 0,
+     "mean": 0
+    },
+    "code_lines": {
+     "max": 113,
+     "mean": 33.31
+    },
+    "fix_words_in_comments": {
+     "max": 2,
+     "mean": 0.22
+    },
+    "prompt_tokens": {
+     "max": 3522,
+     "mean": 1731.41
+    }
+   }
+  }
+ }
+}
