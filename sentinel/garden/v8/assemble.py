@@ -111,6 +111,18 @@ def select(families: list[dict[str, Any]], log=print) -> tuple[list[dict[str, An
     return kept, decisions
 
 
+def public_family(f: dict[str, Any]) -> dict[str, Any]:
+    """Committed family metadata: mechanism claims can quote upstream conditions, so only names of catalogued
+    calls, counts and hashes are kept."""
+    out = {k: v for k, v in f.items() if k not in ("records", "mechanism")}
+    m = f.get("mechanism") or {}
+    out["mechanism"] = {"tier_b": m.get("tier_b"), "new_guards": len(m.get("new_guards", [])),
+                        "new_guards_sha256": [hashlib.sha256(g.encode()).hexdigest() for g in m.get("new_guards", [])],
+                        "new_safeguards": m.get("new_safeguards", []), "removed_sinks": m.get("removed_sinks", []),
+                        "sink_classes": m.get("sink_classes", []), "consistent_sinks": m.get("consistent_sinks", [])}
+    return out
+
+
 def grounding_fix(record: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     """A detection evidence sentence naming an identifier absent from the input is replaced, not kept."""
     if record["task"] != "detection":
@@ -216,8 +228,7 @@ def build(log=print, check: bool = False) -> dict[str, Any]:
         return {"check": "export matches the frozen manifest", "records": len(manifest["records"])}
     common.write_json(common.DATA / "export_manifest.json", manifest)
     common.write_json(common.DATA / "export_manifest_rights_pending.json", manifests["rights_pending"])
-    public = [{k: v for k, v in f.items() if k not in ("records",)} | {"selection": decisions[f["family_id"]],
-              "records": len(f["records"])} for f in kept]
+    public = [public_family(f) | {"selection": decisions[f["family_id"]], "records": len(f["records"])} for f in kept]
     common.DATA.mkdir(parents=True, exist_ok=True)
     (common.DATA / "families.jsonl").write_text("".join(json.dumps(p, sort_keys=True) + "\n" for p in public))
     common.write_json(common.DATA / "selection.json", decisions)
