@@ -271,4 +271,5 @@ def test_objective_losses_are_unchanged_without_weights_and_scaled_with_them():
     halved = pair_objective_loss(model, inputs, [replace(e, weight=0.5) for e in pair], ObjectiveSettings(10.0, 1.0, 1.0), ids)
     rank = pair_objective_loss(model, inputs, pair, ObjectiveSettings(10.0, 1.0, 1.0), ids) - \
         pair_objective_loss(model, inputs, pair, ObjectiveSettings(10.0, 1.0, 0.0), ids)
-    assert float(halved) == pytest.approx(0.5 * (float(full) - float(rank)) + float(rank))
+    # the ranking term carries the pair's tier weight as well, so the whole pair loss scales with it
+    assert float(rank) > 0 and float(halved) == pytest.approx(0.5 * float(full))

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from sentinel.ess import context as cx
-from sentinel.garden.v8 import acquire, assemble, common, factory, regress, semantic
+from sentinel.garden.v8 import acquire, assemble, common, factory, quality, regress, semantic
 
 
 def test_split_rules_follow_the_frozen_policy():
@@ -116,7 +116,7 @@ def _fact(kind, unit, line, claim="c", callee=None, basis="deterministic_syntax"
 
 
 def _built(vul_facts, fix_facts):
-    return {"record": {"target": {"vulnerable_unit": {"name": "run", "lines": [10, 20]},
+    return {"record": {"target": {"file": "a.py", "vulnerable_unit": {"name": "run", "lines": [10, 20]},
                                   "corrected_unit": {"name": "run", "lines": [10, 22]}}},
             "facts": {"vulnerable": vul_facts, "corrected": fix_facts},
             "labels": {"insufficient": {"withheld_callee": "run"}}}
@@ -206,7 +206,7 @@ def test_ranking_pairs_carry_no_length_signal():
         records += [_pair_record(f"l{i}", "finding", 9), _pair_record(f"l{i}", "no_finding", 5)]
     records += [_pair_record("e0", "finding", 7), _pair_record("e0", "no_finding", 7)]
     report = assemble.balance_pairs(records)
-    assert report == {"pairs": 9, "vulnerable_shorter": 6, "vulnerable_longer": 2, "equal_length": 1, "kept_for_ranking": 5}
+    assert report == {"pairs": 9, "cells_chars_lines": {"+0,+0": 1, "+1,+1": 2, "-1,-1": 6}, "kept_for_ranking": 5}
     paired = {r["pair_id"] for r in records if r["pair_id"]}
     assert len(paired) == 5 and len(records) == 18  # nothing dropped; 4 pairs became unpaired SFT examples
     shorter = sum(p.startswith("s") for p in paired)
@@ -257,3 +257,130 @@ def test_committed_v8_export_is_consistent_with_its_metadata():
                                                                             if f["split"] == "validation"}
     for f in families:  # tier A only with an executable verification on record
         assert (f["tier"] == "A") == (f["verification"]["status"] == "verified_property_difference")
+
+
+# --------------------------------------------------------------------------------------------
+# Final QA: supervision refinements (docs/GARDEN_V8_QA.md)
+# --------------------------------------------------------------------------------------------
+def test_corrected_evidence_cites_only_a_check_the_fix_added():
+    old = _fact("early_exit", "run", 12, "run returns or raises early when `not name` holds")
+    new = _fact("early_exit", "run", 15, "run returns or raises early when `'..' in name` holds")
+    built = _built([old], [old, new])
+    # excerpt line 6 (file line 15) was added by the fix; excerpt line 3 exists in both versions
+    assert "(line 6)" in semantic.evidence("corrected", built, "Path Traversal", None, ["CWE-22"], changed={6})
+    neutral = semantic.evidence("corrected", built, "Path Traversal", [6, 7], ["CWE-22"], changed={9})
+    assert "line 3" not in neutral and neutral.startswith("The code in lines 6-7 handles")
+
+
+def test_vulnerable_evidence_names_a_flow_only_for_a_cwe_sink_on_the_changed_lines():
+    flow = _fact("def_use", "run", 14, "identifiers name (parameters or values assigned from them) occur in", "system")
+    log = _fact("def_use", "run", 14, "identifiers name (parameters or values assigned from them) occur in", "info")
+    assert "`system` at line 5" in semantic.evidence("vulnerable", _built([flow], []), "OS Command Injection", [5, 5], ["CWE-78"])
+    # same flow outside the localized lines, or a non-sink callee: no causal claim
+    assert "system" not in semantic.evidence("vulnerable", _built([flow], []), "OS Command Injection", [8, 9], ["CWE-78"])
+    assert semantic.evidence("vulnerable", _built([log], []), "Missing Authorization", [5, 5], ["CWE-862"]) == \
+        "The code in line 5 lacks an effective safeguard against Missing Authorization."
+
+
+def test_unit_facts_drop_self_nested_guards_weak_safeguards_and_other_lines():
+    self_nested = _fact("guard", "run", 12, "the call to check at line 12 is nested under the condition `check(x)`", "check")
+    nested = _fact("guard", "run", 12, "the call to open at line 13 is nested under the condition `ok`", "open")
+    weak = _fact("sanitizer", "run", 13, "trim matches the sanitizer catalog by name only", "trim", "heuristic_catalog")
+    outside = _fact("early_exit", "run", 40, "run returns or raises early when `x` holds")
+    kept = semantic.unit_facts(_built([self_nested, nested, weak, outside], []), "vulnerable")
+    assert kept == [nested]
+
+
+def test_spans_never_start_or_end_on_blank_lines():
+    code = "def f(x):\n    y = x\n\n    return y\n"
+    assert semantic._span([[2, 3]], code) == [2, 2]
+    assert semantic._span([[3, 3]], code) == [2, 4]  # only a blank (blanked comment) line changed: its neighbours
+    assert semantic._span([[3, 3]], "\n\n") is None
+
+
+def test_inferability_needs_every_outside_definition_in_each_sides_context():
+    built = {"outside_dependencies": {"vulnerable": ["LIMIT"], "corrected": ["LIMIT", "clean"]},
+             "inputs": {"B_context": {
+                 "vulnerable": {"context": "// constant: LIMIT — a.py:1-1\n1 | LIMIT = 3"},
+                 "corrected": {"context": "// constant: LIMIT — a.py:1-1\n1 | LIMIT = 3\n\n// callee: clean — a.py:3-4\n3 | def clean(x):"}}}}
+    assert semantic.inferability(built) | {"outside_dependencies": None} == {
+        "outside_dependencies": None, "A_isolated": False, "B_context": True}
+    built["inputs"]["B_context"]["corrected"]["context"] = "// constant: LIMIT — a.py:1-1\n1 | LIMIT = 3"
+    assert semantic.inferability(built)["B_context"] is False
+    assert semantic.inferability({"outside_dependencies": {}, "inputs": {}}) | {"outside_dependencies": None} == {
+        "outside_dependencies": None, "A_isolated": True, "B_context": True}
+
+
+def test_withheld_placeholder_blocks_are_removed_from_abstention_context():
+    context = "// imports: a.py:1-1\n1 | import os\n\n// withheld: run — a.py:9-9\n9 | <definition not provided>"
+    assert semantic.strip_withheld(context) == "// imports: a.py:1-1\n1 | import os"
+    assert semantic.strip_withheld("// withheld: run — a.py:9-9\n9 | <definition not provided>") is None
+
+
+def _record(rid, decision, code, target=None, task="detection", context="None provided."):
+    family, variant, condition = rid.split(":")[:3]
+    user = f"Language: Python\nFile: a.py\nContext: {context}\n\nCode:\n" + "\n".join(
+        f"{i} | {line}" for i, line in enumerate(code.split("\n"), start=1))
+    reply = target or {"decision": decision, "evidence": "ok"}
+    return {"record_id": rid, "family_id": family, "variant": variant, "task": task, "decision": decision,
+            "pair_id": f"{family}:{condition}" if variant in ("vulnerable", "corrected") else None,
+            "messages": [{"role": "system", "content": "s"}, {"role": "user", "content": user},
+                         {"role": "assistant", "content": json.dumps(reply)}]}
+
+
+def test_quality_quarantines_contradictions_and_counts_each_defect_class():
+    vul = _record("f1:vulnerable:A_isolated", "finding", "def f(x):\n    if x:\n\n    run(x)",
+                  {"decision": "finding", "cwe": "CWE-78", "start_line": 3, "end_line": 4, "evidence": "e"})
+    fixed = _record("f1:corrected:A_isolated", "no_finding", "def f(x):\n    if x:\n        return\n    run(x)",
+                    {"decision": "no_finding", "evidence": "The relevant input is checked before use (line 2), so ok."})
+    twin = _record("f2:vulnerable:A_isolated", "finding", "same", {"decision": "finding", "cwe": "CWE-1", "start_line": 1,
+                                                                   "end_line": 1, "evidence": "e"})
+    clash = _record("f3:corrected:A_isolated", "no_finding", "same")
+    semantic_twin = _record("f3:corrected:A_isolated:semantic", None, "same", task="semantic")
+    counts = quality.check([vul, fixed, twin, clash])["defects"]
+    assert counts["contradictory_identical_inputs"] == 2
+    assert counts["corrected_evidence_cites_line_also_in_vulnerable"] == 1  # `if x:` is in both versions
+    assert counts["finding_span_on_blank_line"] == 1
+    kept, report = quality.quarantine([vul, fixed, twin, clash, semantic_twin])
+    assert [r["record_id"] for r in kept] == [vul["record_id"], fixed["record_id"]]
+    assert set(report["records"]) == {twin["record_id"], clash["record_id"], semantic_twin["record_id"]}
+
+
+def test_pair_balance_neutralizes_both_character_and_line_length():
+    def pair(i, v_lines, f_lines, v_pad=0, f_pad=0):
+        v = _record(f"p{i}:vulnerable:A_isolated", "finding", "\n".join(["x" * (1 + v_pad)] * v_lines))
+        f = _record(f"p{i}:corrected:A_isolated", "no_finding", "\n".join(["x" * (1 + f_pad)] * f_lines))
+        return [v, f]
+    records = []
+    for i in range(6):
+        records += pair(i, 3, 4)  # vulnerable shorter in lines and characters
+    for i in range(6, 8):
+        records += pair(i, 4, 3)  # vulnerable longer in both
+    for i in range(8, 10):
+        records += pair(i, 3, 3, f_pad=5)  # equal lines, vulnerable shorter in characters
+    summary = assemble.balance_pairs(records)
+    kept = {r["pair_id"] for r in records if r["pair_id"]}
+    assert summary["kept_for_ranking"] == len(kept) == 4
+    shares = quality.shortcuts(records)["auc"]["within_pair_vulnerable_greater"]
+    assert shares["prompt_chars"] == 0.5 and shares["code_lines"] == 0.5
+
+
+def test_evaluation_items_recover_the_exact_detection_prompt():
+    from sentinel.eval import garden_v8_eval
+    from sentinel.eval.prompt import PROMPT_VERSION, build_messages
+
+    for context in (None, "// callee: g — a.py:1-2\n1 | def g():\n2 |     pass\n\n// constant: N — a.py:4-4\n4 | N = 1"):
+        case = {"language": "Python", "file": "src/a.py", "context": context, "code": "def f(x):\n\n    return g(x)"}
+        content = build_messages(case, PROMPT_VERSION)[1]["content"]
+        assert garden_v8_eval.parse_user(content) == case
+        # a trailing newline is not rendered, so the recovered case renders the identical prompt
+        trailing = build_messages({**case, "code": case["code"] + "\n"}, PROMPT_VERSION)[1]["content"]
+        assert build_messages(garden_v8_eval.parse_user(trailing), PROMPT_VERSION)[1]["content"] == trailing
+
+
+def test_v8_context_options_keep_the_ess1_default(tmp_path):
+    (tmp_path / "a.py").write_text("import os\nLIMITS = [\n" + "    1,\n" * 20 + "]\n\n\ndef f(x):\n    return LIMITS[x]\n")
+    repo = cx.Repository(tmp_path, "python")
+    unit = next(u for u in repo.units("a.py") if u.name == "f")
+    assert not any(b.role == "constant" for b in cx.context_for(repo, unit)["blocks"])  # ESS-1: 15-line limit
+    assert any(b.role == "constant" for b in cx.context_for(repo, unit, constant_limit=40)["blocks"])

@@ -30,7 +30,7 @@ from sentinel.ess import corpus, patcheval
 from sentinel.garden.v8 import acquire, common, patcheval_source, regress, semantic
 
 FAMILIES = common.RUNS / "families"
-BUILDER_VERSION = "gv8-builder-2"  # part of every family cache key: a builder change rebuilds
+BUILDER_VERSION = "gv8-builder-4"  # part of every family cache key: a builder change rebuilds
 APPROVALS = common.PROJECT_ROOT / "data" / "garden" / "approvals.yaml"
 
 
@@ -118,6 +118,30 @@ def patcheval_specs() -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------------------------
 # Build one family
 # ---------------------------------------------------------------------------------------------
+# Label-blind context options of v8 (sentinel.garden.v8.context_audit measures them against ESS-1's): longer
+# referenced module constants, and the import block dropped first when the prompt budget is tight.
+V8_CONTEXT = {"constant_limit": 40, "drop_imports_first": True}
+
+
+def outcome_for(spec: dict[str, Any]) -> dict[str, Any]:
+    """The changed paths and target regions of one family (PatchEval: its verified outcome)."""
+    if spec["source"] == "patcheval-verified":
+        if spec.get("rebuild"):
+            return spec["rebuild"]
+        private = json.loads((Path(spec["private_root"]) / "outcome.json").read_text())
+        return {"patch": {"paths": private["patch"]["paths"]}, "line_map": private["line_map"]}
+    acquired = json.loads((Path(spec["case_root"]) / "acquired.json").read_text())
+    paths = [p for _, p in acquired["changed_files"] if acquire.keep(p, spec["language"])
+             and not acquire.verify.is_license_file(p)]
+    return {"patch": {"paths": paths}, "line_map": {"targets": spec["targets"]}}
+
+
+def candidate_for(spec: dict[str, Any]) -> dict[str, Any]:
+    return {"cve": (spec["cves"] or spec["advisories"])[0], "family_id": spec["family_id"],
+            "language": spec["language"], "primary_cwe": spec["primary_cwe"], "cwes": spec["cwes"],
+            "image": spec.get("image")}
+
+
 def build_one(spec: dict[str, Any], cwe_names: dict[str, str]) -> dict[str, Any]:
     out: dict[str, Any] = {k: spec[k] for k in ("family_id", "source", "repository_key", "language", "split",
                                                   "advisories", "cves", "fix_commits", "primary_cwe", "cwes",
@@ -133,25 +157,14 @@ def build_one(spec: dict[str, Any], cwe_names: dict[str, str]) -> dict[str, Any]
     if spec["source"] == "patcheval-verified" and out["verification"]["status"] == "unsupported_or_disputed":
         # a PoC written for this vulnerability contradicts the label: never downgraded into B or C
         return {**out, "status": "rejected", "reason": "contradictory_executable_evidence"}
+    outcome = outcome_for(spec)
     if spec["source"] == "patcheval-verified":
-        if spec.get("rebuild"):
-            outcome = spec["rebuild"]
-        else:
-            private = json.loads((Path(spec["private_root"]) / "outcome.json").read_text())
-            outcome = {"patch": {"paths": private["patch"]["paths"]}, "line_map": private["line_map"]}
         out["rebuild"] = outcome
-    else:
-        acquired = json.loads((root / "acquired.json").read_text())
-        paths = [p for s, p in acquired["changed_files"] if acquire.keep(p, spec["language"]) and not
-                 any(acquire.verify.is_license_file(p) for _ in [0])]
-        outcome = {"patch": {"paths": paths}, "line_map": {"targets": spec["targets"]}}
     if not spec["primary_cwe"]:
         return {**out, "status": "rejected", "reason": "no_cwe_label"}
-    candidate = {"cve": (spec["cves"] or spec["advisories"])[0], "family_id": spec["family_id"],
-                 "language": spec["language"], "primary_cwe": spec["primary_cwe"], "cwes": spec["cwes"],
-                 "image": spec.get("image")}
+    candidate = candidate_for(spec)
     try:
-        built = corpus.build_family(candidate, outcome, root, _budget())
+        built = corpus.build_family(candidate, outcome, root, _budget(), V8_CONTEXT)
     except Exception as exc:  # noqa: BLE001 - recorded, never promoted
         return {**out, "status": "rejected", "reason": f"build_error:{type(exc).__name__}"[:120]}
     record = built["record"]
@@ -162,6 +175,10 @@ def build_one(spec: dict[str, Any], cwe_names: dict[str, str]) -> dict[str, Any]
     basis = {"A": spec["verification_kind"], "B": "deterministic_mechanism", "C": "advisory_localized_fix"}[tier]
     family = {**spec, "source": spec["source"]}
     recs = semantic.records(family, built, tier, basis, cwe_names.get(spec["primary_cwe"]))
+    inferable = semantic.inferability(built)
+    if not any(r["pair_id"] for r in recs):
+        # the fix's decisive change is outside every condition's visible input: no supported vulnerable/corrected label
+        return {**out, "status": "rejected", "reason": "decisive_change_outside_visible_input", "inferability": inferable}
     target = record["target"]
     match = None
     if spec["source"] != "patcheval-verified":
@@ -178,7 +195,7 @@ def build_one(spec: dict[str, Any], cwe_names: dict[str, str]) -> dict[str, Any]
                        "corrected_unit": target["corrected_unit"],
                        "changed_lines_in_target": target["changed_lines_in_target"],
                        "changed_lines_outside_target": target["changed_lines_outside_target"]},
-            "garden_excerpt_match": match, "records": recs}
+            "garden_excerpt_match": match, "inferability": inferable, "records": recs}
 
 
 def _job(spec: dict[str, Any]) -> tuple[str, dict[str, Any]]:

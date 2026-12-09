@@ -47,6 +47,8 @@ LANGUAGES = ("python", "javascript", "typescript", "go")
 MAX_DROP_FRACTION = 0.01
 RECORD_KEYS = {"record_id", "family_id", "pair_id", "task", "tier", "split", "language", "variant", "decision",
                "weight", "source", "messages", "control_target"}
+# Training keys that may differ from Q1: how often the run is observed and checkpointed (docs/GARDEN_V8_QA.md).
+OBSERVATION_KEYS = ("eval_every_steps", "save_every_steps", "keep_last_checkpoints")
 # The only configuration differences between the two arms (everything else must be identical).
 ALLOWED_DIFFERENCES = ["data.garden_v8.arm", "objective", "output_dir", "run_name"]
 OBJECTIVES = {
@@ -95,7 +97,10 @@ def check_config(config: TrainConfig) -> dict[str, Any]:
         raise ValueError(f"the Garden v8 {arm} objective differs from the frozen design")
     q1 = yaml.safe_load(Q1_CONFIG.read_text(encoding="utf-8"))
     for section in ("foundation", "quantization", "lora", "training"):
-        if documents[arm][section] != q1[section]:
+        mine, theirs = documents[arm][section], q1[section]
+        if section == "training":  # observation cadence only: never the optimization itself
+            mine, theirs = ({k: v for k, v in d.items() if k not in OBSERVATION_KEYS} for d in (mine, theirs))
+        if mine != theirs:
             raise ValueError(f"Garden v8 {section} must equal the Q1 settings")
     for key in ("max_seq_len", "end_of_turn"):
         if documents[arm]["data"][key] != q1["data"][key]:

@@ -536,13 +536,18 @@ def pair_rank_loss(logits: Any, batch: list[EncodedExample], decision_ids: dict[
 def pair_objective_loss(model: Any, inputs: dict[str, Any], batch: list[EncodedExample], objective: ObjectiveSettings, decision_ids: dict[str, int]) -> Any:
     """Training Optimization v2: the SUM over the micro-batch's examples of their objective loss (decision
     and patch weights as in `objective_loss`), plus pair_rank_weight x the pairwise ranking loss when the
-    micro-batch is a vulnerable/fixed pair. The trainer divides by the number of examples in the step."""
+    micro-batch is a vulnerable/fixed pair. The trainer divides by the number of examples in the step.
+
+    The ranking term carries the pair's own exposure weight (the mean of its two examples' weights), so an
+    advisory-only Tier C pair does not rank with the strength of an executable Tier A pair. Before Garden v8
+    every weight is 1.0 and the term is unchanged."""
     logits = model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"]).logits
     losses = example_losses(logits, inputs["labels"], batch, objective.decision_token_weight)
     total = sum(loss * (objective.patch_task_weight if e.task == "patch" else 1.0) * e.weight
                 for (loss, _), e in zip(losses, batch))
     if len(batch) == 2:
-        total = total + objective.pair_rank_weight * pair_rank_loss(logits, batch, decision_ids)
+        pair_weight = (batch[0].weight + batch[1].weight) / 2
+        total = total + objective.pair_rank_weight * pair_weight * pair_rank_loss(logits, batch, decision_ids)
     return total
 
 

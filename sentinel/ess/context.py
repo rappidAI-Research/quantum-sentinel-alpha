@@ -523,8 +523,10 @@ def _imports_block(repo: Repository, path: str) -> Block | None:
     return Block("imports", path, first, last, rows[first - 1:last])
 
 
-def context_for(repo: Repository, unit: Unit, *, withheld: set[str] = frozenset(), budget: int = MAX_CONTEXT_LINES) -> dict[str, Any]:
-    """Context blocks for `unit` (the target block itself is not included)."""
+def context_for(repo: Repository, unit: Unit, *, withheld: set[str] = frozenset(), budget: int = MAX_CONTEXT_LINES,
+                constant_limit: int = 15) -> dict[str, Any]:
+    """Context blocks for `unit` (the target block itself is not included). `constant_limit`: the longest
+    referenced module constant shown (ESS-1: 15 lines)."""
     blocks: list[Block] = []
     notes: list[str] = []
     used = 0
@@ -553,7 +555,7 @@ def context_for(repo: Repository, unit: Unit, *, withheld: set[str] = frozenset(
     body = "\n".join(repo.lines(unit.file, unit.start, unit.end))
     for name, (a, b) in sorted(constants.items(), key=lambda kv: kv[1]):
         if re.search(r"\b" + re.escape(name) + r"\b", body) and not (unit.start <= a <= unit.end):
-            add(Block("constant", unit.file, a, b, repo.lines(unit.file, a, b), name), limit=15)
+            add(Block("constant", unit.file, a, b, repo.lines(unit.file, a, b), name), limit=constant_limit)
     seen = {unit.key}
     resolution = []
     callees = 0

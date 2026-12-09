@@ -662,6 +662,20 @@ def public(outcome: dict[str, Any]) -> dict[str, Any]:
     return keep
 
 
+CACHE_LIMIT_GB = 12.0
+
+
+def _size_gb(path: Path) -> float:
+    total = 0
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            try:
+                total += os.lstat(os.path.join(root, name)).st_size
+            except OSError:
+                pass
+    return total / 1e9
+
+
 def run(ecosystem: str = "Go", workers: int = 1, limit: int | None = None, log=print) -> dict[str, Any]:
     todo = [f for f in families((ecosystem,)) if not f["excluded"] and not outcome_path(f).is_file()]
 
@@ -675,12 +689,23 @@ def run(ecosystem: str = "Go", workers: int = 1, limit: int | None = None, log=p
     if limit is not None:
         todo = todo[:limit]
     log(f"[v8-regress] {ecosystem}: {len(todo)} fix commits to process")
+    pending = Counter(f["repository_key"] for f in todo)
+    lock = threading.Lock()
 
     def one(family: dict[str, Any]) -> None:
         started = time.time()
         outcome = verify_family(family, log)
         common.write_json(ROOT / "private" / f"{family['fixed_revision']}.json", outcome)
         common.write_json(outcome_path(family), public(outcome))
+        with lock:  # disk hygiene: a repository's git cache is dropped once its last pending family is done
+            pending[family["repository_key"]] -= 1
+            if pending[family["repository_key"]] == 0:
+                shutil.rmtree(GIT_CACHE / family["repository_key"].replace("/", "__"), ignore_errors=True)
+            for cache in (GOMODCACHE, NPM_CACHE, WHEELS):
+                if cache.is_dir() and _size_gb(cache) > CACHE_LIMIT_GB:
+                    subprocess.run(["chmod", "-R", "u+w", str(cache)], capture_output=True)
+                    shutil.rmtree(cache, ignore_errors=True)
+                    log(f"[v8-regress] cache {cache.name} exceeded {CACHE_LIMIT_GB} GB and was cleared")
         v = outcome.get("verification", {})
         log(f"[v8-regress] {family['repository_key']}@{family['fixed_revision'][:10]} {v.get('status')} "
             f"({v.get('reason')}) {time.time() - started:.0f}s")

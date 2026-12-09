@@ -159,8 +159,8 @@ def _oracle_blocks(repo: cx.Repository, unit: cx.Unit, touched: dict[str, set[in
 
 
 def _materials(repo: cx.Repository, unit: cx.Unit, touched: dict[str, set[int]],
-               withheld: frozenset[str] = frozenset()) -> dict[str, Any]:
-    ctx = cx.context_for(repo, unit, withheld=set(withheld))
+               withheld: frozenset[str] = frozenset(), options: dict[str, Any] | None = None) -> dict[str, Any]:
+    ctx = cx.context_for(repo, unit, withheld=set(withheld), **{k: v for k, v in (options or {}).items() if k == "constant_limit"})
     blocks = ctx["blocks"]
     visible_units = [unit] + [u for b in blocks if b.role in ("callee", "caller", "caller (name match)")
                               for u in repo.units(b.file) if u.start == b.start and u.name == b.name]
@@ -170,9 +170,14 @@ def _materials(repo: cx.Repository, unit: cx.Unit, touched: dict[str, set[int]],
                      "callers_found": ctx["callers_found"], "caller_basis": ctx["caller_basis"]}}
 
 
-def _fit(condition: str, m: dict[str, Any], base: dict[str, Any], budget: "Budget | None") -> tuple[dict[str, Any], dict[str, Any]]:
-    """Render one condition; drop deterministically until the prompt fits the token budget."""
+def _fit(condition: str, m: dict[str, Any], base: dict[str, Any], budget: "Budget | None",
+         options: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Render one condition; drop deterministically until the prompt fits the token budget. With
+    `drop_imports_first` (Garden v8) the import block is the first block dropped instead of the last: it rarely
+    decides a security property, while a callee or constant may."""
     blocks, oracle, fact_limit, with_deps = list(m["blocks"]), list(m["oracle"]), 60, True
+    if (options or {}).get("drop_imports_first") and blocks and blocks[0].role == "imports":
+        blocks = blocks[1:] + blocks[:1]  # rendered last, dropped first; same order for every variant
     dropped = {"blocks": 0, "oracle_blocks": 0, "facts": 0, "dependencies": False}
     def item() -> dict[str, Any]:
         return {**base, "condition": condition,
@@ -215,8 +220,11 @@ def _find_fixed_unit(fixed: cx.Repository, path: str, unit: cx.Unit, added: set[
 
 
 def build_family(candidate: dict[str, Any], outcome: dict[str, Any], case_root: Path,
-                 budget: "Budget | None" = None) -> dict[str, Any]:
-    """Model-visible inputs (per condition) and private records for one verified family."""
+                 budget: "Budget | None" = None, context_options: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Model-visible inputs (per condition) and private records for one verified family. `context_options`
+    (Garden v8 only; None reproduces ESS-1): `constant_limit` and `drop_imports_first`, applied identically
+    to every variant and tree."""
+    options = context_options or {}
     cve, family, language = candidate["cve"], candidate["family_id"], candidate["language"]
     vroot, froot = case_root / "vulnerable", case_root / "fixed"
     vrepo, frepo = cx.Repository(vroot, language), cx.Repository(froot, language)
@@ -288,7 +296,7 @@ def build_family(candidate: dict[str, Any], outcome: dict[str, Any], case_root: 
     record["issues"] += [] if unit.end - unit.start + 1 <= MAX_TARGET_LINES else ["target_long"]
     variants: dict[str, dict[str, Any]] = {}
     for variant, repo, target, touched in (("vulnerable", vrepo, unit, touched_v), ("corrected", frepo, funit, touched_f)):
-        variants[variant] = {"materials": _materials(repo, target, touched), "code": _unit_text(repo, target),
+        variants[variant] = {"materials": _materials(repo, target, touched, options=options), "code": _unit_text(repo, target),
                              "file": target.file,
                              "unit": {"name": target.name, "owner": target.owner, "lines": [target.start, target.end]}}
     # insufficient context: an unchanged caller of the target, else of another function the fix changed, whose
@@ -310,7 +318,7 @@ def build_family(candidate: dict[str, Any], outcome: dict[str, Any], case_root: 
                      and _unit_text(frepo, u) == _unit_text(vrepo, caller)), None)
         if twin is None:
             continue
-        vm, fm = _materials(vrepo, caller, {}, withheld), _materials(frepo, twin, {}, withheld)
+        vm, fm = _materials(vrepo, caller, {}, withheld, options), _materials(frepo, twin, {}, withheld, options)
         vm["oracle"], fm["oracle"] = [], []
         # keep only context that is literally unchanged by the fix: blocks with identical rendering and facts
         # whose rendered line is identical; the item stays undecidable without any fix-dependent content
@@ -325,8 +333,8 @@ def build_family(candidate: dict[str, Any], outcome: dict[str, Any], case_root: 
         base = {"language": LANGUAGE_NAMES[language], "file": caller.file, "code": redact(code)[0]}
         same = True
         for condition in CONDITIONS:
-            a, _ = _fit(condition, vm, base, budget)
-            b, _ = _fit(condition, fm, base, budget)
+            a, _ = _fit(condition, vm, base, budget, options)
+            b, _ = _fit(condition, fm, base, budget, options)
             if redact(a["context"] or "")[0] != redact(b["context"] or "")[0]:
                 same = False
                 break
@@ -353,7 +361,7 @@ def build_family(candidate: dict[str, Any], outcome: dict[str, Any], case_root: 
                 "code": code}
         rendering[variant] = {}
         for condition in CONDITIONS:
-            fitted, info = _fit(condition, body["materials"], base, budget)
+            fitted, info = _fit(condition, body["materials"], base, budget, options)
             if fitted["context"] is not None:
                 fitted["context"], n2 = redact(fitted["context"])
                 redactions += n2
@@ -391,7 +399,30 @@ def build_family(candidate: dict[str, Any], outcome: dict[str, Any], case_root: 
                         "rendering": rendering[v]} for v, b in variants.items()},
         "insufficient_caller_basis": insufficient["caller_basis"] if insufficient else None,
     })
+    # Garden v8 inferability (not part of the ESS-1 record): definitions changed by the fix outside the
+    # target functions that those functions reference (callees or module constants)
+    def outside_names(repo: cx.Repository, touched: dict[str, set[int]], target: cx.Unit) -> set[str]:
+        names: set[str] = set()
+        for p, lines in touched.items():
+            rest = {n for n in lines if p != target.file or not target.start <= n <= target.end}
+            if not rest:
+                continue
+            for u in repo.units(p):
+                enclosing = u.file == target.file and u.start <= target.start and target.end <= u.end
+                if u.name != "<region>" and u.key != target.key and not enclosing and any(u.start <= n <= u.end for n in rest):
+                    names.add(u.name)
+            for name, (a, b) in repo.module_constants(p).items():
+                if any(a <= n <= b for n in rest):
+                    names.add(name)
+        return names
+    def referenced(names: set[str], code: str) -> list[str]:
+        return sorted(n for n in names if n not in (unit.name, funit.name)
+                      and re.search(r"(?<![\w$])" + re.escape(n) + r"(?![\w$])", code))
+    outside_dependencies = {"vulnerable": referenced(outside_names(vrepo, touched_v, unit), variants["vulnerable"]["code"]),
+                            "corrected": referenced(outside_names(frepo, touched_f, funit), variants["corrected"]["code"])}
     return {"record": record, "inputs": inputs, "labels": labels,
+            "units": {v: {**b["unit"], "file": b["file"]} for v, b in variants.items()},
+            "outside_dependencies": outside_dependencies,
             "facts": {v: b["materials"]["facts"] for v, b in variants.items()},
             "dependencies": variants["vulnerable"]["materials"]["deps"],
             "call_resolution": {v: b["materials"]["meta"]["call_resolution"] for v, b in variants.items()}}

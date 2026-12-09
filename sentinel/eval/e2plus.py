@@ -216,9 +216,10 @@ def _generation_metrics(doc, cohort, verify_binding=None):
 
 
 def _evaluation_arm(root, plan, arm, cfg, adapter, cohorts, patch_cases, coding, stop, deadline, backend_factory=None,
-                    environment="matched-environment.json"):
+                    environment="matched-environment.json", extra_generation=()):
     """`backend_factory` (Q0/Q1) may load a foundation without an adapter; E2+ uses the G0 backend. Arms of one
-    foundation share `environment`; arms of different foundations record their own (Q compares them)."""
+    foundation share `environment`; arms of different foundations record their own (Q compares them).
+    `extra_generation` (Garden v8): further cohorts that also get calibrated generated replies."""
     path = root / arm
     binding = canonical_sha256(plan)
     tokens = plan["tokenizer"]
@@ -266,35 +267,41 @@ def _evaluation_arm(root, plan, arm, cfg, adapter, cohorts, patch_cases, coding,
     _publish(cal_path, calibration)
     cal = {"path": str(cal_path), "sha256": archive.digest(cal_path),
            **{k: calibration[k] for k in ("calibration_version", "bias", "max_fpr", "cases")}}
-    dev = cohorts["development"]
     generation = GenerationSettings(max_new_tokens=g0.ANSWER_TOKENS, finding_logit_bias=bias)
     backend.generation = generation
     backend._configure_generation(backend._model)
-    fingerprint = runner.evaluation_fingerprint(dev.cases, backend, model_id=cfg.model_id, revision=cfg.revision,
-                                                generation=generation, runtime=RUNTIME, prompt_version=PROMPT_VERSION,
-                                                calibration=cal, coding_suite=None)
 
-    def verify_generation(doc):
-        runner.validate_run_artifact(doc)
-        if (not doc["reportable"] or runner.reportability_blockers(doc, True)
-                or doc["git"] != plan["git"] or doc["calibration"] != cal
-                or doc["execution"]["fingerprint"] != fingerprint
-                or doc["execution"]["fingerprint_sha256"] != canonical_sha256(fingerprint)):
-            raise ValueError("generation does not match the frozen E2+ inputs and runtime")
-        return _generation_metrics(doc, dev)
+    def generated_on(split):
+        """Calibrated greedy replies on one cohort (development; Garden v8 adds its own case sets)."""
+        cohort = cohorts[split]
+        fingerprint = runner.evaluation_fingerprint(cohort.cases, backend, model_id=cfg.model_id, revision=cfg.revision,
+                                                    generation=generation, runtime=RUNTIME, prompt_version=PROMPT_VERSION,
+                                                    calibration=cal, coding_suite=None)
 
-    def generate():
-        remaining = deadline - time.monotonic()
-        if stop.reason or remaining <= 0:
-            raise EvaluationIncomplete(stop.reason or "E2+ shared time budget", 0, len(dev.cases), str(path))
-        return runner.run_quickeval(
-            dev.cases, backend, model_id=cfg.model_id, revision=cfg.revision, generation=generation, runtime=RUNTIME,
-            cases_path=str(dev.path), prompt_version=PROMPT_VERSION, calibration=cal,
-            checkpoint=EvalCheckpoint(safe_local_path(path / "development-generated.checkpoint")),
-            stop=stop, limits=RunLimits(max_wall_seconds=remaining),
-            progress=ProgressReporter("E2+", arm, len(dev.cases), hourly_usd=plan["budget"]["hourly_usd"]))
+        def verify_generation(doc):
+            runner.validate_run_artifact(doc)
+            if (not doc["reportable"] or runner.reportability_blockers(doc, True)
+                    or doc["git"] != plan["git"] or doc["calibration"] != cal
+                    or doc["execution"]["fingerprint"] != fingerprint
+                    or doc["execution"]["fingerprint_sha256"] != canonical_sha256(fingerprint)):
+                raise ValueError("generation does not match the frozen E2+ inputs and runtime")
+            return _generation_metrics(doc, cohort)
 
-    generated = _stage(path / "development-generated.json", binding, generate, verify_generation)
+        def generate():
+            remaining = deadline - time.monotonic()
+            if stop.reason or remaining <= 0:
+                raise EvaluationIncomplete(stop.reason or "E2+ shared time budget", 0, len(cohort.cases), str(path))
+            return runner.run_quickeval(
+                cohort.cases, backend, model_id=cfg.model_id, revision=cfg.revision, generation=generation, runtime=RUNTIME,
+                cases_path=str(cohort.path), prompt_version=PROMPT_VERSION, calibration=cal,
+                checkpoint=EvalCheckpoint(safe_local_path(path / f"{split}-generated.checkpoint")),
+                stop=stop, limits=RunLimits(max_wall_seconds=remaining),
+                progress=ProgressReporter("E2+", arm, len(cohort.cases), hourly_usd=plan["budget"]["hourly_usd"]))
+
+        return _stage(path / f"{split}-generated.json", binding, generate, verify_generation)
+
+    generated = generated_on("development")
+    generated_extra = {split: generated_on(split) for split in extra_generation}
     backend.generation = GenerationSettings(max_new_tokens=g0.PATCH_TOKENS)
     backend._configure_generation(backend._model)
 
@@ -333,7 +340,7 @@ def _evaluation_arm(root, plan, arm, cfg, adapter, cohorts, patch_cases, coding,
 
     coded = _stage(path / "coding.json", binding,
                    lambda: coding.run(runner._GuardedBackend(backend, before_coding, after_coding)).as_dict(), verify_coding)
-    return {"generated": generated, "ranking": rows_by_split,
+    return {"generated": generated, "ranking": rows_by_split, **({"generated_extra": generated_extra} if extra_generation else {}),
             "calibration": {"bias": bias, "validation_choice": calibration["chosen"], "cap": FPR_CAP},
             "patch": {k: v for k, v in patch_result.items() if k != "scores"},
             "coding": {k: coded[k] for k in ("tasks", "passed", "pass_rate", "suite_sha256", "contract_sha256")}}

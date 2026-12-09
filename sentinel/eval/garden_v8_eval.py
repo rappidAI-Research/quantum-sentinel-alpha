@@ -1,0 +1,297 @@
+"""Garden v8 evaluation workflow (docs/GARDEN_V8_QA.md, "Evaluation").
+
+Three evaluation sets, always reported separately:
+
+1. **Governed cohorts** (Garden v6 validation + development, patch and coding regression): the Q pipeline's
+   `v8` stage (`python -m sentinel.eval.q eval --stage v8`) re-evaluates E2 Step 200, Q1 Step 200/346 and the
+   v8 primary and control arms with one runtime. Reused development data: exploratory, never independent.
+2. **Frozen v8 validation families** (this module): validation-bucket families of the v8 split policy, frozen
+   before training (data/garden/v8/eval_families.json) and never trained on, in conditions A_isolated and
+   B_context. Closest to independent, but from the same construction pipeline and seen as validation loss.
+3. **ESS corpus** (sentinel.ess.ess1 with this module's v8 backends): the PatchEval pilot families excluded from
+   v8 training (exact advisory and near-duplicate exclusion).
+
+Checkpoints are fixed in advance (`PREREGISTRATION`): no selection by validation loss or by any result.
+The protected holdout is never read: inputs come only from the approved v8 export's validation split and the
+ESS pilot inputs. Every GPU run needs GARDEN_V8_EVAL_APPROVED=1 (and ESS1_GPU_APPROVED=1 for the ESS corpus).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+from sentinel.eval.io import PROJECT_ROOT
+
+VERSION = "garden-v8-eval-v1"
+ROOT = PROJECT_ROOT / "runs" / "garden_v8" / "eval"
+INPUTS = ROOT / "inputs"
+LABELS = ROOT / "labels.jsonl"
+MANIFEST = PROJECT_ROOT / "data" / "garden" / "v8" / "eval_inputs_manifest.json"
+CONDITIONS = ("A_isolated", "B_context")
+SALT = "gv8-eval-items-v1"
+APPROVAL = "GARDEN_V8_EVAL_APPROVED"
+V8_ARMS = {"qwen_v8_primary": ("primary", "final"), "qwen_v8_control": ("control", "final"),
+           "qwen_v8_primary_step200": ("primary", 200), "qwen_v8_control_step200": ("control", 200)}
+HISTORICAL_ARMS = ("ornith_e2_step200", "qwen_q1_step200", "qwen_q1_step346")
+ARMS = HISTORICAL_ARMS + tuple(V8_ARMS)
+COMPARISONS = (("qwen_v8_primary", "qwen_v8_control"), ("qwen_v8_primary", "qwen_q1_step200"),
+               ("qwen_v8_primary", "ornith_e2_step200"), ("qwen_v8_control", "qwen_q1_step346"),
+               ("qwen_v8_primary_step200", "qwen_v8_control_step200"), ("qwen_v8_primary_step200", "qwen_q1_step200"))
+METRICS = ("cross_pair_auc", "recall_at_fpr_0.10", "matched_pair_auc", "strict_pair_ordering")
+PREREGISTRATION = {
+    "version": VERSION,
+    "frozen_before_training": True,
+    "checkpoints": {"primary_endpoint": "the final optimizer step of each v8 arm (both arms run the same steps)",
+                    "secondary_endpoint": "Step 200 of each v8 arm (same optimizer steps as E2 and Q1 Step 200)",
+                    "selection": "none: no checkpoint is chosen by validation loss, validation metrics or any test result"},
+    "primary_comparison": "qwen_v8_primary minus qwen_v8_control at the primary endpoint",
+    "primary_set": "frozen v8 validation families, condition B_context",
+    "primary_metrics": ["cross_pair_auc", "recall_at_fpr_0.10"],
+    "primary_source": "teacher-forced decision scores logprob(finding) - logprob(no_finding) (threshold-free)",
+    "secondary": ["the same on condition A_isolated", "ESS corpus (reported separately)",
+                  "governed cohorts via the Q pipeline v8 stage (development is reused and exploratory)",
+                  "generated: precision, false-positive rate, strict recall, CWE accuracy, localization, abstention, "
+                  "unsupported evidence identifiers", "patch-generation and coding regression (Q pipeline)"],
+    "material_improvement": {"cross_pair_auc": 0.03, "recall_at_fpr_0.10": 0.08,
+                             "rule": "both point gains, with the paired family-cluster 95% interval reported; "
+                                     "a gain whose interval includes zero is reported as inconclusive"},
+    "uncertainty": "paired family-cluster percentile bootstrap (sentinel.ess.ess1, 2000 resamples)",
+    "not_used": "validation loss alone; the protected holdout; any result to change hyperparameters of the compared runs",
+}
+
+_HEADER = re.compile(r"\ALanguage: (?P<language>[^\n]+)\nFile: (?P<file>[^\n]+)\nContext: (?P<context>.*?)\n\nCode:\n(?P<code>.*)\Z", re.S)
+_NUMBER = re.compile(r"^\s*\d+ \| ?")
+
+
+# --------------------------------------------------------------------------------------------
+# Frozen v8 validation families as evaluation items
+# --------------------------------------------------------------------------------------------
+def parse_user(content: str) -> dict[str, Any]:
+    """The detection prompt's case fields, recovered from the rendered user message (checked by re-rendering)."""
+    from sentinel.eval.prompt import PROMPT_VERSION, build_messages
+
+    m = _HEADER.match(content)
+    if m is None:
+        raise ValueError("unexpected detection prompt layout")
+    context = None if m.group("context") == "None provided." else m.group("context")
+    code = "\n".join(_NUMBER.sub("", line, count=1) for line in m.group("code").split("\n"))
+    case = {"language": m.group("language"), "file": m.group("file"), "context": context, "code": code}
+    if build_messages(case, PROMPT_VERSION)[1]["content"] != content:
+        raise ValueError("the recovered case does not re-render to the exported prompt")
+    return case
+
+
+def item_id(record_id: str) -> str:
+    return "gv8e-" + hashlib.sha256(f"{SALT}:{record_id}".encode()).hexdigest()[:16]
+
+
+def _canonical(item: dict[str, Any]) -> str:
+    return json.dumps({k: item[k] for k in ("item_id", "condition", "language", "file", "context", "code")},
+                      sort_keys=True, ensure_ascii=False)
+
+
+def materialize(export_dir: Path | None = None, *, write_manifest: bool = False) -> dict[str, Any]:
+    """Evaluation items and private labels from the approved export's validation split (detection records)."""
+    from sentinel.train import garden_v8
+
+    export = garden_v8.load_export(export_dir or PROJECT_ROOT / "runs" / "garden_v8" / "export")
+    frozen = set(json.loads((PROJECT_ROOT / "data" / "garden" / "v8" / "eval_families.json").read_text())["families"])
+    items: dict[str, list[dict[str, Any]]] = {c: [] for c in CONDITIONS}
+    labels = []
+    for record in export["splits"]["validation"]:
+        if record["task"] != "detection":
+            continue
+        if record["family_id"] not in frozen:
+            raise ValueError(f"{record['family_id']} is not a frozen v8 evaluation family")
+        condition = record["record_id"].split(":")[2]
+        case = parse_user(record["messages"][1]["content"])
+        iid = item_id(record["record_id"])
+        items[condition].append({"item_id": iid, "condition": condition,
+                                 "language": case["language"],  # the rendered name, as in the ESS items
+                                 "file": case["file"], "context": case["context"], "code": case["code"]})
+        target = json.loads(record["messages"][-1]["content"])
+        labels.append({"item_id": iid, "family_id": record["family_id"], "condition": condition,
+                       "variant": record["variant"], "decision": record["decision"], "language": record["language"],
+                       "tier": record["tier"], "cwe": target.get("cwe"), "alternate_cwes": [],
+                       "localization": [[target["start_line"], target["end_line"]]] if record["decision"] == "finding" else []})
+    INPUTS.mkdir(parents=True, exist_ok=True)
+    for condition, rows in items.items():
+        rows.sort(key=lambda r: r["item_id"])
+        (INPUTS / f"{condition}.jsonl").write_text("".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows))
+    labels.sort(key=lambda r: r["item_id"])
+    LABELS.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in labels))
+    manifest = {"version": VERSION, "export_manifest_sha256": export["manifest_sha256"],
+                "families": len({r["family_id"] for r in labels}),
+                "conditions": {c: {r["item_id"]: hashlib.sha256(_canonical(r).encode()).hexdigest() for r in rows}
+                               for c, rows in items.items()},
+                "labels_sha256": hashlib.sha256(LABELS.read_bytes()).hexdigest()}
+    if write_manifest:
+        MANIFEST.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
+    elif MANIFEST.is_file() and json.loads(MANIFEST.read_text()) != manifest:
+        raise ValueError("the v8 evaluation items differ from the committed manifest")
+    return {"families": manifest["families"], "items": {c: len(v) for c, v in items.items()}}
+
+
+def load_inputs(condition: str) -> list[dict[str, Any]]:
+    manifest = json.loads(MANIFEST.read_text())
+    rows = [json.loads(l) for l in (INPUTS / f"{condition}.jsonl").read_text().splitlines() if l.strip()]
+    got = {r["item_id"]: hashlib.sha256(_canonical(r).encode()).hexdigest() for r in rows}
+    if got != manifest["conditions"][condition]:
+        raise ValueError(f"v8 evaluation inputs ({condition}) differ from the committed manifest; run `materialize`")
+    return rows
+
+
+def load_labels() -> dict[str, dict[str, Any]]:
+    if hashlib.sha256(LABELS.read_bytes()).hexdigest() != json.loads(MANIFEST.read_text())["labels_sha256"]:
+        raise ValueError("v8 evaluation labels differ from the committed manifest")
+    return {r["item_id"]: r for r in (json.loads(l) for l in LABELS.read_text().splitlines() if l.strip())}
+
+
+# --------------------------------------------------------------------------------------------
+# Checkpoints and backends
+# --------------------------------------------------------------------------------------------
+def checkpoint(arm: str, step: int | str) -> tuple[Path, dict[str, Any]]:
+    """The pre-registered checkpoint of a v8 arm, verified against its bound export, configuration and run."""
+    from sentinel.eval import dso2, dso2_archive as archive
+    from sentinel.eval.backends import describe_adapter
+    from sentinel.train import garden_v8
+    from sentinel.train.config import GARDEN_V8_CONFIGS, load_train_config
+    from sentinel.train.trainer import check_resume_provenance, checkpoint_provenance, verify_checkpoint_files
+
+    config = load_train_config(GARDEN_V8_CONFIGS[arm])
+    data = garden_v8.load_arm(config, garden_v8._tokenizer(config, None))
+    total = data.garden_v8["total_steps"]
+    step = total if step == "final" else int(step)
+    run = archive.read(config.output_dir / "run.json")
+    if run["status"] != "completed" or run["state"]["step"] != total:
+        raise ValueError(f"the Garden v8 {arm} run has not completed its {total} steps")
+    directory = config.output_dir / f"checkpoints/step-{step:06d}"
+    dso2.guard_tree(directory)
+    if not directory.is_dir():
+        raise ValueError(f"the pre-registered Garden v8 {arm} checkpoint step {step} is missing")
+    verify_checkpoint_files(directory)
+    check_resume_provenance(directory, checkpoint_provenance(config, data))
+    if (run["config"]["sha256"] != config.sha256 or run["data"]["sha256"] != data.sha256
+            or run["data"].get("readiness_sha256") != data.readiness_sha256 or run["data"].get("garden_v8") != data.garden_v8
+            or run["foundation"]["loaded_revision"] != config.revision):
+        raise ValueError(f"the Garden v8 {arm} run is not bound to the current export and configuration")
+    adapter = directory / "adapter"
+    described = describe_adapter(adapter, config.model_id, config.revision)
+    return adapter, {k: described[k] for k in ("weights_sha256", "config_sha256", "training_run_sha256")} | {
+        "checkpoint_step": step, "training_git": archive.commit(run), "arm": arm}
+
+
+def backend(arm: str):
+    """(backend, config, identity) of any arm; historical arms come from the ESS-1 loader."""
+    from sentinel.ess import ess1
+
+    if arm in HISTORICAL_ARMS:
+        return ess1._backend(arm)
+    from sentinel.eval import e2plus, g0, g1_compatibility, q
+    from sentinel.eval.runner import GenerationSettings
+    from sentinel.train.config import GARDEN_V8_CONFIGS, load_train_config
+
+    name, step = V8_ARMS[arm]
+    cfg = load_train_config(GARDEN_V8_CONFIGS[name])
+    adapter, identity = checkpoint(name, step)
+    _, proof = g1_compatibility.load_tokenizer(None, offline=True, config=cfg)
+    instance = q.QBackend(cfg, adapter, e2plus.RUNTIME, GenerationSettings(max_new_tokens=g0.ANSWER_TOKENS), proof,
+                          proof["stop_ids"])
+    instance.label = f"Garden v8 eval {arm}"
+    return instance, cfg, identity
+
+
+def run(arm: str, cases: str = "v8_validation", log=print) -> Path:
+    if os.environ.get(APPROVAL) != "1":
+        raise SystemExit(f"Garden v8 GPU evaluation needs {APPROVAL}=1 (separate approval)")
+    from sentinel.ess import ess1
+
+    if cases == "ess":
+        if os.environ.get(ess1.APPROVAL) != "1":
+            raise SystemExit(f"the ESS corpus also needs {ess1.APPROVAL}=1")
+        return ess1.run_arm(arm, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ARMS)
+    return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "v8_validation", loader=load_inputs,
+                        manifest=MANIFEST, backend_factory=backend, arms=ARMS)
+
+
+# --------------------------------------------------------------------------------------------
+# Report
+# --------------------------------------------------------------------------------------------
+def _rows(out: Path, condition: str, labels: dict[str, dict[str, Any]], expected: set[str]) -> list[dict[str, Any]] | None:
+    path = out / f"{condition}.jsonl"
+    if not path.is_file():
+        return None
+    rows = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+    if {r["item_id"] for r in rows} != expected:
+        return None  # incomplete: reported as missing, never partially
+    return rows
+
+
+def report(cases: str = "v8_validation") -> dict[str, Any]:
+    from sentinel.ess import corpus, ess1
+
+    if cases == "ess":
+        labels, conditions = ess1.load_labels(), corpus.CONDITIONS
+        loader = lambda c: ess1.load_inputs(c)  # noqa: E731
+    else:
+        labels, conditions, loader = load_labels(), CONDITIONS, load_inputs
+    visible = {c: {i["item_id"]: i["code"] + "\n" + (i["context"] or "") for i in loader(c)} for c in conditions}
+    result: dict[str, Any] = {"version": VERSION, "cases": cases, "preregistration": PREREGISTRATION, "arms": {},
+                              "comparisons": {}}
+    scored: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(dict)
+    for arm in ARMS:
+        out = ROOT / cases / arm
+        if not (out / "run.json").is_file():
+            continue
+        entry: dict[str, Any] = {"scores": {}, "generated": {}}
+        for condition in conditions:
+            rows = _rows(out, condition, labels, set(visible[condition]))
+            if rows is None:
+                continue
+            scored[arm][condition] = [{"family": labels[r["item_id"]]["family_id"], "expected": labels[r["item_id"]]["decision"],
+                                       "logprob": r["logprob"], "language": labels[r["item_id"]]["language"]} for r in rows]
+            entry["scores"][condition] = ess1.score_metrics(scored[arm][condition])
+            entry["generated"][condition] = ess1.generation_metrics(
+                [{**r, "family": labels[r["item_id"]]["family_id"], "expected": labels[r["item_id"]]["decision"],
+                  "visible": visible[condition][r["item_id"]]} for r in rows], labels)
+        result["arms"][arm] = entry
+    for candidate, reference in COMPARISONS:
+        for condition in conditions:
+            if condition in scored.get(candidate, {}) and condition in scored.get(reference, {}):
+                both = {reference: scored[reference][condition], candidate: scored[candidate][condition]}
+                result["comparisons"].setdefault(f"{candidate} - {reference}", {})[condition] = [
+                    ess1.contrast(both, reference, candidate, metric) for metric in METRICS]
+    return result
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m sentinel.eval.garden_v8_eval")
+    sub = parser.add_subparsers(dest="command", required=True)
+    m = sub.add_parser("materialize")
+    m.add_argument("--write-manifest", action="store_true", help="freeze the manifest (before any training)")
+    r = sub.add_parser("run")
+    r.add_argument("--arm", required=True, choices=ARMS)
+    r.add_argument("--cases", choices=("v8_validation", "ess"), default="v8_validation")
+    p = sub.add_parser("report")
+    p.add_argument("--cases", choices=("v8_validation", "ess"), default="v8_validation")
+    args = parser.parse_args(argv)
+    if args.command == "materialize":
+        print(json.dumps(materialize(write_manifest=args.write_manifest), indent=1))
+    elif args.command == "run":
+        print(run(args.arm, args.cases))
+    else:
+        text = json.dumps(report(args.cases), indent=1, sort_keys=True)
+        (ROOT / f"report-{args.cases}.json").parent.mkdir(parents=True, exist_ok=True)
+        (ROOT / f"report-{args.cases}.json").write_text(text + "\n")
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

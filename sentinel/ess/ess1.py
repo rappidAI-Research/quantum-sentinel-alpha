@@ -388,24 +388,28 @@ def _backend(arm: str):
     return backend, cfg, identity
 
 
-def run_arm(arm: str, conditions: tuple[str, ...] = corpus.CONDITIONS, log=print, *, inputs_dir: Path | None = None) -> Path:
-    if os.environ.get(APPROVAL) != "1":
+def run_arm(arm: str, conditions: tuple[str, ...] = corpus.CONDITIONS, log=print, *, inputs_dir: Path | None = None,
+            out_root: Path | None = None, loader=None, manifest: Path | None = None, backend_factory=None,
+            arms: tuple[str, ...] = ARMS) -> Path:
+    """Teacher-forced scores and greedy replies of one arm, resumable per item. Garden v8 reuses this loop for
+    its frozen validation families and v8 arms (`out_root`, `loader`, `manifest`, `backend_factory`, `arms`)."""
+    if os.environ.get(APPROVAL) != "1" and backend_factory is None:
         raise SystemExit(f"ESS-1 GPU inference needs {APPROVAL}=1 (separate approval)")
-    if arm not in ARMS:
+    if arm not in arms:
         raise SystemExit(f"unknown arm {arm}")
     from sentinel.eval import decision_scores as scores
     from sentinel.eval.parse import parse_model_output
     from sentinel.eval.prompt import PROMPT_VERSION, build_messages, prompt_sha256
 
-    backend, cfg, identity = _backend(arm)
+    backend, cfg, identity = (backend_factory or _backend)(arm)
     backend.load()
     scorer = scores.HFDecisionScorer(backend, prompt_version=PROMPT_VERSION)
-    out = OUT / arm
+    out = (out_root or OUT) / arm
     out.mkdir(parents=True, exist_ok=True)
     header = {"version": VERSION, "arm": arm, "model_id": cfg.model_id, "revision": cfg.revision,
               "adapter_weights_sha256": identity.get("weights_sha256"), "prompt_sha256": prompt_sha256(PROMPT_VERSION),
               "decision_token_ids": scorer.ids, "inputs_manifest_sha256": hashlib.sha256(
-                  (DATA / "inputs_manifest.json").read_bytes()).hexdigest(), "thinking": "disabled",
+                  (manifest or DATA / "inputs_manifest.json").read_bytes()).hexdigest(), "thinking": "disabled",
               "decoding": "greedy", "max_new_tokens": backend.generation.max_new_tokens}
     meta = out / "run.json"
     if meta.exists() and json.loads(meta.read_text()) != header:
@@ -414,7 +418,7 @@ def run_arm(arm: str, conditions: tuple[str, ...] = corpus.CONDITIONS, log=print
     for condition in conditions:
         path = out / f"{condition}.jsonl"
         done = {json.loads(l)["item_id"] for l in path.read_text().splitlines()} if path.exists() else set()
-        for item in load_inputs(condition, inputs_dir or INPUTS):
+        for item in (loader(condition) if loader is not None else load_inputs(condition, inputs_dir or INPUTS)):
             if item["item_id"] in done:
                 continue
             case = {"case_id": item["item_id"], **{k: item[k] for k in ("language", "file", "context", "code")}}

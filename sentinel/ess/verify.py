@@ -289,7 +289,14 @@ class Runner:
         return {"ok": True, "seconds": round(time.monotonic() - started, 1), "bytes": int(size)}
 
     def remove_image(self, image: str) -> None:
-        self.cli("image", "rm", "-f", image)
+        """Best-effort disk cleanup: a slow or failed removal never aborts verification (the image is
+        content-addressed and is removed again by the next run or by `docker image prune`)."""
+        for timeout in (120, 600):
+            try:
+                self.cli("image", "rm", "-f", image, timeout=timeout)
+                return
+            except subprocess.TimeoutExpired:
+                self.log(f"[ess] removing {image} timed out after {timeout} s")
 
     def probe(self, image: str) -> None:
         if image in self.probed:

@@ -1,0 +1,149 @@
+{
+ "control": {
+  "composition": {
+   "decision": {
+    "abstain": 1465,
+    "finding": 2882,
+    "no_finding": 2885
+   },
+   "language": {
+    "go": 2121,
+    "javascript": 1775,
+    "python": 2230,
+    "typescript": 1106
+   },
+   "task": {
+    "detection": 7232
+   },
+   "tier": {
+    "A": 930,
+    "B": 2602,
+    "C": 3700
+   }
+  },
+  "dropped_overlength": {
+   "train": [],
+   "validation": []
+  },
+  "effective_exposure_by_tier": {
+   "A": 26702.0,
+   "B": 75471.0,
+   "C": 106784.0
+  },
+  "estimate": {
+   "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example (1306)",
+   "hourly_usd": 1.861,
+   "hours": 3.6,
+   "seconds": 12956.7,
+   "usd": 6.7
+  },
+  "expected_token_loss_share": {
+   "detection:A": 0.1286,
+   "detection:B": 0.3598,
+   "detection:C": 0.5116
+  },
+  "export_manifest_sha256": "2fe03d84eb7b22672064a5a526a09945eed8e791d5a0eef062e2dbeb1f7f051b",
+  "optimizer_steps": 903,
+  "pairs_in_train": 0,
+  "supervised_tokens": 208957,
+  "supervised_tokens_by": {
+   "decision": {
+    "abstain": 27835,
+    "finding": 126307,
+    "no_finding": 54815
+   },
+   "task": {
+    "detection": 208957
+   },
+   "tier": {
+    "A": 26702,
+    "B": 75471,
+    "C": 106784
+   }
+  },
+  "total_tokens": 9445252,
+  "train_examples": 7232,
+  "unique_families": {
+   "train": 733,
+   "validation": 68
+  },
+  "validation_examples": 336
+ },
+ "primary": {
+  "composition": {
+   "decision": {
+    "None": 3625,
+    "abstain": 735,
+    "finding": 1445,
+    "no_finding": 1445
+   },
+   "language": {
+    "go": 2126,
+    "javascript": 1780,
+    "python": 2234,
+    "typescript": 1110
+   },
+   "task": {
+    "detection": 3625,
+    "semantic": 3625
+   },
+   "tier": {
+    "A": 932,
+    "B": 2610,
+    "C": 3708
+   }
+  },
+  "dropped_overlength": {
+   "train": [],
+   "validation": []
+  },
+  "effective_exposure_by_tier": {
+   "A": 100014.0,
+   "B": 226570.1,
+   "C": 154906.0
+  },
+  "estimate": {
+   "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example (1369)",
+   "hourly_usd": 1.861,
+   "hours": 3.77,
+   "seconds": 13583.7,
+   "usd": 7.02
+  },
+  "expected_token_loss_share": {
+   "detection:A": 0.1421,
+   "detection:B": 0.2984,
+   "detection:C": 0.2261,
+   "semantic:A": 0.071,
+   "semantic:B": 0.1492,
+   "semantic:C": 0.1131
+  },
+  "export_manifest_sha256": "2fe03d84eb7b22672064a5a526a09945eed8e791d5a0eef062e2dbeb1f7f051b",
+  "optimizer_steps": 903,
+  "pairs_in_train": 591,
+  "supervised_tokens": 1388838,
+  "supervised_tokens_by": {
+   "decision": {
+    "None": 1198931,
+    "abstain": 23755,
+    "finding": 101869,
+    "no_finding": 64283
+   },
+   "task": {
+    "detection": 189907,
+    "semantic": 1198931
+   },
+   "tier": {
+    "A": 176354,
+    "B": 535744,
+    "C": 676740
+   }
+  },
+  "total_tokens": 9926914,
+  "train_examples": 7250,
+  "unique_families": {
+   "train": 733,
+   "validation": 68
+  },
+  "validation_examples": 336
+ }
+}

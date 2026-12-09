@@ -19,7 +19,7 @@ from typing import Any
 
 from sentinel.ess import ess1, overlap
 from sentinel.garden import code as garden_code
-from sentinel.garden.v8 import common, factory
+from sentinel.garden.v8 import common, factory, quality
 
 EXPORT = common.RUNS / "export"
 EXPORT_VERSION = "sentinel-garden-v8-export-1"
@@ -90,8 +90,8 @@ def select(families: list[dict[str, Any]], log=print) -> tuple[list[dict[str, An
         if dup:
             decisions[f["family_id"]] = f"excluded:same_advisory_as:{dup}"
             continue
-        vul = next((r for r in f["records"] if r["task"] == "detection" and r["variant"] == "vulnerable"
-                    and r["condition"] == "A_isolated"), None)
+        vul = next((r for r in sorted(f["records"], key=lambda r: r["condition"])  # A_isolated first, else B_context
+                    if r["task"] == "detection" and r["variant"] == "vulnerable"), None)
         if vul is None:
             decisions[f["family_id"]] = "excluded:no_vulnerable_record"
             continue
@@ -139,30 +139,40 @@ def grounding_fix(record: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     return record, True
 
 
+def _sign(a: int, b: int) -> int:
+    return (a > b) - (a < b)
+
+
 def balance_pairs(records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Pairwise ranking must not reward "longer is safe": within a split, keep every equal-length pair and as
-    many vulnerable-shorter as vulnerable-longer pairs (hash-ordered); the others stay as unpaired detection
-    examples (nothing is dropped), so line count carries no ranking signal."""
+    """Pairwise ranking must not reward "longer is safe" in any length the model sees. Within a split, pairs
+    are grouped by the sign of (vulnerable - corrected) in prompt characters and in code lines; opposite
+    cells are kept in equal numbers (hash-ordered) and pairs equal in both are all kept, so neither length
+    orders the kept pairs (within-pair rate 0.5 for both). The others stay as unpaired detection examples
+    (nothing is dropped)."""
     pairs: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
     for r in records:
         if r["task"] == "detection" and r["pair_id"]:
             pairs[r["pair_id"]][r["decision"]] = r
-    shorter, longer, ties = [], [], []
+    cells: dict[tuple[int, int], list[str]] = defaultdict(list)
     for pid, p in pairs.items():
         if len(p) != 2:
             continue
-        v, f = len(_code(p["finding"]).split("\n")), len(_code(p["no_finding"]).split("\n"))
-        (shorter if v < f else longer if v > f else ties).append(pid)
+        chars = _sign(len(p["finding"]["messages"][1]["content"]), len(p["no_finding"]["messages"][1]["content"]))
+        lines = _sign(len(_code(p["finding"]).split("\n")), len(_code(p["no_finding"]).split("\n")))
+        cells[(chars, lines)].append(pid)
     order = lambda pid: hashlib.sha256(f"gv8-pair-balance:{pid}".encode()).hexdigest()  # noqa: E731
-    shorter.sort(key=order)
-    longer.sort(key=order)
-    n = min(len(shorter), len(longer))
-    keep = set(ties) | set(shorter[:n]) | set(longer[:n])
+    keep = set(cells.get((0, 0), []))
+    for cell in [(1, 1), (1, 0), (1, -1), (0, 1)]:
+        mirror = (-cell[0], -cell[1])
+        a, b = sorted(cells.get(cell, []), key=order), sorted(cells.get(mirror, []), key=order)
+        n = min(len(a), len(b))
+        keep |= set(a[:n]) | set(b[:n])
     for r in records:
         if r["task"] == "detection" and r["pair_id"] and r["pair_id"] not in keep:
             r["pair_id"] = None
-    return {"pairs": len(pairs), "vulnerable_shorter": len(shorter), "vulnerable_longer": len(longer),
-            "equal_length": len(ties), "kept_for_ranking": len(keep)}
+    return {"pairs": sum(len(v) for v in cells.values()),
+            "cells_chars_lines": {f"{c[0]:+d},{c[1]:+d}": len(v) for c, v in sorted(cells.items())},
+            "kept_for_ranking": len(keep)}
 
 
 def _auc(pos: list[float], neg: list[float]) -> float | None:
@@ -230,8 +240,17 @@ def build(log=print, check: bool = False) -> dict[str, Any]:
             regrounded += changed
             r2 = {**r2, "split": f["split"], "evidence_regrounded": changed}
             pools[f["rights"]["pool"]].append(r2)
+    quarantined = {}
+    for pool in pools:  # identical visible input with different decisions: the supervision contradicts itself
+        pools[pool], quarantined[pool] = quality.quarantine(pools[pool])
     pair_balance = {pool: {split: balance_pairs([r for r in recs if r["split"] == split]) for split in ("train", "validation")}
                     for pool, recs in pools.items()}
+    outside = {f["family_id"]: not (f.get("inferability") or {}).get("A_isolated", True) for f in kept}
+    checks = {pool: quality.check(recs, outside) for pool, recs in pools.items()}
+    failing = {k: v for k, v in checks["approved"]["defects"].items() if k in quality.GUARANTEED and v}
+    if failing:
+        raise SystemExit(f"supervision defects in the approved export: {failing} (examples: "
+                         f"{ {k: checks['approved']['examples'].get(k) for k in failing} })")
     EXPORT.mkdir(parents=True, exist_ok=True)
     manifests = {pool: {"version": EXPORT_VERSION, "files": {}, "records": {}} for pool in pools}
     for pool, recs in pools.items():
@@ -271,6 +290,8 @@ def build(log=print, check: bool = False) -> dict[str, Any]:
         "rights_pending": audit(pools["rights_pending"], decisions, [f for f in kept if f["rights"]["pool"] != "approved"]),
         "evidence_regrounded": regrounded,
         "pair_balance": pair_balance,
+        "quarantine": quarantined,
+        "quality": checks,
     }
     common.write_json(common.DATA / "audit.json", report)
     stats = statistics_report(families, kept, decisions, pools)

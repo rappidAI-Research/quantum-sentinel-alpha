@@ -42,9 +42,9 @@ training:
   gradient_accumulation_steps: 16
   max_grad_norm: 1.0
   gradient_checkpointing: true
-  eval_every_steps: 10       # Training Optimization v1: observation only (validation loss per task + decision metrics)
-  save_every_steps: 10       # dense checkpoints around the decision swings; observation only
-  keep_last_checkpoints: 40  # every checkpoint of the run (35-36), about 0.5 GB each
+  eval_every_steps: 50       # observation only; estimated: validating every 10 steps adds about half the training compute
+  save_every_steps: 50       # the pre-registered endpoints (Step 200 and the final step) are always saved
+  keep_last_checkpoints: 20  # every checkpoint of the run (19 + final), about 0.5 GB each
   logging_every_steps: 1
 
 objective:
