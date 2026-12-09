@@ -83,15 +83,22 @@ def validate(answer: str, record: dict[str, Any]) -> dict[str, Any]:
         problems.append("decision_contradicts_verified_label")
     if target["decision"] == "finding" and body.get("cwe") != target.get("cwe"):
         problems.append("cwe_differs_from_advisory")
+    def values(x):  # field names are the schema, not claims about the code
+        if isinstance(x, dict):
+            return " ".join(values(v) for v in x.values())
+        if isinstance(x, list):
+            return " ".join(values(v) for v in x)
+        return x if isinstance(x, str) else ""
     code = record["messages"][1]["content"].split("\nCode:\n", 1)[-1]
     visible_lines = len(code.split("\n"))
-    cited = [int(n) for n in re.findall(r"\bline (\d+)", json.dumps(body))]
+    cited = [int(n) for n in re.findall(r"\bline (\d+)", values(body))]
     for loc in body.get("locations") or []:
         if isinstance(loc, (list, tuple)):
             cited += [int(x) for x in loc if isinstance(x, int)]
     if any(n < 1 or n > visible_lines for n in cited):
         problems.append("cites_invisible_lines")
-    check = ess1.unsupported_claims(json.dumps(body), record["messages"][1]["content"])
+    claims = {k: v for k, v in body.items() if k not in ("decision", "cwe")}  # labels are checked above
+    check = ess1.unsupported_claims(values(claims), record["messages"][1]["content"])
     if check["unsupported"]:
         problems.append(f"names_{check['unsupported']}_identifiers_not_in_input")
     return {"accepted": not problems, "problems": problems}

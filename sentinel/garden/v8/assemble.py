@@ -139,6 +139,32 @@ def grounding_fix(record: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     return record, True
 
 
+def balance_pairs(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Pairwise ranking must not reward "longer is safe": within a split, keep every equal-length pair and as
+    many vulnerable-shorter as vulnerable-longer pairs (hash-ordered); the others stay as unpaired detection
+    examples (nothing is dropped), so line count carries no ranking signal."""
+    pairs: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    for r in records:
+        if r["task"] == "detection" and r["pair_id"]:
+            pairs[r["pair_id"]][r["decision"]] = r
+    shorter, longer, ties = [], [], []
+    for pid, p in pairs.items():
+        if len(p) != 2:
+            continue
+        v, f = len(_code(p["finding"]).split("\n")), len(_code(p["no_finding"]).split("\n"))
+        (shorter if v < f else longer if v > f else ties).append(pid)
+    order = lambda pid: hashlib.sha256(f"gv8-pair-balance:{pid}".encode()).hexdigest()  # noqa: E731
+    shorter.sort(key=order)
+    longer.sort(key=order)
+    n = min(len(shorter), len(longer))
+    keep = set(ties) | set(shorter[:n]) | set(longer[:n])
+    for r in records:
+        if r["task"] == "detection" and r["pair_id"] and r["pair_id"] not in keep:
+            r["pair_id"] = None
+    return {"pairs": len(pairs), "vulnerable_shorter": len(shorter), "vulnerable_longer": len(longer),
+            "equal_length": len(ties), "kept_for_ranking": len(keep)}
+
+
 def _auc(pos: list[float], neg: list[float]) -> float | None:
     if not pos or not neg:
         return None
@@ -204,6 +230,8 @@ def build(log=print, check: bool = False) -> dict[str, Any]:
             regrounded += changed
             r2 = {**r2, "split": f["split"], "evidence_regrounded": changed}
             pools[f["rights"]["pool"]].append(r2)
+    pair_balance = {pool: {split: balance_pairs([r for r in recs if r["split"] == split]) for split in ("train", "validation")}
+                    for pool, recs in pools.items()}
     EXPORT.mkdir(parents=True, exist_ok=True)
     manifests = {pool: {"version": EXPORT_VERSION, "files": {}, "records": {}} for pool in pools}
     for pool, recs in pools.items():
@@ -242,6 +270,7 @@ def build(log=print, check: bool = False) -> dict[str, Any]:
         "approved_validation": audit([r for r in pools["approved"] if r["split"] == "validation"], decisions, approved_fams),
         "rights_pending": audit(pools["rights_pending"], decisions, [f for f in kept if f["rights"]["pool"] != "approved"]),
         "evidence_regrounded": regrounded,
+        "pair_balance": pair_balance,
     }
     common.write_json(common.DATA / "audit.json", report)
     stats = statistics_report(families, kept, decisions, pools)

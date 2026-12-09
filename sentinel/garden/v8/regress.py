@@ -432,6 +432,158 @@ def verify_js_family(family: dict[str, Any], out: dict[str, Any], gitdir: Path, 
 
 
 # ---------------------------------------------------------------------------------------------
+# Python (PyPI): changed test files, wheel-only dependencies, pytest in a network-less container
+# ---------------------------------------------------------------------------------------------
+PY_IMAGE = "python:3.12-slim@sha256:b18b261e1b4974b4f321451ad5251ded85abb22c2b8b262da527dda1d031ab30"
+WHEELS = common.RUNS / "wheels"
+PY_TEST_FILE = re.compile(r"(^|/)(tests?|testing)/.*\.py$|(^|/)test_[^/]*\.py$|_test\.py$")
+PY_API_ERROR = re.compile(r"ImportError: cannot import name|AttributeError: (?:module|type object) .* has no attribute|"
+                          r"NameError: name .* is not defined|TypeError: .*unexpected keyword argument")
+_REQ = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*([<>=!~][^;#]*)?")
+
+
+def py_project(tree: Path, test_path: str) -> str:
+    path = PurePosixPath(test_path).parent
+    for candidate in [path, *path.parents]:
+        if any((tree / candidate / n).is_file() for n in ("pyproject.toml", "setup.py", "setup.cfg")):
+            return str(candidate)
+    return "."
+
+
+def py_requirements(root: Path) -> list[str]:
+    """Declared runtime and test dependencies (names and specifiers only)."""
+    import configparser
+    import tomllib
+    reqs: list[str] = []
+    pyproject = root / "pyproject.toml"
+    if pyproject.is_file():
+        try:
+            doc = tomllib.loads(pyproject.read_text(errors="replace"))
+            project = doc.get("project") or {}
+            reqs += project.get("dependencies") or []
+            for key, values in (project.get("optional-dependencies") or {}).items():
+                if re.search(r"test|dev", key):
+                    reqs += values
+            poetry = ((doc.get("tool") or {}).get("poetry") or {})
+            for section in ("dependencies", "dev-dependencies"):
+                reqs += [k for k in (poetry.get(section) or {}) if k.lower() != "python"]
+        except (ValueError, TypeError):
+            pass
+    setup_cfg = root / "setup.cfg"
+    if setup_cfg.is_file():
+        cfg = configparser.ConfigParser()
+        try:
+            cfg.read_string(setup_cfg.read_text(errors="replace"))
+            reqs += [l for l in cfg.get("options", "install_requires", fallback="").splitlines() if l.strip()]
+            for key in ("test", "tests", "testing", "dev"):
+                reqs += [l for l in cfg.get("options.extras_require", key, fallback="").splitlines() if l.strip()]
+        except configparser.Error:
+            pass
+    setup_py = root / "setup.py"
+    if setup_py.is_file():  # read as text only, never executed
+        text = setup_py.read_text(errors="replace")
+        for block in re.findall(r"(?:install_requires|tests_require)\s*=\s*\[([^\]]*)\]", text):
+            reqs += re.findall(r"[\"']([^\"']+)[\"']", block)
+    for name in sorted(root.glob("requirements*.txt")) + sorted(root.glob("requirements/*.txt")):
+        reqs += [l for l in name.read_text(errors="replace").splitlines() if l.strip() and not l.strip().startswith(("-", "#"))]
+    out = []
+    for r in reqs:
+        m = _REQ.match(r.split(";")[0])
+        if m:
+            out.append(m.group(1) + (m.group(3) or "").strip().replace(" ", ""))
+    return sorted(set(out)) + ["pytest"]
+
+
+def download_wheels(requirements: list[str], dest: Path) -> dict[str, Any]:
+    """`pip download` of binary wheels only: no source distribution is built, so no package code runs."""
+    started = time.monotonic()
+    dest.mkdir(parents=True, exist_ok=True)
+    command = ["python3", "-m", "pip", "download", "-q", "--dest", str(dest), "--only-binary=:all:",
+               "--platform", "manylinux2014_x86_64", "--platform", "manylinux_2_28_x86_64", "--python-version", "3.12",
+               "--implementation", "cp", *requirements]
+    done = subprocess.run(command, capture_output=True, timeout=1800)
+    if done.returncode != 0:  # retry without version pins that have no wheels
+        loose = [re.split(r"[<>=!~]", r)[0] for r in requirements]
+        done = subprocess.run(command[:-len(requirements)] + loose, capture_output=True, timeout=1800)
+    return {"ok": done.returncode == 0, "seconds": round(time.monotonic() - started, 1),
+            "error": done.stderr.decode(errors="replace")[-400:] if done.returncode else None}
+
+
+def python_container_args(name: str, tree: Path, wheels: Path) -> list[str]:
+    out = node_container_args(name, tree)
+    out[-1] = PY_IMAGE
+    return out[:-1] + ["--mount", f"type=bind,source={wheels},target=/wheels,readonly", PY_IMAGE]
+
+
+def run_py_tests(tree: Path, wheels: Path, project: str, requirements: list[str], files: list[str]) -> dict[str, Any]:
+    rel = [str(PurePosixPath(f).relative_to(project)) if project != "." else f for f in files]
+    quoted = " ".join("'" + f.replace("'", "") + "'" for f in rel)
+    reqs = " ".join("'" + r.replace("'", "") + "'" for r in requirements)
+    script = (f"pip install -q --no-index --find-links /wheels {reqs} >/tmp/pip.log 2>&1 || "
+              f"pip install -q --no-index --find-links /wheels pytest >>/tmp/pip.log 2>&1; "
+              f"cp -r /src /tmp/w && cd /tmp/w/{project} && PYTHONPATH=.:src python -m pytest -q -p no:cacheprovider "
+              f"-o addopts='' {quoted}")
+    name = f"gv8-py-{secrets.token_hex(6)}"
+    started = time.monotonic()
+    timed_out = False
+    try:
+        done = subprocess.run(python_container_args(name, tree, wheels) + ["timeout", "-k", "10", "900", "bash", "-c", script],
+                              capture_output=True, timeout=1200, stdin=subprocess.DEVNULL)
+        code, out = done.returncode, done.stdout + b"\n" + done.stderr
+    except subprocess.TimeoutExpired as exc:
+        subprocess.run(["docker", "kill", name], capture_output=True)
+        timed_out, code, out = True, None, (exc.stdout or b"") + (exc.stderr or b"")
+    text = out.decode(errors="replace")
+    tail = text[-POLICY["max_output_kib"] * 1024:]
+    return {"exit_code": code, "timed_out": timed_out or code == 124, "seconds": round(time.monotonic() - started, 1),
+            "output_sha256": hashlib.sha256(out).hexdigest(), "analysis": verify.analyze_output(tail),
+            "output_tail": tail, "tests": rel, "runner": "pytest"}
+
+
+def verify_py_family(family: dict[str, Any], out: dict[str, Any], gitdir: Path, files: list[tuple[str, str]],
+                     work: Path) -> dict[str, Any]:
+    fix, parent = family["fixed_revision"], family["vulnerable_revision"]
+    tests = [p for s, p in files if s != "D" and PY_TEST_FILE.search(p)]
+    out["regression_tests"] = tests
+    if not tests:
+        out["verification"] = {"status": "no_regression_test", "reason": "fix_changes_no_python_test_file"}
+        return out
+    shutil.rmtree(work, ignore_errors=True)
+    vul, fixed = work / "vulnerable", work / "fixed"
+    archive(gitdir, parent, vul)
+    archive(gitdir, fix, fixed)
+    for path in [p for s, p in files if PY_TEST_FILE.search(p) or "/fixtures/" in f"/{p}" or "/testdata/" in f"/{p}"]:
+        src, dst = fixed / path, vul / path
+        if src.is_file():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+        elif dst.exists():
+            dst.unlink()
+    projects = {py_project(fixed, t) for t in tests}
+    if len(projects) != 1:
+        out["verification"] = {"status": "incomplete", "reason": "test_project_not_unique"}
+        return out
+    project = projects.pop()
+    requirements = py_requirements(fixed / project)
+    wheels = WHEELS / hashlib.sha256(json.dumps(requirements).encode()).hexdigest()[:16]
+    out.update(project=project, runner="pytest", requirements=len(requirements))
+    out["install"] = download_wheels(requirements, wheels)
+    if not out["install"]["ok"]:
+        out["verification"] = {"status": "incomplete", "reason": "wheel_download_failed"}
+        return out
+    for tree in (vul, fixed, wheels):
+        subprocess.run(["chmod", "-R", "a+rX", str(tree)], capture_output=True)
+    probe(fixed)
+    out["vulnerable_run"] = run_py_tests(vul, wheels, project, requirements, tests)
+    out["fixed_run"] = run_py_tests(fixed, wheels, project, requirements, tests)
+    verdict = verify.classify(out["vulnerable_run"], out["fixed_run"], "framework")
+    if verdict["status"] == "verified_property_difference" and PY_API_ERROR.search(out["vulnerable_run"]["output_tail"]):
+        verdict = {"status": "incomplete", "reason": "vulnerable_failure_is_api_error", "poc_kind": "framework"}
+    out["verification"] = verdict
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
 # One family
 # ---------------------------------------------------------------------------------------------
 def outcome_path(family: dict[str, Any]) -> Path:
@@ -451,6 +603,9 @@ def verify_family(family: dict[str, Any], log=print) -> dict[str, Any]:
         if family["ecosystem"] == "npm":
             out["image"] = NODE_IMAGE
             return verify_js_family(family, out, gitdir, files, work)
+        if family["ecosystem"] == "PyPI":
+            out["image"] = PY_IMAGE
+            return verify_py_family(family, out, gitdir, files, work)
         tests = changed_go_tests(gitdir, parent, fix, files)
         out["regression_tests"] = tests
         if not tests:
@@ -557,8 +712,9 @@ def reclassify(log=print) -> int:
             outcome[side]["analysis"] = verify.analyze_output(outcome[side]["output_tail"])
         before = outcome["verification"]
         verdict = verify.classify(outcome["vulnerable_run"], outcome["fixed_run"], "framework")
+        guard = PY_API_ERROR if outcome.get("runner") == "pytest" else API_ERROR
         if (outcome.get("runner") and verdict["status"] == "verified_property_difference"
-                and API_ERROR.search(outcome["vulnerable_run"]["output_tail"])):
+                and guard.search(outcome["vulnerable_run"]["output_tail"])):
             verdict = {"status": "incomplete", "reason": "vulnerable_failure_is_api_error", "poc_kind": "framework"}
         outcome["verification"] = verdict
         changed += before.get("status") != verdict["status"]

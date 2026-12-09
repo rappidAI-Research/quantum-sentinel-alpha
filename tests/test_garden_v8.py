@@ -189,3 +189,71 @@ def test_selection_deduplicates_by_advisory_and_near_duplicate_code(monkeypatch)
 
 def test_context_extraction_is_reused_unchanged():
     assert cx.VERSION == "ess-context-v1" and semantic.TIER_WEIGHTS == {"A": 1.0, "B": 0.75, "C": 0.4}
+
+
+def _pair_record(fid, decision, lines):
+    code = "\n".join(f"{i:>2} | x = {i}" for i in range(1, lines + 1))
+    return {"record_id": f"{fid}:{decision}", "family_id": fid, "task": "detection", "decision": decision,
+            "pair_id": f"{fid}:A", "messages": [{"role": "system", "content": "s"},
+                                                {"role": "user", "content": "Code:\n" + code}, {"role": "assistant", "content": "{}"}]}
+
+
+def test_ranking_pairs_carry_no_length_signal():
+    records = []
+    for i in range(6):  # vulnerable shorter
+        records += [_pair_record(f"s{i}", "finding", 5), _pair_record(f"s{i}", "no_finding", 9)]
+    for i in range(2):  # vulnerable longer
+        records += [_pair_record(f"l{i}", "finding", 9), _pair_record(f"l{i}", "no_finding", 5)]
+    records += [_pair_record("e0", "finding", 7), _pair_record("e0", "no_finding", 7)]
+    report = assemble.balance_pairs(records)
+    assert report == {"pairs": 9, "vulnerable_shorter": 6, "vulnerable_longer": 2, "equal_length": 1, "kept_for_ranking": 5}
+    paired = {r["pair_id"] for r in records if r["pair_id"]}
+    assert len(paired) == 5 and len(records) == 18  # nothing dropped; 4 pairs became unpaired SFT examples
+    shorter = sum(p.startswith("s") for p in paired)
+    assert shorter == sum(p.startswith("l") for p in paired) == 2
+
+
+def test_committed_family_metadata_holds_no_code():
+    family = {"family_id": "f", "records": [{"messages": []}],
+              "mechanism": {"tier_b": True, "new_guards": ["the call to Run is nested under `if !isSafe(path)`"],
+                            "new_safeguards": ["Clean"], "removed_sinks": [], "sink_classes": ["path"],
+                            "consistent_sinks": ["Join"]}}
+    public = assemble.public_family(family)
+    assert "records" not in public and "isSafe" not in json.dumps(public)
+    assert public["mechanism"]["new_guards"] == 1 and len(public["mechanism"]["new_guards_sha256"][0]) == 64
+
+
+def test_teacher_answers_are_validated_against_evidence_not_agreement(monkeypatch):
+    from sentinel.garden.v8 import teacher
+    record = {"messages": [{"role": "system", "content": "s"},
+                           {"role": "user", "content": "Code:\n 1 | def run(name):\n 2 |     os.system(name)"},
+                           {"role": "assistant", "content": json.dumps({"decision": "finding", "cwe": "CWE-78",
+                                                                        "start_line": 2, "end_line": 2, "evidence": "x"})}]}
+    good = {k: [] for k in teacher.FIELDS} | {"decision": "finding", "cwe": "CWE-78", "locations": [[2, 2]],
+                                              "security_property": "run must not allow command injection"}
+    assert teacher.validate(json.dumps(good), record) == {"accepted": True, "problems": []}
+    wrong = {**good, "decision": "no_finding"}
+    assert "decision_contradicts_verified_label" in teacher.validate(json.dumps(wrong), record)["problems"]
+    invented = {**good, "data_flow": ["`sanitize_cmd` is bypassed at line 7"]}
+    problems = teacher.validate(json.dumps(invented), record)["problems"]
+    assert "cites_invisible_lines" in problems and any(p.startswith("names_") for p in problems)
+    monkeypatch.delenv(teacher.APPROVAL, raising=False)
+    with pytest.raises(SystemExit, match="GARDEN_V8_TEACHER_APPROVED"):
+        teacher.main(["send", "--provider", "anthropic/claude-opus-5-5"])
+
+
+def test_committed_v8_export_is_consistent_with_its_metadata():
+    manifest = json.loads((common.DATA / "export_manifest.json").read_text())
+    stats = json.loads((common.DATA / "stats.json").read_text())
+    assert set(manifest["files"]) == {"train.jsonl", "validation.jsonl"}
+    assert sum(f["records"] for f in manifest["files"].values()) == len(manifest["records"])
+    families = [json.loads(l) for l in (common.DATA / "families.jsonl").read_text().splitlines()]
+    approved = [f for f in families if f["rights"]["pool"] == "approved"]
+    assert len(approved) == stats["approved"]["families"]
+    assert all(f["split"] in ("train", "validation") and f["tier"] in "ABC" for f in families)
+    assert not any(common.pilot_excluded(c, f["repository_key"]) for f in families for c in f["cves"] or [None])
+    frozen = json.loads((common.DATA / "eval_families.json").read_text())
+    assert frozen["frozen_before_training"] and set(frozen["families"]) == {f["family_id"] for f in families
+                                                                            if f["split"] == "validation"}
+    for f in families:  # tier A only with an executable verification on record
+        assert (f["tier"] == "A") == (f["verification"]["status"] == "verified_property_difference")

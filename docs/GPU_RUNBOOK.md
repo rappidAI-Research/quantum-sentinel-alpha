@@ -1724,3 +1724,33 @@ bash scripts/ess_aws.sh report
 
 - **Teacher arm:** prepared only. `bash scripts/ess_aws.sh teacher-requests` writes the prompts locally and prints a cost estimate. Sending them needs `ESS1_TEACHER_APPROVED=1` and a separately approved provider and model; Garden code never enters these requests.
 - **Share:** `runs/ess/ess1/shareable.json`.
+
+## Sentinel Garden v8 — verified dataset and detection-first training
+
+See [the dataset](GARDEN_V8.md) and [the training architecture](GARDEN_V8_TRAINING.md).
+
+1. Rebuild the code-bearing export from the committed metadata. This uses git by commit SHA, PatchEval images by digest (export only, never started) and the pure-Python patch applier, and must reproduce `data/garden/v8/export_manifest.json` byte for byte. It is CPU-only and needs Docker for the image export and `ESS_TOKENIZER_JSON` (the pinned foundation `tokenizer.json`).
+
+```bash
+bash scripts/garden_v8_aws.sh materialize
+```
+
+2. Plan both arms (CPU). They must show the same optimizer steps and no overlength drops.
+
+```bash
+bash scripts/garden_v8_aws.sh plan --arm primary
+```
+
+```bash
+bash scripts/garden_v8_aws.sh plan --arm control
+```
+
+3. Train after separate owner approval. Each arm runs under its own wall-time and cost ledger (default 8 h, ceiling 12 h) and resumes from the last checkpoint.
+
+```bash
+GARDEN_V8_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh train --arm primary
+```
+
+```bash
+GARDEN_V8_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh train --arm control
+```

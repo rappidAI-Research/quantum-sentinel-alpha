@@ -49,7 +49,7 @@
   "length_bias": {
    "code_lines_auc_shorter_is_vulnerable": 0.5418170217326138,
    "prompt_chars_auc_shorter_is_vulnerable": 0.5227719095336182,
-   "within_pair_shorter_is_vulnerable": 0.7944483485593816
+   "within_pair_shorter_is_vulnerable": 0.5
   },
   "lexical_baseline_lofo_auc": 0.549057275588428,
   "max_families_per_repository": 11,
@@ -120,7 +120,7 @@
   "length_bias": {
    "code_lines_auc_shorter_is_vulnerable": 0.5351239669421488,
    "prompt_chars_auc_shorter_is_vulnerable": 0.5306473829201102,
-   "within_pair_shorter_is_vulnerable": 0.7651515151515151
+   "within_pair_shorter_is_vulnerable": 0.5
   },
   "lexical_baseline_lofo_auc": 0.5130853994490359,
   "max_families_per_repository": 11,
@@ -142,6 +142,40 @@
   }
  },
  "evidence_regrounded": 145,
+ "pair_balance": {
+  "approved": {
+   "train": {
+    "equal_length": 413,
+    "kept_for_ranking": 585,
+    "pairs": 1423,
+    "vulnerable_longer": 86,
+    "vulnerable_shorter": 924
+   },
+   "validation": {
+    "equal_length": 42,
+    "kept_for_ranking": 62,
+    "pairs": 132,
+    "vulnerable_longer": 10,
+    "vulnerable_shorter": 80
+   }
+  },
+  "rights_pending": {
+   "train": {
+    "equal_length": 34,
+    "kept_for_ranking": 46,
+    "pairs": 83,
+    "vulnerable_longer": 6,
+    "vulnerable_shorter": 43
+   },
+   "validation": {
+    "equal_length": 4,
+    "kept_for_ranking": 4,
+    "pairs": 6,
+    "vulnerable_longer": 0,
+    "vulnerable_shorter": 2
+   }
+  }
+ },
  "rights_pending": {
   "advisory_identifiers_in_inputs": 0,
   "comments_blanked": 124,
@@ -189,7 +223,7 @@
   "length_bias": {
    "code_lines_auc_shorter_is_vulnerable": 0.5443757101376089,
    "prompt_chars_auc_shorter_is_vulnerable": 0.5213356899381392,
-   "within_pair_shorter_is_vulnerable": 0.7191011235955056
+   "within_pair_shorter_is_vulnerable": 0.5
   },
   "lexical_baseline_lofo_auc": 0.5005681100871102,
   "max_families_per_repository": 3,

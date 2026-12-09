@@ -105,6 +105,7 @@ FAILED_TESTS = {
 SUMMARIES = {
     "jest": re.compile(r"^Tests:\s+(.*\d+ total)", re.M),
     "pytest": re.compile(r"^=+ (.*?(?:passed|failed|error).*?) in [\d.]+s", re.M),
+    "pytest_quiet": re.compile(r"^(\d+ (?:passed|failed|errors?)\b[^\n=]*?) in [\d.]+s", re.M),
     "unittest": re.compile(r"^Ran (\d+) tests?", re.M),
     "go_ok": re.compile(r"^ok\s+\S+", re.M),
     "go_fail": re.compile(r"^FAIL\s+\S+", re.M),
