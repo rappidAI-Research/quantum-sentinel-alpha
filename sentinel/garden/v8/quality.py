@@ -29,9 +29,14 @@ GUARANTEED = ("contradictory_identical_inputs", "corrected_evidence_cites_line_a
 
 @functools.lru_cache(maxsize=1)
 def _weakness_names() -> tuple[str, ...]:
+    from sentinel.ess.patcheval import SourceError
     from sentinel.garden.v8 import factory
 
-    return tuple(sorted({n for n in factory._cwe_names().values() if n}, key=len, reverse=True))
+    try:
+        names = factory._cwe_names()
+    except SourceError:  # no PatchEval source on this host (e.g. CI unit tests): the committed MITRE names
+        names = factory.mitre_cwe_names()
+    return tuple(sorted({n for n in names.values() if n}, key=len, reverse=True))
 
 
 def without_weakness_names(text: str | None) -> str | None:

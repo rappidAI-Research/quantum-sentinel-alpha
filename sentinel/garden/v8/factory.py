@@ -59,11 +59,16 @@ def _budget() -> corpus.Budget:
     return corpus.Budget(Path(os.environ["ESS_TOKENIZER_JSON"]))
 
 
+def mitre_cwe_names() -> dict[str, str]:
+    """The committed MITRE CWE names (identifiers and names only)."""
+    return dict(json.loads((common.DATA / "cwe_names.json").read_text())["names"])
+
+
 def _cwe_names() -> dict[str, str]:
     """CWE names for evidence sentences: PatchEval's own names, then the MITRE CWE list for every other CWE
     (data/garden/v8/cwe_names.json, identifiers and names only), so no sentence falls back to "the weakness"
     for a known CWE."""
-    names = json.loads((common.DATA / "cwe_names.json").read_text())["names"]
+    names = mitre_cwe_names()
     for row in patcheval.load():
         for cwe, info in row["cwe_info"].items():
             if info.get("name"):
