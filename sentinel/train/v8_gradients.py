@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -184,7 +183,8 @@ def run(tokenizer_dir: Path | None, *, export_dir: Path | None = None, manifest:
         tagged = [e for e in tagged if len(e.input_ids) <= max_tokens and e.pair_id not in too_long]
     small, small_ids, vocab = compact(tagged, ids)
     accumulation, seed = config.training.gradient_accumulation_steps, config.training.seed
-    report: dict[str, Any] = {"model": "tiny Qwen3.5 architecture (4 layers, hidden 64), compact vocabulary",
+    report: dict[str, Any] = {"export_manifest_sha256": data.garden_v8["export_manifest_sha256"],
+                              "model": "tiny Qwen3.5 architecture (4 layers, hidden 64), compact vocabulary",
                               "vocabulary": vocab, "examples": len(small), "max_tokens": max_tokens,
                               "objective": dict(vars(config.objective)), "by_semantic_factor": {}}
     for factor in semantic_factors:

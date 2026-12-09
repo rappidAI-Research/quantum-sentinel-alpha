@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import re
 import statistics
 from collections import Counter, defaultdict
@@ -19,7 +18,7 @@ from typing import Any
 
 from sentinel.ess import ess1, overlap
 from sentinel.garden import code as garden_code
-from sentinel.garden.v8 import common, factory, quality
+from sentinel.garden.v8 import common, factory, quality, semantic
 
 EXPORT = common.RUNS / "export"
 EXPORT_VERSION = "sentinel-garden-v8-export-1"
@@ -129,8 +128,7 @@ def grounding_fix(record: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         return record, False
     reply = json.loads(record["messages"][-1]["content"])
     visible = record["messages"][1]["content"]
-    check = ess1.unsupported_claims(reply.get("evidence"), visible)
-    if check["unsupported"] == 0:
+    if quality.unsupported(reply.get("evidence"), visible) == 0:
         return record, False
     reply["evidence"] = {"finding": "The changed lines lack an effective safeguard for the reported weakness.",
                          "no_finding": "The relevant input is handled safely within the supplied scope.",
@@ -196,9 +194,11 @@ def audit(records: list[dict[str, Any]], decisions: dict[str, str], families: li
                for p in matched]
     by_family = Counter(r["family_id"] for r in det)
     by_repo = Counter(f["repository_key"] for f in families)
-    words = {d: statistics.mean([len(_FIX_WORDS.findall(" ".join(l for l in _code(r).split("\n")
-                                                                       if l.split("| ", 1)[-1].lstrip().startswith(("#", "//", "/*", "*")))))
-                                 for r in det if r["decision"] == d] or [0]) for d in ("finding", "no_finding")}
+    def comments(r: dict[str, Any]) -> str:  # comment lines, block-comment interiors and docstrings included
+        rows = [re.sub(r"^\s*\d+ \| ?", "", line, count=1) for line in _code(r).split("\n")]
+        return " ".join(line for line, flag in zip(rows, semantic.comment_lines(r["language"], "\n".join(rows))) if flag)
+    words = {d: statistics.mean([len(_FIX_WORDS.findall(comments(r))) for r in det if r["decision"] == d] or [0])
+             for d in ("finding", "no_finding")}
     advisory_ids = sum(len(_ADVISORY.findall(r["messages"][1]["content"])) for r in records)
     lex = ess1.lexical_scores([{"item_id": r["record_id"], "code": _code(r), "context": None} for r in pos + neg],
                               {r["record_id"]: {"family_id": r["family_id"], "decision": r["decision"]} for r in pos + neg}) \
@@ -217,8 +217,11 @@ def audit(records: list[dict[str, Any]], decisions: dict[str, str], families: li
         "advisory_identifiers_in_inputs": advisory_ids,
         "comments_blanked": sum(r.get("comments_blanked", 0) for r in det),
         "evidence_regrounded": sum(r.get("evidence_regrounded", False) for r in det),
-        "missing_context_rate": sum(r["condition"] == "A_isolated" for r in det) and
-        round(1 - sum(r["condition"] == "B_context" for r in det) / max(1, sum(r["condition"] == "A_isolated" for r in det)), 3),
+        # share of (family, variant) items without a B_context record (no context, or one-sided context)
+        "missing_context_rate": round(1 - len({(r["family_id"], r["variant"]) for r in det if r["condition"] == "B_context"})
+                                      / max(1, len({(r["family_id"], r["variant"]) for r in det})), 3),
+        "isolated_condition_rate": round(len({(r["family_id"], r["variant"]) for r in det if r["condition"] == "A_isolated"})
+                                         / max(1, len({(r["family_id"], r["variant"]) for r in det})), 3),
         "max_records_per_family": max(by_family.values()) if by_family else 0,
         "max_families_per_repository": max(by_repo.values()) if by_repo else 0,
         "repositories": len(by_repo),

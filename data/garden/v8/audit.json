@@ -1,256 +1,359 @@
 {
  "approved": {
   "advisory_identifiers_in_inputs": 0,
-  "comments_blanked": 1025,
+  "comments_blanked": 1011,
   "cwes": {
-   "CWE-1321": 108,
-   "CWE-1333": 44,
-   "CWE-20": 40,
-   "CWE-200": 51,
-   "CWE-22": 138,
+   "CWE-1321": 99,
+   "CWE-1333": 43,
+   "CWE-20": 34,
+   "CWE-200": 50,
+   "CWE-22": 124,
    "CWE-285": 14,
    "CWE-287": 35,
    "CWE-295": 12,
-   "CWE-347": 20,
-   "CWE-352": 16,
-   "CWE-400": 66,
+   "CWE-347": 19,
+   "CWE-352": 15,
+   "CWE-400": 61,
    "CWE-476": 12,
-   "CWE-522": 12,
-   "CWE-532": 22,
-   "CWE-601": 54,
-   "CWE-74": 16,
-   "CWE-77": 41,
-   "CWE-770": 30,
-   "CWE-78": 31,
-   "CWE-79": 129,
+   "CWE-522": 10,
+   "CWE-532": 20,
+   "CWE-601": 48,
+   "CWE-73": 12,
+   "CWE-74": 15,
+   "CWE-77": 38,
+   "CWE-770": 27,
+   "CWE-78": 25,
+   "CWE-79": 121,
    "CWE-862": 14,
-   "CWE-863": 16,
-   "CWE-89": 24,
-   "CWE-918": 22,
-   "CWE-94": 38
+   "CWE-89": 23,
+   "CWE-918": 19,
+   "CWE-94": 32
   },
   "decisions": {
-   "abstain": 735,
-   "finding": 1445,
-   "no_finding": 1445
+   "abstain": 717,
+   "finding": 1330,
+   "no_finding": 1331
   },
-  "detection_records": 3625,
-  "evidence_regrounded": 132,
+  "detection_records": 3378,
+  "evidence_regrounded": 14,
   "fix_vocabulary_in_comments_mean": {
-   "finding": 0.02629757785467128,
-   "no_finding": 0.02629757785467128
+   "finding": 0.029323308270676692,
+   "no_finding": 0.029301277235161533
   },
+  "isolated_condition_rate": 0.896,
   "languages": {
-   "go": 1063,
-   "javascript": 890,
-   "python": 1117,
-   "typescript": 555
+   "go": 995,
+   "javascript": 818,
+   "python": 1056,
+   "typescript": 509
   },
   "length_bias": {
-   "code_lines_auc_shorter_is_vulnerable": 0.5418388189796578,
-   "prompt_chars_auc_shorter_is_vulnerable": 0.5227880413309227,
+   "code_lines_auc_shorter_is_vulnerable": 0.5426597108850263,
+   "prompt_chars_auc_shorter_is_vulnerable": 0.5221855352129384,
    "within_pair_shorter_is_vulnerable": 0.5
   },
-  "lexical_baseline_lofo_auc": 0.5487467822463812,
+  "lexical_baseline_lofo_auc": 0.5527129243092705,
   "max_families_per_repository": 12,
   "max_records_per_family": 6,
-  "missing_context_rate": 0.026,
-  "records": 7250,
-  "repositories": 598,
+  "missing_context_rate": 0.024,
+  "records": 6756,
+  "repositories": 591,
   "selection": {
    "excluded:near_duplicate_of": 5,
-   "excluded:same_advisory_as": 17,
-   "kept:": 874,
-   "rejected:contradictory_executable_evidence": 9,
+   "excluded:same_advisory_as": 23,
+   "kept:": 860,
+   "rejected:contradictory_executable_evidence": 10,
+   "rejected:decisive_change_outside_visible_input": 21,
    "rejected:no_cwe_label": 19,
-   "rejected:not_acquired": 38,
+   "rejected:not_acquired": 24,
    "rejected:target_exceeds_150_lines": 3
   },
   "tiers": {
-   "A": 466,
-   "B": 1305,
-   "C": 1854
+   "A": 504,
+   "B": 1158,
+   "C": 1716
   }
  },
  "approved_validation": {
   "advisory_identifiers_in_inputs": 0,
-  "comments_blanked": 138,
+  "comments_blanked": 126,
   "cwes": {
    "CWE-116": 4,
    "CWE-1321": 6,
-   "CWE-1333": 8,
-   "CWE-1336": 2,
+   "CWE-1333": 6,
    "CWE-184": 2,
    "CWE-20": 6,
-   "CWE-203": 4,
-   "CWE-22": 18,
+   "CWE-203": 3,
+   "CWE-22": 16,
    "CWE-269": 4,
    "CWE-287": 6,
-   "CWE-306": 2,
+   "CWE-319": 2,
    "CWE-347": 2,
    "CWE-352": 2,
    "CWE-377": 2,
+   "CWE-395": 2,
    "CWE-400": 2,
    "CWE-476": 4,
    "CWE-502": 4,
-   "CWE-601": 2,
    "CWE-639": 2,
+   "CWE-706": 2,
    "CWE-770": 2,
-   "CWE-78": 4,
+   "CWE-78": 3,
    "CWE-79": 10,
    "CWE-862": 5,
-   "CWE-863": 4,
-   "CWE-94": 8
+   "CWE-863": 3,
+   "CWE-94": 7
   },
   "decisions": {
-   "abstain": 66,
-   "finding": 135,
-   "no_finding": 135
+   "abstain": 63,
+   "finding": 123,
+   "no_finding": 122
   },
-  "detection_records": 336,
-  "evidence_regrounded": 9,
+  "detection_records": 308,
+  "evidence_regrounded": 0,
   "fix_vocabulary_in_comments_mean": {
-   "finding": 0,
-   "no_finding": 0
+   "finding": 0.008130081300813009,
+   "no_finding": 0.00819672131147541
   },
+  "isolated_condition_rate": 0.84,
   "languages": {
-   "go": 124,
-   "javascript": 96,
-   "python": 84,
-   "typescript": 32
+   "go": 113,
+   "javascript": 88,
+   "python": 78,
+   "typescript": 29
   },
   "length_bias": {
-   "code_lines_auc_shorter_is_vulnerable": 0.5369272976680384,
-   "prompt_chars_auc_shorter_is_vulnerable": 0.5306721536351166,
+   "code_lines_auc_shorter_is_vulnerable": 0.5301212848194056,
+   "prompt_chars_auc_shorter_is_vulnerable": 0.5260229241636679,
    "within_pair_shorter_is_vulnerable": 0.5
   },
-  "lexical_baseline_lofo_auc": 0.5084224965706448,
+  "lexical_baseline_lofo_auc": 0.5145275223244036,
   "max_families_per_repository": 12,
   "max_records_per_family": 6,
-  "missing_context_rate": 0.012,
-  "records": 672,
-  "repositories": 598,
+  "missing_context_rate": 0.018,
+  "records": 616,
+  "repositories": 591,
   "selection": {
    "excluded:near_duplicate_of": 5,
-   "excluded:same_advisory_as": 17,
-   "kept:": 874,
-   "rejected:contradictory_executable_evidence": 9,
+   "excluded:same_advisory_as": 23,
+   "kept:": 860,
+   "rejected:contradictory_executable_evidence": 10,
+   "rejected:decisive_change_outside_visible_input": 21,
    "rejected:no_cwe_label": 19,
-   "rejected:not_acquired": 38,
+   "rejected:not_acquired": 24,
    "rejected:target_exceeds_150_lines": 3
   },
   "tiers": {
-   "A": 60,
-   "B": 104,
-   "C": 172
+   "A": 58,
+   "B": 95,
+   "C": 155
   }
  },
- "evidence_regrounded": 153,
+ "evidence_regrounded": 14,
  "pair_balance": {
   "approved": {
    "train": {
-    "equal_length": 415,
-    "kept_for_ranking": 591,
-    "pairs": 1445,
-    "vulnerable_longer": 88,
-    "vulnerable_shorter": 942
+    "cells_chars_lines": {
+     "+0,+0": 17,
+     "+0,-1": 1,
+     "+1,+0": 77,
+     "+1,+1": 65,
+     "+1,-1": 24,
+     "-1,+0": 285,
+     "-1,+1": 14,
+     "-1,-1": 846
+    },
+    "kept_for_ranking": 329,
+    "pairs": 1329
    },
    "validation": {
-    "equal_length": 43,
-    "kept_for_ranking": 63,
-    "pairs": 135,
-    "vulnerable_longer": 10,
-    "vulnerable_shorter": 82
+    "cells_chars_lines": {
+     "+0,+0": 4,
+     "+1,+0": 7,
+     "+1,+1": 7,
+     "+1,-1": 1,
+     "-1,+0": 30,
+     "-1,+1": 2,
+     "-1,-1": 71
+    },
+    "kept_for_ranking": 34,
+    "pairs": 122
    }
   },
   "rights_pending": {
    "train": {
-    "equal_length": 44,
-    "kept_for_ranking": 60,
-    "pairs": 136,
-    "vulnerable_longer": 8,
-    "vulnerable_shorter": 84
+    "cells_chars_lines": {
+     "+0,+0": 4,
+     "+1,+0": 1,
+     "+1,+1": 6,
+     "+1,-1": 2,
+     "-1,+0": 35,
+     "-1,-1": 70
+    },
+    "kept_for_ranking": 18,
+    "pairs": 118
    },
    "validation": {
-    "equal_length": 6,
-    "kept_for_ranking": 6,
-    "pairs": 8,
-    "vulnerable_longer": 0,
-    "vulnerable_shorter": 2
+    "cells_chars_lines": {
+     "+1,+0": 2,
+     "-1,+0": 3,
+     "-1,-1": 1
+    },
+    "kept_for_ranking": 4,
+    "pairs": 6
    }
+  }
+ },
+ "quality": {
+  "approved": {
+   "defects": {
+    "abstain_callee_not_called": 0,
+    "cited_line_out_of_range": 0,
+    "contradictory_identical_inputs": 0,
+    "corrected_evidence_cites_line_also_in_vulnerable": 0,
+    "finding_span_on_blank_line": 0,
+    "isolated_pair_with_outside_dependency": 0,
+    "semantic_decision_mismatch": 0,
+    "semantic_self_nested_condition": 0,
+    "unsupported_evidence_identifier": 0,
+    "withheld_marker_in_input": 0
+   },
+   "detection_records": 3686,
+   "evidence_kinds": {
+    "abstain:generic": 14,
+    "abstain:withheld_callee": 766,
+    "finding:localized": 1365,
+    "finding:named_flow": 88,
+    "no_finding:cited_check": 746,
+    "no_finding:generic": 13,
+    "no_finding:localized": 694
+   },
+   "examples": {},
+   "records": 7372
+  },
+  "rights_pending": {
+   "defects": {
+    "abstain_callee_not_called": 0,
+    "cited_line_out_of_range": 0,
+    "contradictory_identical_inputs": 0,
+    "corrected_evidence_cites_line_also_in_vulnerable": 0,
+    "finding_span_on_blank_line": 0,
+    "isolated_pair_with_outside_dependency": 0,
+    "semantic_decision_mismatch": 0,
+    "semantic_self_nested_condition": 0,
+    "unsupported_evidence_identifier": 0,
+    "withheld_marker_in_input": 0
+   },
+   "detection_records": 312,
+   "evidence_kinds": {
+    "abstain:withheld_callee": 64,
+    "finding:localized": 107,
+    "finding:named_flow": 17,
+    "no_finding:cited_check": 74,
+    "no_finding:localized": 50
+   },
+   "examples": {},
+   "records": 624
+  }
+ },
+ "quarantine": {
+  "approved": {
+   "records": [
+    "gv8-pe-cve-2022-1986:corrected:A_isolated",
+    "gv8-pe-cve-2022-1986:corrected:A_isolated:semantic",
+    "gv8-pe-cve-2022-2024:vulnerable:A_isolated",
+    "gv8-pe-cve-2022-2024:vulnerable:A_isolated:semantic",
+    "gv8-rt-09f29f14ac37ef4c:insufficient:A_isolated",
+    "gv8-rt-09f29f14ac37ef4c:insufficient:A_isolated:semantic",
+    "gv8-rt-562334ca61d8b7fa:insufficient:A_isolated",
+    "gv8-rt-562334ca61d8b7fa:insufficient:A_isolated:semantic",
+    "gv8-rt-8eeae8b484bd8d63:corrected:A_isolated",
+    "gv8-rt-8eeae8b484bd8d63:corrected:A_isolated:semantic",
+    "gv8-rt-da70ddeacc66ae01:vulnerable:A_isolated",
+    "gv8-rt-da70ddeacc66ae01:vulnerable:A_isolated:semantic",
+    "gv8-rt-eccb62c30c3bdd0f:insufficient:A_isolated",
+    "gv8-rt-eccb62c30c3bdd0f:insufficient:A_isolated:semantic"
+   ],
+   "unpaired_partners": 4
+  },
+  "rights_pending": {
+   "records": [],
+   "unpaired_partners": 0
   }
  },
  "rights_pending": {
   "advisory_identifiers_in_inputs": 0,
-  "comments_blanked": 168,
+  "comments_blanked": 142,
   "cwes": {
    "CWE-117": 2,
    "CWE-125": 2,
-   "CWE-20": 10,
-   "CWE-200": 4,
-   "CWE-22": 10,
+   "CWE-20": 8,
+   "CWE-200": 3,
+   "CWE-22": 9,
    "CWE-276": 2,
-   "CWE-285": 10,
-   "CWE-287": 6,
-   "CWE-352": 2,
-   "CWE-400": 2,
-   "CWE-444": 2,
-   "CWE-522": 4,
+   "CWE-285": 5,
+   "CWE-287": 4,
+   "CWE-522": 3,
    "CWE-601": 8,
-   "CWE-73": 8,
-   "CWE-74": 4,
-   "CWE-77": 4,
-   "CWE-78": 8,
+   "CWE-613": 2,
+   "CWE-668": 2,
+   "CWE-73": 5,
+   "CWE-732": 2,
+   "CWE-74": 6,
+   "CWE-77": 3,
+   "CWE-78": 6,
    "CWE-79": 6,
    "CWE-835": 2,
    "CWE-862": 2,
-   "CWE-863": 4,
+   "CWE-863": 2,
    "CWE-88": 2,
-   "CWE-89": 10,
-   "CWE-918": 4,
-   "CWE-94": 25
+   "CWE-89": 11,
+   "CWE-918": 6,
+   "CWE-94": 19
   },
   "decisions": {
-   "abstain": 65,
-   "finding": 144,
-   "no_finding": 144
+   "abstain": 64,
+   "finding": 124,
+   "no_finding": 124
   },
-  "detection_records": 353,
-  "evidence_regrounded": 12,
+  "detection_records": 312,
+  "evidence_regrounded": 0,
   "fix_vocabulary_in_comments_mean": {
-   "finding": 0.041666666666666664,
-   "no_finding": 0.041666666666666664
+   "finding": 0.03225806451612903,
+   "no_finding": 0.03225806451612903
   },
+  "isolated_condition_rate": 0.816,
   "languages": {
-   "go": 95,
-   "javascript": 116,
-   "python": 132,
-   "typescript": 10
+   "go": 100,
+   "javascript": 100,
+   "python": 104,
+   "typescript": 8
   },
   "length_bias": {
-   "code_lines_auc_shorter_is_vulnerable": 0.5465856481481481,
-   "prompt_chars_auc_shorter_is_vulnerable": 0.5291521990740741,
+   "code_lines_auc_shorter_is_vulnerable": 0.551151144640999,
+   "prompt_chars_auc_shorter_is_vulnerable": 0.5357049947970863,
    "within_pair_shorter_is_vulnerable": 0.5
   },
-  "lexical_baseline_lofo_auc": 0.48423032407407407,
+  "lexical_baseline_lofo_auc": 0.4866675338189386,
   "max_families_per_repository": 3,
   "max_records_per_family": 6,
-  "missing_context_rate": 0.028,
-  "records": 706,
-  "repositories": 62,
+  "missing_context_rate": 0.023,
+  "records": 624,
+  "repositories": 60,
   "selection": {
    "excluded:near_duplicate_of": 5,
-   "excluded:same_advisory_as": 17,
-   "kept:": 874,
-   "rejected:contradictory_executable_evidence": 9,
+   "excluded:same_advisory_as": 23,
+   "kept:": 860,
+   "rejected:contradictory_executable_evidence": 10,
+   "rejected:decisive_change_outside_visible_input": 21,
    "rejected:no_cwe_label": 19,
-   "rejected:not_acquired": 38,
+   "rejected:not_acquired": 24,
    "rejected:target_exceeds_150_lines": 3
   },
   "tiers": {
-   "A": 207,
-   "B": 76,
-   "C": 70
+   "A": 178,
+   "B": 62,
+   "C": 72
   }
  }
 }

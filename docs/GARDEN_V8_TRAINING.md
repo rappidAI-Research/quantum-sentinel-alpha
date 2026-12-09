@@ -36,7 +36,7 @@ stay few and interpretable.
 | Targets | Evidence-grounded detection replies in the frozen quickeval-review-v2 contract (decision first) | Evaluation parsing and decision scoring stay unchanged |
 | Per-example normalization | Each example's loss is the mean over its own supervised tokens | Long replies do not dominate |
 | Decision-token weight | 10 | As in E2/Q1 (unchanged factor) |
-| Pairwise ranking | `softplus(-(s_vulnerable - s_corrected))` on verified pairs, weight 1.0; a pair is one micro-batch | Targets discrimination directly, threshold-free |
+| Pairwise ranking | `softplus(-(s_vulnerable - s_corrected))` on length-neutral verified pairs, weight 1.0 × the pair's tier weight; a pair is one micro-batch | Targets discrimination directly, threshold-free; `s` = logit(finding) − logit(no_finding) is exactly the evaluation score, and the abstain logit gets no gradient from this term |
 | Tier exposure weights | Per-record `weight` from the export (A 1.0, B 0.75, C 0.4; semantic records carry their own) | Verified evidence counts more than weaker evidence |
 | Abstention | Insufficient-context records kept with decision `abstain` | Explicit supervision for missing context |
 
@@ -90,10 +90,17 @@ Left out on purpose:
 - `configs/train/qlora_qwen35_9b_garden_v8_{primary,control}.yaml`:
   - Qwen3.5-9B with the Q1 NF4 QLoRA settings, LoRA modules and schedule
   - the arms differ only in `run_name`, `output_dir`, `data.garden_v8.arm` and `objective`, checked key by key
+  - observation cadence differs from Q1 only in `eval_every_steps`, `save_every_steps` (50) and
+    `keep_last_checkpoints` (20); the optimization settings are Q1's, checked key by key
+
+The final QA pass (docs/GARDEN_V8_QA.md) audited this objective with CPU gradient tests on a tiny Qwen3.5 model:
+mixed pair/single micro-batch accumulation equals the per-example reference gradient, an interrupted run resumes
+to the same adapter, and the ranking term now carries the pair's tier weight.
 
 ## Readiness checklist
 
-1. The v8 export is materialized and matches `data/garden/v8/export_manifest.json` (`materialize`).
+1. The v8 export is materialized and matches `data/garden/v8/export_manifest.json`, and the evaluation items
+   match `data/garden/v8/eval_inputs_manifest.json` (`materialize`).
 2. `plan --arm primary` and `plan --arm control` show the same optimizer steps, at most 1 % overlength per
    split, and the expected composition by tier, decision, language and CWE.
 3. The Qwen3.5-9B snapshot is present offline; the trainer verifies the pinned revision and kernels.
@@ -119,6 +126,16 @@ GARDEN_V8_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh train --arm primary
 
 ```bash
 GARDEN_V8_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh train --arm control
+```
+
+Evaluation (separate approval; pre-registered checkpoints only, see docs/GARDEN_V8_QA.md and docs/GPU_RUNBOOK.md):
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval --stage v8
+```
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval-cases --arm qwen_v8_primary --cases v8_validation
 ```
 
 - **Budget:** each arm has a ledger in `runs/garden_v8/ledgers/<arm>`, default cap 8 h and ceiling 12 h

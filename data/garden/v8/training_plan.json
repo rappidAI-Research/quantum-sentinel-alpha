@@ -1,96 +1,430 @@
 {
  "control": {
   "composition": {
+   "cwe": {
+    "CWE-113": 4,
+    "CWE-116": 10,
+    "CWE-1188": 8,
+    "CWE-119": 4,
+    "CWE-120": 8,
+    "CWE-1236": 4,
+    "CWE-1240": 4,
+    "CWE-125": 12,
+    "CWE-1283": 4,
+    "CWE-1284": 8,
+    "CWE-1285": 4,
+    "CWE-1287": 2,
+    "CWE-1289": 2,
+    "CWE-129": 16,
+    "CWE-130": 4,
+    "CWE-1321": 197,
+    "CWE-1333": 86,
+    "CWE-1336": 6,
+    "CWE-1385": 4,
+    "CWE-168": 4,
+    "CWE-172": 4,
+    "CWE-173": 4,
+    "CWE-177": 6,
+    "CWE-178": 16,
+    "CWE-179": 4,
+    "CWE-183": 4,
+    "CWE-184": 8,
+    "CWE-185": 7,
+    "CWE-190": 12,
+    "CWE-193": 12,
+    "CWE-20": 68,
+    "CWE-200": 100,
+    "CWE-201": 2,
+    "CWE-202": 4,
+    "CWE-203": 16,
+    "CWE-208": 10,
+    "CWE-209": 8,
+    "CWE-212": 2,
+    "CWE-22": 248,
+    "CWE-228": 4,
+    "CWE-23": 4,
+    "CWE-241": 4,
+    "CWE-248": 20,
+    "CWE-266": 8,
+    "CWE-269": 13,
+    "CWE-276": 20,
+    "CWE-280": 8,
+    "CWE-284": 2,
+    "CWE-285": 27,
+    "CWE-287": 70,
+    "CWE-29": 10,
+    "CWE-290": 12,
+    "CWE-294": 4,
+    "CWE-295": 24,
+    "CWE-306": 16,
+    "CWE-307": 6,
+    "CWE-311": 12,
+    "CWE-312": 8,
+    "CWE-327": 8,
+    "CWE-330": 6,
+    "CWE-338": 8,
+    "CWE-345": 4,
+    "CWE-346": 12,
+    "CWE-347": 37,
+    "CWE-348": 4,
+    "CWE-352": 30,
+    "CWE-362": 8,
+    "CWE-367": 8,
+    "CWE-369": 4,
+    "CWE-377": 8,
+    "CWE-379": 4,
+    "CWE-384": 8,
+    "CWE-400": 122,
+    "CWE-402": 4,
+    "CWE-404": 4,
+    "CWE-41": 4,
+    "CWE-434": 6,
+    "CWE-436": 4,
+    "CWE-440": 4,
+    "CWE-441": 4,
+    "CWE-444": 11,
+    "CWE-471": 4,
+    "CWE-476": 24,
+    "CWE-489": 4,
+    "CWE-494": 2,
+    "CWE-502": 20,
+    "CWE-521": 8,
+    "CWE-522": 20,
+    "CWE-532": 39,
+    "CWE-538": 4,
+    "CWE-552": 2,
+    "CWE-573": 4,
+    "CWE-59": 15,
+    "CWE-598": 4,
+    "CWE-601": 96,
+    "CWE-61": 4,
+    "CWE-613": 12,
+    "CWE-617": 8,
+    "CWE-627": 4,
+    "CWE-636": 4,
+    "CWE-639": 12,
+    "CWE-643": 2,
+    "CWE-646": 2,
+    "CWE-662": 4,
+    "CWE-665": 4,
+    "CWE-668": 10,
+    "CWE-669": 4,
+    "CWE-670": 8,
+    "CWE-674": 6,
+    "CWE-681": 4,
+    "CWE-683": 8,
+    "CWE-694": 4,
+    "CWE-696": 4,
+    "CWE-704": 4,
+    "CWE-706": 8,
+    "CWE-73": 24,
+    "CWE-732": 8,
+    "CWE-74": 30,
+    "CWE-754": 8,
+    "CWE-755": 12,
+    "CWE-76": 8,
+    "CWE-77": 76,
+    "CWE-770": 54,
+    "CWE-78": 50,
+    "CWE-787": 4,
+    "CWE-79": 242,
+    "CWE-829": 4,
+    "CWE-834": 4,
+    "CWE-835": 14,
+    "CWE-842": 4,
+    "CWE-862": 28,
+    "CWE-863": 15,
+    "CWE-88": 10,
+    "CWE-89": 45,
+    "CWE-913": 2,
+    "CWE-915": 8,
+    "CWE-918": 38,
+    "CWE-922": 4,
+    "CWE-93": 2,
+    "CWE-939": 4,
+    "CWE-94": 64,
+    "CWE-942": 4,
+    "CWE-95": 8,
+    "CWE-96": 4,
+    "None": 4086
+   },
    "decision": {
-    "abstain": 1465,
-    "finding": 2882,
-    "no_finding": 2885
+    "abstain": 1429,
+    "finding": 2650,
+    "no_finding": 2657
    },
    "language": {
-    "go": 2121,
-    "javascript": 1775,
-    "python": 2230,
-    "typescript": 1106
+    "go": 1983,
+    "javascript": 1631,
+    "python": 2108,
+    "typescript": 1014
    },
    "task": {
-    "detection": 7232
+    "detection": 6736
    },
    "tier": {
-    "A": 930,
-    "B": 2602,
-    "C": 3700
+    "A": 1004,
+    "B": 2306,
+    "C": 3426
    }
+  },
+  "control_repeat": {
+   "detection_records": 3378,
+   "examples_per_epoch": 6736,
+   "full_repeats": 1,
+   "partial_repeat_examples": 3358
   },
   "dropped_overlength": {
    "train": [],
    "validation": []
   },
   "effective_exposure_by_tier": {
-   "A": 26702.0,
-   "B": 75471.0,
-   "C": 106784.0
+   "A": 28533.0,
+   "B": 66593.0,
+   "C": 98679.0
   },
   "estimate": {
-   "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example (1306)",
+   "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example (1332)",
    "hourly_usd": 1.861,
-   "hours": 3.6,
-   "seconds": 12956.7,
-   "usd": 6.7
+   "hours": 3.42,
+   "seconds": 12322.2,
+   "usd": 6.37
   },
-  "expected_token_loss_share": {
-   "detection:A": 0.1286,
-   "detection:B": 0.3598,
-   "detection:C": 0.5116
-  },
-  "export_manifest_sha256": "2fe03d84eb7b22672064a5a526a09945eed8e791d5a0eef062e2dbeb1f7f051b",
-  "optimizer_steps": 903,
-  "pairs_in_train": 0,
-  "supervised_tokens": 208957,
-  "supervised_tokens_by": {
+  "example_weight_share": {
    "decision": {
-    "abstain": 27835,
-    "finding": 126307,
-    "no_finding": 54815
+    "abstain": 0.2121,
+    "finding": 0.3934,
+    "no_finding": 0.3944
+   },
+   "language": {
+    "go": 0.2944,
+    "javascript": 0.2421,
+    "python": 0.3129,
+    "typescript": 0.1505
    },
    "task": {
-    "detection": 208957
+    "detection": 1.0
+   },
+   "task:tier": {
+    "detection:A": 0.149,
+    "detection:B": 0.3423,
+    "detection:C": 0.5086
    },
    "tier": {
-    "A": 26702,
-    "B": 75471,
-    "C": 106784
+    "A": 0.149,
+    "B": 0.3423,
+    "C": 0.5086
    }
   },
-  "total_tokens": 9445252,
-  "train_examples": 7232,
+  "export_manifest_sha256": "35c10bc7d3b59f3e6c2a00894fb6ec4e4c6b8bd79374986d1a013983bec96bbf",
+  "max_family_weight_share": 0.00178,
+  "optimizer_steps": 842,
+  "pair_padding_fraction": 0.0,
+  "pairs_in_train": 0,
+  "ranking_weight_by_tier": {},
+  "readiness_sha256": "4e5fd2bd8589f722f511299b452fd01e7fe0953e8068917220962024037f20e7",
+  "supervised_tokens": 193805,
+  "supervised_tokens_by": {
+   "decision": {
+    "abstain": 27151,
+    "finding": 116171,
+    "no_finding": 50483
+   },
+   "task": {
+    "detection": 193805
+   },
+   "tier": {
+    "A": 28533,
+    "B": 66593,
+    "C": 98679
+   }
+  },
+  "total_tokens": 8972764,
+  "train_examples": 6736,
   "unique_families": {
-   "train": 733,
+   "train": 721,
    "validation": 68
   },
-  "validation_examples": 336
+  "validation": {
+   "basis": "forward-only validation tokens / (4 x training tokens per step): an estimate, not a measurement",
+   "estimated_overhead_fraction": 0.086,
+   "estimated_step_equivalents_per_evaluation": 4.54,
+   "evaluations": 16,
+   "examples": 308,
+   "tokens": 386726
+  },
+  "validation_examples": 308
  },
  "primary": {
   "composition": {
+   "cwe": {
+    "CWE-113": 2,
+    "CWE-116": 5,
+    "CWE-1188": 4,
+    "CWE-119": 2,
+    "CWE-120": 4,
+    "CWE-1236": 2,
+    "CWE-1240": 2,
+    "CWE-125": 6,
+    "CWE-1283": 2,
+    "CWE-1284": 4,
+    "CWE-1285": 2,
+    "CWE-1287": 1,
+    "CWE-1289": 1,
+    "CWE-129": 8,
+    "CWE-130": 2,
+    "CWE-1321": 99,
+    "CWE-1333": 43,
+    "CWE-1336": 3,
+    "CWE-1385": 2,
+    "CWE-168": 2,
+    "CWE-172": 2,
+    "CWE-173": 2,
+    "CWE-177": 3,
+    "CWE-178": 8,
+    "CWE-179": 2,
+    "CWE-183": 2,
+    "CWE-184": 4,
+    "CWE-185": 4,
+    "CWE-190": 6,
+    "CWE-193": 6,
+    "CWE-20": 34,
+    "CWE-200": 50,
+    "CWE-201": 1,
+    "CWE-202": 2,
+    "CWE-203": 8,
+    "CWE-208": 5,
+    "CWE-209": 4,
+    "CWE-212": 1,
+    "CWE-22": 124,
+    "CWE-228": 2,
+    "CWE-23": 2,
+    "CWE-241": 2,
+    "CWE-248": 10,
+    "CWE-266": 4,
+    "CWE-269": 7,
+    "CWE-276": 10,
+    "CWE-280": 4,
+    "CWE-284": 1,
+    "CWE-285": 14,
+    "CWE-287": 35,
+    "CWE-29": 5,
+    "CWE-290": 6,
+    "CWE-294": 2,
+    "CWE-295": 12,
+    "CWE-306": 8,
+    "CWE-307": 3,
+    "CWE-311": 6,
+    "CWE-312": 4,
+    "CWE-327": 4,
+    "CWE-330": 3,
+    "CWE-338": 4,
+    "CWE-345": 2,
+    "CWE-346": 6,
+    "CWE-347": 19,
+    "CWE-348": 2,
+    "CWE-352": 15,
+    "CWE-362": 4,
+    "CWE-367": 4,
+    "CWE-369": 2,
+    "CWE-377": 4,
+    "CWE-379": 2,
+    "CWE-384": 4,
+    "CWE-400": 61,
+    "CWE-402": 2,
+    "CWE-404": 2,
+    "CWE-41": 2,
+    "CWE-434": 3,
+    "CWE-436": 2,
+    "CWE-440": 2,
+    "CWE-441": 2,
+    "CWE-444": 6,
+    "CWE-471": 2,
+    "CWE-476": 12,
+    "CWE-489": 2,
+    "CWE-494": 1,
+    "CWE-502": 10,
+    "CWE-521": 4,
+    "CWE-522": 10,
+    "CWE-532": 20,
+    "CWE-538": 2,
+    "CWE-552": 1,
+    "CWE-573": 2,
+    "CWE-59": 8,
+    "CWE-598": 2,
+    "CWE-601": 48,
+    "CWE-61": 2,
+    "CWE-613": 6,
+    "CWE-617": 4,
+    "CWE-627": 2,
+    "CWE-636": 2,
+    "CWE-639": 6,
+    "CWE-643": 1,
+    "CWE-646": 1,
+    "CWE-662": 2,
+    "CWE-665": 2,
+    "CWE-668": 5,
+    "CWE-669": 2,
+    "CWE-670": 4,
+    "CWE-674": 3,
+    "CWE-681": 2,
+    "CWE-683": 4,
+    "CWE-694": 2,
+    "CWE-696": 2,
+    "CWE-704": 2,
+    "CWE-706": 4,
+    "CWE-73": 12,
+    "CWE-732": 4,
+    "CWE-74": 15,
+    "CWE-754": 4,
+    "CWE-755": 6,
+    "CWE-76": 4,
+    "CWE-77": 38,
+    "CWE-770": 27,
+    "CWE-78": 25,
+    "CWE-787": 2,
+    "CWE-79": 121,
+    "CWE-829": 2,
+    "CWE-834": 2,
+    "CWE-835": 7,
+    "CWE-842": 2,
+    "CWE-862": 14,
+    "CWE-863": 8,
+    "CWE-88": 5,
+    "CWE-89": 23,
+    "CWE-913": 1,
+    "CWE-915": 4,
+    "CWE-918": 19,
+    "CWE-922": 2,
+    "CWE-93": 1,
+    "CWE-939": 2,
+    "CWE-94": 32,
+    "CWE-942": 2,
+    "CWE-95": 4,
+    "CWE-96": 2,
+    "None": 2048,
+    "n/a": 3378
+   },
    "decision": {
-    "None": 3625,
-    "abstain": 735,
-    "finding": 1445,
-    "no_finding": 1445
+    "None": 3378,
+    "abstain": 717,
+    "finding": 1330,
+    "no_finding": 1331
    },
    "language": {
-    "go": 2126,
-    "javascript": 1780,
-    "python": 2234,
-    "typescript": 1110
+    "go": 1990,
+    "javascript": 1636,
+    "python": 2112,
+    "typescript": 1018
    },
    "task": {
-    "detection": 3625,
-    "semantic": 3625
+    "detection": 3378,
+    "semantic": 3378
    },
    "tier": {
-    "A": 932,
-    "B": 2610,
-    "C": 3708
+    "A": 1008,
+    "B": 2316,
+    "C": 3432
    }
   },
   "dropped_overlength": {
@@ -98,52 +432,91 @@
    "validation": []
   },
   "effective_exposure_by_tier": {
-   "A": 100014.0,
-   "B": 226570.1,
-   "C": 154906.0
+   "A": 93190.0,
+   "B": 178863.4,
+   "C": 125474.6
   },
   "estimate": {
-   "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example (1369)",
+   "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example (1371)",
    "hourly_usd": 1.861,
-   "hours": 3.77,
-   "seconds": 13583.7,
-   "usd": 7.02
+   "hours": 3.52,
+   "seconds": 12686.3,
+   "usd": 6.56
   },
-  "expected_token_loss_share": {
-   "detection:A": 0.1421,
-   "detection:B": 0.2984,
-   "detection:C": 0.2261,
-   "semantic:A": 0.071,
-   "semantic:B": 0.1492,
-   "semantic:C": 0.1131
-  },
-  "export_manifest_sha256": "2fe03d84eb7b22672064a5a526a09945eed8e791d5a0eef062e2dbeb1f7f051b",
-  "optimizer_steps": 903,
-  "pairs_in_train": 591,
-  "supervised_tokens": 1388838,
-  "supervised_tokens_by": {
+  "example_weight_share": {
    "decision": {
-    "None": 1198931,
-    "abstain": 23755,
-    "finding": 101869,
-    "no_finding": 64283
+    "None": 0.3333,
+    "abstain": 0.1436,
+    "finding": 0.2614,
+    "no_finding": 0.2617
+   },
+   "language": {
+    "go": 0.3283,
+    "javascript": 0.2247,
+    "python": 0.3081,
+    "typescript": 0.139
    },
    "task": {
-    "detection": 189907,
-    "semantic": 1198931
+    "detection": 0.6667,
+    "semantic": 0.3333
+   },
+   "task:tier": {
+    "detection:A": 0.1632,
+    "detection:B": 0.2812,
+    "detection:C": 0.2223,
+    "semantic:A": 0.0816,
+    "semantic:B": 0.1406,
+    "semantic:C": 0.1111
    },
    "tier": {
-    "A": 176354,
-    "B": 535744,
-    "C": 676740
+    "A": 0.2448,
+    "B": 0.4218,
+    "C": 0.3334
    }
   },
-  "total_tokens": 9926914,
-  "train_examples": 7250,
+  "export_manifest_sha256": "35c10bc7d3b59f3e6c2a00894fb6ec4e4c6b8bd79374986d1a013983bec96bbf",
+  "max_family_weight_share": 0.00291,
+  "optimizer_steps": 842,
+  "pair_padding_fraction": 0.00217,
+  "pairs_in_train": 329,
+  "ranking_weight_by_tier": {
+   "A": 38.0,
+   "B": 73.5,
+   "C": 77.2
+  },
+  "readiness_sha256": "2aba5968be43636c630cff7f76a8d89903d6cd53b55169bdfcfe35102ffea6c0",
+  "supervised_tokens": 1128468,
+  "supervised_tokens_by": {
+   "decision": {
+    "None": 966214,
+    "abstain": 23178,
+    "finding": 84517,
+    "no_finding": 54559
+   },
+   "task": {
+    "detection": 162254,
+    "semantic": 966214
+   },
+   "tier": {
+    "A": 162691,
+    "B": 419594,
+    "C": 546183
+   }
+  },
+  "total_tokens": 9265340,
+  "train_examples": 6756,
   "unique_families": {
-   "train": 733,
+   "train": 721,
    "validation": 68
   },
-  "validation_examples": 336
+  "validation": {
+   "basis": "forward-only validation tokens / (4 x training tokens per step): an estimate, not a measurement",
+   "estimated_overhead_fraction": 0.085,
+   "estimated_step_equivalents_per_evaluation": 4.46,
+   "evaluations": 16,
+   "examples": 308,
+   "tokens": 392540
+  },
+  "validation_examples": 308
  }
 }

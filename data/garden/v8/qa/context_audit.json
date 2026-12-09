@@ -1,0 +1,39 @@
+{
+ "changed_families": [],
+ "families_with_outside_definitions": 143,
+ "options": {
+  "constant_limit": 40,
+  "drop_imports_first": true
+ },
+ "profiles": {
+  "ess1": {
+   "blocks_by_role_per_item": {
+    "callee": 1.47,
+    "caller": 0.897,
+    "class": 0.143,
+    "constant": 0.966,
+    "imports": 0.869
+   },
+   "built": 203,
+   "decisive_definitions_visible_in_B": 122,
+   "mean_B_context_chars": 2744.8,
+   "mean_B_prompt_tokens": 1755.8,
+   "of_families_with_outside_definitions": 143
+  },
+  "v8": {
+   "blocks_by_role_per_item": {
+    "callee": 1.466,
+    "caller": 0.919,
+    "class": 0.143,
+    "constant": 1.007,
+    "imports": 0.781
+   },
+   "built": 203,
+   "decisive_definitions_visible_in_B": 124,
+   "mean_B_context_chars": 2819.9,
+   "mean_B_prompt_tokens": 1780.3,
+   "of_families_with_outside_definitions": 143
+  }
+ },
+ "sample_without": 60
+}

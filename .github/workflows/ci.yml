@@ -36,7 +36,7 @@ jobs:
       - run: python -m sentinel.foundation
   inference-cpu:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       OMP_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
@@ -91,3 +91,4 @@ jobs:
       - run: python -m pytest -q tests/test_e3.py tests/test_e3_cd.py tests/test_e3d2.py
       - run: python -m pytest -q tests/test_q.py
       - run: python -m pytest -q tests/test_e2plus_authored_training.py
+      - run: python -m pytest -q tests/test_garden_v8_objective.py

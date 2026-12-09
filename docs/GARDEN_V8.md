@@ -66,50 +66,54 @@ while the verified outcome differs.
     numbers
   - advisory identifiers are redacted
 
-## Current yield (this production pass)
+## Current yield (after the final QA pass)
+
+This section describes the refined export. The v8.0 numbers are kept in `data/garden/v8/reference_v8_0/`.
+Every change and its measurement is in [the QA report](GARDEN_V8_QA.md).
 
 Executed under isolation:
 
-| Source | Processed | Tier A verified | No regression test | Incomplete | Disputed |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Go regression tests (approved) | 176 / 223 | 40 | 113 | 17 | 6 |
-| npm regression tests (approved) | 293 / 352 | 30 | 147 | 102 | 14 |
-| PyPI regression tests (approved) | 174 / 248 | 7 | 81 | 82 | 4 |
-| PatchEval PoCs (eligible) | 105 / 142 | 86 | — | 10 | 9 |
+| Source | Processed | Tier A verified | Status |
+| --- | ---: | ---: | --- |
+| Go regression tests (approved) | 223 / 223 | 53 | complete |
+| npm regression tests (approved) | 352 / 352 | 33 | complete; long-tail runners and installs remain incomplete |
+| PyPI regression tests (approved) | 152 / 248 | 7 | running: import failures re-queued after the test-dependency fix |
+| PatchEval PoCs (eligible) | 127 / 142 | 105 | running |
 
-The pass stopped when the disk guard tripped, so the remaining fixes are pending, not failed. npm and PyPI
-incompletes are mostly dependency installation, unsupported test runners, collection or import failures
-and API-only failures. Only test-level failures count.
+Only test-level failures count.
 
 Corpus (`stats.json`):
 
 | | Families | Tier A | Tier B | Tier C |
 | --- | ---: | ---: | ---: | ---: |
-| Built (965 attempted, 69 rejected) | 896 | 155 | 305 | 436 |
-| **Approved training export** | **801** | **103** | **282** | **416** |
-| Rights pending (kept apart) | 73 | 44 | 15 | 14 |
+| Built (965 attempted, 77 rejected) | 888 | 171 | 292 | 425 |
+| **Approved training export** | **789** | **119** | **269** | **401** |
+| Rights pending (kept apart) | 71 | 43 | 13 | 15 |
 
-- **Approved pool:** 598 repositories and 146 primary CWEs; Go 225, Python 242, JavaScript 219,
-  TypeScript 115 families. 733 train families and 68 frozen evaluation families.
-- **Training records:** 3,625 detection (1,445 finding, 1,445 no_finding, 735 abstain) plus 3,625 semantic.
-- **Evaluation records:** 336 detection plus 336 semantic.
+- **Approved pool:** 591 repositories and 146 primary CWEs; Go 220, Python 242, JavaScript
+  214, TypeScript 113 families. 721 train families and 68 frozen evaluation families.
+- **Training records:** 3,378 detection (1,330 finding, 1,331 no_finding, 717 abstain)
+  plus 3,378 semantic.
+- **Supervision gate:** every guaranteed defect class of `quality.check` is 0 (the build fails otherwise).
 - **Audit (approved train):**
-  - **Length and lexical:** cross-pair length AUC 0.54 (lines) and 0.52 (characters); the
-    leave-one-family-out lexical baseline reaches 0.55. Within ranking pairs the length signal is 0.50:
-    591 length-neutral pairs, and the other 854 pairs stay unpaired SFT examples.
-  - **Fix-revealing text:** fix vocabulary in comments is equal across classes after 1,025 changed
-    comment lines were blanked, and no advisory identifier remains in any input.
-  - **Evidence:** 132 evidence sentences were re-grounded.
-  - **Concentration:** at most 12 families per repository.
-- **Training plan (both arms):** 903 optimizer steps, no overlength drops.
-  - Primary: 7,250 examples, 9.93 M tokens, 1.39 M supervised; about 3.8 GPU hours, about 7.0 USD.
-  - Control: 7,232 examples, about 3.6 GPU hours, about 6.7 USD.
-- **No code committed:** a verbatim scan of 438,973 upstream code lines found none in `data/garden/v8`.
+  - **Shortcuts:** no surface feature above |AUC − 0.5| = 0.10. Cross-pair length AUC is
+    0.54 (lines) and 0.52 (characters); the lexical leave-one-family-out baseline reaches
+    0.55.
+  - **Ranking pairs:** 329 pairs, length-neutral in both characters and lines.
+  - **Fix-revealing text:** 1,011 changed comment lines were blanked, block-comment interiors and docstrings
+    included, and no advisory identifier remains in any input.
+- **Training plan (both arms):** 842 optimizer steps, no overlength drops.
+  - Primary: 6,756 examples, 9.27 M tokens, 1.13 M supervised; about 3.52 GPU hours, about 6.56 USD (estimate).
+  - Control: 6,736 examples, about 3.42 GPU hours, about 6.37 USD (estimate).
+- **No code committed:** `data/garden/v8` holds identifiers, hashes, statistics, audits, code-free review notes and CWE
+  names only.
 
-**Honest reading.** Approved Tier A + B is 385 families, inside the 200–400 milestone. But only 103 of
-them are executable (Tier A); 282 rest on static mechanism evidence (Tier B), which is reproducible but
-catalog-based. Tier C (416) is the advisory label localized to the changed function, with grounded
-context. It carries a lower exposure weight (0.4) and is not verified evidence.
+**Honest reading.**
+- Approved Tier A + B is 388 families.
+- Only 119 of them are executable (Tier A). 269 rest on static mechanism evidence (Tier B), which is
+  reproducible but catalog-based.
+- Tier C (401) is the advisory label localized to the changed function, with grounded context. It carries a
+  lower exposure weight (0.4) and is not verified evidence.
 
 ## Continuation
 

@@ -1,0 +1,154 @@
+{
+ "control_repeats": {
+  "detection_records": 3378,
+  "examples_per_epoch": 6736,
+  "full_repeats": 1,
+  "partial_repeat_examples": 3358
+ },
+ "detection_examples_by_tier": {
+  "control": {
+   "A": 1004,
+   "B": 2306,
+   "C": 3426
+  },
+  "primary": {
+   "A": 1008,
+   "B": 2316,
+   "C": 3432
+  }
+ },
+ "does_not_isolate": [
+  "which component causes a difference (targets, semantic task, weighting, ranking)",
+  "exposure: the control repeats detection examples to fill the steps, the primary sees semantic examples instead, so unique detection exposure per step differs",
+  "supervised tokens: per-example normalization equalizes examples, not tokens",
+  "a data-quality effect versus Garden v6/E2 (different data, steps and foundation)"
+ ],
+ "estimated_hours": {
+  "control": 3.42,
+  "primary": 3.52
+ },
+ "example_weight_share": {
+  "control": {
+   "decision": {
+    "abstain": 0.2121,
+    "finding": 0.3934,
+    "no_finding": 0.3944
+   },
+   "language": {
+    "go": 0.2944,
+    "javascript": 0.2421,
+    "python": 0.3129,
+    "typescript": 0.1505
+   },
+   "task": {
+    "detection": 1.0
+   },
+   "task:tier": {
+    "detection:A": 0.149,
+    "detection:B": 0.3423,
+    "detection:C": 0.5086
+   },
+   "tier": {
+    "A": 0.149,
+    "B": 0.3423,
+    "C": 0.5086
+   }
+  },
+  "primary": {
+   "decision": {
+    "None": 0.3333,
+    "abstain": 0.1436,
+    "finding": 0.2614,
+    "no_finding": 0.2617
+   },
+   "language": {
+    "go": 0.3283,
+    "javascript": 0.2247,
+    "python": 0.3081,
+    "typescript": 0.139
+   },
+   "task": {
+    "detection": 0.6667,
+    "semantic": 0.3333
+   },
+   "task:tier": {
+    "detection:A": 0.1632,
+    "detection:B": 0.2812,
+    "detection:C": 0.2223,
+    "semantic:A": 0.0816,
+    "semantic:B": 0.1406,
+    "semantic:C": 0.1111
+   },
+   "tier": {
+    "A": 0.2448,
+    "B": 0.4218,
+    "C": 0.3334
+   }
+  }
+ },
+ "examples_by_task": {
+  "control": {
+   "detection": 6736
+  },
+  "primary": {
+   "detection": 3378,
+   "semantic": 3378
+  }
+ },
+ "isolates": "the bundled v8 intervention: grounded targets + semantic auxiliary task + tier weighting + tier-weighted pair ranking, at the same optimizer steps, families, inputs, decisions and runtime",
+ "optimizer_steps": {
+  "control": 842,
+  "primary": 842
+ },
+ "plans_sha256": {
+  "control": "4e5fd2bd8589f722f511299b452fd01e7fe0953e8068917220962024037f20e7",
+  "primary": "2aba5968be43636c630cff7f76a8d89903d6cd53b55169bdfcfe35102ffea6c0"
+ },
+ "ranking": {
+  "control": "none (pair_rank_weight 0)",
+  "primary": {
+   "pairs": 329,
+   "weight_by_tier": {
+    "A": 38.0,
+    "B": 73.5,
+    "C": 77.2
+   }
+  }
+ },
+ "supervised_tokens": {
+  "control": 193805,
+  "primary": 1128468
+ },
+ "supervised_tokens_by_task": {
+  "control": {
+   "detection": 193805
+  },
+  "primary": {
+   "detection": 162254,
+   "semantic": 966214
+  }
+ },
+ "total_tokens": {
+  "control": 8972764,
+  "primary": 9265340
+ },
+ "train_examples": {
+  "control": 6736,
+  "primary": 6756
+ },
+ "unique_training_families": {
+  "control": {
+   "train": 721,
+   "validation": 68
+  },
+  "primary": {
+   "train": 721,
+   "validation": 68
+  }
+ },
+ "version": "garden-v8-train-v1",
+ "weighting": {
+  "control": "uniform 1.0",
+  "primary": "per-example exposure weight: tier A 1.0, B 0.75, C 0.4; semantic 0.5 x tier"
+ }
+}

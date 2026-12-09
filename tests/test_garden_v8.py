@@ -384,3 +384,36 @@ def test_v8_context_options_keep_the_ess1_default(tmp_path):
     unit = next(u for u in repo.units("a.py") if u.name == "f")
     assert not any(b.role == "constant" for b in cx.context_for(repo, unit)["blocks"])  # ESS-1: 15-line limit
     assert any(b.role == "constant" for b in cx.context_for(repo, unit, constant_limit=40)["blocks"])
+
+
+def test_python_test_dependencies_are_collected_from_every_declared_source(tmp_path):
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "x"\ndependencies = ["requests>=2"]\n[dependency-groups]\ntest = ["hypothesis"]\n'
+        '[tool.poetry.group.dev.dependencies]\ntrio = "*"\n')
+    (tmp_path / "tox.ini").write_text("[testenv]\ndeps =\n    mock\n    -rrequirements.txt\n    {posargs}\n")
+    (tmp_path / "test-requirements.txt").write_text("responses\n# comment\n")
+    assert regress.py_requirements(tmp_path) == ["hypothesis", "mock", "requests>=2", "responses", "trio", "pytest"]
+
+
+def test_jest_wrappers_and_esmocha_select_a_supported_runner(tmp_path):
+    for script, runner in (("kcd-scripts test", "jest"), ("tsdx test --coverage", "jest"), ("c8 esmocha", None)):
+        (tmp_path / "package.json").write_text(json.dumps({"scripts": {"test": script},
+                                                           "devDependencies": {"esmocha": "1"} if runner is None else {}}))
+        assert regress.js_runner(tmp_path, ".") == (runner or "esmocha")
+
+
+def test_context_block_features_count_the_first_block_after_the_label():
+    record = _record("f9:vulnerable:B_context", "finding", "x = 1",
+                     context="// constant: LIMIT — a.py:1-1\n1 | LIMIT = 3\n\n// imports: a.py:2-2\n2 | import os")
+    feats = quality.features(record)
+    assert feats["blocks_constant"] == 1.0 and feats["blocks_imports"] == 1.0 and feats["context_blocks"] == 2
+
+
+def test_block_comment_interiors_and_docstrings_are_blanked_when_they_differ():
+    fixed = "function f(x) {\n  /*\n  unknown type: use text/plain to fix XSS\n  */\n  return x\n}"
+    out, n = semantic.blank_changed_comments("javascript", fixed, "function f(x) {\n  return x\n}")
+    assert n == 3 and "XSS" not in out and len(out.split("\n")) == len(fixed.split("\n"))
+    doc = 'def f(x):\n    """Reject traversal (security fix)."""\n    return x'
+    assert semantic.blank_changed_comments("python", doc, "def f(x):\n    return x")[1] == 1
+    query = 'def f(x):\n    q = (\n        """SELECT 1"""\n    )\n    return q'
+    assert semantic.blank_changed_comments("python", query, "def f(x):\n    return 1")[1] == 0  # a string, not a docstring

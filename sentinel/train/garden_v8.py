@@ -33,7 +33,7 @@ import yaml
 
 from sentinel.eval.checkpoint import canonical_sha256
 from sentinel.train.config import (GARDEN_V8_CONFIGS, GARDEN_V8_MANIFEST, PROJECT_ROOT, Q1_CONFIG, TrainConfig,
-                                   load_train_config)
+                                   load_train_config)  # noqa: F401
 from sentinel.train.data import (DECISION_PREFIX, IGNORE_INDEX, EncodedExample, TrainingData, encode_all,
                                  encoding_sha256, example_windows, pair_batches, with_pairs)
 
@@ -324,7 +324,8 @@ def plan(config: TrainConfig, tokenizer: Any, *, export_dir: Path | None = None,
     composition: dict[str, Counter] = defaultdict(Counter)
     sup_by: dict[str, Counter] = defaultdict(Counter)
     exposure: Counter = Counter()
-    loss_share: Counter = Counter()
+    weight_share: dict[str, Counter] = defaultdict(Counter)
+    families_seen: Counter = Counter()
     for e in encoded:
         r = base(e.record_id)
         keys = {"task": r["task"], "tier": r["tier"], "decision": str(r["decision"]), "language": r["language"],
@@ -334,13 +335,31 @@ def plan(config: TrainConfig, tokenizer: Any, *, export_dir: Path | None = None,
         for k in ("task", "tier", "decision"):
             sup_by[k][keys[k]] += supervised[e.record_id]
         exposure[r["tier"]] += e.weight * supervised[e.record_id]
-        # per-example normalized loss: each example contributes its weight (the decision token weight acts
-        # inside the example), so the expected share of the token-loss term is proportional to the weight
-        loss_share[f"{r['task']}:{r['tier']}"] += e.weight
-    total_weight = sum(loss_share.values()) or 1.0
+        # per-example normalized loss: an example's term is scaled by its weight, whatever its length. This is
+        # the share of the *weights*, not of gradients (sentinel.train.v8_gradients measures those on a stand-in)
+        for k in ("task", "tier", "decision", "language"):
+            weight_share[k][keys[k]] += e.weight
+        weight_share["task:tier"][f"{r['task']}:{r['tier']}"] += e.weight
+        families_seen[r["family_id"]] += e.weight
+    total_weight = sum(weight_share["task"].values()) or 1.0
+    tagged = with_pairs(encoded, data.pairs) if data.garden_v8["arm"] == "primary" else encoded
+    by_pair: dict[str, list[EncodedExample]] = defaultdict(list)
+    for e in tagged:
+        if e.pair_id:
+            by_pair[e.pair_id].append(e)
+    pad = sum(max(len(x.input_ids) for x in m) * 2 - sum(len(x.input_ids) for x in m) for m in by_pair.values() if len(m) == 2)
+    rank_weight = Counter()
+    for members in by_pair.values():
+        if len(members) == 2:
+            rank_weight[base(members[0].record_id)["tier"]] += (members[0].weight + members[1].weight) / 2
     steps = data.garden_v8["total_steps"]
     mean_tokens = tokens / len(encoded) if encoded else 0.0
     seconds = steps * SECONDS_PER_STEP * (mean_tokens / REFERENCE_TOKENS)
+    validation_tokens = sum(len(e.input_ids) for e in encode_all(tokenizer, data.validation, config.data.max_seq_len,
+                                                                  config.data.end_of_turn)[0])
+    step_tokens = tokens / steps * config.training.num_epochs if steps else 0.0
+    # forward-only validation versus forward + backward + recomputation (gradient checkpointing) of one step
+    validation_steps = validation_tokens / (4.0 * step_tokens) if step_tokens else None
     return {
         "version": VERSION, "arm": data.garden_v8["arm"], "binding": data.garden_v8,
         "readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
@@ -350,7 +369,18 @@ def plan(config: TrainConfig, tokenizer: Any, *, export_dir: Path | None = None,
         "total_tokens": tokens, "supervised_tokens": sum(supervised.values()),
         "supervised_tokens_by": {k: dict(sorted(v.items())) for k, v in sup_by.items()},
         "effective_exposure_by_tier": {k: round(v, 1) for k, v in sorted(exposure.items())},
-        "expected_token_loss_share": {k: round(v / total_weight, 4) for k, v in sorted(loss_share.items())},
+        "example_weight_share": {k: {kk: round(vv / total_weight, 4) for kk, vv in sorted(v.items())}
+                                 for k, v in sorted(weight_share.items())},
+        "example_weight_share_note": "shares of per-example weights, not of gradients or of losses",
+        "max_family_weight_share": round(max(families_seen.values()) / total_weight, 5) if families_seen else None,
+        "ranking_weight_by_tier": {k: round(v, 2) for k, v in sorted(rank_weight.items())},
+        "pair_padding_fraction": round(pad / tokens, 5) if tokens else None,
+        "validation": {"examples": len(data.validation), "tokens": validation_tokens,
+                       "estimated_step_equivalents_per_evaluation": round(validation_steps, 2) if validation_steps else None,
+                       "evaluations": steps // config.training.eval_every_steps,
+                       "estimated_overhead_fraction": round(validation_steps * (steps // config.training.eval_every_steps) / steps, 3)
+                       if validation_steps and steps else None,
+                       "basis": "forward-only validation tokens / (4 x training tokens per step): an estimate, not a measurement"},
         "pairs_in_train": len({e.pair_id for e in with_pairs(encoded, data.pairs) if e.pair_id})
         if data.garden_v8["arm"] == "primary" else 0,
         "optimizer_steps": steps,
@@ -359,6 +389,41 @@ def plan(config: TrainConfig, tokenizer: Any, *, export_dir: Path | None = None,
                      "seconds": round(seconds, 1), "hours": round(seconds / 3600, 2),
                      "usd": round(seconds / 3600 * HOURLY_USD, 2),
                      "hourly_usd": HOURLY_USD},
+    }
+
+
+def compare_arms(tokenizer: Any, *, export_dir: Path | None = None, manifest_path: Path | None = None,
+                 verify_identity: bool = True) -> dict[str, Any]:
+    """The matched-control report: what actually differs between the arms, and what the comparison can isolate."""
+    plans = {arm: plan(load_train_config(GARDEN_V8_CONFIGS[arm]), tokenizer, export_dir=export_dir,
+                       manifest_path=manifest_path, verify_identity=verify_identity) for arm in ARMS}
+    p, c = plans["primary"], plans["control"]
+    def pick(key: str) -> dict[str, Any]:
+        return {arm: plans[arm].get(key) for arm in ARMS}
+    return {
+        "version": VERSION,
+        "optimizer_steps": pick("optimizer_steps"), "train_examples": pick("train_examples"),
+        "examples_by_task": {arm: plans[arm]["composition"]["task"] for arm in ARMS},
+        "detection_examples_by_tier": {arm: plans[arm]["composition"]["tier"] if arm == "control" else
+                                       {t: n for t, n in plans[arm]["composition"]["tier"].items()} for arm in ARMS},
+        "unique_training_families": pick("unique_families"),
+        "control_repeats": c["binding"].get("control_repeat"),
+        "supervised_tokens": pick("supervised_tokens"), "total_tokens": pick("total_tokens"),
+        "supervised_tokens_by_task": {arm: plans[arm]["supervised_tokens_by"]["task"] for arm in ARMS},
+        "weighting": {"primary": "per-example exposure weight: tier A 1.0, B 0.75, C 0.4; semantic 0.5 x tier",
+                      "control": "uniform 1.0"},
+        "example_weight_share": pick("example_weight_share"),
+        "ranking": {"primary": {"pairs": p["pairs_in_train"], "weight_by_tier": p["ranking_weight_by_tier"]},
+                    "control": "none (pair_rank_weight 0)"},
+        "estimated_hours": {arm: plans[arm]["estimate"]["hours"] for arm in ARMS},
+        "isolates": "the bundled v8 intervention: grounded targets + semantic auxiliary task + tier weighting + "
+                    "tier-weighted pair ranking, at the same optimizer steps, families, inputs, decisions and runtime",
+        "does_not_isolate": ["which component causes a difference (targets, semantic task, weighting, ranking)",
+                             "exposure: the control repeats detection examples to fill the steps, the primary sees "
+                             "semantic examples instead, so unique detection exposure per step differs",
+                             "supervised tokens: per-example normalization equalizes examples, not tokens",
+                             "a data-quality effect versus Garden v6/E2 (different data, steps and foundation)"],
+        "plans_sha256": {arm: plans[arm]["readiness_sha256"] for arm in ARMS},
     }
 
 
@@ -389,7 +454,7 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="python -m sentinel.train.garden_v8")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("plan", "train", "_worker"):
+    for name in ("plan", "compare", "train", "_worker"):
         p = sub.add_parser(name)
         p.add_argument("--config", type=Path, required=True)
         p.add_argument("--tokenizer-dir", type=Path, help="local copy of the pinned tokenizer files (offline)")
@@ -408,6 +473,9 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("Garden v8 training requires separate owner GPU approval (GARDEN_V8_TRAIN_APPROVED=1)")
     if args.command == "plan":
         print(json.dumps(plan(config, _tokenizer(config, args.tokenizer_dir)), indent=1, sort_keys=True))
+        return 0
+    if args.command == "compare":
+        print(json.dumps(compare_arms(_tokenizer(config, args.tokenizer_dir)), indent=1, sort_keys=True))
         return 0
     from sentinel.eval.research_budget import locked_budget
 

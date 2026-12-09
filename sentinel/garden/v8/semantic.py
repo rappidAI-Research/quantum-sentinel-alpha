@@ -13,13 +13,10 @@ procedure for both trees) and the identical-input abstention item. This module a
 """
 from __future__ import annotations
 
-import difflib
 import json
 import re
-from pathlib import Path
 from typing import Any
 
-from sentinel.ess import context as cx, corpus
 from sentinel.eval.prompt import PROMPT_VERSION, build_messages
 
 # CWE -> sink-catalog evidence expected in the vulnerable function (mechanism consistency)
@@ -60,12 +57,48 @@ def _comment_line(language: str, line: str) -> bool:
     return bool(s) and (s.startswith("#") if language == "python" else s.startswith(("//", "/*", "*", "*/")))
 
 
+def comment_lines(language: str, code: str) -> list[bool]:
+    """Which lines are comment-only: line comments, every line of a block comment (also its interior lines
+    that carry no leading `*`) and, for Python, every line of a docstring-style string statement."""
+    flags = []
+    inside: str | None = None  # the closing delimiter of an open block comment or docstring
+    previous = ""  # the last non-blank line: a docstring directly follows a `def`/`class` header
+    for line in code.split("\n"):
+        s = line.strip()
+        if inside is not None:
+            flags.append(bool(s))
+            if inside in s:
+                inside = None
+            previous = s or previous
+            continue
+        if language == "python":
+            opener = next((q for q in ('"""', "'''") if s.startswith(q) or s[1:].startswith(q) and s[0] in "rRbBuU"), None)
+            if opener is not None and previous.endswith(":") and re.match(r"(async\s+)?(def|class)\b", previous):
+                previous = s
+                flags.append(True)
+                rest = s[s.index(opener) + 3:]
+                if opener not in rest:
+                    inside = opener
+                continue
+            flags.append(s.startswith("#"))
+            previous = s if s and not s.startswith("#") else previous
+            continue
+        if s.startswith("/*"):
+            flags.append(True)
+            if "*/" not in s[2:]:
+                inside = "*/"
+            continue
+        flags.append(_comment_line(language, line))
+    return flags
+
+
 def blank_changed_comments(language: str, code: str, other: str) -> tuple[str, int]:
-    """Blank comment-only lines of `code` that do not occur in `other` (line count preserved)."""
+    """Blank comment-only lines of `code` that do not occur in `other` (line count preserved): fix-narrating
+    comments must not label the input. Block-comment interiors and docstrings count as comment lines."""
     lines, others = code.split("\n"), set(other.split("\n"))
     blanked = 0
-    for i, line in enumerate(lines):
-        if _comment_line(language, line) and line not in others:
+    for i, (line, comment) in enumerate(zip(lines, comment_lines(language, code))):
+        if comment and line.strip() and line not in others:
             lines[i] = ""
             blanked += 1
     return "\n".join(lines), blanked
@@ -244,11 +277,9 @@ def evidence(variant: str, built: dict[str, Any], cwe_name: str | None, span: li
         if flows:
             mid = (span[0] + span[1]) / 2 if span else 0
             flow = min(flows, key=lambda f: (abs(_rel(f, start) - mid), f["evidence"]["line"]))
-            m = re.match(r"identifiers (.+?) \(", flow["claim"])
-            names = ", ".join(f"`{n.strip()}`" for n in m.group(1).split(",")) if m else "an input-derived value"
-            verb = "reach" if m and "," in m.group(1) else "reaches"
-            return (f"{names} {verb} `{flow.get('callee')}` at line {_rel(flow, start)} without an effective check, "
-                    f"which allows {weakness}.")
+            # the fact tracks parameters only, so it cannot say WHICH argument is attacker-controlled: no names
+            return (f"A value derived from the function's parameters reaches `{flow.get('callee')}` at line "
+                    f"{_rel(flow, start)} without an effective check, which allows {weakness}.")
         where = (f"line {span[0]}" if span[0] == span[1] else f"lines {span[0]}-{span[1]}") if span else "the function"
         return f"The code in {where} lacks an effective safeguard against {weakness}."
     added = sorted((f for f in facts if f["kind"] in ("early_exit", "guard", "sanitizer") and _rel(f, start) in changed),

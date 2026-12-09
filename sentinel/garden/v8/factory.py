@@ -30,7 +30,7 @@ from sentinel.ess import corpus, patcheval
 from sentinel.garden.v8 import acquire, common, patcheval_source, regress, semantic
 
 FAMILIES = common.RUNS / "families"
-BUILDER_VERSION = "gv8-builder-4"  # part of every family cache key: a builder change rebuilds
+BUILDER_VERSION = "gv8-builder-7"  # part of every family cache key: a builder change rebuilds
 APPROVALS = common.PROJECT_ROOT / "data" / "garden" / "approvals.yaml"
 
 
@@ -60,10 +60,14 @@ def _budget() -> corpus.Budget:
 
 
 def _cwe_names() -> dict[str, str]:
-    names = {}
+    """CWE names for evidence sentences: PatchEval's own names, then the MITRE CWE list for every other CWE
+    (data/garden/v8/cwe_names.json, identifiers and names only), so no sentence falls back to "the weakness"
+    for a known CWE."""
+    names = json.loads((common.DATA / "cwe_names.json").read_text())["names"]
     for row in patcheval.load():
         for cwe, info in row["cwe_info"].items():
-            names[cwe] = info.get("name")
+            if info.get("name"):
+                names[cwe] = info["name"]
     return names
 
 

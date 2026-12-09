@@ -7,6 +7,7 @@ for the classes the builder guarantees (`GUARANTEED`).
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import re
@@ -24,6 +25,28 @@ GUARANTEED = ("contradictory_identical_inputs", "corrected_evidence_cites_line_a
               "cited_line_out_of_range", "finding_span_on_blank_line", "semantic_self_nested_condition",
               "withheld_marker_in_input", "semantic_decision_mismatch", "abstain_callee_not_called",
               "unsupported_evidence_identifier", "isolated_pair_with_outside_dependency")
+
+
+@functools.lru_cache(maxsize=1)
+def _weakness_names() -> tuple[str, ...]:
+    from sentinel.garden.v8 import factory
+
+    return tuple(sorted({n for n in factory._cwe_names().values() if n}, key=len, reverse=True))
+
+
+def without_weakness_names(text: str | None) -> str | None:
+    """Evidence with the CWE names removed: a weakness name ("... (TOCTOU) Race Condition") is vocabulary, not a
+    code identifier, so it never counts as an identifier missing from the input."""
+    if not text:
+        return text
+    for name in _weakness_names():
+        if name in text:
+            text = text.replace(name, " ")
+    return text
+
+
+def unsupported(evidence: str | None, visible: str) -> int:
+    return ess1.unsupported_claims(without_weakness_names(evidence), visible)["unsupported"]
 
 
 def _code(record: dict[str, Any]) -> str:
@@ -69,7 +92,8 @@ def quarantine(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dic
 
 _SECURITY_WORDS = re.compile(r"(?i)(sanitiz|escap|validat|saniti|auth|permission|allow|deny|forbid|secure|safe|"
                              r"trust|verify|check|clean|whitelist|allowlist|blacklist|blocklist|quote|encode)")
-_BLOCK = re.compile(r"^// (callee|caller|caller \(name match\)|constant|class|imports|withheld)\b", re.M)
+# a context block header; the first one follows "Context: " on the same line of the rendered prompt
+_BLOCK = re.compile(r"(?:^|Context: )// (callee|caller|caller \(name match\)|constant|class|imports|withheld)\b", re.M)
 
 
 def features(record: dict[str, Any]) -> dict[str, float]:
@@ -182,7 +206,7 @@ def check(records: list[dict[str, Any]], outside: dict[str, bool] | None = None)
                 flag("abstain_callee_not_called", r)
         if "<definition not provided>" in r["messages"][1]["content"]:
             flag("withheld_marker_in_input", r)
-        if ess1.unsupported_claims(evidence, r["messages"][1]["content"])["unsupported"]:
+        if unsupported(evidence, r["messages"][1]["content"]):
             flag("unsupported_evidence_identifier", r)
         if outside and outside.get(r["family_id"]) and _condition(r) == "A_isolated" and r["variant"] in ("vulnerable", "corrected"):
             flag("isolated_pair_with_outside_dependency", r)

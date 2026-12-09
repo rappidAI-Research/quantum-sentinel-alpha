@@ -1,0 +1,100 @@
+{
+ "by_semantic_factor": {
+  "1.0": {
+   "after_warmup": {
+    "cosine": {
+     "detection:decision | detection:other": 0.007629,
+     "detection:decision | ranking": 0.00439,
+     "detection:decision | semantic:tokens": 0.035965,
+     "detection:other | ranking": 0.000393,
+     "detection:other | semantic:tokens": 0.677696,
+     "semantic:tokens | ranking": -0.00012
+    },
+    "decomposition_max_abs_error": 9.5367431640625e-07,
+    "grad_norm": {
+     "detection:decision": 0.375316,
+     "detection:other": 0.394675,
+     "ranking": 0.00244,
+     "semantic:tokens": 0.116226
+    },
+    "grad_norm_squared_share": {
+     "detection:decision": 0.4529,
+     "detection:other": 0.5011,
+     "ranking": 0.0,
+     "semantic:tokens": 0.046
+    },
+    "loss": {
+     "detection:decision": 0.482832,
+     "detection:other": 2.181029,
+     "ranking": 0.033569,
+     "semantic:tokens": 0.860255
+    },
+    "steps": 4
+   },
+   "initial": {
+    "cosine": {
+     "detection:decision | detection:other": -0.019175,
+     "detection:decision | ranking": 0.019353,
+     "detection:decision | semantic:tokens": 0.031669,
+     "detection:other | ranking": 0.006291,
+     "detection:other | semantic:tokens": 0.27208,
+     "semantic:tokens | ranking": 0.002519
+    },
+    "decomposition_max_abs_error": 1.9073486328125e-06,
+    "grad_norm": {
+     "detection:decision": 0.583635,
+     "detection:other": 0.425697,
+     "ranking": 0.01268,
+     "semantic:tokens": 0.107302
+    },
+    "grad_norm_squared_share": {
+     "detection:decision": 0.6381,
+     "detection:other": 0.3389,
+     "ranking": 0.0004,
+     "semantic:tokens": 0.0226
+    },
+    "loss": {
+     "detection:decision": 0.653927,
+     "detection:other": 2.80481,
+     "ranking": 0.033552,
+     "semantic:tokens": 1.06549
+    },
+    "steps": 4
+   },
+   "warmup_loss": [
+    4.50512,
+    3.61545,
+    4.09085,
+    4.04991,
+    5.26635,
+    3.90212,
+    4.62614,
+    5.37365,
+    3.9615,
+    4.32576,
+    3.18437,
+    4.51926,
+    4.46232,
+    4.34692,
+    3.53036,
+    3.56134,
+    3.84448,
+    3.64149,
+    3.13765,
+    2.85787
+   ]
+  }
+ },
+ "examples": 3164,
+ "export_manifest_sha256": "35c10bc7d3b59f3e6c2a00894fb6ec4e4c6b8bd79374986d1a013983bec96bbf",
+ "max_tokens": 1024,
+ "model": "tiny Qwen3.5 architecture (4 layers, hidden 64), compact vocabulary",
+ "objective": {
+  "decision_group_share": 0.2,
+  "decision_token_weight": 10.0,
+  "normalization": "legacy",
+  "pair_rank_weight": 1.0,
+  "patch_task_weight": 1.0
+ },
+ "vocabulary": 14937
+}

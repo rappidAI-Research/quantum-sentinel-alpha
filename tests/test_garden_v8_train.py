@@ -170,7 +170,8 @@ def test_plan_accounts_tokens_exposure_and_cost(tmp_path):
     assert report["composition"]["decision"]["abstain"] == 6 and report["unique_families"] == {"train": 12, "validation": 2}
     exposure = sum(e.weight * sum(1 for x in e.labels if x != IGNORE_INDEX) for e in encoded)
     assert sum(report["effective_exposure_by_tier"].values()) == pytest.approx(exposure, rel=1e-3)
-    assert sum(report["expected_token_loss_share"].values()) == pytest.approx(1.0, abs=1e-3)
+    assert sum(report["example_weight_share"]["task"].values()) == pytest.approx(1.0, abs=1e-3)
+    assert report["validation"]["evaluations"] >= 0 and report["pair_padding_fraction"] is not None
     assert report["composition"]["cwe"]["CWE-78"] == 12 and report["pairs_in_train"] == 12
     assert report["estimate"]["seconds"] > 0 and report["optimizer_steps"] == data.garden_v8["total_steps"]
 
@@ -273,3 +274,15 @@ def test_objective_losses_are_unchanged_without_weights_and_scaled_with_them():
         pair_objective_loss(model, inputs, pair, ObjectiveSettings(10.0, 1.0, 0.0), ids)
     # the ranking term carries the pair's tier weight as well, so the whole pair loss scales with it
     assert float(rank) > 0 and float(halved) == pytest.approx(0.5 * float(full))
+
+
+def test_matched_control_report_states_the_actual_differences(tmp_path):
+    train, validation = _families()
+    manifest = write_export(tmp_path / "export", train, validation)
+    report = garden_v8.compare_arms(CharTokenizer(), export_dir=tmp_path / "export", manifest_path=manifest,
+                                    verify_identity=False)
+    assert report["optimizer_steps"]["primary"] == report["optimizer_steps"]["control"]
+    assert "semantic" in report["examples_by_task"]["primary"] and "semantic" not in report["examples_by_task"]["control"]
+    assert report["unique_training_families"]["primary"] == report["unique_training_families"]["control"]
+    assert report["control_repeats"]["examples_per_epoch"] >= report["control_repeats"]["detection_records"]
+    assert report["ranking"]["control"].startswith("none") and report["does_not_isolate"]

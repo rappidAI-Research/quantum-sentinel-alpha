@@ -1727,15 +1727,15 @@ bash scripts/ess_aws.sh report
 
 ## Sentinel Garden v8 — verified dataset and detection-first training
 
-See [the dataset](GARDEN_V8.md) and [the training architecture](GARDEN_V8_TRAINING.md).
+See [the dataset](GARDEN_V8.md), [the training architecture](GARDEN_V8_TRAINING.md) and [the final QA pass](GARDEN_V8_QA.md).
 
-1. Rebuild the code-bearing export from the committed metadata. This uses git by commit SHA, PatchEval images by digest (export only, never started) and the pure-Python patch applier, and must reproduce `data/garden/v8/export_manifest.json` byte for byte. It is CPU-only and needs Docker for the image export and `ESS_TOKENIZER_JSON` (the pinned foundation `tokenizer.json`).
+1. Rebuild the code-bearing export from the committed metadata. This uses git by commit SHA, PatchEval images by digest (export only, never started) and the pure-Python patch applier, and must reproduce `data/garden/v8/export_manifest.json` byte for byte. It also materializes the frozen v8 validation families as evaluation items and checks them against `data/garden/v8/eval_inputs_manifest.json`. CPU-only; needs Docker for the image export and `ESS_TOKENIZER_JSON` (the pinned foundation `tokenizer.json`).
 
 ```bash
 bash scripts/garden_v8_aws.sh materialize
 ```
 
-2. Plan both arms (CPU). They must show the same optimizer steps and no overlength drops.
+2. Plan both arms and the matched-control report (CPU). Both arms must show the same optimizer steps and no overlength drops.
 
 ```bash
 bash scripts/garden_v8_aws.sh plan --arm primary
@@ -1745,7 +1745,11 @@ bash scripts/garden_v8_aws.sh plan --arm primary
 bash scripts/garden_v8_aws.sh plan --arm control
 ```
 
-3. Train after separate owner approval. Each arm runs under its own wall-time and cost ledger (default 8 h, ceiling 12 h) and resumes from the last checkpoint.
+```bash
+bash scripts/garden_v8_aws.sh compare
+```
+
+3. Train after separate owner approval. Each arm runs under its own wall-time and cost ledger (default 8 h, ceiling 12 h) and resumes from the last checkpoint. Checkpoints are saved every 50 steps and at the final step.
 
 ```bash
 GARDEN_V8_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh train --arm primary
@@ -1753,4 +1757,32 @@ GARDEN_V8_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh train --arm primary
 
 ```bash
 GARDEN_V8_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh train --arm control
+```
+
+4. Evaluate after separate approval, with the pre-registered checkpoints only (final step = primary endpoint, Step 200 = secondary). The governed Garden v6 cohorts (validation, development, patch and coding regression) for E2 Step 200, Q1 Step 200/346 and both v8 arms in one runtime:
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval --stage v8
+```
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval --stage v8-step200
+```
+
+5. The frozen v8 validation families, every arm (repeat with each of `ornith_e2_step200`, `qwen_q1_step200`, `qwen_q1_step346`, `qwen_v8_primary`, `qwen_v8_control`, `qwen_v8_primary_step200`, `qwen_v8_control_step200`):
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval-cases --arm qwen_v8_primary --cases v8_validation
+```
+
+6. The ESS corpus, reported separately (also needs the ESS approval):
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 ESS1_GPU_APPROVED=1 bash scripts/garden_v8_aws.sh eval-cases --arm qwen_v8_primary --cases ess
+```
+
+7. Reports (CPU): paired family-cluster intervals per comparison and condition, and the Q export.
+
+```bash
+bash scripts/garden_v8_aws.sh report
 ```

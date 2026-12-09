@@ -215,7 +215,8 @@ def run(arm: str, cases: str = "v8_validation", log=print) -> Path:
     if cases == "ess":
         if os.environ.get(ess1.APPROVAL) != "1":
             raise SystemExit(f"the ESS corpus also needs {ess1.APPROVAL}=1")
-        return ess1.run_arm(arm, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ARMS)
+        # conditions A and B only: v8 trains neither the facts condition (C) nor the oracle diagnostic (D)
+        return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ARMS)
     return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "v8_validation", loader=load_inputs,
                         manifest=MANIFEST, backend_factory=backend, arms=ARMS)
 
@@ -234,10 +235,10 @@ def _rows(out: Path, condition: str, labels: dict[str, dict[str, Any]], expected
 
 
 def report(cases: str = "v8_validation") -> dict[str, Any]:
-    from sentinel.ess import corpus, ess1
+    from sentinel.ess import ess1
 
     if cases == "ess":
-        labels, conditions = ess1.load_labels(), corpus.CONDITIONS
+        labels, conditions = ess1.load_labels(), CONDITIONS
         loader = lambda c: ess1.load_inputs(c)  # noqa: E731
     else:
         labels, conditions, loader = load_labels(), CONDITIONS, load_inputs
@@ -270,20 +271,49 @@ def report(cases: str = "v8_validation") -> dict[str, Any]:
     return result
 
 
+DEFAULT_HOURS, CEILING_HOURS, HOURLY_USD = 1.5, 3.0, 1.861
+
+
 def main(argv: list[str] | None = None) -> int:
+    import math
+    import sys
+
     parser = argparse.ArgumentParser(prog="python -m sentinel.eval.garden_v8_eval")
     sub = parser.add_subparsers(dest="command", required=True)
     m = sub.add_parser("materialize")
     m.add_argument("--write-manifest", action="store_true", help="freeze the manifest (before any training)")
-    r = sub.add_parser("run")
-    r.add_argument("--arm", required=True, choices=ARMS)
-    r.add_argument("--cases", choices=("v8_validation", "ess"), default="v8_validation")
+    for name in ("run", "_worker"):
+        r = sub.add_parser(name)
+        r.add_argument("--arm", required=True, choices=ARMS)
+        r.add_argument("--cases", choices=("v8_validation", "ess"), default="v8_validation")
+        r.add_argument("--max-hours", type=float, default=DEFAULT_HOURS)
+        r.add_argument("--hourly-usd", type=float, default=HOURLY_USD)
+        r.add_argument("--seconds", type=float)
+        r.add_argument("--elapsed-before", type=float)
     p = sub.add_parser("report")
     p.add_argument("--cases", choices=("v8_validation", "ess"), default="v8_validation")
     args = parser.parse_args(argv)
     if args.command == "materialize":
         print(json.dumps(materialize(write_manifest=args.write_manifest), indent=1))
-    elif args.command == "run":
+    elif args.command in ("run", "_worker"):
+        if os.environ.get(APPROVAL) != "1":
+            raise SystemExit(f"Garden v8 GPU evaluation needs {APPROVAL}=1 (separate approval)")
+        hours = args.max_hours
+        if not math.isfinite(hours) or not 0 < hours <= CEILING_HOURS:
+            raise SystemExit(f"one evaluation run is capped at {CEILING_HOURS:g} h")
+        root = ROOT / "ledgers" / f"{args.cases}-{args.arm}"
+        name = f"{VERSION}:{args.cases}:{args.arm}"
+        if args.command == "run":  # supervisor: persistent wall-time and cost ledger across resumed attempts
+            from sentinel.eval.research_budget import locked_budget
+
+            with locked_budget(root, hours * args.hourly_usd, args.hourly_usd, hours, 60) as ledger:
+                command = [sys.executable, "-B", "-m", "sentinel.eval.garden_v8_eval", "_worker", "--arm", args.arm,
+                           "--cases", args.cases, "--max-hours", str(hours), "--hourly-usd", str(args.hourly_usd)]
+                return ledger.run(command, "evaluation", name)
+        budget = json.loads((root / "budget.json").read_text()) if (root / "budget.json").is_file() else {}
+        active = budget.get("active") or {}
+        if args.seconds is None or active.get("name") != name or active.get("limit_seconds") != args.seconds:
+            raise SystemExit("the Garden v8 evaluation worker runs only under its supervisor's budget reservation")
         print(run(args.arm, args.cases))
     else:
         text = json.dumps(report(args.cases), indent=1, sort_keys=True)

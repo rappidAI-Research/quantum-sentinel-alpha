@@ -29,18 +29,41 @@ case "$stage" in
     "$py" -B -m sentinel.ess.pilot download
     "$py" -B -m sentinel.garden.v8.factory materialize "${args[@]}"
     "$py" -B -m sentinel.garden.v8.factory rebuild
-    exec "$py" -B -m sentinel.garden.v8.assemble build --check
+    "$py" -B -m sentinel.garden.v8.assemble build --check
+    # the frozen v8 validation families as evaluation items (checked against the committed manifest)
+    exec "$py" -B -m sentinel.eval.garden_v8_eval materialize
     ;;
   plan)
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
     exec "$py" -B -m sentinel.train.garden_v8 plan --config "$(config)" "${args[@]}"
+    ;;
+  compare)
+    # CPU: the matched-control report (what differs between the arms and what the comparison isolates)
+    export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    exec "$py" -B -m sentinel.train.garden_v8 compare --config "$(arm=primary; config)" "${args[@]}"
+    ;;
+  eval)
+    # governed cohorts (Garden v6 validation/development, patch, coding) for E2, Q1 and v8 arms in one runtime;
+    # needs GARDEN_V8_EVAL_APPROVED=1. Stages: v8 (final step, primary endpoint) | v8-step200 (secondary)
+    exec "$py" -B -m sentinel.eval.q eval "${args[@]}"
+    ;;
+  eval-cases)
+    # frozen v8 validation families (--cases v8_validation) or the ESS corpus (--cases ess, also ESS1_GPU_APPROVED=1)
+    export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    exec "$py" -B -m sentinel.eval.garden_v8_eval run "${args[@]}"
+    ;;
+  report)
+    "$py" -B -m sentinel.eval.garden_v8_eval report --cases v8_validation
+    "$py" -B -m sentinel.eval.garden_v8_eval report --cases ess
+    exec "$py" -B -m sentinel.eval.q export
     ;;
   train)
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
     exec "$py" -B -m sentinel.train.garden_v8 train --config "$(config)" "${args[@]}"
     ;;
   *)
-    echo "Usage: $0 [materialize | plan --arm primary|control | train --arm primary|control [--max-hours H]]" >&2
+    echo "Usage: $0 [materialize | plan --arm primary|control | compare | train --arm primary|control [--max-hours H]" >&2
+    echo "          | eval --stage v8|v8-step200 | eval-cases --arm ARM --cases v8_validation|ess | report]" >&2
     exit 2
     ;;
 esac

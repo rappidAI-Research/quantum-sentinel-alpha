@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import io
 import json
 import os
 import re
@@ -287,7 +286,7 @@ def run_go_tests(tree: Path, modroot: str, packages: dict[str, list[str]]) -> di
 NODE_IMAGE = "node@sha256:452a97b71465cc1dfb61eddf8e5f3b6f156bab7de21f37d25d8a61eaccc24844"  # node:22-bookworm
 NPM_CACHE = common.RUNS / "npm-cache"
 JS_TEST_FILE = re.compile(r"(^|/)(test|tests|__tests__|spec|specs)/.*\.[cm]?[jt]sx?$|\.(test|spec)\.[cm]?[jt]sx?$")
-RUNNERS = ("jest", "vitest", "mocha", "ava", "tap", "tape")
+RUNNERS = ("jest", "vitest", "mocha", "esmocha", "ava", "tap", "tape")
 # a test that fails on the vulnerable tree only because it calls API added by the fix is no property check
 API_ERROR = re.compile(r"is not a function|is not a constructor|is not defined|Cannot find module|"
                        r"Cannot read propert(?:y|ies) of undefined|does not provide an export named|"
@@ -314,6 +313,8 @@ def js_runner(tree: Path, project: str) -> str | None:
             return name
     if re.search(r"node\s+--test\b", script):
         return "node-test"
+    if re.search(r"\b(kcd-scripts|tsdx|react-scripts)\s+test\b", script):
+        return "jest"  # these test commands run the jest binary they install
     return None
 
 
@@ -360,6 +361,7 @@ def run_js_tests(tree: Path, project: str, runner: str, files: list[str]) -> dic
         "jest": f"./node_modules/.bin/jest --ci --runInBand --colors=false {quoted}",
         "vitest": f"./node_modules/.bin/vitest run {quoted}",
         "mocha": f"./node_modules/.bin/mocha {quoted}",
+        "esmocha": f"./node_modules/.bin/esmocha {quoted}",  # mocha with ESM loading; mocha's output format
         "ava": f"./node_modules/.bin/ava {quoted}",
         "tap": f"./node_modules/.bin/tap {quoted}",
         "tape": " && ".join(f"node '{f}'" for f in rel) or "true",
@@ -464,10 +466,25 @@ def py_requirements(root: Path) -> list[str]:
             for key, values in (project.get("optional-dependencies") or {}).items():
                 if re.search(r"test|dev", key):
                     reqs += values
-            poetry = ((doc.get("tool") or {}).get("poetry") or {})
+            tool = doc.get("tool") or {}
+            poetry = tool.get("poetry") or {}
             for section in ("dependencies", "dev-dependencies"):
                 reqs += [k for k in (poetry.get(section) or {}) if k.lower() != "python"]
-        except (ValueError, TypeError):
+            # Poetry >= 1.2 groups, PEP 735 dependency groups, PDM, uv and Hatch test/dev environments
+            for name, group in (poetry.get("group") or {}).items():
+                if re.search(r"test|dev", name):
+                    reqs += [k for k in ((group or {}).get("dependencies") or {}) if k.lower() != "python"]
+            for name, values in (doc.get("dependency-groups") or {}).items():
+                if re.search(r"test|dev", name):
+                    reqs += [v for v in values if isinstance(v, str)]
+            for values in ((tool.get("pdm") or {}).get("dev-dependencies") or {}).values():
+                reqs += [v for v in values if isinstance(v, str)]
+            reqs += [v for v in ((tool.get("uv") or {}).get("dev-dependencies") or []) if isinstance(v, str)]
+            for name, env in (((tool.get("hatch") or {}).get("envs")) or {}).items():
+                if name in ("default", "test", "tests", "dev"):
+                    reqs += [v for v in ((env or {}).get("dependencies") or []) + ((env or {}).get("extra-dependencies") or [])
+                             if isinstance(v, str)]
+        except (ValueError, TypeError, AttributeError):
             pass
     setup_cfg = root / "setup.cfg"
     if setup_cfg.is_file():
@@ -484,8 +501,26 @@ def py_requirements(root: Path) -> list[str]:
         text = setup_py.read_text(errors="replace")
         for block in re.findall(r"(?:install_requires|tests_require)\s*=\s*\[([^\]]*)\]", text):
             reqs += re.findall(r"[\"']([^\"']+)[\"']", block)
-    for name in sorted(root.glob("requirements*.txt")) + sorted(root.glob("requirements/*.txt")):
+    files = (sorted(root.glob("requirements*.txt")) + sorted(root.glob("requirements/*.txt"))
+             + sorted(root.glob("*-requirements.txt")) + sorted(root.glob("test*/requirements*.txt")))
+    for name in files:
         reqs += [l for l in name.read_text(errors="replace").splitlines() if l.strip() and not l.strip().startswith(("-", "#"))]
+    tox = root / "tox.ini"
+    if tox.is_file():  # [testenv] deps, without substitutions or nested requirement files
+        cfg = configparser.ConfigParser(interpolation=None)
+        try:
+            cfg.read_string(tox.read_text(errors="replace"))
+            reqs += [l.strip() for l in cfg.get("testenv", "deps", fallback="").splitlines()
+                     if l.strip() and not l.strip().startswith(("-", "#")) and "{" not in l]
+        except configparser.Error:
+            pass
+    pipfile = root / "Pipfile"
+    if pipfile.is_file():
+        try:
+            doc = tomllib.loads(pipfile.read_text(errors="replace"))
+            reqs += list((doc.get("packages") or {})) + list((doc.get("dev-packages") or {}))
+        except (ValueError, TypeError):
+            pass
     out = []
     for r in reqs:
         m = _REQ.match(r.split(";")[0])
