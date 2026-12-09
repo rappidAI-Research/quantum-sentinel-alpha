@@ -1,0 +1,441 @@
+"""Sentinel Garden v8 training: a detection-first primary arm and its matched control (docs/GARDEN_V8_TRAINING.md).
+
+Both arms train from the same verified, SHA-bound v8 export (`runs/garden_v8/export`, bound by
+`data/garden/v8/export_manifest.json`) on the pinned Qwen3.5-9B with the Q1 QLoRA settings. They differ in
+nothing but their identity, the data arm and the objective (checked key by key):
+
+- **primary**: detection records with their evidence-grounded targets plus the semantic-analysis records,
+  each example's loss normalized over its own supervised tokens and multiplied by its tier exposure weight,
+  decision-token weight 10, and the pairwise ranking loss on verified vulnerable/corrected pairs (each pair
+  is one micro-batch, Training Optimization v2). Abstention records are kept.
+- **control**: the same detection records with the minimal Garden-style target (`control_target`), uniform
+  weights, the E2 objective (decision weight 10, no pair ranking, no semantic records). Its example list is
+  the detection records repeated deterministically up to the primary arm's examples per epoch, and both arms
+  run exactly the primary arm's optimizer steps. Supervised tokens are reported, not forced equal: a
+  per-example normalized loss gives every example the same weight whatever its length.
+
+Nothing is truncated. Overlength examples are counted and removed before training (so the trainer drops none);
+more than 1 % in a split is refused. Every number of the plan is computed from the actual export.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+from collections import Counter, defaultdict
+from dataclasses import asdict, replace
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from sentinel.eval.checkpoint import canonical_sha256
+from sentinel.train.config import (GARDEN_V8_CONFIGS, GARDEN_V8_MANIFEST, PROJECT_ROOT, Q1_CONFIG, TrainConfig,
+                                   load_train_config)
+from sentinel.train.data import (DECISION_PREFIX, IGNORE_INDEX, EncodedExample, TrainingData, encode_all,
+                                 encoding_sha256, example_windows, pair_batches, with_pairs)
+
+VERSION = "garden-v8-train-v1"
+EXPORT_VERSION = "sentinel-garden-v8-export-1"
+ARMS = ("primary", "control")
+TASKS = ("detection", "semantic")
+TIERS = ("A", "B", "C")
+DECISIONS = ("finding", "no_finding", "abstain")
+LANGUAGES = ("python", "javascript", "typescript", "go")
+MAX_DROP_FRACTION = 0.01
+RECORD_KEYS = {"record_id", "family_id", "pair_id", "task", "tier", "split", "language", "variant", "decision",
+               "weight", "source", "messages", "control_target"}
+# The only configuration differences between the two arms (everything else must be identical).
+ALLOWED_DIFFERENCES = ["data.garden_v8.arm", "objective", "output_dir", "run_name"]
+OBJECTIVES = {
+    "primary": {"decision_token_weight": 10.0, "patch_task_weight": 1.0, "pair_rank_weight": 1.0,
+                "normalization": "legacy", "decision_group_share": 0.2},
+    "control": {"decision_token_weight": 10.0, "patch_task_weight": 1.0, "pair_rank_weight": 0.0,
+                "normalization": "legacy", "decision_group_share": 0.2},
+}
+# Runtime basis: the Q1 estimate (45 s per optimizer step of 16 examples), scaled linearly by the mean
+# sequence length relative to the 4,096-token maximum it was quoted for (an upper-bound style estimate).
+SECONDS_PER_STEP, REFERENCE_TOKENS, HOURLY_USD = 45.0, 4096, 1.861
+
+
+class ExportError(ValueError):
+    pass
+
+
+# --------------------------------------------------------------------------------------------
+# Configuration identity
+# --------------------------------------------------------------------------------------------
+def _flatten(document: Any, prefix: str = "") -> dict[str, Any]:
+    if isinstance(document, dict):
+        out: dict[str, Any] = {}
+        for key, value in document.items():
+            out.update(_flatten(value, f"{prefix}{key}."))
+        return out
+    return {prefix.rstrip("."): document}
+
+
+def check_config(config: TrainConfig) -> dict[str, Any]:
+    """The arm's committed configuration, differing from the other arm only in ALLOWED_DIFFERENCES."""
+    if config.data.garden_v8 is None:
+        raise ValueError("not a Garden v8 configuration")
+    arm = config.data.garden_v8["arm"]
+    documents = {name: yaml.safe_load(path.read_text(encoding="utf-8")) for name, path in GARDEN_V8_CONFIGS.items()}
+    flat = {name: _flatten(doc) for name, doc in documents.items()}
+    changed = sorted({key.split(".")[0] if key.startswith(("objective.", "run_name", "output_dir")) else key
+                      for key in set(flat["primary"]) | set(flat["control"])
+                      if flat["primary"].get(key) != flat["control"].get(key)})
+    if changed != ALLOWED_DIFFERENCES:
+        raise ValueError(f"the Garden v8 arms may differ only in {ALLOWED_DIFFERENCES}; they differ in {changed}")
+    frozen = load_train_config(GARDEN_V8_CONFIGS[arm])
+    if config.sha256 != frozen.sha256 or config.as_dict() != frozen.as_dict():
+        raise ValueError(f"use the exact committed Garden v8 {arm} configuration")
+    if {k: v for k, v in asdict(config.objective).items()} != OBJECTIVES[arm]:
+        raise ValueError(f"the Garden v8 {arm} objective differs from the frozen design")
+    q1 = yaml.safe_load(Q1_CONFIG.read_text(encoding="utf-8"))
+    for section in ("foundation", "quantization", "lora", "training"):
+        if documents[arm][section] != q1[section]:
+            raise ValueError(f"Garden v8 {section} must equal the Q1 settings")
+    for key in ("max_seq_len", "end_of_turn"):
+        if documents[arm]["data"][key] != q1["data"][key]:
+            raise ValueError(f"Garden v8 data.{key} must equal the Q1 settings")
+    return {"arm": arm, "config_sha256": config.sha256,
+            "other_arm_config_sha256": load_train_config(GARDEN_V8_CONFIGS["control" if arm == "primary" else "primary"]).sha256,
+            "changed_keys": changed}
+
+
+# --------------------------------------------------------------------------------------------
+# Export loading and verification
+# --------------------------------------------------------------------------------------------
+def _sha256(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _target(record: dict[str, Any], content: str, what: str) -> dict[str, Any]:
+    if not content.startswith(DECISION_PREFIX):
+        raise ExportError(f"{record['record_id']}: {what} does not start with the decision")
+    try:
+        payload = json.loads(content)
+    except ValueError as exc:
+        raise ExportError(f"{record['record_id']}: {what} is not JSON") from exc
+    if payload.get("decision") != record["decision"]:
+        raise ExportError(f"{record['record_id']}: {what} decision differs from the record")
+    return payload
+
+
+def validate_records(records: list[dict[str, Any]], split: str) -> None:
+    ids = Counter(r.get("record_id") for r in records)
+    if any(n > 1 for n in ids.values()):
+        raise ExportError(f"{split}: duplicate record ids")
+    pairs: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in records:
+        if set(r) != RECORD_KEYS:
+            raise ExportError(f"{r.get('record_id')}: record keys differ from the v8 export contract")
+        if (r["split"] != split or r["task"] not in TASKS or r["tier"] not in TIERS or r["language"] not in LANGUAGES
+                or isinstance(r["weight"], bool) or not isinstance(r["weight"], (int, float))
+                or not 0 < float(r["weight"]) <= 10):
+            raise ExportError(f"{r['record_id']}: invalid split, task, tier, language or weight")
+        messages = r["messages"]
+        if (not isinstance(messages, list) or len(messages) < 2 or messages[-1].get("role") != "assistant"
+                or not all(isinstance(m.get("content"), str) for m in messages)):
+            raise ExportError(f"{r['record_id']}: messages must end with the assistant target")
+        if r["task"] == "detection":
+            if r["decision"] not in DECISIONS:
+                raise ExportError(f"{r['record_id']}: detection decision must be one of {DECISIONS}")
+            _target(r, messages[-1]["content"], "target")
+            if not isinstance(r["control_target"], str):
+                raise ExportError(f"{r['record_id']}: detection records need the matched control target")
+            _target(r, r["control_target"], "control target")
+        elif r["decision"] is not None or r["control_target"] is not None or r["pair_id"] is not None:
+            raise ExportError(f"{r['record_id']}: semantic records carry no decision, pair or control target")
+        if r["pair_id"] is not None:
+            pairs[r["pair_id"]].append(r)
+    for pair_id, members in pairs.items():
+        if (sorted(m["decision"] for m in members) != ["finding", "no_finding"]
+                or len({m["family_id"] for m in members}) != 1):
+            raise ExportError(f"{pair_id}: a pair is exactly one finding and one no_finding of one family")
+
+
+def load_export(export_dir: Path, manifest_path: Path | None = None) -> dict[str, Any]:
+    """Verify file and per-record SHA-256 against the committed manifest; return records per split."""
+    manifest_path = manifest_path or PROJECT_ROOT / GARDEN_V8_MANIFEST
+    raw_manifest = manifest_path.read_bytes()
+    manifest = json.loads(raw_manifest)
+    if manifest.get("version") != EXPORT_VERSION or set(manifest.get("files", {})) != {"train.jsonl", "validation.jsonl"}:
+        raise ExportError("unknown Garden v8 export manifest")
+    out: dict[str, Any] = {"manifest_sha256": _sha256(raw_manifest), "splits": {}}
+    seen: dict[str, str] = {}
+    for name, meta in sorted(manifest["files"].items()):
+        raw = (Path(export_dir) / name).read_bytes()
+        if _sha256(raw) != meta["sha256"]:
+            raise ExportError(f"{name} differs from the frozen export manifest")
+        lines = [line for line in raw.decode("utf-8").split("\n") if line]
+        if len(lines) != meta["records"]:
+            raise ExportError(f"{name}: record count differs from the manifest")
+        records = []
+        for line in lines:
+            record = json.loads(line)
+            if manifest["records"].get(record["record_id"]) != _sha256(line.encode("utf-8")):
+                raise ExportError(f"{record['record_id']}: record hash differs from the manifest")
+            seen[record["record_id"]] = name
+            records.append(record)
+        split = name.removesuffix(".jsonl")
+        validate_records(records, split)
+        out["splits"][split] = records
+    if set(seen) != set(manifest["records"]):
+        raise ExportError("the manifest lists records that are not in the export")
+    families = {s: {r["family_id"] for r in rows} for s, rows in out["splits"].items()}
+    if families["train"] & families["validation"]:
+        raise ExportError("a family is in both train and validation")
+    return out
+
+
+# --------------------------------------------------------------------------------------------
+# Arms
+# --------------------------------------------------------------------------------------------
+def _example(record: dict[str, Any], *, control: bool, record_id: str | None = None) -> dict[str, Any]:
+    messages = [dict(m) for m in record["messages"]]
+    if control:
+        messages[-1] = {"role": "assistant", "content": record["control_target"]}
+    return {"record_id": record_id or record["record_id"], "task": record["task"], "messages": messages,
+            "weight": 1.0 if control else float(record["weight"])}
+
+
+def arm_examples(export: dict[str, Any], arm: str) -> dict[str, Any]:
+    """Example dicts (before encoding) and pair maps of one arm; validation is detection only in both arms."""
+    if arm not in ARMS:
+        raise ValueError(f"unknown arm {arm}")
+    train, validation = export["splits"]["train"], export["splits"]["validation"]
+    control = arm == "control"
+    train_rows = [r for r in train if r["task"] == "detection" or not control]
+    examples = {"train": [_example(r, control=control) for r in train_rows],
+                "validation": [_example(r, control=control) for r in validation if r["task"] == "detection"]}
+    pairs = {r["record_id"]: r["pair_id"] for r in validation if r["pair_id"]}
+    if not control:
+        pairs.update({r["record_id"]: r["pair_id"] for r in train if r["pair_id"]})
+    return {"examples": examples, "pairs": pairs, "records": {r["record_id"]: r for r in train + validation}}
+
+
+def _encode(tokenizer: Any, rows: list[dict[str, Any]], max_seq_len: int, end_of_turn: str, split: str):
+    encoded, dropped = encode_all(tokenizer, rows, max_seq_len, end_of_turn)
+    if rows and len(dropped) / len(rows) > MAX_DROP_FRACTION:
+        raise ExportError(f"{split}: {len(dropped)} of {len(rows)} examples exceed {max_seq_len} tokens (over 1 %)")
+    return encoded, dropped
+
+
+def primary_steps(encoded_train: list[EncodedExample], pairs: dict[str, str], epochs: int, seed: int,
+                  accumulation: int) -> int:
+    """The primary arm's optimizer steps: pair micro-batches grouped into windows of >= accumulation examples."""
+    tagged = with_pairs(encoded_train, pairs)
+    return sum(len(example_windows(pair_batches(tagged, epoch, seed), accumulation)) for epoch in range(epochs))
+
+
+def matched_control_rows(rows: list[dict[str, Any]], steps: int, epochs: int, accumulation: int,
+                         seed: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Detection rows repeated (or subsampled) in a fixed hash order to accumulation x ceil(steps / epochs)
+    examples per epoch, so the control's schedule covers exactly the primary arm's optimizer steps."""
+    needed = accumulation * math.ceil(steps / epochs)
+    order = sorted(rows, key=lambda r: hashlib.sha256(f"{seed}\x00garden-v8-control\x00{r['record_id']}".encode()).hexdigest())
+    out = []
+    for k in range(needed):
+        row = order[k % len(order)]
+        cycle = k // len(order)
+        out.append({**row, "record_id": row["record_id"] if cycle == 0 else f"{row['record_id']}#r{cycle}"})
+    return out, {"detection_records": len(rows), "examples_per_epoch": needed,
+                 "full_repeats": needed // len(order), "partial_repeat_examples": needed % len(order)}
+
+
+def load_arm(config: TrainConfig, tokenizer: Any, *, export_dir: Path | None = None,
+             manifest_path: Path | None = None, verify_identity: bool = True) -> TrainingData:
+    """The bound TrainingData of one arm (CPU): verified export, encoded once, matched schedule, digests."""
+    identity = (check_config(config) if verify_identity
+                else {"arm": config.data.garden_v8["arm"], "config_sha256": config.sha256})
+    export = load_export(export_dir or PROJECT_ROOT / config.data.garden_v8["export_dir"], manifest_path)
+    arm = config.data.garden_v8["arm"]
+    t = config.training
+    max_len, eot = config.data.max_seq_len, config.data.end_of_turn
+    # the primary arm defines the schedule of both arms
+    primary = arm_examples(export, "primary")
+    p_train, p_dropped = _encode(tokenizer, primary["examples"]["train"], max_len, eot, "train")
+    steps = primary_steps(p_train, primary["pairs"], t.num_epochs, t.seed, t.gradient_accumulation_steps)
+    built = primary if arm == "primary" else arm_examples(export, "control")
+    dropped_ids = set(p_dropped)
+    if arm == "primary":
+        train_rows = [r for r in built["examples"]["train"] if r["record_id"] not in dropped_ids]
+        repeat = None
+    else:
+        c_rows = built["examples"]["train"]
+        _, c_dropped = _encode(tokenizer, c_rows, max_len, eot, "train")
+        kept = [r for r in c_rows if r["record_id"] not in set(c_dropped)]
+        train_rows, repeat = matched_control_rows(kept, steps, t.num_epochs, t.gradient_accumulation_steps, t.seed)
+        dropped_ids = set(c_dropped)
+    v_encoded, v_dropped = _encode(tokenizer, built["examples"]["validation"], max_len, eot, "validation")
+    validation_rows = [r for r in built["examples"]["validation"] if r["record_id"] not in set(v_dropped)]
+    train_encoded, again = encode_all(tokenizer, train_rows, max_len, eot)
+    if again:
+        raise ExportError("examples were dropped after the overlength filter")
+    validation_encoded, _ = encode_all(tokenizer, validation_rows, max_len, eot)
+    binding = {"version": VERSION, "arm": arm, "export_manifest_sha256": export["manifest_sha256"],
+               "config_sha256": identity["config_sha256"], "total_steps": steps, "primary_total_steps": steps,
+               "train_examples": len(train_rows), "validation_examples": len(validation_rows),
+               "dropped_overlength": {"train": sorted(dropped_ids), "validation": sorted(v_dropped)},
+               **({"control_repeat": repeat} if repeat else {})}
+    digests = {"train": encoding_sha256(train_encoded), "validation": encoding_sha256(validation_encoded)}
+    receipt = {"binding": binding, "encoding_digests": digests, "identity": identity}
+    families = {r["family_id"] for r in export["splits"]["train"]}
+    tasks = ("detection", "semantic") if arm == "primary" else ("detection",)
+    by_task = {task: {"train": sum(1 for r in train_rows if r["task"] == task),
+                      "validation": sum(1 for r in validation_rows if r["task"] == task)} for task in tasks}
+    return TrainingData(
+        train=train_rows, validation=validation_rows,
+        sha256=canonical_sha256({"train": train_rows, "validation": validation_rows}),
+        record_ids=tuple(r["record_id"] for r in train_rows), repositories=len(families), tasks=tasks,
+        examples_by_task=by_task, pairs=built["pairs"], readiness_sha256=canonical_sha256(receipt),
+        encoding_digests=digests, garden_v8=binding)
+
+
+# --------------------------------------------------------------------------------------------
+# CPU plan: composition, tokens, exposure, loss shares, schedule and cost
+# --------------------------------------------------------------------------------------------
+def _cwe(record: dict[str, Any]) -> str | None:
+    try:
+        return json.loads(record["messages"][-1]["content"]).get("cwe")
+    except (ValueError, AttributeError):
+        return None
+
+
+def plan(config: TrainConfig, tokenizer: Any, *, export_dir: Path | None = None,
+         manifest_path: Path | None = None, verify_identity: bool = True) -> dict[str, Any]:
+    data = load_arm(config, tokenizer, export_dir=export_dir, manifest_path=manifest_path,
+                    verify_identity=verify_identity)
+    export = load_export(export_dir or PROJECT_ROOT / config.data.garden_v8["export_dir"], manifest_path)
+    records = {r["record_id"]: r for rows in export["splits"].values() for r in rows}
+    encoded, _ = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn)
+    tokens = sum(len(e.input_ids) for e in encoded)
+    supervised = {e.record_id: sum(1 for x in e.labels if x != IGNORE_INDEX) for e in encoded}
+    def base(rid: str) -> dict[str, Any]:
+        return records[rid.split("#r")[0]]
+    composition: dict[str, Counter] = defaultdict(Counter)
+    sup_by: dict[str, Counter] = defaultdict(Counter)
+    exposure: Counter = Counter()
+    loss_share: Counter = Counter()
+    for e in encoded:
+        r = base(e.record_id)
+        keys = {"task": r["task"], "tier": r["tier"], "decision": str(r["decision"]), "language": r["language"],
+                "cwe": str(_cwe(r)) if r["task"] == "detection" else "n/a"}
+        for k, v in keys.items():
+            composition[k][v] += 1
+        for k in ("task", "tier", "decision"):
+            sup_by[k][keys[k]] += supervised[e.record_id]
+        exposure[r["tier"]] += e.weight * supervised[e.record_id]
+        # per-example normalized loss: each example contributes its weight (the decision token weight acts
+        # inside the example), so the expected share of the token-loss term is proportional to the weight
+        loss_share[f"{r['task']}:{r['tier']}"] += e.weight
+    total_weight = sum(loss_share.values()) or 1.0
+    steps = data.garden_v8["total_steps"]
+    mean_tokens = tokens / len(encoded) if encoded else 0.0
+    seconds = steps * SECONDS_PER_STEP * (mean_tokens / REFERENCE_TOKENS)
+    return {
+        "version": VERSION, "arm": data.garden_v8["arm"], "binding": data.garden_v8,
+        "readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
+        "unique_families": {s: len({r["family_id"] for r in rows}) for s, rows in export["splits"].items()},
+        "train_examples": len(encoded), "validation_examples": len(data.validation),
+        "composition": {k: dict(sorted(v.items())) for k, v in composition.items()},
+        "total_tokens": tokens, "supervised_tokens": sum(supervised.values()),
+        "supervised_tokens_by": {k: dict(sorted(v.items())) for k, v in sup_by.items()},
+        "effective_exposure_by_tier": {k: round(v, 1) for k, v in sorted(exposure.items())},
+        "expected_token_loss_share": {k: round(v / total_weight, 4) for k, v in sorted(loss_share.items())},
+        "pairs_in_train": len({e.pair_id for e in with_pairs(encoded, data.pairs) if e.pair_id})
+        if data.garden_v8["arm"] == "primary" else 0,
+        "optimizer_steps": steps,
+        "estimate": {"basis": f"{SECONDS_PER_STEP:.0f} s per step of 16 examples at {REFERENCE_TOKENS} tokens, scaled by "
+                              f"mean tokens per example ({mean_tokens:.0f})",
+                     "seconds": round(seconds, 1), "hours": round(seconds / 3600, 2),
+                     "usd": round(seconds / 3600 * HOURLY_USD, 2),
+                     "hourly_usd": HOURLY_USD},
+    }
+
+
+def _tokenizer(config: TrainConfig, tokenizer_dir: Path | None) -> Any:
+    """The pinned foundation tokenizer (offline), or a local copy of its files (tokenizer and chat template)."""
+    from sentinel.eval import g1_compatibility
+    tokenizer, _ = g1_compatibility.load_tokenizer(tokenizer_dir, offline=True, config=config)
+    return tokenizer
+
+
+DEFAULT_HOURS, CEILING_HOURS = 8.0, 12.0
+LEDGERS = PROJECT_ROOT / "runs" / "garden_v8" / "ledgers"
+
+
+def _graceful(seconds: float) -> None:
+    """Raise KeyboardInterrupt shortly before the hard budget so the trainer checkpoints; the ledger kills at the limit."""
+    import signal
+
+    def interrupt(*_: Any) -> None:
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGALRM, interrupt)
+    signal.setitimer(signal.ITIMER_REAL, max(1.0, seconds - min(300.0, .05 * seconds)))
+
+
+def main(argv: list[str] | None = None) -> int:
+    import sys
+
+    parser = argparse.ArgumentParser(prog="python -m sentinel.train.garden_v8")
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("plan", "train", "_worker"):
+        p = sub.add_parser(name)
+        p.add_argument("--config", type=Path, required=True)
+        p.add_argument("--tokenizer-dir", type=Path, help="local copy of the pinned tokenizer files (offline)")
+        if name == "train":
+            p.add_argument("--max-hours", type=float, default=DEFAULT_HOURS)
+            p.add_argument("--hourly-usd", type=float, default=HOURLY_USD)
+        if name == "_worker":
+            p.add_argument("--seconds", type=float)
+            p.add_argument("--elapsed-before", type=float)
+    args = parser.parse_args(argv)
+    config = load_train_config(args.config)
+    if config.data.garden_v8 is None:
+        raise SystemExit("not a Garden v8 configuration")
+    arm = config.data.garden_v8["arm"]
+    if args.command in ("train", "_worker") and os.environ.get("GARDEN_V8_TRAIN_APPROVED") != "1":
+        raise SystemExit("Garden v8 training requires separate owner GPU approval (GARDEN_V8_TRAIN_APPROVED=1)")
+    if args.command == "plan":
+        print(json.dumps(plan(config, _tokenizer(config, args.tokenizer_dir)), indent=1, sort_keys=True))
+        return 0
+    from sentinel.eval.research_budget import locked_budget
+
+    root = LEDGERS / arm
+    if args.command == "train":
+        hours = min(args.max_hours, CEILING_HOURS)
+        load_arm(config, _tokenizer(config, args.tokenizer_dir))  # CPU checks before any GPU reservation
+        with locked_budget(root, hours * args.hourly_usd, args.hourly_usd, hours, 60) as ledger:
+            command = [sys.executable, "-B", "-m", "sentinel.train.garden_v8", "_worker", "--config", str(args.config)]
+            if args.tokenizer_dir:
+                command += ["--tokenizer-dir", str(args.tokenizer_dir)]
+            return ledger.run(command, "training", f"{VERSION}:{arm}")
+    budget = json.loads((root / "budget.json").read_text()) if (root / "budget.json").is_file() else {}
+    active = budget.get("active") or {}
+    if (args.seconds is None or not math.isfinite(args.seconds) or args.seconds <= 0
+            or active.get("name") != f"{VERSION}:{arm}" or active.get("limit_seconds") != args.seconds):
+        raise SystemExit("the Garden v8 worker runs only under its supervisor's budget reservation")
+    from sentinel.train import trainer
+
+    data = load_arm(config, _tokenizer(config, args.tokenizer_dir))
+    resume = bool(trainer._checkpoints(config.output_dir)) if config.output_dir.is_dir() else False
+    import signal
+    _graceful(args.seconds)
+    try:
+        run = trainer.train(config, data, resume=resume, project_root=PROJECT_ROOT)
+    except KeyboardInterrupt:
+        print("Garden v8 training stopped before the budget limit; rerun the same command to resume", file=sys.stderr)
+        return 3
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+    print(json.dumps({"status": run.get("status"), "schedule": run.get("schedule")}, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -97,7 +97,7 @@ FAILED_TESTS = {
     "jest": re.compile(r"^\s*[✕×] (.+?)(?: \(\d+ ?m?s\))?$", re.M),
     "jest_header": re.compile(r"^\s*● (.+ › .+)$", re.M),
     "mocha": re.compile(r"^\s+\d+\) (.+)$", re.M),
-    "tap": re.compile(r"^not ok \d+ - (.+)$", re.M),
+    "tap": re.compile(r"^not ok \d+(?: -)? (.+)$", re.M),
     "ava": re.compile(r"^\s*✘ (?:\[fail\]: )?(.+)$", re.M),
     # script PoCs (no test framework) state the violated property on a FAIL: line
     "script": re.compile(r"^FAIL: (?!\S+ \()(.+)$", re.M),

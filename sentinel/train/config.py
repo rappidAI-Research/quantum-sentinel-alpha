@@ -31,6 +31,13 @@ G0_CONFIG = PROJECT_ROOT / "configs/train/qlora_ornith15_9b_v6_dso3_g0.yaml"
 E2_CONFIG = PROJECT_ROOT / "configs/train/qlora_ornith15_9b_v6_to1_decision_w10.yaml"
 Q1_RUN_NAME = "qsa-qlora-qwen35-9b-v6-q1-decision_w10"
 Q1_CONFIG = PROJECT_ROOT / "configs/train/qlora_qwen35_9b_v6_q1_decision_w10.yaml"
+# Sentinel Garden v8 (docs/GARDEN_V8_TRAINING.md): a detection-first primary arm and its matched control,
+# trained from the verified v8 export only; they differ in nothing but identity, data arm and objective.
+GARDEN_V8_CONFIGS = {
+    "primary": PROJECT_ROOT / "configs/train/qlora_qwen35_9b_garden_v8_primary.yaml",
+    "control": PROJECT_ROOT / "configs/train/qlora_qwen35_9b_garden_v8_control.yaml",
+}
+GARDEN_V8_MANIFEST = "data/garden/v8/export_manifest.json"
 
 
 def supervision_layer_version(layer: dict[str, Any] | None) -> str | None:
@@ -72,6 +79,8 @@ class DataSettings:
     cohort: str | None = None
     semantic_arm: str | None = None
     semantic_protocol_sha256: str | None = None
+    # Garden v8: {"export_dir": "runs/...", "arm": "primary" | "control"} (sentinel.train.garden_v8)
+    garden_v8: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -181,7 +190,7 @@ class TrainConfig:
             "revision": self.revision,
             # the learning-curve fields are recorded only when used, so earlier configs keep their recorded settings
             "data": {k: v for k, v in asdict(self.data).items() if not (k in ("train_fraction", "subset_seed") and self.data.train_fraction == 1.0)
-                     and not (k in ("supervision_layer", "cohort", "semantic_arm", "semantic_protocol_sha256") and v is None)},
+                     and not (k in ("supervision_layer", "cohort", "semantic_arm", "semantic_protocol_sha256", "garden_v8") and v is None)},
             "quantization": asdict(self.quantization),
             "lora": asdict(self.lora),
             "training": asdict(self.training),
@@ -288,6 +297,18 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
             raise ConfigError("E2+ requires the frozen matched E2 settings and the arm-specific objective")
     elif objective is not None and objective.normalization == E2PLUS_OBJECTIVE:
         raise ConfigError("decision-share-v1 is restricted to the separate E2+ objective arm")
+    if settings.garden_v8 is not None:
+        v8 = settings.garden_v8
+        if (not isinstance(v8, dict) or set(v8) != {"export_dir", "arm"} or v8["arm"] not in GARDEN_V8_CONFIGS
+                or not isinstance(v8["export_dir"], str) or not v8["export_dir"].startswith("runs/")):
+            raise ConfigError("data.garden_v8 must be {export_dir: runs/..., arm: primary|control}")
+        if (settings.tasks != ("detection",) or settings.garden_config != GARDEN_V8_MANIFEST
+                or settings.supervision_layer is not None or settings.cohort is not None or settings.train_fraction != 1.0):
+            raise ConfigError("Garden v8 trains from its bound export only (tasks [detection], the v8 manifest, no other layer)")
+        if objective is None or objective.normalization != "legacy" or objective.patch_task_weight != 1.0:
+            raise ConfigError("Garden v8 requires an explicit legacy-normalized objective without patch weighting")
+        if init_adapter is not None or e2plus_arm is not None:
+            raise ConfigError("Garden v8 starts from a fresh adapter")
     if settings.cohort not in (None, REDUCED_COHORT):
         raise ConfigError("unknown data.cohort")
     if settings.supervision_layer not in (None, SUPERVISION_LAYER, SEMANTIC_LAYER, G0_LAYER):

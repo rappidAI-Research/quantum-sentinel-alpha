@@ -1,0 +1,55 @@
+# Garden v8 PRIMARY arm (docs/GARDEN_V8_TRAINING.md): detection-first training from the verified v8 export.
+# Detection records with evidence-grounded targets + semantic-analysis records, per-example normalized loss x tier
+# exposure weight, decision-token weight 10, pairwise ranking on verified vulnerable/corrected pairs (weight 1).
+# Identical to the other arm except run_name, output_dir, data.garden_v8.arm and objective (sentinel.train.garden_v8).
+# Foundation, NF4 QLoRA, LoRA modules and schedule equal Q1. Run only via scripts/garden_v8_aws.sh (GARDEN_V8_TRAIN_APPROVED=1).
+schema_version: "1.0"
+run_name: qsa-qlora-qwen35-9b-garden-v8-primary
+foundation: configs/model/foundation_qwen35_9b.yaml
+
+data:
+  garden_config: data/garden/v8/export_manifest.json   # the SHA-bound v8 export manifest
+  max_seq_len: 4096          # overlength examples are counted and removed before training (refused above 1 %)
+  end_of_turn: "<|im_end|>"
+  tasks: [detection]         # semantic-analysis records are part of the primary data arm, not a separate task switch
+  garden_v8:
+    export_dir: runs/garden_v8/export
+    arm: primary
+
+quantization:
+  mode: nf4                  # nf4 (QLoRA, bitsandbytes 4-bit) | none (bf16 LoRA)
+  double_quant: true
+  compute_dtype: bfloat16
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  # Derived from the real module layout (configs/train/ornith15_9b_linear_modules.txt): all attention,
+  # Gated DeltaNet and MLP projections of the 32 text layers. Excluded: in_proj_a / in_proj_b
+  # (4096 -> 32 gating projections, too small for rank-16 updates), lm_head and every non-text module.
+  target_modules: '^model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|linear_attn\.(in_proj_qkv|in_proj_z|out_proj)|mlp\.(gate_proj|up_proj|down_proj))$'
+  expected_target_count: 200 # 8 full-attention x 4 + 24 linear-attention x 3 + 32 MLP x 3
+
+training:
+  seed: 1234
+  learning_rate: 1.0e-4      # as the first run: its loss and development results give no reason to change it
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  num_epochs: 2              # the first run's selected checkpoint was step 200 of 234 (1.7 epochs); more epochs are not assumed to help
+  max_steps: null
+  micro_batch_size: 1
+  gradient_accumulation_steps: 16
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  eval_every_steps: 10       # Training Optimization v1: observation only (validation loss per task + decision metrics)
+  save_every_steps: 10       # dense checkpoints around the decision swings; observation only
+  keep_last_checkpoints: 40  # every checkpoint of the run (35-36), about 0.5 GB each
+  logging_every_steps: 1
+
+objective:
+  decision_token_weight: 10.0
+  patch_task_weight: 1.0
+  pair_rank_weight: 1.0
+
+output_dir: runs/train/qsa-qlora-qwen35-9b-garden-v8-primary   # Git-ignored; adapter-only outputs

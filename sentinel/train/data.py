@@ -80,6 +80,7 @@ class TrainingData:
     activation_sha256: str | None = None
     e2plus: dict[str, Any] | None = None
     q1: dict[str, Any] | None = None  # Q1 foundation transfer: the bound Qwen readiness (sentinel.train.q1)
+    garden_v8: dict[str, Any] | None = None  # Garden v8: the bound export, arm and matched schedule
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -425,6 +426,8 @@ class EncodedExample:
     prompt_tokens: int = 0
     # field-mean-v1 only: one group per input token; prompt positions are None.
     loss_groups: tuple[str | None, ...] | None = None
+    # Garden v8: per-example exposure weight on the example's normalized loss (1.0 = every earlier run)
+    weight: float = 1.0
 
     @property
     def region_first_lengths(self) -> tuple[int, int] | None:
@@ -440,6 +443,8 @@ def encoding_sha256(examples: list[EncodedExample]) -> str:
         payload = [example.task, example.record_id, example.prompt_tokens, example.decision_index, example.input_ids]
         if example.loss_groups is not None:
             payload.append({"loss_groups": example.loss_groups, "labels": example.labels})
+        if example.weight != 1.0:  # only weighted (Garden v8) encodings bind the weight; earlier digests are unchanged
+            payload.append({"weight": example.weight})
         digest.update((json.dumps(payload, separators=(",", ":")) + "\n").encode())
     return digest.hexdigest()
 
@@ -516,8 +521,12 @@ def encode_target(tokenizer: ChatTokenizer, example: dict[str, Any], end_of_turn
             raise ValueError("field-mean-v1 requires the decision-first contract")
         groups = (None,) * len(prompt_ids) + token_groups(tokenizer, reply["content"], end_of_turn, reply_ids, task,
                                                         None if decision_index is None else decision_index - len(prompt_ids))
+    weight = example.get("weight", 1.0)
+    if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not 0.0 < float(weight) <= 10.0:
+        raise ValueError(f"{example['record_id']}: example weight must be a number in (0, 10]")
     return EncodedExample(
         record_id=example["record_id"],
+        weight=float(weight),
         input_ids=prompt_ids + reply_ids,
         labels=[IGNORE_INDEX] * len(prompt_ids) + reply_ids,
         task=task,

@@ -92,6 +92,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if config.e2plus_arm is not None:
         parser.error("E2+ uses the SHA-bound sentinel.train.e2plus workflow")
+    if config.data.garden_v8 is not None:
+        parser.error("Garden v8 uses the SHA-bound sentinel.train.garden_v8 workflow (plan / train)")
     semantic = config.data.supervision_layer == SEMANTIC_LAYER
     controlled = config.data.supervision_layer == g1_contract.SUPERVISION_LAYER or config.data.cohort is not None
     if not semantic and any(v is not None for v in (args.semantic_sidecar, args.semantic_reviews, args.semantic_approval, args.semantic_approval_sha256,
