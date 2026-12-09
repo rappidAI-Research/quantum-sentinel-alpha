@@ -2,23 +2,23 @@
  "control": {
   "composition": {
    "decision": {
-    "abstain": 1433,
-    "finding": 2812,
-    "no_finding": 2811
+    "abstain": 1465,
+    "finding": 2882,
+    "no_finding": 2885
    },
    "language": {
-    "go": 2038,
-    "javascript": 1747,
-    "python": 2179,
-    "typescript": 1092
+    "go": 2121,
+    "javascript": 1775,
+    "python": 2230,
+    "typescript": 1106
    },
    "task": {
-    "detection": 7056
+    "detection": 7232
    },
    "tier": {
-    "A": 187,
-    "B": 2818,
-    "C": 4051
+    "A": 930,
+    "B": 2602,
+    "C": 3700
    }
   },
   "dropped_overlength": {
@@ -26,71 +26,71 @@
    "validation": []
   },
   "effective_exposure_by_tier": {
-   "A": 5349.0,
-   "B": 81773.0,
-   "C": 116748.0
+   "A": 26702.0,
+   "B": 75471.0,
+   "C": 106784.0
   },
   "estimate": {
-   "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example (1303)",
+   "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example (1306)",
    "hourly_usd": 1.861,
-   "hours": 3.51,
-   "seconds": 12628.9,
-   "usd": 6.53
+   "hours": 3.6,
+   "seconds": 12956.7,
+   "usd": 6.7
   },
   "expected_token_loss_share": {
-   "detection:A": 0.0265,
-   "detection:B": 0.3994,
-   "detection:C": 0.5741
+   "detection:A": 0.1286,
+   "detection:B": 0.3598,
+   "detection:C": 0.5116
   },
-  "export_manifest_sha256": "8146979f40c433f38f3831c2cf590c5edbbbe49719da34065b5f47e7b6093484",
-  "optimizer_steps": 882,
+  "export_manifest_sha256": "2fe03d84eb7b22672064a5a526a09945eed8e791d5a0eef062e2dbeb1f7f051b",
+  "optimizer_steps": 903,
   "pairs_in_train": 0,
-  "supervised_tokens": 203870,
+  "supervised_tokens": 208957,
   "supervised_tokens_by": {
    "decision": {
-    "abstain": 27227,
-    "finding": 123234,
-    "no_finding": 53409
+    "abstain": 27835,
+    "finding": 126307,
+    "no_finding": 54815
    },
    "task": {
-    "detection": 203870
+    "detection": 208957
    },
    "tier": {
-    "A": 5349,
-    "B": 81773,
-    "C": 116748
+    "A": 26702,
+    "B": 75471,
+    "C": 106784
    }
   },
-  "total_tokens": 9196096,
-  "train_examples": 7056,
+  "total_tokens": 9445252,
+  "train_examples": 7232,
   "unique_families": {
-   "train": 722,
-   "validation": 66
+   "train": 733,
+   "validation": 68
   },
-  "validation_examples": 328
+  "validation_examples": 336
  },
  "primary": {
   "composition": {
    "decision": {
-    "None": 3571,
-    "abstain": 725,
-    "finding": 1423,
-    "no_finding": 1423
+    "None": 3625,
+    "abstain": 735,
+    "finding": 1445,
+    "no_finding": 1445
    },
    "language": {
-    "go": 2066,
-    "javascript": 1764,
-    "python": 2202,
+    "go": 2126,
+    "javascript": 1780,
+    "python": 2234,
     "typescript": 1110
    },
    "task": {
-    "detection": 3571,
-    "semantic": 3571
+    "detection": 3625,
+    "semantic": 3625
    },
    "tier": {
-    "A": 188,
-    "B": 2858,
-    "C": 4096
+    "A": 932,
+    "B": 2610,
+    "C": 3708
    }
   },
   "dropped_overlength": {
@@ -98,52 +98,52 @@
    "validation": []
   },
   "effective_exposure_by_tier": {
-   "A": 19904.0,
-   "B": 248795.6,
-   "C": 171369.2
+   "A": 100014.0,
+   "B": 226570.1,
+   "C": 154906.0
   },
   "estimate": {
    "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example (1369)",
    "hourly_usd": 1.861,
-   "hours": 3.68,
-   "seconds": 13263.3,
-   "usd": 6.86
+   "hours": 3.77,
+   "seconds": 13583.7,
+   "usd": 7.02
   },
   "expected_token_loss_share": {
-   "detection:A": 0.0316,
-   "detection:B": 0.36,
-   "detection:C": 0.2751,
-   "semantic:A": 0.0158,
-   "semantic:B": 0.18,
-   "semantic:C": 0.1376
+   "detection:A": 0.1421,
+   "detection:B": 0.2984,
+   "detection:C": 0.2261,
+   "semantic:A": 0.071,
+   "semantic:B": 0.1492,
+   "semantic:C": 0.1131
   },
-  "export_manifest_sha256": "8146979f40c433f38f3831c2cf590c5edbbbe49719da34065b5f47e7b6093484",
-  "optimizer_steps": 882,
-  "pairs_in_train": 1423,
-  "supervised_tokens": 1372722,
+  "export_manifest_sha256": "2fe03d84eb7b22672064a5a526a09945eed8e791d5a0eef062e2dbeb1f7f051b",
+  "optimizer_steps": 903,
+  "pairs_in_train": 591,
+  "supervised_tokens": 1388838,
   "supervised_tokens_by": {
    "decision": {
-    "None": 1185335,
-    "abstain": 23419,
-    "finding": 100495,
-    "no_finding": 63473
+    "None": 1198931,
+    "abstain": 23755,
+    "finding": 101869,
+    "no_finding": 64283
    },
    "task": {
-    "detection": 187387,
-    "semantic": 1185335
+    "detection": 189907,
+    "semantic": 1198931
    },
    "tier": {
-    "A": 35194,
-    "B": 588490,
-    "C": 749038
+    "A": 176354,
+    "B": 535744,
+    "C": 676740
    }
   },
-  "total_tokens": 9775752,
-  "train_examples": 7142,
+  "total_tokens": 9926914,
+  "train_examples": 7250,
   "unique_families": {
-   "train": 722,
-   "validation": 66
+   "train": 733,
+   "validation": 68
   },
-  "validation_examples": 328
+  "validation_examples": 336
  }
 }

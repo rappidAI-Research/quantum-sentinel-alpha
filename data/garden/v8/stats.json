@@ -1,128 +1,129 @@
 {
  "approved": {
-  "families": 788,
+  "families": 801,
   "languages": {
-   "go": 219,
-   "javascript": 215,
-   "python": 239,
+   "go": 225,
+   "javascript": 219,
+   "python": 242,
    "typescript": 115
   },
   "primary_cwes": 146,
   "repositories": 598,
   "sources": {
-   "garden-approved-go": 213,
-   "garden-approved-npm": 329,
-   "garden-approved-pypi": 237,
-   "patcheval-verified": 9
+   "garden-approved-go": 210,
+   "garden-approved-npm": 320,
+   "garden-approved-pypi": 232,
+   "patcheval-verified": 39
   },
   "splits": {
-   "train": 722,
-   "validation": 66
+   "train": 733,
+   "validation": 68
   },
   "tiers": {
-   "A": 19,
-   "B": 312,
-   "C": 457
+   "A": 103,
+   "B": 282,
+   "C": 416
   },
   "variants": {
-   "corrected": 788,
-   "insufficient": 397,
-   "vulnerable": 788
+   "corrected": 801,
+   "insufficient": 403,
+   "vulnerable": 801
   }
  },
  "built_by_tier": {
-  "A": 39,
-  "B": 326,
-  "C": 469
+  "A": 155,
+  "B": 305,
+  "C": 436
  },
  "families_attempted": 965,
- "families_built": 834,
- "families_rejected": 131,
+ "families_built": 896,
+ "families_rejected": 69,
  "kept": {
-  "families": 833,
+  "families": 874,
   "languages": {
-   "go": 227,
-   "javascript": 232,
-   "python": 257,
+   "go": 243,
+   "javascript": 245,
+   "python": 269,
    "typescript": 117
   },
   "primary_cwes": 147,
-  "repositories": 617,
+  "repositories": 640,
   "sources": {
-   "garden-approved-go": 218,
-   "garden-approved-npm": 339,
-   "garden-approved-pypi": 245,
-   "patcheval-verified": 31
+   "garden-approved-go": 215,
+   "garden-approved-npm": 329,
+   "garden-approved-pypi": 240,
+   "patcheval-verified": 90
   },
   "splits": {
-   "train": 764,
-   "validation": 69
+   "train": 802,
+   "validation": 72
   },
   "tiers": {
-   "A": 39,
-   "B": 326,
-   "C": 468
+   "A": 147,
+   "B": 297,
+   "C": 430
   },
   "variants": {
-   "corrected": 833,
-   "insufficient": 416,
-   "vulnerable": 833
+   "corrected": 874,
+   "insufficient": 436,
+   "vulnerable": 874
   }
  },
  "records": {
   "approved": {
-   "train:detection": 3571,
-   "train:semantic": 3571,
-   "validation:detection": 328,
-   "validation:semantic": 328
+   "train:detection": 3625,
+   "train:semantic": 3625,
+   "validation:detection": 336,
+   "validation:semantic": 336
   },
   "rights_pending": {
-   "train:detection": 203,
-   "train:semantic": 203,
-   "validation:detection": 12,
-   "validation:semantic": 12
+   "train:detection": 335,
+   "train:semantic": 335,
+   "validation:detection": 18,
+   "validation:semantic": 18
   }
  },
  "rejections": {
-  "contradictory_executable_evidence": 4,
+  "contradictory_executable_evidence": 9,
   "no_cwe_label": 19,
-  "not_acquired": 108
+  "not_acquired": 38,
+  "target_exceeds_150_lines": 3
  },
  "rights_pending": {
-  "families": 45,
+  "families": 73,
   "languages": {
-   "go": 8,
-   "javascript": 17,
-   "python": 18,
+   "go": 18,
+   "javascript": 26,
+   "python": 27,
    "typescript": 2
   },
-  "primary_cwes": 22,
-  "repositories": 39,
+  "primary_cwes": 26,
+  "repositories": 62,
   "sources": {
    "garden-approved-go": 5,
-   "garden-approved-npm": 10,
+   "garden-approved-npm": 9,
    "garden-approved-pypi": 8,
-   "patcheval-verified": 22
+   "patcheval-verified": 51
   },
   "splits": {
-   "train": 42,
-   "validation": 3
+   "train": 69,
+   "validation": 4
   },
   "tiers": {
-   "A": 20,
-   "B": 14,
-   "C": 11
+   "A": 44,
+   "B": 15,
+   "C": 14
   },
   "variants": {
-   "corrected": 45,
-   "insufficient": 19,
-   "vulnerable": 45
+   "corrected": 73,
+   "insufficient": 33,
+   "vulnerable": 73
   }
  },
  "selection": {
-  "excluded": 1,
-  "kept": 833,
-  "rejected": 131
+  "excluded": 22,
+  "kept": 874,
+  "rejected": 69
  },
  "version": "sentinel-garden-v8"
 }

@@ -66,6 +66,86 @@ while the verified outcome differs.
     numbers
   - advisory identifiers are redacted
 
+## Current yield (this production pass)
+
+Executed under isolation:
+
+| Source | Processed | Tier A verified | No regression test | Incomplete | Disputed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Go regression tests (approved) | 176 / 223 | 40 | 113 | 17 | 6 |
+| npm regression tests (approved) | 293 / 352 | 30 | 147 | 102 | 14 |
+| PyPI regression tests (approved) | 174 / 248 | 7 | 81 | 82 | 4 |
+| PatchEval PoCs (eligible) | 105 / 142 | 86 | — | 10 | 9 |
+
+The pass stopped when the disk guard tripped, so the remaining fixes are pending, not failed. npm and PyPI
+incompletes are mostly dependency installation, unsupported test runners, collection or import failures
+and API-only failures. Only test-level failures count.
+
+Corpus (`stats.json`):
+
+| | Families | Tier A | Tier B | Tier C |
+| --- | ---: | ---: | ---: | ---: |
+| Built (965 attempted, 69 rejected) | 896 | 155 | 305 | 436 |
+| **Approved training export** | **801** | **103** | **282** | **416** |
+| Rights pending (kept apart) | 73 | 44 | 15 | 14 |
+
+- **Approved pool:** 598 repositories and 146 primary CWEs; Go 225, Python 242, JavaScript 219,
+  TypeScript 115 families. 733 train families and 68 frozen evaluation families.
+- **Training records:** 3,625 detection (1,445 finding, 1,445 no_finding, 735 abstain) plus 3,625 semantic.
+- **Evaluation records:** 336 detection plus 336 semantic.
+- **Audit (approved train):**
+  - **Length and lexical:** cross-pair length AUC 0.54 (lines) and 0.52 (characters); the
+    leave-one-family-out lexical baseline reaches 0.55. Within ranking pairs the length signal is 0.50:
+    591 length-neutral pairs, and the other 854 pairs stay unpaired SFT examples.
+  - **Fix-revealing text:** fix vocabulary in comments is equal across classes after 1,025 changed
+    comment lines were blanked, and no advisory identifier remains in any input.
+  - **Evidence:** 132 evidence sentences were re-grounded.
+  - **Concentration:** at most 12 families per repository.
+- **Training plan (both arms):** 903 optimizer steps, no overlength drops.
+  - Primary: 7,250 examples, 9.93 M tokens, 1.39 M supervised; about 3.8 GPU hours, about 7.0 USD.
+  - Control: 7,232 examples, about 3.6 GPU hours, about 6.7 USD.
+- **No code committed:** a verbatim scan of 438,973 upstream code lines found none in `data/garden/v8`.
+
+**Honest reading.** Approved Tier A + B is 385 families, inside the 200–400 milestone. But only 103 of
+them are executable (Tier A); 282 rest on static mechanism evidence (Tier B), which is reproducible but
+catalog-based. Tier C (416) is the advisory label localized to the changed function, with grounded
+context. It carries a lower exposure weight (0.4) and is not verified evidence.
+
+## Continuation
+
+Every stage resumes where it stopped:
+
+```bash
+python -m sentinel.garden.v8.regress run --ecosystem Go
+```
+
+```bash
+python -m sentinel.garden.v8.regress run --ecosystem npm
+```
+
+```bash
+python -m sentinel.garden.v8.regress run --ecosystem PyPI
+```
+
+```bash
+python -m sentinel.garden.v8.patcheval_source run --workers 2
+```
+
+Then rebuild and re-assemble:
+
+```bash
+ESS_TOKENIZER_JSON=/path/to/tokenizer.json python -m sentinel.garden.v8.factory build
+```
+
+```bash
+python -m sentinel.garden.v8.assemble build
+```
+
+Plan the scale-up with [GARDEN_V8_SOURCES.md](GARDEN_V8_SOURCES.md).
+
+**Not produced yet:** mutation-verified variants (ineffective safeguard, alternative secure mechanism).
+They need re-execution per mutant and are the next step for Tier A families.
+
 ## Factory (resumable, content-addressed)
 
 ```bash
