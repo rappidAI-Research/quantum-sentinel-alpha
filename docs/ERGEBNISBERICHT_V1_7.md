@@ -119,3 +119,36 @@ Diese Runde hat keine Modellverbesserung nachgewiesen, weil nichts trainiert wur
 - eine Trainingsinfrastruktur, die nur auf geprüften Daten startet.
 
 Das wichtigste neue Risiko ist die Repository-Konzentration der Kohorte C1. Sie würde ohne Gegenmaßnahme die Unsicherheit eines D1-Ergebnisses unterschätzen.
+
+## Nachtrag 2026-12-11 (später): Beta-2 (docs/GARDEN_V81_DATASET.md § 3c)
+
+| Trainingssplit | v8 | Beta-1 | Beta-2 |
+| --- | ---: | ---: | ---: |
+| Unabhängige Familien | 721 | 782 | **887** |
+| Repositories | 536 | 539 | **621** |
+| Detection-Records: finding / no_finding / abstain | 1.330 / 1.331 / 717 | 1.430 / 1.431 / 781 | 1.603 / 1.604 / 897 |
+| Tier A / B / C | 106 / 249 / 366 | 106 / 274 / 402 | 106 / 329 / 452 |
+| Go / Python / JavaScript / TypeScript | 197 / 225 / 193 / 106 | 224 / 243 / 194 / 121 | 273 / 279 / 207 / 128 |
+
+**Zweite Welle (748 Advisories):**
+
+| Stufe | Anzahl |
+| --- | ---: |
+| vom Owner ausgeschlossen, nie abgerufen | 515 |
+| Quelle nicht auflösbar (abgekürzte Commit-SHA in OSV) | 16 |
+| Root-Commit ohne Parent | 3 |
+| keine Änderung auf Funktionsebene in der Familiensprache | 53 |
+| Build: entscheidende Änderung außerhalb des sichtbaren Inputs / Ziel > 150 Zeilen / Zielregion nicht geändert | 42 / 3 / 3 |
+| Lizenzdatei an der genutzten Revision abweichend | 4 |
+| Near-Duplicate einer bestehenden Familie | 4 |
+| **akzeptiert** | **105** aus 82 Repositories |
+
+**Qualität:**
+- keine Shortcut-Markierung; die Oberflächen-AUC verändert sich höchstens um 0,005;
+- 0 Qualitätsdefekte, 6 neu verankerte Evidenzsätze.
+
+**CWE-Labels** bleiben oft abstrakt: CWE-284 bei 27 der 166 neuen Familien.
+
+**Reproduzierbarkeit:**
+- Beta-2 (`d6ac478a…`) reproduziert byte-genau in einem frischen Prozess.
+- Beta-1 (`f8ff6880…`) reproduziert weiterhin byte-genau aus dem Archiv.

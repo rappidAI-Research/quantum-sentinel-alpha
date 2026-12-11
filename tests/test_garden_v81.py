@@ -380,7 +380,7 @@ def test_context_utility_contrasts_conditions_of_one_arm():
 # --------------------------------------------------------------------------------------------
 def test_committed_v81_manifest_and_family_register_are_consistent_and_leak_free():
     manifest = json.loads(build.MANIFEST.read_text())
-    assert manifest["version"] == build.EXPORT_VERSION and manifest["dataset"] == build.BETA_VERSION
+    assert manifest["version"] == build.EXPORT_VERSION and manifest["dataset"] == build.WAVES[build.CURRENT_WAVE]["dataset"]
     assert sum(f["records"] for f in manifest["files"].values()) == len(manifest["records"])
     v8 = json.loads((PROJECT_ROOT / "data/garden/v8/export_manifest.json").read_text())
     assert set(v8["records"]) - set(manifest["records"]) == set()  # nothing of v8 dropped
@@ -394,9 +394,13 @@ def test_committed_v81_manifest_and_family_register_are_consistent_and_leak_free
     stats = json.loads((build.DATA / "stats.json").read_text())
     assert stats["train_families"] == len(families["train"]) == stats["train_families_v8"] + stats["train_families_new"]
     assert not any(r.startswith("gv81-neg") for r in manifest["records"])  # property-scoped negatives stay out
-    intake_rows = json.loads((build.DATA / "intake" / "candidates.json").read_text())
+    intake_rows = json.loads(build.WAVES[build.CURRENT_WAVE]["candidates"].read_text())
     accepted = {r["family_id"] for r in intake_rows if r.get("status") == "accepted"}
     assert accepted == set(families["train_new"])
+    archived = json.loads(build.archived_manifest(1).read_text())  # Beta-1 is contained unchanged in the current export
+    assert all(manifest["records"].get(k) == v for k, v in archived["records"].items())
+    beta1 = json.loads((build.DATA / "beta1" / "families.json").read_text())
+    assert set(beta1["train_new"]) <= set(families["train_new"])
     assert all(r["status"] == "accepted" or (r.get("stage") and r.get("reason")) for r in intake_rows)
 
 

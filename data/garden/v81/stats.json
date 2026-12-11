@@ -1,10 +1,10 @@
 {
- "export_manifest_sha256": "f8ff688091af19fa3e58027cb1fade529f0a55389deafd0187154d3a77f50d9a",
+ "export_manifest_sha256": "d6ac478a53ad28b5ecda5319f2e60673f09c8b18d33073ac0d49963e6ec03ec0",
  "gates": {
-  "evidence_regrounded": 0
+  "evidence_regrounded": 6
  },
  "new_family_selection": {
-  "kept": 61
+  "kept": 166
  },
  "property_scoped_negatives": "excluded from the detection SFT (verified ones: data/garden/v81/negatives_summary.json)",
  "quarantined": {
@@ -12,38 +12,38 @@
   "unpaired_partners": 0
  },
  "train_detection_by_decision": {
-  "abstain": 781,
-  "finding": 1430,
-  "no_finding": 1431
+  "abstain": 897,
+  "finding": 1603,
+  "no_finding": 1604
  },
  "train_detection_by_source": {
   "garden-approved-go": 917,
   "garden-approved-npm": 1285,
   "garden-approved-pypi": 1012,
-  "garden-v81-osv-go": 122,
-  "garden-v81-osv-npm": 60,
-  "garden-v81-osv-pypi": 82,
+  "garden-v81-osv-go": 336,
+  "garden-v81-osv-npm": 138,
+  "garden-v81-osv-pypi": 252,
   "patcheval-verified": 164
  },
- "train_families": 782,
+ "train_families": 887,
  "train_families_by_language": {
-  "go": 224,
-  "javascript": 194,
-  "python": 243,
-  "typescript": 121
+  "go": 273,
+  "javascript": 207,
+  "python": 279,
+  "typescript": 128
  },
  "train_families_by_tier": {
   "A": 106,
-  "B": 274,
-  "C": 402
+  "B": 329,
+  "C": 452
  },
- "train_families_new": 61,
+ "train_families_new": 166,
  "train_families_v8": 721,
  "train_records": {
-  "detection": 3642,
-  "semantic": 3642
+  "detection": 4104,
+  "semantic": 4104
  },
- "train_repositories": 539,
+ "train_repositories": 621,
  "validation_records": 616,
- "version": "sentinel-garden-v81-beta"
+ "version": "sentinel-garden-v81-beta2"
 }

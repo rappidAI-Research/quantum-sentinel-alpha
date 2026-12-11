@@ -34,9 +34,9 @@ here has run on the AWS GPU host yet.
 - `v81-train --arm A`: budgeted supervisor and worker, resumable.
 - Evaluation arms `v81_<arm>` and `v81_<arm>_step200` in `garden_v8_eval run`.
 
-**Committed CPU plans** (`data/garden/v81/plans/<arm>.json`):
+**Committed CPU plans** (`data/garden/v81/plans/<arm>.json`, for Beta-2; Beta-1's are archived):
 - all five arms have 842 steps, 6,736 examples and 0 overlength drops;
-- 3.43–3.51 estimated GPU hours per arm (table: docs/GARDEN_V81_DATASET.md § 3b);
+- 3.43–3.56 estimated GPU hours per arm (table: docs/GARDEN_V81_DATASET.md § 3c);
 - the preflight fails if a host's readiness or encoding digests differ from them.
 
 **Not implemented.** D4 (repair retention) has no arm. Its design waits for the D1 outcome (pre-registration § 3).
@@ -135,7 +135,8 @@ These properties were checked from the pinned tokenizer and config files and the
 | Discovery | `intake discover --osv-dir …` | nothing |
 | Acquisition, localization, build, qualification | `intake run --osv-dir …` | runs/ caches; `data/garden/v81/intake/` (ids, reasons, counts) and `discovered.json` (the candidate list with the OSV snapshot digests) |
 | Replay on another host | `intake run --replay` | the same, from the recorded list: no OSV snapshot needed |
-| Second wave | `intake run --osv-dir … --second-wave` | its own directory `data/garden/v81/intake/second_wave/`: never overwrites the frozen Beta's intake record |
+| Second wave | `intake run --osv-dir … --second-wave` | its own directory `data/garden/v81/intake/second_wave/`: never overwrites the frozen Beta's intake record. Owner-excluded repositories are recorded, never fetched; earlier waves qualify first |
+| Export versions | `build` builds the current wave (2); `build --verify --wave 1` checks the archived Beta-1 (`data/garden/v81/beta1/`) | an archived wave can only be verified |
 | Negatives | `negatives mine`, then `negatives verify` | candidates and verdicts |
 | Build | `build` (Beta) | export, manifest, stats, quality, family register; **refuses** to replace a differing frozen manifest (`--replace-frozen` = new export version) |
 | Verify-only | `build --verify` | **nothing**: recomputes and compares byte for byte |
@@ -172,8 +173,8 @@ This needs a scratch-mode switch in the trainer that is not implemented. The pla
 | --- | --- | --- |
 | 1 | Historical audit | VERIFIED (16/16 central numbers). The final-results check is BLOCKED: `Garden-V8-Final-Results.json` was not supplied; `v81_audit --final-results` is ready |
 | 2 | Case-level error analysis | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING (exporter for v8, ESS, Q stages and patches; the artifacts are on AWS) |
-| 3 | Beta dataset from the 516 advisories | VERIFIED on CPU: 61 new families with measured stage yields and a reason per rejection. Frozen and reproducible (manifest `f8ff6880…`) |
-| 4 | Second wave (188 repositories, 758 advisories) | BLOCKED on owner confirmation. The review package is ready; the code path is `--second-wave` |
+| 3 | Beta-1 from the 516 advisories | VERIFIED on CPU: 61 new families with measured stage yields and a reason per rejection. Archived and reproducible (manifest `f8ff6880…`) |
+| 4 | Second wave, Beta-2 | VERIFIED on CPU. The owner confirmed 163 repositories and excluded 16. Result: 105 new families from 82 repositories. Beta-2 has 887 families from 621 repositories (manifest `d6ac478a…`) |
 | 5 | Scalable verified hard negatives | PARTIALLY IMPLEMENTED: 10 of about 160,000 scanned functions verified, property-scoped and excluded from the global SFT |
 | 6–7 | Quality, leakage and shortcut audit; freeze and verify | VERIFIED on CPU |
 | 8–9 | Trainer integration, executable configurations, committed plans | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING |

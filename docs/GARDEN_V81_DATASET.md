@@ -184,7 +184,7 @@ The first run's measured yields stay in `data/garden/v81/intake/run1_uncapped/`.
 - **Partial fresh-host test:** the acquisition and build caches of 12 accepted candidates from 12 repositories were removed, so their fix commits had to be fetched from GitHub again. All 12 acquisition records came out identical, and the manifest stayed identical.
 - A full fresh-host replay is the AWS step `v81-build`. It writes the export only on a byte-identical match (`build --materialize`). A plain `build` refuses to replace a differing frozen manifest.
 
-**Training plans** (CPU, pinned tokenizers; `data/garden/v81/plans/`, compared by the preflight):
+**Training plans for Beta-1** (CPU, pinned tokenizers; archived in `data/garden/v81/beta1/plans/` since Beta-2 is current, § 3c):
 
 | Arm | Steps | Examples | Overlength | Tokens | Supervised tokens | Est. hours | Est. USD |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -197,6 +197,75 @@ The first run's measured yields stay in `data/garden/v81/intake/run1_uncapped/`.
 Estimates use the Q1 runtime basis at 1.861 USD/h; they are not measurements.
 
 **Honest reading.** The Beta is better than v8 only modestly: 8.5 % more independent families, almost no new repositories, no new Tier A, and new CWE labels again often abstract (13 of 61 are CWE-284). It is not a strong D1 candidate. The material lever is the second wave from 188 new repositories.
+
+## 3c. Garden v8.1 Beta-2: the second wave (measured, 2026-12-11)
+
+**Owner decision** (docs/TRAINING_AUTHORIZATION.md, decision of 2026-12-11, later):
+- The second wave is confirmed: 163 repositories with 233 advisories.
+- Excluded: the 7 repositories with an unrecognized license and the 10 whose license file differs between fix commits. That is 16 repositories (pillow is in both groups) with 515 advisories, now `blocked`.
+
+**Run.** `intake run --second-wave` covers both waves. Its record, candidates and summary are in `data/garden/v81/intake/second_wave/`.
+- Every one of the 516 first-wave verdicts is reproduced unchanged.
+- Earlier waves are qualified first, so no second-wave family can displace a Beta-1 family (tested).
+- Second-wave families are checked against their v8.1 approval; the license file must be unchanged at the used revision.
+
+| Stage (the 748 second-wave advisories) | Candidates |
+| --- | ---: |
+| Owner-excluded repository (never fetched) | 515 |
+| Processed | 233 |
+| Source unavailable: OSV gives an abbreviated commit SHA that `git fetch` cannot resolve | 16 |
+| Root commit without parent | 3 |
+| No function-level change in the family language | 53 |
+| Localized and built | 161 |
+| Build: decisive change outside the visible input / target over 150 lines / target region not changed | 42 / 3 / 3 |
+| Rights: license file differs at the used revision | 4 |
+| Near duplicate of an existing family | 4 |
+| **Accepted** | **105** from 82 repositories (at most 8 per repository) |
+
+**Yield.**
+- 45 % of the processed candidates (105 of 233) and 65 % of the localized ones (105 of 161).
+- The diversity caps did not bind: no second-wave repository has more than 11 advisories.
+
+| Train split | v8 | Beta-1 | **Beta-2** |
+| --- | ---: | ---: | ---: |
+| Independent vulnerability families | 721 | 782 | **887** (+166, +23 %) |
+| Repositories | 536 | 539 | **621** (+85) |
+| Detection records: finding / no_finding / abstain | 1,330 / 1,331 / 717 | 1,430 / 1,431 / 781 | 1,603 / 1,604 / 897 |
+| Tier A / B / C families | 106 / 249 / 366 | 106 / 274 / 402 | 106 / 329 / 452 |
+| Go / Python / JavaScript / TypeScript (families) | 197 / 225 / 193 / 106 | 224 / 243 / 194 / 121 | 273 / 279 / 207 / 128 |
+| Distinct detection records per epoch (842 steps, 6,736 examples) | 3,378 | 3,642 | 4,104 |
+| Export manifest | v8 | `f8ff6880…` (archived) | `d6ac478a…` |
+
+**Quality.**
+- 0 contradiction quarantines and 0 guaranteed quality defects.
+- 6 evidence sentences were re-grounded by the v8 rule.
+- Surface-shortcut ROC AUC moved by at most 0.005 against v8, and none is flagged.
+- Property-scoped negatives stay out of the SFT.
+
+**CWE labels of the 166 new families.** Still often abstract: CWE-284 27, CWE-200 10, CWE-20 8, CWE-703 6. The concrete classes are led by CWE-22 (11).
+
+**Reproducibility and lifecycle.**
+- `build --verify` reproduces Beta-2 (`d6ac478a…`) byte for byte in a fresh process with another hash seed.
+- `build --verify --wave 1` still reproduces Beta-1 (`f8ff6880…`) from its archive `data/garden/v81/beta1/`. That archive holds the manifest, stats, quality report, family register and plans.
+- A plain `build` refused to replace the frozen Beta-1 manifest. Beta-2 was written with `--replace-frozen`, as a new export version; no study plan had been frozen.
+- On another host, `v81-build` replays the recorded second-wave list and writes the export only on a byte-identical match.
+
+**Training plans for Beta-2** (CPU, pinned tokenizers; `data/garden/v81/plans/`, compared by the preflight):
+
+| Arm | Steps | Examples | Overlength | Tokens | Supervised tokens | Est. hours | Est. USD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `d1_qwen_v8_control_s2` (v8 export, unchanged) | 842 | 6,736 | 0 | 8,979,135 | 193,885 | 3.43 | 6.37 |
+| `d1_qwen_v81_control_s1234` | 842 | 6,736 | 0 | 9,203,990 | 192,845 | 3.51 | 6.53 |
+| `d1_qwen_v81_control_s2` | 842 | 6,736 | 0 | 9,218,858 | 193,688 | 3.52 | 6.54 |
+| `d2_ornith_v81_control_s1234` | 842 | 6,736 | 0 | 9,203,990 | 192,845 | 3.51 | 6.53 |
+| `d3_qwen_v81_grounded_s1234` | 842 | 6,736 | 0 | 9,331,859 | 320,714 | 3.56 | 6.62 |
+
+**Honest reading.**
+- Beta-2 is the first v8.1 export with a material change in breadth: 23 % more independent families and 85 more repositories.
+- It is still far from the 1,500–2,500 families once hoped for, with no new Tier A and many abstract CWE labels.
+- Whether this data effect is measurable is decided by D1 on the C1/C2 confirmation cohort, which is not built yet.
+
+**Open defect.** The 16 abbreviated commit SHAs could be resolved to full SHAs through the GitHub API and recorded in the candidate list. That is a new intake version; it is not done.
 
 ## 4. Achievable data size (B1)
 

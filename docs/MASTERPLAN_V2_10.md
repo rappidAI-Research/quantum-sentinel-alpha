@@ -93,3 +93,19 @@ Neue Reihenfolge:
   - Die geschätzten 1.500–2.500 Familien aus früheren Plänen sind mit öffentlichen OSV-Daten nicht erreichbar.
 - **Bestätigungskohorte:** Bei gemessener Ausbeute ergeben sich etwa 300–380 Familien. Mit Vorschlag A2 werden es weniger, aber unabhängigere. Die nachweisbare Mindestdifferenz liegt bei etwa 0,033–0,037 Cross-pair AUC und wird mit Repository-Clustern größer.
 - **Absolute Ziele** (Accuracy ≥ 70 %, Precision ≥ 85 %, FPR ≤ 12 % usw.): Sie bleiben Forschungsziele ohne Evidenz, dass ein einzelner nächster Schritt sie erreicht.
+
+## Nachtrag 2026-12-11 (später): zweite Welle umgesetzt
+
+- **Owner-Entscheidung:** Die zweite Welle ist bestätigt.
+  - Freigegeben bleiben 163 Repositories mit 233 Advisories, darunter 28 mit Copyleft-Lizenz, ausdrücklich bestätigt.
+  - Ausgeschlossen sind 16 Repositories mit 515 Advisories: 7 mit nicht erkannter Lizenz und 10, deren Lizenzdatei sich zwischen Fix-Commits ändert. Pillow fällt in beide Gruppen.
+  - Protokoll: `docs/TRAINING_AUTHORIZATION.md`.
+- **Ergebnis:** Beta-2 hat 887 Familien (+23 % gegenüber v8) aus 621 Repositories (+85).
+  - Das liegt am unteren Rand der in § 6 erwarteten 890–970. Grund: Die beiden großen Repositories mit wechselnder Lizenzdatei (`tensorflow`, `airflow`) sind ausgeschlossen.
+  - Beta-1 ist archiviert und bleibt verifizierbar.
+- **Folge für § 3:** Schritt 2 der Reihenfolge ist erledigt. Offen bleiben:
+  - der C1/C2-Builder und die Kohorten mit mindestens 300 Bestätigungsfamilien;
+  - die Entscheidung zu A2;
+  - das Einfrieren des Studienplans auf Beta-2;
+  - danach D1.
+- **D1-Kosten** mit Beta-2-Plänen: 3,43 + 3,51 + 3,52 = 10,5 geschätzte GPU-h Training, etwa 19,4 USD, plus Evaluation.

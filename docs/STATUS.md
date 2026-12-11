@@ -8,6 +8,25 @@ Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off re
 
 ## Completed
 
+### Garden v8.1 Beta-2: second wave (2026-12-11, CPU only, nothing trained)
+
+`docs/GARDEN_V81_DATASET.md` § 3c; decision in `docs/TRAINING_AUTHORIZATION.md` (2026-12-11, later).
+- **Owner decision:** the second wave is confirmed. 163 repositories and 233 advisories are approved. 16 repositories are blocked: the 7 with an unrecognized license and the 10 whose license file differs between fix commits.
+- **Intake:**
+  - 105 new families from 82 repositories;
+  - 45 % of processed candidates, 65 % of localized ones;
+  - the 16 unavailable sources are abbreviated commit SHAs in OSV.
+- **Beta-2 export:**
+  - 887 train families (721 v8 + 61 first wave + 105 second wave) from 621 repositories;
+  - manifest `d6ac478a…`, verified byte for byte;
+  - Beta-1 is archived in `data/garden/v81/beta1/` and still verifies;
+  - CPU plans regenerated for Beta-2: 842 steps and 3.43–3.56 estimated GPU-h per arm.
+- **Still open before D1:**
+  - C1/C2 item builder and cohort build (at least 300 confirmation families);
+  - pre-registration amendment A2;
+  - study-plan freeze;
+  - GPU smoke test.
+
 ### Garden v8.1 Beta: dataset, training and evaluation infrastructure (2026-12-11, CPU only, nothing trained)
 
 `docs/GARDEN_V81_ENGINEERING.md` (status per deliverable), `docs/GARDEN_V81_DATASET.md` § 3b; owner documents

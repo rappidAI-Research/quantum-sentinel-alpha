@@ -349,6 +349,45 @@ def parse_code(record: dict[str, Any]) -> str:
 BETA_VERSION = "sentinel-garden-v81-beta"
 INTAKE_FAMILIES = PROJECT_ROOT / "runs" / "garden_v81" / "intake" / "families"
 INTAKE_CANDIDATES = DATA / "intake" / "candidates.json"
+# Export versions by intake wave. The current wave is built at the fixed paths the trainer reads; an earlier wave is
+# archived (manifest, reports, plans) under data/garden/v81/beta<wave>/ and stays verifiable with --verify --wave N.
+WAVES = {1: {"dataset": BETA_VERSION, "candidates": DATA / "intake" / "candidates.json"},
+         2: {"dataset": "sentinel-garden-v81-beta2", "candidates": DATA / "intake" / "second_wave" / "candidates.json"}}
+CURRENT_WAVE = 2
+
+
+def archived_manifest(wave: int) -> Path:
+    return DATA / f"beta{wave}" / "export_manifest.json"
+
+
+def select_waves(waves: list[list[dict[str, Any]]]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """The v8 family selection per wave, earlier waves first: a family of a later wave that shares an advisory with,
+    or is a near duplicate of, a kept family of an earlier wave is excluded. For a single wave this is exactly
+    `assemble.select`, so an earlier export version stays reproducible inside a later one."""
+    from sentinel.garden import code as garden_code
+    from sentinel.garden.v8 import assemble
+
+    kept_all: list[dict[str, Any]] = []
+    decisions_all: dict[str, str] = {}
+    signatures: list[tuple[str, set[int]]] = []
+    advisories: dict[str, str] = {}
+    for wave in waves:
+        kept, decisions = assemble.select(wave, log=lambda *a: None)
+        for f in kept:
+            vul = next(r for r in sorted(f["records"], key=lambda r: r["condition"])
+                       if r["task"] == "detection" and r["variant"] == "vulnerable")
+            sh = assemble._shingles(f["language"], assemble._code(vul))
+            ids = set(f["advisories"]) | set(f["cves"])
+            earlier = next((advisories[a] for a in ids if a in advisories), None) or next(
+                (fid for fid, other in signatures if garden_code.jaccard(sh, other) >= assemble.NEAR_DUPLICATE), None)
+            if earlier:
+                decisions[f["family_id"]] = f"excluded:earlier_wave:{earlier}"
+                continue
+            kept_all.append(f)
+            signatures.append((f["family_id"], sh))
+            advisories.update({a: f["family_id"] for a in ids})
+        decisions_all.update(decisions)
+    return kept_all, decisions_all
 
 
 def _write_atomic(path: Path, text: str) -> None:
@@ -358,11 +397,12 @@ def _write_atomic(path: Path, text: str) -> None:
     tmp.replace(path)
 
 
-def beta_records(log=print) -> dict[str, Any]:
-    """Everything the Beta export consists of, computed in memory (no writes)."""
+def beta_records(log=print, wave: int = CURRENT_WAVE) -> dict[str, Any]:
+    """Everything the Beta export of one intake wave consists of, computed in memory (no writes)."""
     from sentinel.ess.patcheval import SourceError
     from sentinel.garden.v8 import assemble, factory, quality
-    from sentinel.garden.v81 import cohorts
+    from sentinel.garden.v8 import acquire
+    from sentinel.garden.v81 import cohorts, intake
     from sentinel.train import garden_v8
 
     h = hierarchy()
@@ -373,9 +413,15 @@ def beta_records(log=print) -> dict[str, Any]:
     export = garden_v8.load_export(PROJECT_ROOT / "runs" / "garden_v8" / "export")
     ev = evaluation_identifiers()
     seal = cohorts.load_seal()  # fail closed
-    accepted_ids = {r["family_id"] for r in json.loads(INTAKE_CANDIDATES.read_text()) if r.get("status") == "accepted"}
-    new = [json.loads((INTAKE_FAMILIES / f"{fid}.json").read_text()) for fid in sorted(accepted_ids)]
-    kept, decisions = assemble.select(new, log=lambda *a: None)
+    accepted_ids = {r["family_id"] for r in json.loads(WAVES[wave]["candidates"].read_text()) if r.get("status") == "accepted"}
+    v81 = intake.v81_approvals()
+    # second-wave families carry the v8 factory's rights (approvals.yaml only): recompute them against their v8.1
+    # approval, exactly as the intake did; first-wave families are unchanged by this
+    new = [intake.with_v81_rights(f, acquire.TREES / f["fix_commits"][0] / "vulnerable", v81)
+           for f in (json.loads((INTAKE_FAMILIES / f"{fid}.json").read_text()) for fid in sorted(accepted_ids))]
+    first = intake.approved_repositories(False)
+    kept, decisions = select_waves([[f for f in new if f["repository_key"].lower() in first],
+                                    [f for f in new if f["repository_key"].lower() not in first]])
     gates = Counter()
     records = []
     for f in kept:
@@ -412,13 +458,14 @@ def beta_records(log=print) -> dict[str, Any]:
     garden_v8.validate_records(export["splits"]["validation"], "validation")
     return {"train": train, "validation": export["splits"]["validation"], "kept": kept, "decisions": decisions,
             "gates": dict(gates), "quarantined": quarantined, "quality": check, "export": export,
-            "seal_sha256": hashlib.sha256(cohorts.SEAL.read_bytes()).hexdigest()}
+            "seal_sha256": hashlib.sha256(cohorts.SEAL.read_bytes()).hexdigest(), "wave": wave}
 
 
 def beta_manifest(parts: dict[str, Any]) -> tuple[dict[str, Any], dict[str, bytes]]:
-    manifest: dict[str, Any] = {"version": EXPORT_VERSION, "dataset": BETA_VERSION, "derived_from": parts["export"]["manifest_sha256"],
+    wave = WAVES[parts.get("wave", 1)]
+    manifest: dict[str, Any] = {"version": EXPORT_VERSION, "dataset": wave["dataset"], "derived_from": parts["export"]["manifest_sha256"],
                                 "seal_sha256": parts["seal_sha256"],
-                                "intake_candidates_sha256": hashlib.sha256(INTAKE_CANDIDATES.read_bytes()).hexdigest(),
+                                "intake_candidates_sha256": hashlib.sha256(wave["candidates"].read_bytes()).hexdigest(),
                                 "files": {}, "records": {}}
     blobs = {}
     for split in ("train", "validation"):
@@ -443,7 +490,8 @@ def manifest_difference(frozen: dict[str, Any], manifest: dict[str, Any]) -> str
             + (f"; fields {', '.join(fields)}" if fields else "") + ")")
 
 
-def build_beta(verify: bool = False, log=print, *, materialize: bool = False, replace_frozen: bool = False) -> dict[str, Any]:
+def build_beta(verify: bool = False, log=print, *, materialize: bool = False, replace_frozen: bool = False,
+               wave: int = CURRENT_WAVE) -> dict[str, Any]:
     """Three lifecycle modes:
 
     - verify: recompute and compare with the frozen manifest; never writes anything.
@@ -451,16 +499,22 @@ def build_beta(verify: bool = False, log=print, *, materialize: bool = False, re
       runs/ (another host's copy of the frozen export); never touches data/.
     - build (default): write export, manifest and reports. Refuses to replace a frozen manifest that differs unless
       replace_frozen (a new export version, which also needs a new study plan).
+
+    `wave` selects the export version. Only the current wave is built or materialized (at the paths the trainer
+    reads); an archived earlier wave can only be verified against its archived manifest.
     """
-    parts = beta_records(log)
+    if wave != CURRENT_WAVE and not verify:
+        raise SystemExit(f"wave {wave} is archived ({archived_manifest(wave)}): only --verify is allowed")
+    reference = MANIFEST if wave == CURRENT_WAVE else archived_manifest(wave)
+    parts = beta_records(log, wave)
     manifest, blobs = beta_manifest(parts)
-    frozen = json.loads(MANIFEST.read_text()) if MANIFEST.is_file() else None
+    frozen = json.loads(reference.read_text()) if reference.is_file() else None
     if verify or materialize:
         if frozen is None:
-            raise SystemExit(f"no frozen Beta manifest at {MANIFEST}")
+            raise SystemExit(f"no frozen Beta manifest at {reference}")
         if difference := manifest_difference(frozen, manifest):
             raise SystemExit(difference)
-        digest = hashlib.sha256(MANIFEST.read_bytes()).hexdigest()
+        digest = hashlib.sha256(reference.read_bytes()).hexdigest()
         if verify:
             return {"verify": "the rebuilt Beta export matches the frozen manifest byte for byte", "manifest_sha256": digest}
         for name, raw in blobs.items():
@@ -479,7 +533,8 @@ def build_beta(verify: bool = False, log=print, *, materialize: bool = False, re
     det = [r for r in train if r["task"] == "detection"]
     fams = {r["family_id"]: r for r in det}
     new_ids = {f["family_id"] for f in parts["kept"] if f["rights"]["pool"] == "approved" and f["split"] == "train"}
-    stats = {"version": BETA_VERSION, "export_manifest_sha256": hashlib.sha256(MANIFEST.read_bytes()).hexdigest(),
+    dataset = WAVES[wave]["dataset"]
+    stats = {"version": dataset, "export_manifest_sha256": hashlib.sha256(MANIFEST.read_bytes()).hexdigest(),
              "train_families": len(fams), "train_families_v8": len(set(fams) - new_ids), "train_families_new": len(set(fams) & new_ids),
              "train_repositories": len({(PROJECT_ROOT and r["family_id"]) for r in det}) and None,
              "train_records": dict(Counter(r["task"] for r in train)),
@@ -499,14 +554,14 @@ def build_beta(verify: bool = False, log=print, *, materialize: bool = False, re
              (PROJECT_ROOT / "data" / "garden" / "v8" / "families.jsonl").read_text().splitlines() if l.strip()}
     stats["train_repositories"] = len({(repos.get(f) or v8fam.get(f) or f).lower() for f in fams})
     _write_atomic(DATA / "stats.json", json.dumps(stats, indent=1, sort_keys=True, default=dict) + "\n")
-    quality_doc = {"version": BETA_VERSION, "gates": parts["gates"], "selection": parts["decisions"],
+    quality_doc = {"version": dataset, "gates": parts["gates"], "selection": parts["decisions"],
                    "quality_defects_new": parts["quality"]["defects"],
                    "shortcut_roc_auc": {"v8_train": shortcut_audit(parts["export"]["splits"]["train"]),
                                         "beta_train": shortcut_audit(train)}}
     quality_doc["shortcut_roc_auc"]["flagged_beta"] = [f"{c}:{k}={v}" for c, d in quality_doc["shortcut_roc_auc"]["beta_train"].items()
                                                        for k, v in d.items() if abs(v - 0.5) > 0.10]
     _write_atomic(DATA / "quality.json", json.dumps(quality_doc, indent=1, sort_keys=True, default=dict) + "\n")
-    families_doc = {"version": BETA_VERSION, "train": sorted(fams), "train_new": sorted(set(fams) & new_ids),
+    families_doc = {"version": dataset, "train": sorted(fams), "train_new": sorted(set(fams) & new_ids),
                     "validation": sorted({r["family_id"] for r in parts["validation"]})}
     _write_atomic(DATA / "families.json", json.dumps(families_doc, indent=1, sort_keys=True) + "\n")
     return stats
@@ -520,12 +575,14 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--materialize", action="store_true",
                       help="write the export files only if they match the frozen manifest byte for byte")
     mode.add_argument("--replace-frozen", action="store_true", help="allow a build that replaces a differing frozen manifest")
+    parser.add_argument("--wave", type=int, choices=sorted(WAVES), default=CURRENT_WAVE,
+                        help=f"export version by intake wave (current: {CURRENT_WAVE}; earlier waves: --verify only)")
     args = parser.parse_args(argv)
-    if args.alpha and MANIFEST.is_file() and json.loads(MANIFEST.read_text()).get("dataset") == BETA_VERSION \
+    if args.alpha and MANIFEST.is_file() and json.loads(MANIFEST.read_text()).get("dataset", "").startswith(BETA_VERSION) \
             and not args.replace_frozen:
         raise SystemExit("the superseded alpha build would overwrite the frozen Beta export; refused (--replace-frozen)")
     result = build() if args.alpha else build_beta(verify=args.verify, materialize=args.materialize,
-                                                   replace_frozen=args.replace_frozen)
+                                                   replace_frozen=args.replace_frozen, wave=args.wave)
     print(json.dumps(result, indent=1, sort_keys=True, default=dict))
     return 0
 

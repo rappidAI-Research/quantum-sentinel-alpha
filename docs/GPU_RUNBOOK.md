@@ -1811,7 +1811,7 @@ bash scripts/garden_v8_aws.sh v81-cases
    - the materialized v8 export and trees;
    - network access to GitHub for the pinned fix commits.
 
-   The stage replays the recorded intake candidate list (`data/garden/v81/intake/discovered.json`; no OSV snapshot is needed). It writes the export only if it matches the frozen manifest `f8ff6880…` byte for byte.
+   The stage replays the recorded second-wave candidate list (`data/garden/v81/intake/second_wave/discovered.json`, covering both waves; no OSV snapshot is needed). It writes the current export (Beta-2) only if it matches the frozen manifest `d6ac478a…` byte for byte.
 
    A mismatch exits non-zero, writes no export, and leaves the differing intake rows as a `git diff` for diagnosis. Restore them afterwards with `git checkout -- data/garden/v81/intake`.
 
@@ -1849,7 +1849,7 @@ bash scripts/garden_v8_aws.sh v81-report-cd
 **Gates G2–G4: v8.1 training.** The trainer supports the five v8.1 arms (docs/GARDEN_V81_ENGINEERING.md § 1). G2 starts only after its pre-registered preconditions:
 - G0 done;
 - at least 300 confirmation families built (C1/C2 builder: not implemented yet);
-- the Beta export frozen (manifest `f8ff6880…`);
+- the Beta-2 export frozen (manifest `d6ac478a…`; Beta-1 `f8ff6880…` is archived);
 - the trainer integration reviewed;
 - the study plan frozen.
 

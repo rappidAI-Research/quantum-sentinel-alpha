@@ -250,3 +250,23 @@ The project owner's written decision of 2026-12-11. The owner reviewed all repos
 - The historical results and the v8 criterion: not met.
 - The status of the AI-assisted reviews: not human review.
 - The sealed confirmation cohort.
+
+## Decision of 2026-12-11, later (Garden v8.1 second wave)
+
+The project owner's written confirmation, given after the review package `data/garden/v81/rights/REVIEW_PACKAGE.md` was presented. Verbatim:
+
+> Ich bestätige die zweite Welle wieder komplett. Ich habe alles geprüft. Wir machen es wie vorher. Trag alles ein. Mach es. Die 7 mit nicht erkannter Lizenz lässt du raus. Und die 10 anderen, wo die Lizenzdatei sich ändert, lässt du auch raus.
+
+**Applied** by `python -m sentinel.garden.v81.rights confirm-second-wave`. Both groups are derived from the recorded first decision. The step refuses if the approvals changed in between, and it applies once.
+- **163 repositories (233 advisories) stay `approved_for_training`:** 135 permissive, 23 strong copyleft, 5 weak copyleft. The owner confirmed the copyleft repositories explicitly.
+- **16 repositories (515 advisories) are `blocked`** (schema default-deny):
+  - the 7 with an unrecognized license text;
+  - the 10 whose license file differs between fix commits.
+
+  `python-pillow/pillow` is in both groups. The 515 advisories include 374 of `tensorflow/tensorflow` and 63 of `apache/airflow`.
+- **9 repositories without a root license file** keep no entry, as before.
+- Record: `data/garden/v81/rights/owner_confirmation_second_wave_2026-12-11.json`, with the statement and the approvals digests before and after.
+
+**Executed** under the approved G0: second-wave intake and the Garden v8.1 Beta-2 export (docs/GARDEN_V81_DATASET.md § 3c).
+
+**Unchanged:** the gates above, the sealed cohort, the historical results. G2 still requires its pre-registered preconditions, which are not met yet. The C1/C2 confirmation families are not built.

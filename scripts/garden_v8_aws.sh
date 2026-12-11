@@ -109,7 +109,8 @@ case "$stage" in
     # Garden v8.1 Beta on this host (CPU, network for the pinned public fix commits; ESS_TOKENIZER_JSON = the pinned
     # foundation tokenizer.json): replay the recorded intake candidate list, then write the export only if it matches
     # the frozen manifest byte for byte. Nothing frozen is rewritten; a mismatch exits non-zero and writes no export.
-    "$py" -B -m sentinel.garden.v81.intake run --replay
+    # The current export (Beta-2) comes from the second-wave run, which covers both waves.
+    "$py" -B -m sentinel.garden.v81.intake run --replay --second-wave
     exec "$py" -B -m sentinel.garden.v81.build --materialize
     ;;
   v81-verify)

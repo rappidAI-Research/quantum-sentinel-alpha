@@ -127,3 +127,29 @@ GARDEN_V81_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh v81-train --arm d1_qwe
 **Nicht ändern:**
 - historische Ergebnisse und die v8-Kriterien;
 - das Kohortensiegel und das Beta-Manifest. Eine neue Version braucht `--replace-frozen` und einen neuen Studienplan.
+
+## Nachtrag 2026-12-11 (später): zweite Welle erledigt
+
+**Owner-Entscheidung 1 ist umgesetzt:**
+- Die Rechte sind eingetragen (`rights confirm-second-wave`).
+- Die Intake der zweiten Welle ist gelaufen.
+- Beta-2 ist der aktuelle Export: 887 Familien, Manifest `d6ac478a…`.
+- Beta-1 liegt in `data/garden/v81/beta1/`.
+
+**Weiter offen:**
+- Owner-Entscheidungen 2 bis 5: A2, Zeitpunkt von D1, Smoke-Test, Final-Results.
+- Der C1/C2-Builder.
+
+Auf AWS baut `v81-build` jetzt Beta-2 aus der aufgezeichneten Kandidatenliste der zweiten Welle:
+
+```bash
+ESS_TOKENIZER_JSON=/path/to/tokenizer.json bash scripts/garden_v8_aws.sh v81-build
+```
+
+Beta-1 prüfen (nur lesend):
+
+```bash
+ESS_TOKENIZER_JSON=/path/to/tokenizer.json python -m sentinel.garden.v81.build --verify --wave 1
+```
+
+**Folgepunkt:** 16 Advisories mit abgekürzter Commit-SHA in OSV. Sie ließen sich über die GitHub-API auflösen; das wäre eine neue Intake-Version.

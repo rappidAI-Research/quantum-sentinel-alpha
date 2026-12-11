@@ -168,7 +168,7 @@ def _beta(monkeypatch, tmp_path, records):
     monkeypatch.setattr(build, "MANIFEST", tmp_path / "data" / "export_manifest.json")
     monkeypatch.setattr(build, "EXPORT", tmp_path / "runs" / "export")
     monkeypatch.setattr(build, "DATA", tmp_path / "data")
-    monkeypatch.setattr(build, "beta_records", lambda log=print: {"records": records})
+    monkeypatch.setattr(build, "beta_records", lambda log=print, wave=None: {"records": records})
 
     def manifest(parts):
         blobs = {"train.jsonl": ("\n".join(parts["records"]) + "\n").encode(), "validation.jsonl": b"v\n"}
@@ -267,3 +267,44 @@ def test_a_later_wave_never_displaces_an_earlier_family():
     ordered = intake.qualify([early, late], [], {"z-first-wave": 0, "a-second-wave": 1})
     assert ordered["z-first-wave"]["status"] == "accepted"
     assert ordered["a-second-wave"]["reason"] == "near_duplicate_of_existing_family"
+
+
+def test_select_waves_keeps_earlier_waves_and_reduces_to_the_v8_selection_for_one_wave(monkeypatch):
+    from sentinel.garden.v8 import assemble
+    from sentinel.garden.v81 import build
+    monkeypatch.setattr(assemble, "select", lambda fams, log=None: (list(fams), {f["family_id"]: "kept" for f in fams}))
+
+    def fam(fid, adv, code):
+        return {"family_id": fid, "advisories": [adv], "cves": [], "language": "python",
+                "records": [{"task": "detection", "variant": "vulnerable", "condition": "A_isolated",
+                             "messages": [{}, {"content": f"Code:\n{code}"}]}]}
+    code = "def handler(request):\n    path = request.args['p']\n    return open(path).read()\n" * 3
+    first = [fam("w1-a", "GHSA-1", code), fam("w1-b", "GHSA-2", "x = 1\n" * 30)]
+    alone, decisions = build.select_waves([first, []])
+    assert [f["family_id"] for f in alone] == ["w1-a", "w1-b"] and set(decisions.values()) == {"kept"}
+    second = [fam("w2-dup", "GHSA-3", code), fam("w2-adv", "GHSA-2", "y = 2\n" * 30),
+              fam("w2-new", "GHSA-4", "def other(a, b):\n    return a + b\n" * 5)]
+    kept, decisions = build.select_waves([first, second])
+    assert [f["family_id"] for f in kept] == ["w1-a", "w1-b", "w2-new"]
+    assert decisions["w2-dup"] == "excluded:earlier_wave:w1-a" and decisions["w2-adv"] == "excluded:earlier_wave:w1-b"
+
+
+def test_an_archived_wave_can_only_be_verified(monkeypatch):
+    from sentinel.garden.v81 import build
+    monkeypatch.setattr(build, "beta_records", lambda *a, **k: pytest.fail("must refuse before building"))
+    for kwargs in ({}, {"materialize": True}, {"replace_frozen": True}):
+        with pytest.raises(SystemExit, match="archived"):
+            build.build_beta(wave=1, **kwargs)
+
+
+def test_the_second_wave_run_reproduces_every_first_wave_verdict_and_records_the_exclusions():
+    first = {r["candidate_id"]: r for r in json.loads((intake.DATA / "candidates.json").read_text())}
+    union = {r["candidate_id"]: r for r in json.loads((intake.output_dir(True) / "candidates.json").read_text())}
+    assert all(union[c] == row for c, row in first.items())  # the frozen Beta-1 families are untouched
+    doc = json.loads((intake.output_dir(True) / "discovered.json").read_text())
+    seal = json.loads((cohorts.DATA / "cohorts" / "sealed_commitments.json").read_text())
+    assert doc["second_wave"] is True and doc["osv_snapshots_sha256"] == seal["osv_snapshots_sha256"]
+    excluded = {c["candidate_id"] for c in doc["candidates"] if c.get("owner_excluded")}
+    assert excluded == {c for c, r in union.items() if r.get("reason") == "owner_excluded_repository"}
+    blocked = intake.owner_excluded_repositories(True)
+    assert {c["repository_key"] for c in doc["candidates"] if c.get("owner_excluded")} <= blocked
