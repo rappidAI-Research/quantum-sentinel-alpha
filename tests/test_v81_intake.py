@@ -1,0 +1,109 @@
+"""Garden v8.1 Beta intake and lifecycle: discovery filters on a synthetic OSV export, qualification verdicts with
+machine-readable reasons, atomic writes, process-independent hashing and the compatibility verdict logic."""
+import json
+import os
+import subprocess
+import sys
+import zipfile
+
+import pytest
+
+from sentinel.garden.v81 import cohorts, intake
+
+
+def _osv(tmp_path, eco, rows):
+    path = tmp_path / f"{eco}.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        for i, r in enumerate(rows):
+            z.writestr(f"{i}.json", json.dumps(r))
+    return path
+
+
+def test_discovery_keeps_only_new_approved_train_bucket_advisories_before_the_cutoff(tmp_path, monkeypatch):
+    def adv(gid, repo, published, cwe=True, commit="abc123def456"):
+        return {"id": gid, "aliases": [], "published": published,
+                "references": [{"url": f"https://github.com/{repo}/commit/{commit}"}],
+                "database_specific": {"cwe_ids": ["CWE-79"] if cwe else []}}
+    _osv(tmp_path, "npm", [adv("GHSA-new", "o/approved", "2025-01-01"), adv("GHSA-late", "o/approved", "2026-09-01"),
+                           adv("GHSA-used", "o/approved", "2025-01-01"), adv("GHSA-nocwe", "o/approved", "2025-01-01", cwe=False),
+                           adv("GHSA-other", "o/unapproved", "2025-01-01"), adv("GHSA-val", "o/validation", "2025-01-01")])
+    _osv(tmp_path, "Go", [])
+    _osv(tmp_path, "PyPI", [])
+    monkeypatch.setattr(cohorts, "used_identifiers", lambda: {"ids": {"GHSA-used"}, "commits": set(), "repositories": set()})
+    monkeypatch.setattr(intake, "approved_repositories", lambda second_wave=False: {"o/approved", "o/validation"})
+    from sentinel.garden.v8 import common
+    monkeypatch.setattr(common, "bucket", lambda repo: "validation" if repo == "o/validation" else "train")
+    rows = intake.discover(tmp_path)
+    assert [r["candidate_id"] for r in rows] == ["npm:GHSA-new"]
+    assert rows[0]["commits"] == ["abc123def456"] and rows[0]["repository_key"] == "o/approved"
+
+
+def _family(fid, advisory, code, *, status="built", pool="approved", split="train", tier="B"):
+    return {"family_id": fid, "status": status, "reason": None if status == "built" else "build_error:X",
+            "rights": {"pool": pool, "reason": None if pool == "approved" else "repository_not_owner_approved"},
+            "split": split, "tier": tier, "advisories": [advisory], "language": "python",
+            "records": [{"task": "detection", "variant": "vulnerable", "messages": [{}, {"content": f"Language: Python\nCode:\n{code}"}]}]}
+
+
+def test_qualification_gives_every_rejection_a_stage_and_reason():
+    code_a = "def a(x):\n    return os.system('ls ' + x)\n" * 3
+    code_b = "def b(path):\n    with open(path) as fh:\n        return fh.read()\n"
+    built = [_family("f1", "GHSA-1", code_a), _family("f2", "GHSA-1", code_b),
+             _family("f3", "GHSA-3", code_a), _family("f4", "GHSA-4", code_b, status="rejected"),
+             _family("f5", "GHSA-5", code_b, pool="rights_pending"), _family("f6", "GHSA-6", code_b, split="temporal_quarantine"),
+             _family("f7", "GHSA-7", "def c(q):\n    return db.execute('select ' + q)\n")]
+    refs = [("evaluation", intake._code_shingles("python", "def c(q):\n    return db.execute('select ' + q)\n"))]
+    v = intake.qualify(built, refs)
+    assert v["f1"] == {"status": "accepted", "tier": "B"}
+    assert v["f2"]["reason"] == "advisory_already_has_a_family"
+    assert v["f3"]["reason"] == "near_duplicate_of_existing_family"
+    assert v["f4"]["stage"] == "build" and v["f5"]["stage"] == "rights" and v["f6"]["reason"] == "split_temporal_quarantine"
+    assert v["f7"]["reason"] == "near_duplicate_of_evaluation_item"
+    assert all(x["status"] == "accepted" or (x.get("stage") and x.get("reason")) for x in v.values())
+
+
+@pytest.mark.parametrize("path, ecosystem, expected", [("src/app.ts", "npm", "typescript"), ("lib/a.js", "npm", "javascript"),
+                                                         ("a.py", "npm", None), ("pkg/x.go", "Go", "go"), ("m/a.py", "PyPI", "python")])
+def test_language_follows_the_ecosystem(path, ecosystem, expected):
+    assert intake.language_of(path, ecosystem) == expected
+
+
+@pytest.mark.parametrize("path, test", [("tests/test_a.py", True), ("a_test.go", True), ("src/x.spec.ts", True),
+                                        ("docs/a.py", True), ("src/server.py", False), ("pkg/handler.go", False)])
+def test_test_and_documentation_paths_are_not_localized(path, test):
+    assert bool(intake.TEST_PATH.search(path)) is test
+
+
+def test_atomic_write_leaves_no_partial_file(tmp_path, monkeypatch):
+    target = tmp_path / "a" / "out.json"
+    intake._write(target, {"x": 1})
+    assert json.loads(target.read_text()) == {"x": 1}
+    def boom(self, *_):
+        raise OSError("disk full")
+    monkeypatch.setattr(type(target), "replace", boom)
+    with pytest.raises(OSError):
+        intake._write(target, {"x": 2})
+    assert json.loads(target.read_text()) == {"x": 1}  # the previous complete artifact survives
+
+
+def test_shingles_are_identical_across_processes_with_different_hash_seeds():
+    code = "from sentinel.garden.v81 import forensics; print(sorted(forensics._shingles('def f(x):\\n    return eval(x)'))[:4])"
+    outs = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                           env={**os.environ, "PYTHONHASHSEED": seed}).stdout for seed in ("1", "2", "3")}
+    assert len(outs) == 1
+
+
+def test_compatibility_verdict_ignores_only_the_documented_differences():
+    from sentinel.train import v81_compat
+
+    row = {"architecture": ["A"], "layers": 32, "hidden_size": 4096, "layer_types_sha256": "l", "tensor_shapes_sha256": "s",
+           "tokenizer_sha256": "t", "chat_template_sha256": "c1", "rendered_sha256": {"p": "r"}, "end_of_turn_ids": [1],
+           "decision_token_ids": {"finding": 2}, "lora_target_modules": 200, "dtype": "bfloat16", "weight_dtypes": ["BF16"],
+           "all_present_files_match_pins": True, "lora_matches_expected": True}
+    same = v81_compat.matrix({"ornith": row, "qwen": {**row, "chat_template_sha256": "c2", "weight_dtypes": ["BF16", "F32"]}})
+    assert same["cpu_verdict"].startswith("compatible")
+    broken = v81_compat.matrix({"ornith": row, "qwen": {**row, "rendered_sha256": {"p": "other"}}})
+    assert not broken["cpu_verdict"].startswith("compatible")
+    committed = json.loads(v81_compat.OUT.read_text())
+    assert committed["cpu_verdict"].startswith("compatible")
+    assert {k for k, v in committed["identical_between_foundations"].items() if not v} <= {"chat_template_sha256", "weight_dtypes"}

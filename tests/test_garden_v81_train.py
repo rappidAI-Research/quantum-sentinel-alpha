@@ -129,3 +129,28 @@ def test_v81_training_needs_its_own_approval(tmp_path, monkeypatch):
     monkeypatch.setattr(garden_v8, "LEDGERS", tmp_path / "ledgers")
     with pytest.raises(SystemExit, match="budget reservation"):
         garden_v8.main(["_worker", "--config", str(GARDEN_V81_CONFIGS["d1_qwen_v81_control_s1234"]), "--seconds", "60"])
+
+
+def test_a_v81_checkpoint_never_resumes_with_another_seed_export_or_recipe(tmp_path):
+    from sentinel.train import trainer
+
+    data = _load(tmp_path / "a", "d1_qwen_v81_control_s1234")
+    config = load_train_config(GARDEN_V81_CONFIGS["d1_qwen_v81_control_s1234"])
+    checkpoint = tmp_path / "ckpt"
+    checkpoint.mkdir()
+    provenance = trainer.checkpoint_provenance(config, data)
+    assert provenance["garden_v8"]["arm"] == "d1_qwen_v81_control_s1234" and provenance["readiness_sha256"]
+    (checkpoint / "provenance.json").write_text(json.dumps(provenance))
+    trainer.check_resume_provenance(checkpoint, trainer.checkpoint_provenance(config, data))  # same inputs: allowed
+    for other in ("d1_qwen_v81_control_s2", "d3_qwen_v81_grounded_s1234"):
+        other_data = _load(tmp_path / other, other)
+        other_config = load_train_config(GARDEN_V81_CONFIGS[other])
+        with pytest.raises(RuntimeError, match="cannot resume"):
+            trainer.check_resume_provenance(checkpoint, trainer.checkpoint_provenance(other_config, other_data))
+    train, validation = _families(n_train=31)  # one more family: another export
+    changed = _load(tmp_path / "c", "d1_qwen_v81_control_s1234", rows=(train, validation))
+    with pytest.raises(RuntimeError, match="cannot resume"):
+        trainer.check_resume_provenance(checkpoint, trainer.checkpoint_provenance(config, changed))
+    (checkpoint / "provenance.json").unlink()
+    with pytest.raises(RuntimeError, match="no provenance"):
+        trainer.check_resume_provenance(checkpoint, provenance)

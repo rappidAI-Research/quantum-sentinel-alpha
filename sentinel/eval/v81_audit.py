@@ -287,7 +287,11 @@ def q_power(q: dict[str, Any]) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sentinel.eval.v81_audit")
     parser.add_argument("--write", action="store_true", help=f"write {OUT.relative_to(PROJECT_ROOT)}")
+    parser.add_argument("--final-results", type=Path, help="the owner's Garden-V8-Final-Results.json (Q stage v8)")
     args = parser.parse_args(argv)
+    if args.final_results:
+        print(json.dumps(verify_final_results(args.final_results), indent=1, sort_keys=True))
+        return 0
     result = audit()
     text = json.dumps(result, indent=1, sort_keys=True) + "\n"
     if args.write:
@@ -295,6 +299,52 @@ def main(argv: list[str] | None = None) -> int:
         OUT.write_text(text)
     print(text)
     return 0 if result["claims"]["verified"] == result["claims"]["total"] else 1
+
+
+
+# ---------------------------------------------------------------------------------------------
+# Garden-V8-Final-Results.json (Q stage v8, final-step arms): provenance, checksum and the development claims
+# ---------------------------------------------------------------------------------------------
+FINAL_CLAIMS = {  # the brief's development numbers (Garden v6 development, Q pipeline)
+    "ornith_e2_step200": {"decision_accuracy": 0.6025, "precision": 0.7581, "recall": 0.4159, "false_positive_rate": 0.1515,
+                          "strict_recall": 0.1416, "cross_pair_auc": 0.7280, "applies_rate": 0.5870},
+    "qwen_v8_primary": {"decision_accuracy": 0.5649, "precision": 0.8077, "recall": 0.3717, "false_positive_rate": 0.1010,
+                        "strict_recall": 0.1416, "cross_pair_auc": 0.7375, "applies_rate": 0.3478},
+}
+
+
+def _candidates(arm: dict[str, Any]) -> dict[str, dict[str, float]]:
+    """Every place a metric of the development cohort can live in a Q stage arm report (named by source)."""
+    dev = (arm.get("scores") or {}).get("development") or {}
+    gen = arm.get("generated_development") or {}
+    out = {"scores.development (calibrated)": {**dev, "decision_accuracy": dev.get("accuracy")},
+           "generated_development (parsed replies)": gen, "patch": arm.get("patch") or {}}
+    return {k: {m: v for m, v in d.items() if isinstance(v, (int, float))} for k, d in out.items()}
+
+
+def verify_final_results(path: Path) -> dict[str, Any]:
+    """Provenance of an owner-supplied Q stage result: canonical result checksum, stage, commit; then the
+    development claims, each matched against every metric source (to 4 decimals) and reported with its source."""
+    raw = path.read_bytes()
+    doc = json.loads(raw)
+    result = doc.get("result") or {}
+    out: dict[str, Any] = {"file_sha256": hashlib.sha256(raw).hexdigest(),
+                           "result_sha256_verified": canonical_sha256(result) == doc.get("result_sha256"),
+                           "stage": result.get("stage"), "status": result.get("status"), "git": result.get("git"),
+                           "binding_sha256": doc.get("binding_sha256"), "claims": []}
+    for arm, claims in FINAL_CLAIMS.items():
+        report = (result.get("arms") or {}).get(arm)
+        for metric, stated in claims.items():
+            found = []
+            if report is not None:
+                for source, values in _candidates(report).items():
+                    if metric in values and abs(values[metric] - stated) <= 5e-5 + 1e-12:
+                        found.append(source)
+            out["claims"].append({"arm": arm, "metric": metric, "stated": stated, "verified": bool(found),
+                                  "sources": found, "arm_present": report is not None})
+    out["verified"] = sum(c["verified"] for c in out["claims"])
+    out["total"] = len(out["claims"])
+    return out
 
 
 if __name__ == "__main__":

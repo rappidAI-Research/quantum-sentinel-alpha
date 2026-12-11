@@ -1,0 +1,180 @@
+{
+ "chat_template_note": "the template files differ only in how earlier assistant turns with reasoning content are rendered; every rendered prompt and training conversation of this project is compared byte for byte in rendered_sha256",
+ "cpu_verdict": "compatible on every CPU-checkable property",
+ "dtype_note": "Qwen3.5-9B stores the 24 linear-attention layers' A_log and gated-norm weights (48 tensors) in F32, Ornith-1.5-9B in BF16; shapes are identical and none is a LoRA target. Whether the loader keeps them in FP32 is checked by the GPU smoke test (loaded dtype per tensor)",
+ "foundations": {
+  "ornith": {
+   "all_present_files_match_pins": true,
+   "architecture": [
+    "Qwen3_5ForConditionalGeneration"
+   ],
+   "chat_template_sha256": "9dd2fbd270feaa1fbef2d4f634d7887c9c506e3bde140f8e7351c8944e8fd235",
+   "decision_token_ids": {
+    "abstain": 365,
+    "finding": 64919,
+    "no_finding": 2083
+   },
+   "dtype": "bfloat16",
+   "end_of_turn_ids": [
+    248046
+   ],
+   "files_verified": {
+    "chat_template.jinja": true,
+    "config.json": true,
+    "merges.txt": true,
+    "tokenizer.json": true,
+    "tokenizer_config.json": true,
+    "vocab.json": true
+   },
+   "full_attention_layers": 8,
+   "hidden_size": 4096,
+   "layer_types_sha256": "fb3b29a67eb2a64cd1dcd29cf93d91ed98b9179fc3ba658980f5316a56303004",
+   "layers": 32,
+   "lora_expected": 200,
+   "lora_matches_expected": true,
+   "lora_target_modules": 200,
+   "model_id": "ornith-ai/Ornith-1.5-9B",
+   "model_type": "qwen3_5",
+   "non_bf16_tensors": [],
+   "rendered_sha256": {
+    "prompt:default": "4af5a2963db5255c97d64fce496d4cb9c9df260aa2eec1a7f9dc1364096d3adb",
+    "prompt:thinking_off": "45535030bb76ce157d08b7693269d0a832edec472f6b9a43fb4994fa3beedff2",
+    "prompt:thinking_on": "4af5a2963db5255c97d64fce496d4cb9c9df260aa2eec1a7f9dc1364096d3adb",
+    "training_conversation": "004d2d1a878d75aa997ca4c7044f4db9eb5847bc95cf2364279409f1b141ad3e"
+   },
+   "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+   "tensor_shapes_sha256": "c2e7059c498b9984538a20849d40f89b3cb269648d12accf048f6d090dde66ab",
+   "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+   "weight_dtype_counts": {
+    "BF16": 775
+   },
+   "weight_dtypes": [
+    "BF16"
+   ]
+  },
+  "qwen": {
+   "all_present_files_match_pins": true,
+   "architecture": [
+    "Qwen3_5ForConditionalGeneration"
+   ],
+   "chat_template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+   "decision_token_ids": {
+    "abstain": 365,
+    "finding": 64919,
+    "no_finding": 2083
+   },
+   "dtype": "bfloat16",
+   "end_of_turn_ids": [
+    248046
+   ],
+   "files_verified": {
+    "chat_template.jinja": true,
+    "config.json": true,
+    "merges.txt": true,
+    "tokenizer.json": true,
+    "tokenizer_config.json": true,
+    "vocab.json": true
+   },
+   "full_attention_layers": 8,
+   "hidden_size": 4096,
+   "layer_types_sha256": "fb3b29a67eb2a64cd1dcd29cf93d91ed98b9179fc3ba658980f5316a56303004",
+   "layers": 32,
+   "lora_expected": 200,
+   "lora_matches_expected": true,
+   "lora_target_modules": 200,
+   "model_id": "Qwen/Qwen3.5-9B",
+   "model_type": "qwen3_5",
+   "non_bf16_tensors": [
+    "model.language_model.layers.0.linear_attn.A_log",
+    "model.language_model.layers.0.linear_attn.norm.weight",
+    "model.language_model.layers.1.linear_attn.A_log",
+    "model.language_model.layers.1.linear_attn.norm.weight",
+    "model.language_model.layers.10.linear_attn.A_log",
+    "model.language_model.layers.10.linear_attn.norm.weight",
+    "model.language_model.layers.12.linear_attn.A_log",
+    "model.language_model.layers.12.linear_attn.norm.weight",
+    "model.language_model.layers.13.linear_attn.A_log",
+    "model.language_model.layers.13.linear_attn.norm.weight",
+    "model.language_model.layers.14.linear_attn.A_log",
+    "model.language_model.layers.14.linear_attn.norm.weight",
+    "model.language_model.layers.16.linear_attn.A_log",
+    "model.language_model.layers.16.linear_attn.norm.weight",
+    "model.language_model.layers.17.linear_attn.A_log",
+    "model.language_model.layers.17.linear_attn.norm.weight",
+    "model.language_model.layers.18.linear_attn.A_log",
+    "model.language_model.layers.18.linear_attn.norm.weight",
+    "model.language_model.layers.2.linear_attn.A_log",
+    "model.language_model.layers.2.linear_attn.norm.weight",
+    "model.language_model.layers.20.linear_attn.A_log",
+    "model.language_model.layers.20.linear_attn.norm.weight",
+    "model.language_model.layers.21.linear_attn.A_log",
+    "model.language_model.layers.21.linear_attn.norm.weight",
+    "model.language_model.layers.22.linear_attn.A_log",
+    "model.language_model.layers.22.linear_attn.norm.weight",
+    "model.language_model.layers.24.linear_attn.A_log",
+    "model.language_model.layers.24.linear_attn.norm.weight",
+    "model.language_model.layers.25.linear_attn.A_log",
+    "model.language_model.layers.25.linear_attn.norm.weight",
+    "model.language_model.layers.26.linear_attn.A_log",
+    "model.language_model.layers.26.linear_attn.norm.weight",
+    "model.language_model.layers.28.linear_attn.A_log",
+    "model.language_model.layers.28.linear_attn.norm.weight",
+    "model.language_model.layers.29.linear_attn.A_log",
+    "model.language_model.layers.29.linear_attn.norm.weight",
+    "model.language_model.layers.30.linear_attn.A_log",
+    "model.language_model.layers.30.linear_attn.norm.weight",
+    "model.language_model.layers.4.linear_attn.A_log",
+    "model.language_model.layers.4.linear_attn.norm.weight",
+    "model.language_model.layers.5.linear_attn.A_log",
+    "model.language_model.layers.5.linear_attn.norm.weight",
+    "model.language_model.layers.6.linear_attn.A_log",
+    "model.language_model.layers.6.linear_attn.norm.weight",
+    "model.language_model.layers.8.linear_attn.A_log",
+    "model.language_model.layers.8.linear_attn.norm.weight",
+    "model.language_model.layers.9.linear_attn.A_log",
+    "model.language_model.layers.9.linear_attn.norm.weight"
+   ],
+   "rendered_sha256": {
+    "prompt:default": "4af5a2963db5255c97d64fce496d4cb9c9df260aa2eec1a7f9dc1364096d3adb",
+    "prompt:thinking_off": "45535030bb76ce157d08b7693269d0a832edec472f6b9a43fb4994fa3beedff2",
+    "prompt:thinking_on": "4af5a2963db5255c97d64fce496d4cb9c9df260aa2eec1a7f9dc1364096d3adb",
+    "training_conversation": "004d2d1a878d75aa997ca4c7044f4db9eb5847bc95cf2364279409f1b141ad3e"
+   },
+   "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+   "tensor_shapes_sha256": "c2e7059c498b9984538a20849d40f89b3cb269648d12accf048f6d090dde66ab",
+   "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+   "weight_dtype_counts": {
+    "BF16": 727,
+    "F32": 48
+   },
+   "weight_dtypes": [
+    "BF16",
+    "F32"
+   ]
+  }
+ },
+ "identical_between_foundations": {
+  "architecture": true,
+  "chat_template_sha256": false,
+  "decision_token_ids": true,
+  "dtype": true,
+  "end_of_turn_ids": true,
+  "hidden_size": true,
+  "layer_types_sha256": true,
+  "layers": true,
+  "lora_target_modules": true,
+  "rendered_sha256": true,
+  "tensor_shapes_sha256": true,
+  "tokenizer_sha256": true,
+  "weight_dtypes": false
+ },
+ "not_checkable_on_cpu": [
+  "NF4 quantization and bitsandbytes kernels",
+  "fla gated-delta and causal-conv1d kernels",
+  "bf16 numerics",
+  "loading the weights",
+  "checkpoint save/restore on GPU",
+  "generation and teacher-forced scores on GPU"
+ ],
+ "version": "garden-v81-compat-1"
+}

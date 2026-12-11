@@ -135,6 +135,14 @@ Reporting an FPR of 12 % with ± 3 pp needs about 540 confirmation negatives; th
 ## 8. Analysis rules
 
 - **Order.** Candidate selection uses only development, calibration and validation loss. The confirmation cohort is evaluated once, for all arms together, after G2 training finished.
+- **One decision per cohort version (amendment 2026-12-11, before any v8.1 training).**
+  - The confirmation cohort is unsealed exactly once, for the D1 study plan frozen with `cohorts freeze-plan`. This is enforced by the unseal ledger.
+  - D2, D3 and D4 decisions use development and calibration data only and are reported as exploratory, unless a new, versioned confirmation cohort is sealed before their training.
+  - Scores follow the v8.1 scoring contract (`sentinel.eval.v81_metrics`): one two-way score, the corrected cluster bootstrap, and recall at a frozen calibration threshold reported separately from recall at an empirical FPR.
+- **Advancement versus qualification.**
+  - **Research advancement** requires the D1 criterion (§ 5) *and* a recall gain at the frozen calibration threshold with the observed confirmation FPR ≤ 0.12.
+  - **Product qualification** additionally requires the absolute targets of § 7 on the confirmation cohort.
+  - An AUC gain alone is reported as a research signal, never as a qualified security model.
 - **Status.** Any candidate chosen on development data is "exploratory" until confirmed.
 - **No changes after unsealing.** Data, hyperparameters, thresholds or criteria are not changed after unsealing. A new hypothesis needs a new pre-registration and a new cohort.
 - **Excluded.** The protected holdout bucket is never read.

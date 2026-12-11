@@ -261,10 +261,117 @@ def analyze(rows: list[dict[str, Any]], comparisons=None) -> dict[str, Any]:
     return result
 
 
+# ---------------------------------------------------------------------------------------------
+# Q stages (Garden v6 governed cohorts, final and Step-200 checkpoints, patch generation)
+# ---------------------------------------------------------------------------------------------
+Q_MATRIX = PROJECT_ROOT / "runs" / "q" / "eval" / "case_matrix_q.jsonl"
+Q_MANIFEST = PROJECT_ROOT / "runs" / "q" / "eval" / "case_matrix_q_manifest.json"
+PATCH_FIELDS = ("well_formed", "applies", "syntax_ok", "reference_syntax_ok", "touches_span", "exact_match",
+                "normalized_match", "changed_lines_ratio")
+
+
+def _read_jsonl_tolerant(path: Path) -> list[dict[str, Any]]:
+    out = []
+    for line in path.read_text(errors="replace").splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict):
+            out.append(row)
+    return out
+
+
+def export_q(stage_roots: dict[str, Path] | None = None) -> dict[str, Any]:
+    """Code-free per-case rows of every completed Q stage: teacher-forced scores (labels are embedded in the score
+    documents), parsed generated decisions, and patch scores (no patch text). Unreadable artifacts are listed,
+    never guessed."""
+    from sentinel.eval import q
+
+    roots = stage_roots or {stage: q.stage_root(stage) for stage in q.STAGES}
+    rows: dict[tuple[str, str], dict[str, Any]] = {}
+    report: dict[str, Any] = {"stages": {}, "unreadable": []}
+    for stage, root in sorted(roots.items()):
+        if not (root / "shareable.json").is_file():
+            continue
+        report["stages"][stage] = []
+        for arm_dir in sorted(p for p in root.iterdir() if p.is_dir() and p.name != "arm-plans"):
+            arm = arm_dir.name
+            got = False
+            for split in ("validation", "development"):
+                path = arm_dir / f"{split}-scores.json"
+                if not path.is_file():
+                    continue
+                try:
+                    doc = json.loads(path.read_text())
+                except ValueError:
+                    report["unreadable"].append(str(path))
+                    continue
+                got = True
+                for r in doc.get("rows", []):
+                    key = (f"q:{split}", r["case_id"])
+                    base = rows.setdefault(key, {"cases": f"q:{split}", "item_id": r["case_id"], "condition": "governed",
+                                                 "family_id": r.get("pair_id") or r["case_id"], "expected": r["expected"],
+                                                 "language": str(r.get("language", "")).lower(), "label_cwe": r.get("cwe"),
+                                                 "tier": None, "localization": [], "code_lines": 0, "guards": 0,
+                                                 "context_chars": 0, "has_context": False, "arms": {}, "patch": {}})
+                    lp = r["logprob"]
+                    base["arms"][f"{stage}:{arm}"] = {"finding_score": round(_finding_score(lp), 5), "margin": round(_margin(lp), 5),
+                                                      "argmax": max(lp, key=lp.get), "decision": max(lp, key=lp.get),
+                                                      "cwe": None, "cwe_relation": None, "start_line": None, "end_line": None,
+                                                      "loc_ok": None, "loc_within_2": None, "span_share": None,
+                                                      "identifiers_checked": 0, "identifiers_unsupported": 0}
+            gen_path = arm_dir / "development-generated.json"
+            if gen_path.is_file():
+                try:
+                    gen = json.loads(gen_path.read_text())
+                    for p in gen.get("predictions", []):
+                        key = ("q:development", p["case_id"])
+                        if key in rows and f"{stage}:{arm}" in rows[key]["arms"]:
+                            pred = p.get("prediction") or {}
+                            finding = pred.get("finding") or {}
+                            rows[key]["arms"][f"{stage}:{arm}"].update(
+                                {"decision": pred.get("decision", "invalid"), "cwe": finding.get("cwe"),
+                                 "start_line": finding.get("start_line"), "end_line": finding.get("end_line")})
+                except (ValueError, KeyError, TypeError):
+                    report["unreadable"].append(str(gen_path))
+            patch_path = arm_dir / "patch.checkpoint"
+            if patch_path.is_file():
+                for r in _read_jsonl_tolerant(patch_path):
+                    score = r.get("score") or {}
+                    if r.get("case_id") and score:
+                        key = ("q:patch", r["case_id"])
+                        prow = rows.setdefault(key, {"cases": "q:patch", "item_id": r["case_id"], "family_id": r["case_id"],
+                                                     "expected": "patch", "arms": {}, "patch": {}})
+                        prow["patch"][f"{stage}:{arm}"] = {k: score.get(k) for k in PATCH_FIELDS if k in score}
+            if got:
+                report["stages"][stage].append(arm)
+    text = "".join(json.dumps(rows[k], sort_keys=True) + "\n" for k in sorted(rows))
+    Q_MATRIX.parent.mkdir(parents=True, exist_ok=True)
+    Q_MATRIX.write_text(text)
+    manifest = {"version": VERSION, "rows": len(rows), "sha256": hashlib.sha256(text.encode()).hexdigest(), **report,
+                "contains": "case ids, embedded labels, scores, parsed decisions and patch scores; no code or reply text"}
+    Q_MANIFEST.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
+    return manifest
+
+
+def patch_taxonomy(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Per arm: where patches fail (not well formed -> does not apply -> syntax error -> misses the span)."""
+    out: dict[str, Counter] = defaultdict(Counter)
+    for r in rows:
+        for arm, s in (r.get("patch") or {}).items():
+            stage = ("not_well_formed" if not s.get("well_formed") else "does_not_apply" if not s.get("applies")
+                     else "syntax_error" if not s.get("syntax_ok") else "misses_changed_span" if not s.get("touches_span")
+                     else "exact_or_normalized_match" if s.get("exact_match") or s.get("normalized_match") else "applies_differs_from_reference")
+            out[arm][stage] += 1
+    return {arm: dict(c) for arm, c in sorted(out.items())}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sentinel.eval.v81_cases")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("export", help="on the evaluation host: code-free case matrix from the run artifacts")
+    sub.add_parser("export-q", help="on the evaluation host: code-free case matrix of the Q stages and patch scores")
     a = sub.add_parser("analyze", help="error taxonomy from an exported case matrix")
     a.add_argument("--matrix", type=Path, default=MATRIX)
     a.add_argument("--manifest", type=Path, default=MATRIX_MANIFEST)
@@ -273,7 +380,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "export":
         print(json.dumps(export(), indent=1, sort_keys=True))
         return 0
-    result = analyze(load_matrix(args.matrix, args.manifest))
+    if args.command == "export-q":
+        print(json.dumps(export_q(), indent=1, sort_keys=True))
+        return 0
+    rows = load_matrix(args.matrix, args.manifest)
+    if Q_MATRIX.is_file() and Q_MANIFEST.is_file() and args.matrix == MATRIX:
+        q_rows = load_matrix(Q_MATRIX, Q_MANIFEST)
+        rows += [r for r in q_rows if r["cases"] != "q:patch"]
+    result = analyze(rows)
+    if Q_MATRIX.is_file() and Q_MANIFEST.is_file():
+        result["patch_taxonomy"] = patch_taxonomy(load_matrix(Q_MATRIX, Q_MANIFEST))
     text = json.dumps(result, indent=1, sort_keys=True) + "\n"
     if args.out:
         args.out.write_text(text)

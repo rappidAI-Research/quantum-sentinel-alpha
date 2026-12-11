@@ -53,6 +53,42 @@ Reading: statically verifiable hard negatives with a real safeguard are **rare**
 
 They are a precise but tiny addition: 1.1 % of the 1,331 twin negatives. Independent negatives at scale need a different source (§ 6).
 
+### 2.1 Semantic verification v2 and the training contract (second review, 2026-12-11)
+
+Structural rules are proposals, not proof. `sentinel.garden.v81.verify_negative` decides whether the safeguard governs the exact value the sink receives:
+- **Python (AST).** The safeguard must be one of:
+  - inline in the sink argument;
+  - assigned, with no rebinding before the sink (assignment, loop, with, walrus, del);
+  - a terminating early exit on that value;
+  - an enclosing `if` body on that value.
+- **Path containment** additionally needs a normalized operand and a non-literal base.
+- **Go/JS.** Only a whole-argument `sink(safeguard(x))` is accepted; anything else is rejected as unverifiable without language dataflow.
+- **Tests.** 22 regression tests include 12 misleading safeguards:
+  - discarded result;
+  - a different value checked;
+  - rebinding after the check;
+  - a non-terminating failure branch;
+  - an unnormalized prefix check;
+  - a literal base;
+  - the raw value used after escaping;
+  - the sink in the else branch;
+  - a boolean used as value;
+  - a loop rebinding;
+  - a derived argument;
+  - a nested function.
+
+**Result.** 10 of the 15 mined negatives verify (5 path, 5 markup). The rejections are:
+- `protected_value_rebound_before_sink` (2): one of them is the salt `write`, which recomputes `dest` after the check;
+- `no_governing_safeguard` (1): the safeguard protects the copy target, the checked argument is the source;
+- `containment_without_normalization` (1): a walrus-normalized value, a conservative false rejection;
+- `unverifiable_without_language_dataflow` (1).
+
+**Training contract.** The detection prompt asks for *any* vulnerability, while these labels cover one property. They are therefore **excluded from the global detection SFT** of the Beta export and kept as a verified, property-scoped set for a future property-scoped objective. The negative-only comment blanking of α is removed with them: it was label-dependent normalization.
+
+**Bottleneck.** About 160,000 functions were scanned for 10 verified negatives, so static mining does not scale. What does scale are the corrected twins of every newly verified family (§ 3b): each is a negative for its own advisory property, backed by the fix and, where executed, by its regression test. Two further sources were investigated and not used:
+- **Semantics-preserving transformations:** they produce no independent negatives.
+- **Authored fixtures:** without independent review they would be AI-authored labels.
+
 ## 3. The v8.1-α export
 
 `python -m sentinel.garden.v81.build` (`bash scripts/garden_v8_aws.sh v81-build` on the host) derives the export from the verified v8 export:

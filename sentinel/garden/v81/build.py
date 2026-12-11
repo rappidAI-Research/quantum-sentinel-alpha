@@ -173,7 +173,8 @@ def negative_records(candidate: dict[str, Any], names: dict[str, str], budget) -
 # ---------------------------------------------------------------------------------------------
 def _shingles(code: str) -> set[int]:
     toks = surface.TOKEN.findall(code)
-    return {hash(tuple(toks[i:i + 5])) for i in range(max(1, len(toks) - 4))}
+    from sentinel.garden.code import shingles
+    return shingles(toks, 5)  # process-independent hash (never Python's randomized hash())
 
 
 def evaluation_functions() -> list[set[int]]:
@@ -342,9 +343,154 @@ def parse_code(record: dict[str, Any]) -> str:
     return parse_user(record["messages"][1]["content"])["code"]
 
 
+# ---------------------------------------------------------------------------------------------
+# Garden v8.1 Beta: v8 + new families from the intake, through the unchanged v8 selection and quality gates
+# ---------------------------------------------------------------------------------------------
+BETA_VERSION = "sentinel-garden-v81-beta"
+INTAKE_FAMILIES = PROJECT_ROOT / "runs" / "garden_v81" / "intake" / "families"
+INTAKE_CANDIDATES = DATA / "intake" / "candidates.json"
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def beta_records(log=print) -> dict[str, Any]:
+    """Everything the Beta export consists of, computed in memory (no writes)."""
+    from sentinel.ess.patcheval import SourceError
+    from sentinel.garden.v8 import assemble, factory, quality
+    from sentinel.garden.v81 import cohorts
+    from sentinel.train import garden_v8
+
+    h = hierarchy()
+    try:
+        names = factory._cwe_names()
+    except SourceError:
+        names = factory.mitre_cwe_names()
+    export = garden_v8.load_export(PROJECT_ROOT / "runs" / "garden_v8" / "export")
+    ev = evaluation_identifiers()
+    seal = cohorts.load_seal()  # fail closed
+    accepted_ids = {r["family_id"] for r in json.loads(INTAKE_CANDIDATES.read_text()) if r.get("status") == "accepted"}
+    new = [json.loads((INTAKE_FAMILIES / f"{fid}.json").read_text()) for fid in sorted(accepted_ids)]
+    kept, decisions = assemble.select(new, log=lambda *a: None)
+    gates = Counter()
+    records = []
+    for f in kept:
+        if f["rights"]["pool"] != "approved" or f["split"] != "train":
+            gates[f"excluded:{f['rights']['pool']}:{f['split']}"] += 1
+            continue
+        if f["repository_key"].lower() in ev["repositories"]:
+            gates["excluded:evaluation_repository"] += 1
+            continue
+        if any(cohorts.commitment(f"{eco}:{adv}") in set(seal["confirmation_commitments"])
+               for adv in f["advisories"] for eco in ("Go", "npm", "PyPI")):
+            gates["excluded:sealed_confirmation_member"] += 1
+            continue
+        for r in f["records"]:
+            r2, changed = assemble.grounding_fix(r)
+            gates["evidence_regrounded"] += changed
+            records.append({**{k: r2[k] for k in garden_v8.RECORD_KEYS if k in r2}, "split": "train"})
+    records, quarantined = quality.quarantine(records)
+    families = {json.loads(l)["family_id"]: json.loads(l) for l in
+                (PROJECT_ROOT / "data" / "garden" / "v8" / "families.jsonl").read_text().splitlines() if l.strip()}
+    family_files = {p.stem: json.loads(p.read_text()) for p in (PROJECT_ROOT / "runs" / "garden_v8" / "families").glob("*.json")}
+    v8_train = []
+    for record in export["splits"]["train"]:
+        full = family_files.get(record["family_id"]) or {}
+        ref = refine_cwe({**families.get(record["family_id"], {}), **{k: full.get(k) for k in ("mechanism", "tier", "primary_cwe", "language") if full.get(k)}}, h)
+        v8_train.append(apply_refinement(record, ref, names) if ref else record)
+    train = v8_train + [{k: r[k] for k in garden_v8.RECORD_KEYS} for r in records]
+    outside = {f["family_id"]: not (f.get("inferability") or {}).get("A_isolated", True) for f in kept}
+    check = quality.check([r for r in records], outside)
+    failing = {k: v for k, v in check["defects"].items() if k in quality.GUARANTEED and v}
+    if failing:
+        raise SystemExit(f"supervision defects in the Beta additions: {failing}")
+    garden_v8.validate_records(train, "train")
+    garden_v8.validate_records(export["splits"]["validation"], "validation")
+    return {"train": train, "validation": export["splits"]["validation"], "kept": kept, "decisions": decisions,
+            "gates": dict(gates), "quarantined": quarantined, "quality": check, "export": export,
+            "seal_sha256": hashlib.sha256(cohorts.SEAL.read_bytes()).hexdigest()}
+
+
+def beta_manifest(parts: dict[str, Any]) -> tuple[dict[str, Any], dict[str, bytes]]:
+    manifest: dict[str, Any] = {"version": EXPORT_VERSION, "dataset": BETA_VERSION, "derived_from": parts["export"]["manifest_sha256"],
+                                "seal_sha256": parts["seal_sha256"],
+                                "intake_candidates_sha256": hashlib.sha256(INTAKE_CANDIDATES.read_bytes()).hexdigest(),
+                                "files": {}, "records": {}}
+    blobs = {}
+    for split in ("train", "validation"):
+        rows = sorted(parts[split], key=lambda r: r["record_id"])
+        lines = [json.dumps(r, sort_keys=True, ensure_ascii=False) for r in rows]
+        raw = ("\n".join(lines) + "\n").encode("utf-8")
+        blobs[f"{split}.jsonl"] = raw
+        manifest["files"][f"{split}.jsonl"] = {"sha256": hashlib.sha256(raw).hexdigest(), "records": len(rows)}
+        for line, row in zip(lines, rows):
+            manifest["records"][row["record_id"]] = hashlib.sha256(line.encode("utf-8")).hexdigest()
+    return manifest, blobs
+
+
+def build_beta(verify: bool = False, log=print) -> dict[str, Any]:
+    """Build (or with verify=True only recompute and compare against the frozen manifest; never writes)."""
+    parts = beta_records(log)
+    manifest, blobs = beta_manifest(parts)
+    if verify:
+        frozen = json.loads(MANIFEST.read_text())
+        if frozen != manifest:
+            missing = len(set(frozen.get("records", {})) - set(manifest["records"]))
+            changed = sum(1 for k, v in manifest["records"].items() if frozen.get("records", {}).get(k) not in (None, v))
+            raise SystemExit(f"the rebuilt Beta export differs from the frozen manifest ({missing} missing, {changed} changed)")
+        return {"verify": "the rebuilt Beta export matches the frozen manifest byte for byte",
+                "manifest_sha256": hashlib.sha256(MANIFEST.read_bytes()).hexdigest()}
+    for name, raw in blobs.items():
+        _write_atomic(EXPORT / name, raw.decode("utf-8"))
+    _write_atomic(MANIFEST, json.dumps(manifest, indent=1, sort_keys=True) + "\n")
+    train = parts["train"]
+    det = [r for r in train if r["task"] == "detection"]
+    fams = {r["family_id"]: r for r in det}
+    new_ids = {f["family_id"] for f in parts["kept"] if f["rights"]["pool"] == "approved" and f["split"] == "train"}
+    stats = {"version": BETA_VERSION, "export_manifest_sha256": hashlib.sha256(MANIFEST.read_bytes()).hexdigest(),
+             "train_families": len(fams), "train_families_v8": len(set(fams) - new_ids), "train_families_new": len(set(fams) & new_ids),
+             "train_repositories": len({(PROJECT_ROOT and r["family_id"]) for r in det}) and None,
+             "train_records": dict(Counter(r["task"] for r in train)),
+             "train_detection_by_decision": dict(Counter(r["decision"] for r in det)),
+             "train_detection_by_source": dict(Counter(r["source"] for r in det)),
+             "train_families_by_tier": dict(Counter(r["tier"] for r in fams.values())),
+             "train_families_by_language": dict(Counter(r["language"] for r in fams.values())),
+             "new_family_selection": dict(Counter(v.split(":")[0] + (":" + v.split(":")[1] if v.startswith("excluded") else "")
+                                                  for v in parts["decisions"].values())),
+             "gates": parts["gates"], "quarantined": {k: len(v) if isinstance(v, list) else v for k, v in parts["quarantined"].items()},
+             "property_scoped_negatives": "excluded from the detection SFT (verified ones: data/garden/v81/negatives_summary.json)",
+             "validation_records": len(parts["validation"])}
+    repos = {}
+    for f in parts["kept"]:
+        repos[f["family_id"]] = f["repository_key"]
+    v8fam = {json.loads(l)["family_id"]: json.loads(l)["repository_key"] for l in
+             (PROJECT_ROOT / "data" / "garden" / "v8" / "families.jsonl").read_text().splitlines() if l.strip()}
+    stats["train_repositories"] = len({(repos.get(f) or v8fam.get(f) or f).lower() for f in fams})
+    _write_atomic(DATA / "stats.json", json.dumps(stats, indent=1, sort_keys=True, default=dict) + "\n")
+    quality_doc = {"version": BETA_VERSION, "gates": parts["gates"], "selection": parts["decisions"],
+                   "quality_defects_new": parts["quality"]["defects"],
+                   "shortcut_roc_auc": {"v8_train": shortcut_audit(parts["export"]["splits"]["train"]),
+                                        "beta_train": shortcut_audit(train)}}
+    quality_doc["shortcut_roc_auc"]["flagged_beta"] = [f"{c}:{k}={v}" for c, d in quality_doc["shortcut_roc_auc"]["beta_train"].items()
+                                                       for k, v in d.items() if abs(v - 0.5) > 0.10]
+    _write_atomic(DATA / "quality.json", json.dumps(quality_doc, indent=1, sort_keys=True, default=dict) + "\n")
+    families_doc = {"version": BETA_VERSION, "train": sorted(fams), "train_new": sorted(set(fams) & new_ids),
+                    "validation": sorted({r["family_id"] for r in parts["validation"]})}
+    _write_atomic(DATA / "families.json", json.dumps(families_doc, indent=1, sort_keys=True) + "\n")
+    return stats
+
+
 def main(argv: list[str] | None = None) -> int:
-    argparse.ArgumentParser(prog="python -m sentinel.garden.v81.build").parse_args(argv)
-    print(json.dumps(build(), indent=1, sort_keys=True, default=dict))
+    parser = argparse.ArgumentParser(prog="python -m sentinel.garden.v81.build")
+    parser.add_argument("--alpha", action="store_true", help="the superseded v8.1-alpha build (v8 + mined negatives)")
+    parser.add_argument("--verify", action="store_true", help="recompute the Beta export and compare; never writes")
+    args = parser.parse_args(argv)
+    result = build() if args.alpha else build_beta(verify=args.verify)
+    print(json.dumps(result, indent=1, sort_keys=True, default=dict))
     return 0
 
 

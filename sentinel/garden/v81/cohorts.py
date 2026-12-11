@@ -350,6 +350,37 @@ def unseal(candidate_keys: list[str], *, path: Path | None = None, lock: Path | 
     return sorted(k for k in set(candidate_keys) if commitment(k) in members)
 
 
+D1_ARMS = ("d1_qwen_v8_control_s2", "d1_qwen_v81_control_s1234", "d1_qwen_v81_control_s2")
+
+
+def freeze_study_plan(decision: str = "D1", arms: tuple[str, ...] = D1_ARMS, path: Path | None = None) -> dict[str, Any]:
+    """The arms whose completed training unseals the confirmation cohort, frozen before training: committed config
+    and export-manifest digests and the matched step count. The completed v8 control is the D1 reference arm.
+    Refuses to change an existing plan (a new decision needs a new, versioned cohort)."""
+    from sentinel.train import garden_v8
+    from sentinel.train.config import GARDEN_V81_CONFIGS, GARDEN_V81_EXPORTS, GARDEN_V8_CONFIGS, load_train_config
+
+    path = path or STUDY_PLAN
+    steps = garden_v8.v81_total_steps()
+    entries = []
+    reference = load_train_config(GARDEN_V8_CONFIGS["control"])
+    entries.append({"name": "qwen_v8_control (completed reference, seed 1234)", "output_dir": str(reference.output_dir.relative_to(PROJECT_ROOT)),
+                    "config_sha256": reference.sha256, "total_steps": steps,
+                    "export_manifest_sha256": hashlib.sha256((PROJECT_ROOT / reference.data.garden_config).read_bytes()).hexdigest()})
+    for arm in arms:
+        cfg = load_train_config(GARDEN_V81_CONFIGS[arm])
+        manifest = PROJECT_ROOT / GARDEN_V81_EXPORTS[cfg.data.garden_v8["export"]][0]
+        entries.append({"name": arm, "output_dir": str(cfg.output_dir.relative_to(PROJECT_ROOT)), "config_sha256": cfg.sha256,
+                        "export_manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(), "total_steps": steps})
+    doc = {"version": VERSION, "decision": decision, "arms": entries,
+           "seal_sha256": hashlib.sha256((SEAL).read_bytes()).hexdigest(),
+           "rule": "the confirmation cohort is unsealed once, after every arm listed here completed training"}
+    if path.is_file() and json.loads(path.read_text()) != doc:
+        raise ValueError("the study plan is frozen; a changed plan needs a new decision and a new cohort version")
+    path.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    return doc
+
+
 # Keyed seal (v2, optional): role assignment and commitments with an owner-held key. Without the key the membership
 # is not derivable from public data, which the public-salt v1 seal cannot offer (v1 = integrity, v2 = confidentiality
 # against anyone without the key). Replacing v1 by v2 is a new, versioned cohort and must happen before training.
@@ -371,10 +402,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sentinel.garden.v81.cohorts")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("power")
+    sub.add_parser("freeze-plan", help="freeze the D1 study plan (after the v8.1 export is frozen, before training)")
     for name in ("pools", "seal"):
         p = sub.add_parser(name)
         p.add_argument("--osv-dir", type=Path, required=True, help="directory with Go.zip, npm.zip, PyPI.zip (OSV exports)")
     args = parser.parse_args(argv)
+    if args.command == "freeze-plan":
+        print(json.dumps(freeze_study_plan(), indent=1, sort_keys=True))
+        return 0
     if args.command == "power":
         result = power()
         POWER.parent.mkdir(parents=True, exist_ok=True)

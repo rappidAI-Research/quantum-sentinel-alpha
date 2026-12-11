@@ -44,10 +44,10 @@ Sources:
 | Paired SE of a cross-pair AUC difference (median of the 6 pre-registered contrasts) | v8 validation 0.026–0.027 (63–67 families); ESS 0.045–0.051 (40 families) | minimum detectable effect (80 % power): **0.074–0.077** (v8 validation), 0.126–0.143 (ESS) |
 | Same for recall at 10 % FPR | SE 0.062–0.079 (v8 validation), 0.13–0.14 (ESS) | MDE 0.18–0.22 and 0.37–0.38 |
 | Families needed for the v8 material-improvement thresholds | +0.03 cross-pair AUC: **439** (80 %), 588 (90 %); +0.08 recall@10 % FPR: **509** | the v8 criterion was not testable with 67 families |
-| Multiplicity | 48 intervals per cohort: 5 (v8 validation) and 1 (ESS) exclude zero, 2.4 expected by chance; **no contrast survives Holm** in either cohort | no comparative claim stands |
+| Multiplicity (exploratory family only) | 48 intervals per cohort: 5 (v8 validation) and 1 (ESS) exclude zero, 2.4 expected by chance; no contrast of this exploratory family survives Holm | the *exploratory* comparisons give no robust claim. The pre-registered primary comparison is judged on its own pre-registered rule, without this correction (see below) |
 | Sign reversal | v8 primary − E2, matched-pair AUC: v8 validation B +0.119 [0.007, 0.231], ESS B −0.138 [−0.238, −0.050] | matched-pair metrics measure cohort-specific cues (A3) |
 | Step effect, final − Step 200 (cross-pair AUC) | v8 validation B: primary +0.055, control +0.058; ESS B: +0.024, +0.011 | more steps helped both arms alike: not a property of the v8 method |
-| Primary − control at the same step | Step 200: +0.054 (v8 val. B), +0.065 (Garden v6 dev, CI excl. 0), +0.076 (Garden v6 val., CI excl. 0), −0.036 (ESS B); final: +0.051 (v8 val. B, CI incl. 0), −0.023 (ESS B) | a Garden-pipeline-specific advantage of the primary at Step 200 is possible; it does not transfer to ESS and fails Holm |
+| Primary − control at the same step | Step 200: +0.054 (v8 val. B), +0.065 (Garden v6 dev, CI excl. 0), +0.076 (Garden v6 val., CI excl. 0), −0.036 (ESS B); final: +0.051 (v8 val. B, CI incl. 0), −0.023 (ESS B) | a Garden-pipeline-specific advantage of the primary at Step 200 is possible; it was not seen on ESS (40 families, MDE 0.13) |
 
 **Metric definitions (read from `sentinel/ess/ess1.py`).**
 
@@ -59,6 +59,16 @@ Sources:
 - **Grounding volume.** The v8 primary emits 0.26 checked identifiers per item, against 0.87 for E2 (B context).
   - Its "0 % unsupported identifiers" is real but rests on few, template-shaped claims.
   - The control emits none, so it has no rate.
+
+**Correction note (2026-12-11, second review).** The first version of this report overstated several points.
+- **Primary comparison.** The pre-registered primary comparison is judged by its own rule, not by the Holm correction of the 48 exploratory contrasts. Under that rule, primary − control on the frozen v8 validation families (B):
+  - cross-pair AUC +0.051 [−0.012; 0.115]: a point gain above 0.03, with an interval that includes 0, so **inconclusive**;
+  - recall at 10 % FPR +0.030: below 0.08, so **not met**.
+  - The v8 criterion therefore failed.
+- **Other corrections:**
+  - "Refuted" is replaced where the evidence only fails to support a claim.
+  - The semantic finding is limited to labels and tokens.
+  - The tiny-model gradient result is an open hypothesis, not a probable cause.
 
 ## A2 Case-level analysis
 
@@ -153,22 +163,22 @@ Together they separate missing context from missing understanding. ESS-0 found t
 
 | ID | Cause | Status | Evidence | Quantified impact |
 | --- | --- | --- | --- | --- |
-| R1 | Evaluation is underpowered and arm rankings do not replicate | **confirmed** | A1 | MDE 0.077 cross-pair AUC (target 0.03); Spearman ≈ 0; 0 Holm survivors |
+| R1 | Evaluation is underpowered and arm rankings do not replicate | **confirmed** | A1 | MDE 0.077 cross-pair AUC (target 0.03); Spearman ≈ 0 (7 arms, itself a noisy statistic) |
 | R2 | Matched-pair metrics measure length and safeguard-word cues | **confirmed** | A3 baselines | surface 0.75–0.81 matched-pair |
 | R3 | The two primary metrics use different scores | **confirmed** | code | recall@FPR depends on the abstain logit |
 | R4 | No independent negatives: cross-family discrimination is never supervised | **confirmed** (cause of FPR at low thresholds: probable) | A3 | 0 of 1,331 negatives are independent of a positive; matched − cross AUC gap −0.004 to 0.146 in B (median about 0.07, partly length-confounded, R2); generated FPR 0.05–0.40 across arms and cohorts |
 | R5 | Grounding gain is largely target-format learning | **confirmed** | A1, A3 | 2–38 evidence templates; 0.26 identifiers per item |
-| R6 | Semantic auxiliary adds tokens, not information | **confirmed** | A3, A4 | 100 % redundant labels, 85.6 % of supervised tokens, 2–5 % gradient share (tiny model) |
+| R6 | Semantic auxiliary repeats the detection labels and dominates the token count | **confirmed** for labels and tokens; the learning value of the explanations is **unmeasured** | A3, A4 | 100 % redundant decision/CWE/location labels, 85.6 % of supervised tokens; the explanation text may still carry signal, which only an ablation can show |
 | R7 | CWE accuracy is structurally limited by abstract labels and exact-match scoring | **confirmed** (size of effect needs A2) | A3 | 29–45 % Class/Pillar labels; deterministic refinement possible for 4 families only |
 | R8 | Fewer independent families than v6, more repetition | **confirmed** | A3/A4 | 721 vs 848; about 2–4 passes |
-| P1 | Pair ranking is inert at 9B scale too | probable | tiny-model gradients | — |
+| P1 | Pair ranking contributes little gradient at 9B scale | **open hypothesis** | tiny-model gradients only (4 layers); not transferable as magnitudes | — |
 | P2 | ESS reversal partly distribution shift (CWE classes) | probable | TVD 0.48 | — |
 | P3 | Patch regression from detection-only training | probable (unverified numbers) | E2 58.7 % vs v8 34.8 % applicability (brief); Step 200: primary 35.9 %, control 46.7 % (verified) | — |
 | X1 | "Per-example normalization rebalanced v8's loss" | **refuted** | code | — |
-| X2 | Train → evaluation leakage | **refuted** | Jaccard max 0.255 | — |
-| X3 | Surface shortcut explains cross-pair AUC | **refuted** | baselines ≤ 0.63 vs models 0.62–0.78 | — |
-| X4 | More steps help the v8 method specifically | **refuted** | both arms +0.055/+0.058 | — |
-| X5 | v8 primary is superior to E2/Q1 | **not supported** | A1 | — |
+| X2 | Near-duplicate train → evaluation leakage | **not detected** at 5-shingle Jaccard ≥ 0.7 (max 0.255) | — | other contamination is not excluded: semantic paraphrases, the same weakness in a sibling function, and the foundations' own pre-training on public fixes |
+| X3 | Surface shortcut explains cross-pair AUC | **not supported by the tested baselines** (length, guards, safeguard and sink words, lexical NB, a surface logistic model) | baselines ≤ 0.63 vs models 0.62–0.78 | untested cues remain possible |
+| X4 | More steps help the v8 method specifically | **not supported** (point estimates, no interval for this contrast) | both arms +0.055/+0.058 | — |
+| X5 | v8 primary is superior to E2/Q1 | **not supported**; equivalence is **not shown** either (a non-significant difference is not evidence of no difference) | A1 | — |
 | O1 | Context acquisition vs understanding | open | needs ESS C/D (A5) | — |
 | O2 | Case-level error taxonomy | open | needs the AWS export (A2) | — |
 | O3 | Ornith vs Qwen | open | no comparison can resolve < 0.08 on existing cohorts | — |

@@ -433,3 +433,48 @@ def test_rights_capture_and_decision_without_network(tmp_path, monkeypatch):
     assert note["license_file_differs_at_commits"] == ["c2"]
     none, issue = rights.decide("o/x", {"advisories": ["npm:C"], "commits": ["c9"]}, {"c9": {}}, "Owner")
     assert none is None and issue["issue"] == "no_root_license_file_found_at_any_fix_commit"
+
+
+def test_final_results_provenance_and_claims_are_checked_from_every_metric_source(tmp_path):
+    result = {"stage": "v8", "status": "completed", "git": "4c7bc16", "arms": {
+        "ornith_e2_step200": {"scores": {"development": {"accuracy": 0.6025, "precision": 0.7581, "recall": 0.4159,
+                                                         "false_positive_rate": 0.1515, "cross_pair_auc": 0.728}},
+                              "generated_development": {"strict_recall": 0.1416}, "patch": {"applies_rate": 0.587}}}}
+    path = tmp_path / "final.json"
+    path.write_text(json.dumps({"result": result, "result_sha256": v81_audit.canonical_sha256(result)}))
+    out = v81_audit.verify_final_results(path)
+    assert out["result_sha256_verified"] and out["stage"] == "v8"
+    e2 = [c for c in out["claims"] if c["arm"] == "ornith_e2_step200"]
+    assert all(c["verified"] for c in e2) and e2[0]["sources"] == ["scores.development (calibrated)"]
+    assert not any(c["verified"] for c in out["claims"] if c["arm"] == "qwen_v8_primary")  # arm absent: unverified
+    path.write_text(json.dumps({"result": result, "result_sha256": "0" * 64}))
+    assert not v81_audit.verify_final_results(path)["result_sha256_verified"]
+
+
+def test_q_stage_export_is_code_free_and_feeds_the_patch_taxonomy(tmp_path, monkeypatch):
+    root = tmp_path / "v8"
+    arm = root / "qwen_v8_primary"
+    arm.mkdir(parents=True)
+    (root / "shareable.json").write_text("{}")
+    rows = [{"case_id": f"c{i}", "expected": e, "language": "Go", "pair_id": f"p{i // 2}", "cwe": "CWE-22" if e == "finding" else None,
+             "logprob": {"finding": -0.1 if e == "finding" else -2.0, "no_finding": -1.0, "abstain": -3.0}, "decision": "finding"}
+            for i, e in enumerate(["finding", "no_finding"] * 3)]
+    (arm / "development-scores.json").write_text(json.dumps({"rows": rows}))
+    (arm / "development-generated.json").write_text(json.dumps({"predictions": [
+        {"case_id": "c0", "prediction": {"decision": "finding", "finding": {"cwe": "CWE-23", "start_line": 3, "end_line": 4}},
+         "output": "SECRET CODE"}]}))
+    (arm / "patch.checkpoint").write_text("\n".join(json.dumps(r) for r in [
+        {"case_id": "p1", "output": "SECRET PATCH", "score": {"well_formed": True, "applies": False}},
+        {"case_id": "p2", "output": "x", "score": {"well_formed": True, "applies": True, "syntax_ok": True, "touches_span": True,
+                                                  "exact_match": True}}, "not json"]))
+    monkeypatch.setattr(v81_cases, "Q_MATRIX", tmp_path / "q.jsonl")
+    monkeypatch.setattr(v81_cases, "Q_MANIFEST", tmp_path / "q.json")
+    meta = v81_cases.export_q({"v8": root})
+    text = (tmp_path / "q.jsonl").read_text()
+    assert "SECRET" not in text and meta["stages"] == {"v8": ["qwen_v8_primary"]}
+    loaded = v81_cases.load_matrix(tmp_path / "q.jsonl", tmp_path / "q.json")
+    c0 = next(r for r in loaded if r["item_id"] == "c0")
+    assert c0["arms"]["v8:qwen_v8_primary"]["cwe"] == "CWE-23" and c0["family_id"] == "p0"
+    assert v81_cases.patch_taxonomy(loaded) == {"v8:qwen_v8_primary": {"does_not_apply": 1, "exact_or_normalized_match": 1}}
+    analysis = v81_cases.analyze([r for r in loaded if r["cases"] != "q:patch"])
+    assert analysis["arms"]["v8:qwen_v8_primary"]["items"] == 6

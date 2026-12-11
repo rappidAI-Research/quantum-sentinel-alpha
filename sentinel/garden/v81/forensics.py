@@ -235,7 +235,8 @@ def baselines(cohorts: dict[str, tuple[list, dict]]) -> dict[str, Any]:
 
 def _shingles(code: str, k: int = 5) -> set[int]:
     toks = surface.TOKEN.findall(code)
-    return {hash(tuple(toks[i:i + k])) for i in range(max(1, len(toks) - k + 1))}
+    from sentinel.garden.code import shingles
+    return shingles(toks, k)  # process-independent hash (never Python's randomized hash())
 
 
 def near_duplicates(cohorts: dict[str, tuple[list, dict]], threshold: float = 0.7) -> dict[str, Any]:

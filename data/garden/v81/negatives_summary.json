@@ -47,7 +47,11 @@
    "sink_class": "path",
    "source_family": "gv8-rt-7953fa02fed5ef68",
    "split": "train",
-   "unit_sha256": "a7e70889ef44d703f81f7f8a1c9f2f68cdac64dfe6e252839926a30f724fa116"
+   "unit_sha256": "a7e70889ef44d703f81f7f8a1c9f2f68cdac64dfe6e252839926a30f724fa116",
+   "verification": {
+    "reason": "no_governing_safeguard",
+    "verified": false
+   }
   },
   {
    "evidence": {
@@ -69,7 +73,11 @@
    "sink_class": "path",
    "source_family": "gv8-rt-d656c7a289924426",
    "split": "train",
-   "unit_sha256": "56000d817722827b670b66118f9cfbf14b275983b8d0a50970921c5ba6cd4dd3"
+   "unit_sha256": "56000d817722827b670b66118f9cfbf14b275983b8d0a50970921c5ba6cd4dd3",
+   "verification": {
+    "relation": "exit",
+    "verified": true
+   }
   },
   {
    "evidence": {
@@ -91,7 +99,11 @@
    "sink_class": "path",
    "source_family": "gv8-rt-c0cca743f4d8af22",
    "split": "train",
-   "unit_sha256": "2b004e1e8c5bd80da9b74453ee84ede936141c6c6c3911a1c5b9b19f9e965db7"
+   "unit_sha256": "2b004e1e8c5bd80da9b74453ee84ede936141c6c6c3911a1c5b9b19f9e965db7",
+   "verification": {
+    "reason": "containment_without_normalization",
+    "verified": false
+   }
   },
   {
    "evidence": {
@@ -113,7 +125,11 @@
    "sink_class": "markup",
    "source_family": "gv8-rt-29ed02eb6973b5b2",
    "split": "train",
-   "unit_sha256": "a7cadeef337255641e325317cb76afef5846fd719de5268cdb0517815a7140d6"
+   "unit_sha256": "a7cadeef337255641e325317cb76afef5846fd719de5268cdb0517815a7140d6",
+   "verification": {
+    "relation": "inline",
+    "verified": true
+   }
   },
   {
    "evidence": {
@@ -135,7 +151,11 @@
    "sink_class": "markup",
    "source_family": "gv8-rt-09dc1a3e9ce30bc4",
    "split": "train",
-   "unit_sha256": "125a98e3356fbcb831173cfc60fd540709795ebc0c39025a4bf8d52ad4e90ade"
+   "unit_sha256": "125a98e3356fbcb831173cfc60fd540709795ebc0c39025a4bf8d52ad4e90ade",
+   "verification": {
+    "relation": "inline",
+    "verified": true
+   }
   },
   {
    "evidence": {
@@ -157,7 +177,11 @@
    "sink_class": "markup",
    "source_family": "gv8-rt-09dc1a3e9ce30bc4",
    "split": "train",
-   "unit_sha256": "fdf2354d94b79861858c160ef2a30e272e7e466b4f1b6bea7dbbd88b446058bc"
+   "unit_sha256": "fdf2354d94b79861858c160ef2a30e272e7e466b4f1b6bea7dbbd88b446058bc",
+   "verification": {
+    "relation": "inline",
+    "verified": true
+   }
   },
   {
    "evidence": {
@@ -179,7 +203,11 @@
    "sink_class": "path",
    "source_family": "gv8-rt-f2c24232b2fd5905",
    "split": "train",
-   "unit_sha256": "3bd169451a9af058e89269fd148415d735e725e0581eb2ff9b5386818c272874"
+   "unit_sha256": "3bd169451a9af058e89269fd148415d735e725e0581eb2ff9b5386818c272874",
+   "verification": {
+    "relation": "exit",
+    "verified": true
+   }
   },
   {
    "evidence": {
@@ -201,7 +229,11 @@
    "sink_class": "markup",
    "source_family": "gv8-rt-09dc1a3e9ce30bc4",
    "split": "train",
-   "unit_sha256": "aef01314d47d1e12c66e2c3027d2829262a513787277652fefe1d7a611fa9764"
+   "unit_sha256": "aef01314d47d1e12c66e2c3027d2829262a513787277652fefe1d7a611fa9764",
+   "verification": {
+    "relation": "inline",
+    "verified": true
+   }
   },
   {
    "evidence": {
@@ -223,7 +255,11 @@
    "sink_class": "path",
    "source_family": "gv8-rt-3cb39a2fdd43a5f8",
    "split": "train",
-   "unit_sha256": "459ad841e2b4dcc4ed9d7d6d3c3166dda9f825f4687687eb24207a3fd44d38e3"
+   "unit_sha256": "459ad841e2b4dcc4ed9d7d6d3c3166dda9f825f4687687eb24207a3fd44d38e3",
+   "verification": {
+    "relation": "exit",
+    "verified": true
+   }
   },
   {
    "evidence": {
@@ -245,7 +281,11 @@
    "sink_class": "markup",
    "source_family": "gv8-rt-8f755e9f0afbb87b",
    "split": "train",
-   "unit_sha256": "475df4d9bf8ab57c9b0363d3b0a4c92fc72decb1e57b65c8099b4605f6a42bdb"
+   "unit_sha256": "475df4d9bf8ab57c9b0363d3b0a4c92fc72decb1e57b65c8099b4605f6a42bdb",
+   "verification": {
+    "reason": "protected_value_rebound_before_sink",
+    "verified": false
+   }
   },
   {
    "evidence": {
@@ -267,7 +307,11 @@
    "sink_class": "path",
    "source_family": "gv8-rt-8106db562026415a",
    "split": "train",
-   "unit_sha256": "d5440b614519f4542720725e228e3abd053a51659d307cb59f2cef2a986c5415"
+   "unit_sha256": "d5440b614519f4542720725e228e3abd053a51659d307cb59f2cef2a986c5415",
+   "verification": {
+    "reason": "unverifiable_without_language_dataflow",
+    "verified": false
+   }
   },
   {
    "evidence": {
@@ -289,7 +333,11 @@
    "sink_class": "path",
    "source_family": "gv8-rt-3cb39a2fdd43a5f8",
    "split": "train",
-   "unit_sha256": "b799123def45cda5e38553012d9590793b8753609913e09b3be9eeed0face571"
+   "unit_sha256": "b799123def45cda5e38553012d9590793b8753609913e09b3be9eeed0face571",
+   "verification": {
+    "reason": "protected_value_rebound_before_sink",
+    "verified": false
+   }
   },
   {
    "evidence": {
@@ -311,7 +359,11 @@
    "sink_class": "markup",
    "source_family": "gv8-rt-09dc1a3e9ce30bc4",
    "split": "train",
-   "unit_sha256": "343f63a1b452fddd3d9bad9ec244f2b9ad9111fdd0dd6b05ec1b1ed9ba638b1e"
+   "unit_sha256": "343f63a1b452fddd3d9bad9ec244f2b9ad9111fdd0dd6b05ec1b1ed9ba638b1e",
+   "verification": {
+    "relation": "inline",
+    "verified": true
+   }
   },
   {
    "evidence": {
@@ -333,7 +385,11 @@
    "sink_class": "path",
    "source_family": "gv8-rt-3cb39a2fdd43a5f8",
    "split": "train",
-   "unit_sha256": "6ee8e2480dbda3ae2b7dd69fb47ca3373ae42a2cc370bcfc8fd679664b5ea525"
+   "unit_sha256": "6ee8e2480dbda3ae2b7dd69fb47ca3373ae42a2cc370bcfc8fd679664b5ea525",
+   "verification": {
+    "relation": "exit",
+    "verified": true
+   }
   },
   {
    "evidence": {
@@ -355,11 +411,27 @@
    "sink_class": "path",
    "source_family": "gv8-rt-d656c7a289924426",
    "split": "train",
-   "unit_sha256": "eee3c5dc77e3e4ee12949ef3a9c3250c182ad45b83b090a2b0b9b3ddc21d8965"
+   "unit_sha256": "eee3c5dc77e3e4ee12949ef3a9c3250c182ad45b83b090a2b0b9b3ddc21d8965",
+   "verification": {
+    "relation": "nested",
+    "verified": true
+   }
   }
  ],
  "negatives": 15,
  "rejected_changed_or_missing_in_vulnerable_tree": 2,
  "units_scanned": 161580,
+ "verification": {
+  "candidates": 15,
+  "rejected_by_reason": {
+   "containment_without_normalization": 1,
+   "no_governing_safeguard": 1,
+   "protected_value_rebound_before_sink": 2,
+   "unverifiable_without_language_dataflow": 1
+  },
+  "use": "property-scoped; excluded from the global detection SFT (the detection prompt asks for any vulnerability, these labels cover one property only)",
+  "verified": 10,
+  "verifier": "sentinel.garden.v81.verify_negative"
+ },
  "version": "sentinel-garden-v81-negatives-6"
 }

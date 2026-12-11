@@ -321,9 +321,57 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     m = sub.add_parser("mine")
     m.add_argument("--limit-families", type=int)
+    sub.add_parser("verify")
     args = parser.parse_args(argv)
+    if args.command == "verify":
+        print(json.dumps(verify_candidates(), indent=1, sort_keys=True))
+        return 0
     print(json.dumps(mine(args.limit_families), indent=1, sort_keys=True, default=dict))
     return 0
+
+
+
+# ---------------------------------------------------------------------------------------------
+# Semantic verification (sentinel.garden.v81.verify_negative): the structural candidates above are only proposals
+# ---------------------------------------------------------------------------------------------
+VERIFIED = RUNS / "negatives" / "verified.jsonl"
+
+
+def verify_candidates() -> dict[str, Any]:
+    """Every mined candidate re-checked by the AST (Python) or whole-argument (Go/JS) verifier; the verdict and
+    its reason are added to the committed summary. Only verified candidates are written to VERIFIED."""
+    from sentinel.ess import context as cx
+    from sentinel.garden.v81 import verify_negative
+
+    rows = [json.loads(l) for l in OUT.read_text().splitlines() if l.strip()]
+    verdicts, verified = {}, []
+    for r in rows:
+        root = common.RUNS / "trees" / r["fixed_revision"] / "fixed"
+        repo = cx.Repository(root, r["language"])
+        unit = next((u for u in repo.units(r["file"]) if u.start == r["lines"][0] and u.name == r["unit"]), None)
+        if unit is None:
+            verdicts[r["negative_id"]] = {"verified": False, "reason": "unit_not_found"}
+            continue
+        source = "\n".join(repo.lines(r["file"], unit.start, unit.end))
+        if hashlib.sha256(source.encode()).hexdigest() != r["unit_sha256"]:
+            verdicts[r["negative_id"]] = {"verified": False, "reason": "unit_changed_since_mining"}
+            continue
+        sink = next((c for c in unit.calls if c.name == r["evidence"]["sink"] and c.line == r["evidence"]["sink_line"]), None)
+        result = verify_negative.verify(r, source, sink.arguments if sink else None)
+        verdicts[r["negative_id"]] = result
+        if result["verified"]:
+            verified.append({**r, "verification": result})
+    VERIFIED.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in verified))
+    summary = json.loads(SUMMARY.read_text())
+    for item in summary["items"]:
+        item["verification"] = {k: v for k, v in verdicts.get(item["negative_id"], {}).items() if k != "assumptions"}
+    summary["verification"] = {"verifier": "sentinel.garden.v81.verify_negative", "candidates": len(rows),
+                               "verified": len(verified),
+                               "rejected_by_reason": dict(Counter(v.get("reason") for v in verdicts.values() if not v["verified"])),
+                               "use": "property-scoped; excluded from the global detection SFT (the detection prompt asks "
+                                      "for any vulnerability, these labels cover one property only)"}
+    SUMMARY.write_text(json.dumps(summary, indent=1, sort_keys=True, default=dict) + "\n")
+    return summary["verification"]
 
 
 if __name__ == "__main__":

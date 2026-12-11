@@ -98,6 +98,7 @@ case "$stage" in
   v81-cases)
     # Garden v8.1 A2 (CPU, read only): code-free case matrix of every completed evaluation artifact, then its analysis
     "$py" -B -m sentinel.eval.v81_cases export
+    "$py" -B -m sentinel.eval.v81_cases export-q
     exec "$py" -B -m sentinel.eval.v81_cases analyze --out runs/garden_v8/eval/case_analysis.json
     ;;
   v81-report-cd)
