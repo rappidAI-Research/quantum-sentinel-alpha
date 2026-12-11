@@ -1806,10 +1806,23 @@ Nothing here trains a model.
 bash scripts/garden_v8_aws.sh v81-cases
 ```
 
-2. v8.1-α export: hard-negative mining and the derived export. This needs `ESS_TOKENIZER_JSON` (the pinned foundation tokenizer.json) and the materialized v8 export and trees.
+2. Garden v8.1 Beta export on the host. The v8.1-α export is superseded, and `build --alpha` refuses to overwrite the Beta. Requirements:
+   - `ESS_TOKENIZER_JSON`: the pinned foundation `tokenizer.json`;
+   - the materialized v8 export and trees;
+   - network access to GitHub for the pinned fix commits.
+
+   The stage replays the recorded intake candidate list (`data/garden/v81/intake/discovered.json`; no OSV snapshot is needed). It writes the export only if it matches the frozen manifest `f8ff6880…` byte for byte.
+
+   A mismatch exits non-zero, writes no export, and leaves the differing intake rows as a `git diff` for diagnosis. Restore them afterwards with `git checkout -- data/garden/v81/intake`.
 
 ```bash
-bash scripts/garden_v8_aws.sh v81-build
+ESS_TOKENIZER_JSON=/path/to/tokenizer.json bash scripts/garden_v8_aws.sh v81-build
+```
+
+   Read-only check at any time:
+
+```bash
+ESS_TOKENIZER_JSON=/path/to/tokenizer.json bash scripts/garden_v8_aws.sh v81-verify
 ```
 
 **Gate G1 (owner GPU approval; at most about 2 h, at most about 4 USD).**
@@ -1833,6 +1846,47 @@ GARDEN_V8_EVAL_APPROVED=1 ESS1_GPU_APPROVED=1 bash scripts/garden_v8_aws.sh eval
 bash scripts/garden_v8_aws.sh v81-report-cd
 ```
 
-**Gates G2–G4** (v8.1 training) are not runnable yet:
-- the draft configurations in `configs/train/v81_drafts/` need the v8.1 trainer integration and the v8.1-β export;
-- see the pre-registration.
+**Gates G2–G4: v8.1 training.** The trainer supports the five v8.1 arms (docs/GARDEN_V81_ENGINEERING.md § 1). G2 starts only after its pre-registered preconditions:
+- G0 done;
+- at least 300 confirmation families built (C1/C2 builder: not implemented yet);
+- the Beta export frozen (manifest `f8ff6880…`);
+- the trainer integration reviewed;
+- the study plan frozen.
+
+Every command below refuses to train without `GARDEN_V81_TRAIN_APPROVED=1`.
+
+5. Preflight on the qualified host. Every check is reported separately; a critical failure gives exit code 1. The first time, also pass `--freeze-reference`, so later runs report package drift.
+
+```bash
+bash scripts/garden_v8_aws.sh v81-preflight --arm d1_qwen_v81_control_s1234 --gpu
+```
+
+6. CPU plan per arm: steps, examples, tokens, estimated hours and cost. Committed reference values: `data/garden/v81/plans/`.
+
+```bash
+bash scripts/garden_v8_aws.sh v81-plan --arm d1_qwen_v81_control_s1234
+```
+
+7. Freeze the D1 study plan once, before the first D1 training. The command refuses any later change.
+
+```bash
+python -m sentinel.garden.v81.cohorts freeze-plan
+```
+
+8. Train each D1 arm. The supervisor keeps a budget ledger (8 h default, 12 h ceiling) and resumes from the last checkpoint when the same command is run again.
+
+```bash
+GARDEN_V81_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh v81-train --arm d1_qwen_v8_control_s2
+```
+
+```bash
+GARDEN_V81_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh v81-train --arm d1_qwen_v81_control_s1234
+```
+
+```bash
+GARDEN_V81_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh v81-train --arm d1_qwen_v81_control_s2
+```
+
+9. Evaluate on development and calibration. The arms are `v81_<arm>` and `v81_<arm>_step200`. The confirmation cohort is unsealed once, after all D1 trainings (`GARDEN_V81_UNSEAL_APPROVED=1`).
+
+The minimal GPU smoke test (docs/GARDEN_V81_ENGINEERING.md § 7) is not executable yet, because the trainer has no scratch mode.

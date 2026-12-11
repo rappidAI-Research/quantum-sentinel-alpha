@@ -8,6 +8,35 @@ Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off re
 
 ## Completed
 
+### Garden v8.1 Beta: dataset, training and evaluation infrastructure (2026-12-11, CPU only, nothing trained)
+
+`docs/GARDEN_V81_ENGINEERING.md` (status per deliverable), `docs/GARDEN_V81_DATASET.md` § 3b; owner documents
+`docs/MASTERPLAN_V2_10.md`, `docs/ERGEBNISBERICHT_V1_7.md`, `docs/HANDOFF_V2_10.md`.
+- **Beta export:** 782 train families (721 v8 + 61 new) from 539 repositories.
+  - Frozen as manifest `f8ff6880…`.
+  - Byte-identical across hash seeds, after replay, and after re-fetching 12 candidates from GitHub.
+- **Measured intake yield:** 54 % of reachable candidates (uncapped first run); 43 % of processed candidates with the diversity caps (at most 40 processed and 12 accepted per repository).
+- **Negatives:** verification v2 (AST) verified 10 property-scoped negatives. They are excluded from the global SFT.
+- **Trainer:** five v8.1 arms at 842 matched steps, with a separate approval.
+  - CPU plans committed in `data/garden/v81/plans/`: 3.43–3.51 estimated GPU-h per arm.
+  - The preflight compares a host's data and tokenization with them.
+- **Evaluation:**
+  - scoring contract and repository-cluster bootstrap;
+  - fail-closed seal, single-use unseal bound to completed training.
+- **Foundations:** Ornith and Qwen are compatible on every CPU-checkable property; 48 tensor dtypes differ (GPU smoke-test item).
+- **Lifecycle:**
+  - intake `--replay` from the recorded candidate list;
+  - `build --verify` never writes;
+  - `--materialize` writes only on a byte-identical match;
+  - frozen manifests cannot be overwritten silently.
+- **Open:**
+  - C1/C2 item builder;
+  - second wave (owner confirmation via the review package);
+  - pre-registration amendment A2 (repository concentration: 44 % of C1 calibration from one repository);
+  - GPU smoke test (needs a trainer scratch mode);
+  - `Garden-V8-Final-Results.json`.
+  - D1 is not started: its preconditions are unmet.
+
 ### Garden v8.1 Phase A–C: root-cause analysis, v8.1 data pipeline, sealed cohorts (2026-12-11, CPU only, nothing trained)
 
 `docs/GARDEN_V81_RCA.md`, `docs/GARDEN_V81_DATASET.md`, `docs/GARDEN_V81_PREREGISTRATION.md`; owner documents

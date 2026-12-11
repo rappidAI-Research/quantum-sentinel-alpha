@@ -91,7 +91,7 @@ Structural rules are proposals, not proof. `sentinel.garden.v81.verify_negative`
 
 ## 3. The v8.1-α export
 
-`python -m sentinel.garden.v81.build` (`bash scripts/garden_v8_aws.sh v81-build` on the host) derives the export from the verified v8 export:
+Superseded by the Beta (§ 3b); `python -m sentinel.garden.v81.build --alpha` reproduces it and refuses to overwrite the frozen Beta. It derived the export from the verified v8 export:
 - the 4 CWE refinements in targets only (CWE-77 → CWE-78 where every consistent sink is an OS-command call);
 - the accepted hard negatives in conditions A and B;
 - v8's validation split unchanged.
@@ -126,6 +126,77 @@ Gate results:
   - `quality.json` (gates, refinements, surface-shortcut ROC AUC before/after)
 
 **Honest reading.** v8.1-α differs from v8 in about 1 % of the training records. It validates the pipeline end to end, but it is **not** a training candidate. D1 waits for v8.1-β (pre-registration, gate G2).
+
+## 3b. Garden v8.1 Beta (measured, 2026-12-11)
+
+`sentinel.garden.v81.intake` processed the 516 new advisories in repositories approved in `data/garden/approvals.yaml`:
+OSV → fix commit → vulnerable and fixed trees → localized function → rights → frozen v8 family builder → qualification.
+The second wave (188 owner-approved repositories, 758 advisories) waits for the review package
+(`data/garden/v81/rights/REVIEW_PACKAGE.md`).
+
+**First full run.** 142 accepted. Two problems surfaced:
+- **Concentration.** 413 of the 516 candidates (and 94 accepted families) come from one repository, `openclaw/openclaw`.
+- **Cache defect.** 255 attempts failed because that repository's shared shallow cache crossed the 1.5 GB cap. This was a cumulative-cache defect, not missing sources.
+
+**Fixes.**
+- A fresh cache per commit when the cap is crossed.
+- Diversity caps: at most 40 candidates processed and 12 families accepted per repository. v8's largest repository has 12. Selection is deterministic and label-blind.
+
+The first run's measured yields stay in `data/garden/v81/intake/run1_uncapped/`.
+
+| Stage (capped run) | Candidates |
+| --- | ---: |
+| Discovered | 516 |
+| Not processed: repository candidate cap | 373 |
+| Source unavailable | 5 |
+| Root commit without parent / fix after the cutoff | 4 / 1 |
+| No function-level change in the family language | 21 |
+| Localized and built | 112 |
+| Build: decisive change outside the visible input | 22 |
+| Build: corrected target over 150 lines / target region not changed by the fix | 4 / 3 |
+| Rights: license file differs at the used revision | 10 |
+| Near duplicate of an existing family | 5 |
+| Repository family cap | 7 |
+| **Accepted** | **61** (Tier B 25, Tier C 36; no Tier A: Docker unavailable here) |
+
+**Yield.** 61/143 processed = 43 %. Without the cap, about 60 % of the localized candidates are accepted.
+
+| Train split | v8 | v8.1 Beta |
+| --- | ---: | ---: |
+| Independent vulnerability families | 721 | **782** (+61, +8.5 %) |
+| Repositories | 536 | **539** (+3) |
+| Detection records: finding / no_finding / abstain | 1,330 / 1,331 / 717 | 1,430 / 1,431 / 781 |
+| Tier A / B / C families | 106 / 249 / 366 | 106 / 274 / 402 |
+| Languages (families): Go / Python / JavaScript / TypeScript | 197 / 225 / 193 / 106 | 224 / 243 / 194 / 121 (new: +27 / +18 / +1 / +15) |
+| Property-scoped verified negatives in the SFT | 0 | 0 (10 kept apart) |
+| Plan, control recipe: steps / examples per epoch / total tokens / supervised tokens | 842 / 6,736 / 8.97 M / 0.19 M | 842 / 6,736 / 9.07 M / 0.19 M |
+| Distinct detection records seen per epoch | 3,378 (+3,358 repeats) | 3,642 (+3,094 repeats) |
+
+**Quality.**
+- 0 contradiction quarantines and 0 regrounded evidence sentences among the new records.
+- The guaranteed quality defects are 0.
+- Surface-shortcut ROC AUC moved by at most 0.002 against v8, and none is flagged.
+
+**Reproducibility.**
+- `build --verify` reproduced the manifest `f8ff6880…` byte for byte in three fresh processes with different `PYTHONHASHSEED` (7, 99, 31).
+- **Replay.** `intake run --osv-dir` records the discovered candidate list with the OSV snapshot digests in `data/garden/v81/intake/discovered.json`. It holds public advisory metadata only, and its digests equal those of the cohort seal. `intake run --replay` rebuilds from that list without a snapshot.
+- **Replay on this host:** unchanged candidate rows and summary, Beta manifest identical.
+- **Partial fresh-host test:** the acquisition and build caches of 12 accepted candidates from 12 repositories were removed, so their fix commits had to be fetched from GitHub again. All 12 acquisition records came out identical, and the manifest stayed identical.
+- A full fresh-host replay is the AWS step `v81-build`. It writes the export only on a byte-identical match (`build --materialize`). A plain `build` refuses to replace a differing frozen manifest.
+
+**Training plans** (CPU, pinned tokenizers; `data/garden/v81/plans/`, compared by the preflight):
+
+| Arm | Steps | Examples | Overlength | Tokens | Supervised tokens | Est. hours | Est. USD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `d1_qwen_v8_control_s2` | 842 | 6,736 | 0 | 8,979,135 | 193,885 | 3.43 | 6.37 |
+| `d1_qwen_v81_control_s1234` | 842 | 6,736 | 0 | 9,070,309 | 193,732 | 3.46 | 6.44 |
+| `d1_qwen_v81_control_s2` | 842 | 6,736 | 0 | 9,130,927 | 194,224 | 3.48 | 6.48 |
+| `d2_ornith_v81_control_s1234` | 842 | 6,736 | 0 | 9,070,309 | 193,732 | 3.46 | 6.44 |
+| `d3_qwen_v81_grounded_s1234` | 842 | 6,736 | 0 | 9,199,322 | 322,745 | 3.51 | 6.53 |
+
+Estimates use the Q1 runtime basis at 1.861 USD/h; they are not measurements.
+
+**Honest reading.** The Beta is better than v8 only modestly: 8.5 % more independent families, almost no new repositories, no new Tier A, and new CWE labels again often abstract (13 of 61 are CWE-284). It is not a strong D1 candidate. The material lever is the second wave from 188 new repositories.
 
 ## 4. Achievable data size (B1)
 

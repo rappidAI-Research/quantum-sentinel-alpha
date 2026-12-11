@@ -36,7 +36,7 @@ Shared settings:
 
 ### D1 — data effect (primary experiment)
 
-Arms (draft configurations in `configs/train/v81_drafts/`, differing from the completed v8 control only in run name, output directory, manifest/export and seed — enforced by tests):
+Arms (committed configurations `configs/train/qlora_qwen35_9b_garden_v81_d1_*.yaml`, registered in `sentinel.train.config.GARDEN_V81_CONFIGS`, differing from the completed v8 control only in run name, output directory, manifest/export and seed — enforced by `check_v81_config` and tests; they replaced the earlier drafts):
 
 | Arm | Foundation | Data | Objective | Seed |
 | --- | --- | --- | --- | --- |
@@ -143,6 +143,19 @@ Reporting an FPR of 12 % with ± 3 pp needs about 540 confirmation negatives; th
   - **Research advancement** requires the D1 criterion (§ 5) *and* a recall gain at the frozen calibration threshold with the observed confirmation FPR ≤ 0.12.
   - **Product qualification** additionally requires the absolute targets of § 7 on the confirmation cohort.
   - An AUC gain alone is reported as a research signal, never as a qualified security model.
+- **Proposed amendment A2 (2026-12-11, NOT in force; owner decision required before the C1/C2 build).**
+  - **Finding.** The public calibration members show strong repository concentration:
+    - C1: 87 advisories from 27 repositories, 38 of them (44 %) from `mattermost/mattermost`. The 30/70 partition is a salted hash, so the confirmation part is expected to be concentrated alike.
+    - C2: 214 advisories from 118 repositories, at most 9 per repository.
+  - **Consequence.** Families of one repository share code style, maintainers and vulnerability classes, so they are not independent. With an intra-repository correlation of 0.1, C1's design effect is about 2.9 (effective size ≈ 30 of 87). The family-level bootstrap of § 5 would then understate the interval, and a C1 result would largely be one repository's result.
+  - **Proposal**, applied label-blind before any item is built:
+    - (a) the cohort build applies the training intake's per-repository cap: at most 12 built families per repository and cohort, chosen by the same deterministic salted rank;
+    - (b) the primary interval of § 5 becomes the paired **repository**-cluster bootstrap (`v81_metrics.cluster_bootstrap(..., clusters=repository)`). The family-cluster interval is reported beside it.
+  - **Effect.** Both make the test stricter, never easier. Until the owner adopts A2, § 5 applies unchanged, and the repository-cluster interval is reported as a sensitivity analysis.
+- **Measured build yield (information, 2026-12-11).** The yields of § 5 were assumptions; on train-bucket advisories they are now measured (docs/GARDEN_V81_DATASET.md § 3b):
+  - 54 % of reachable candidates were accepted (first run: 142 of 261);
+  - 43 % of processed candidates with the diversity caps (61 of 143).
+  - Applied to the 705 sealed confirmation advisories, this gives about 300–380 families, before cap (a). Validation-bucket and post-cutoff advisories may yield differently. The ≥ 300-family precondition of G2 is therefore plausible, but not assured.
 - **Status.** Any candidate chosen on development data is "exploratory" until confirmed.
 - **No changes after unsealing.** Data, hyperparameters, thresholds or criteria are not changed after unsealing. A new hypothesis needs a new pre-registration and a new cohort.
 - **Excluded.** The protected holdout bucket is never read.

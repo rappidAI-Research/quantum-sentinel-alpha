@@ -432,18 +432,46 @@ def beta_manifest(parts: dict[str, Any]) -> tuple[dict[str, Any], dict[str, byte
     return manifest, blobs
 
 
-def build_beta(verify: bool = False, log=print) -> dict[str, Any]:
-    """Build (or with verify=True only recompute and compare against the frozen manifest; never writes)."""
+def manifest_difference(frozen: dict[str, Any], manifest: dict[str, Any]) -> str | None:
+    """None if identical, else a short account of what differs."""
+    if frozen == manifest:
+        return None
+    old, new = frozen.get("records", {}), manifest.get("records", {})
+    fields = sorted(k for k in set(frozen) | set(manifest) if k not in ("records", "files") and frozen.get(k) != manifest.get(k))
+    return (f"the rebuilt Beta export differs from the frozen manifest ({len(set(old) - set(new))} missing, "
+            f"{len(set(new) - set(old))} new, {sum(1 for k, v in new.items() if old.get(k) not in (None, v))} changed records"
+            + (f"; fields {', '.join(fields)}" if fields else "") + ")")
+
+
+def build_beta(verify: bool = False, log=print, *, materialize: bool = False, replace_frozen: bool = False) -> dict[str, Any]:
+    """Three lifecycle modes:
+
+    - verify: recompute and compare with the frozen manifest; never writes anything.
+    - materialize: recompute, and only if it matches the frozen manifest byte for byte write the export files under
+      runs/ (another host's copy of the frozen export); never touches data/.
+    - build (default): write export, manifest and reports. Refuses to replace a frozen manifest that differs unless
+      replace_frozen (a new export version, which also needs a new study plan).
+    """
     parts = beta_records(log)
     manifest, blobs = beta_manifest(parts)
-    if verify:
-        frozen = json.loads(MANIFEST.read_text())
-        if frozen != manifest:
-            missing = len(set(frozen.get("records", {})) - set(manifest["records"]))
-            changed = sum(1 for k, v in manifest["records"].items() if frozen.get("records", {}).get(k) not in (None, v))
-            raise SystemExit(f"the rebuilt Beta export differs from the frozen manifest ({missing} missing, {changed} changed)")
-        return {"verify": "the rebuilt Beta export matches the frozen manifest byte for byte",
-                "manifest_sha256": hashlib.sha256(MANIFEST.read_bytes()).hexdigest()}
+    frozen = json.loads(MANIFEST.read_text()) if MANIFEST.is_file() else None
+    if verify or materialize:
+        if frozen is None:
+            raise SystemExit(f"no frozen Beta manifest at {MANIFEST}")
+        if difference := manifest_difference(frozen, manifest):
+            raise SystemExit(difference)
+        digest = hashlib.sha256(MANIFEST.read_bytes()).hexdigest()
+        if verify:
+            return {"verify": "the rebuilt Beta export matches the frozen manifest byte for byte", "manifest_sha256": digest}
+        for name, raw in blobs.items():
+            _write_atomic(EXPORT / name, raw.decode("utf-8"))
+            if hashlib.sha256((EXPORT / name).read_bytes()).hexdigest() != frozen["files"][name]["sha256"]:
+                raise SystemExit(f"{EXPORT / name} does not match the frozen manifest after writing")
+        return {"materialize": "export files written; they match the frozen manifest byte for byte", "manifest_sha256": digest,
+                "files": {name: frozen["files"][name] for name in sorted(blobs)}}
+    if frozen is not None and not replace_frozen and (difference := manifest_difference(frozen, manifest)):
+        raise SystemExit(f"{difference}. Replacing the frozen export needs --replace-frozen (a new export version and a "
+                         "new study plan); to copy the frozen export to this host use --materialize")
     for name, raw in blobs.items():
         _write_atomic(EXPORT / name, raw.decode("utf-8"))
     _write_atomic(MANIFEST, json.dumps(manifest, indent=1, sort_keys=True) + "\n")
@@ -487,9 +515,17 @@ def build_beta(verify: bool = False, log=print) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sentinel.garden.v81.build")
     parser.add_argument("--alpha", action="store_true", help="the superseded v8.1-alpha build (v8 + mined negatives)")
-    parser.add_argument("--verify", action="store_true", help="recompute the Beta export and compare; never writes")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify", action="store_true", help="recompute the Beta export and compare; never writes")
+    mode.add_argument("--materialize", action="store_true",
+                      help="write the export files only if they match the frozen manifest byte for byte")
+    mode.add_argument("--replace-frozen", action="store_true", help="allow a build that replaces a differing frozen manifest")
     args = parser.parse_args(argv)
-    result = build() if args.alpha else build_beta(verify=args.verify)
+    if args.alpha and MANIFEST.is_file() and json.loads(MANIFEST.read_text()).get("dataset") == BETA_VERSION \
+            and not args.replace_frozen:
+        raise SystemExit("the superseded alpha build would overwrite the frozen Beta export; refused (--replace-frozen)")
+    result = build() if args.alpha else build_beta(verify=args.verify, materialize=args.materialize,
+                                                   replace_frozen=args.replace_frozen)
     print(json.dumps(result, indent=1, sort_keys=True, default=dict))
     return 0
 

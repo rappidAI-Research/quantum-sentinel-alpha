@@ -98,3 +98,30 @@ def test_a_crashing_check_counts_as_a_critical_failure_and_blocks_the_exit_code(
     monkeypatch.setattr(pf, "check_plan", lambda arm: (_ for _ in ()).throw(RuntimeError("boom")))
     assert pf.main(["--arm", "d1_qwen_v81_control_s1234"]) == 1
     assert "CRITICAL d1_qwen_v81_control_s1234:plan" in capsys.readouterr().out
+
+
+def test_plan_check_compares_against_the_committed_plan(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from sentinel.train import garden_v8
+    arm = "d1_qwen_v81_control_s1234"
+    binding = {"total_steps": 842, "train_examples": 10, "validation_examples": 2, "seal_sha256": "s",
+               "export_manifest_sha256": "e", "dropped_overlength": {"train": []}}
+    data = SimpleNamespace(garden_v8=binding, readiness_sha256="r1", encoding_digests={"train": "t", "validation": "v"})
+    monkeypatch.setattr(garden_v8, "load_arm", lambda cfg, tok: data)
+    monkeypatch.setattr(garden_v8, "_tokenizer", lambda cfg, d: None)
+    monkeypatch.setattr(pf, "PLANS", tmp_path)
+    assert pf.check_plan(arm)["status"] == "fail"  # no reviewed plan: fail closed
+    (tmp_path / f"{arm}.json").write_text(json.dumps({"readiness_sha256": "r1", "encoding_digests": data.encoding_digests}))
+    assert pf.check_plan(arm)["status"] == "ok"
+    (tmp_path / f"{arm}.json").write_text(json.dumps({"readiness_sha256": "r1", "encoding_digests": {"train": "other"}}))
+    result = pf.check_plan(arm)
+    assert result["status"] == "fail" and "encoding_digests" in result["detail"]["reason"]
+
+
+def test_committed_plans_cover_every_v81_arm_at_matched_compute():
+    from sentinel.train.config import GARDEN_V81_CONFIGS
+    for arm in GARDEN_V81_CONFIGS:
+        plan = json.loads((pf.PLANS / f"{arm}.json").read_text())
+        assert plan["optimizer_steps"] == 842 and plan["train_examples"] == 6736 and plan["binding"]["arm"] == arm
+        assert sum(len(v) for v in plan["binding"]["dropped_overlength"].values()) == 0

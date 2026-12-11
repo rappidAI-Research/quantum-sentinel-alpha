@@ -120,3 +120,102 @@ def test_repository_caps_are_deterministic_and_label_blind(monkeypatch):
     verdicts = intake.qualify(built, [])
     assert [v["status"] for _, v in sorted(verdicts.items())] == ["accepted", "accepted", "rejected", "rejected"]
     assert {v.get("reason") for v in verdicts.values()} == {None, "repository_family_cap"}
+
+
+def test_run_records_the_candidate_list_and_replay_uses_it_without_a_snapshot(tmp_path, monkeypatch):
+    monkeypatch.setattr(intake, "DISCOVERED", tmp_path / "discovered.json")
+    rows = [{"candidate_id": "npm:GHSA-x", "repository_key": "o/r"}]
+    monkeypatch.setattr(intake, "discover", lambda osv_dir, second_wave=False: rows)
+    (tmp_path / "osv").mkdir()
+    (tmp_path / "osv" / "npm.zip").write_bytes(b"snapshot")
+    assert intake.discovered_candidates(tmp_path / "osv", False, False) == rows
+    doc = json.loads((tmp_path / "discovered.json").read_text())
+    assert doc["candidates"] == rows and doc["version"] == intake.VERSION and doc["second_wave"] is False
+    assert doc["osv_snapshots_sha256"] == {"npm": __import__("hashlib").sha256(b"snapshot").hexdigest()}
+    monkeypatch.setattr(intake, "discover", lambda *a, **k: pytest.fail("replay must not read a snapshot"))
+    assert intake.discovered_candidates(None, False, True) == rows
+    with pytest.raises(SystemExit, match="second_wave"):
+        intake.discovered_candidates(None, True, True)  # a first-wave list never stands in for a second-wave run
+    assert intake.output_dir(True) == tmp_path / "second_wave" and intake.output_dir(False) == tmp_path
+    (tmp_path / "second_wave").mkdir()
+    (tmp_path / "second_wave" / "discovered.json").write_text(json.dumps({**doc, "second_wave": False}))
+    with pytest.raises(SystemExit, match="second_wave=False"):
+        intake.discovered_candidates(None, True, True)  # a mislabelled record is refused too
+    monkeypatch.setattr(intake, "discover", lambda osv_dir, second_wave=False: rows)
+    intake.discovered_candidates(tmp_path / "osv", True, False)
+    assert json.loads((tmp_path / "discovered.json").read_text())["second_wave"] is False  # first wave untouched
+    assert json.loads((tmp_path / "second_wave" / "discovered.json").read_text())["second_wave"] is True
+    monkeypatch.setattr(intake, "discover", lambda *a, **k: pytest.fail("replay must not read a snapshot"))
+    (tmp_path / "discovered.json").unlink()
+    with pytest.raises(SystemExit, match="needs the recorded candidate list"):
+        intake.discovered_candidates(None, False, True)
+    with pytest.raises(SystemExit, match="--osv-dir or --replay"):
+        intake.discovered_candidates(None, False, False)
+
+
+def test_committed_candidate_list_matches_the_committed_run_and_the_cohort_snapshots():
+    doc = json.loads(intake.DISCOVERED.read_text())
+    committed = json.loads((intake.DATA / "candidates.json").read_text())
+    assert sorted(c["candidate_id"] for c in doc["candidates"]) == sorted(r["candidate_id"] for r in committed)
+    seal = json.loads((cohorts.DATA / "cohorts" / "sealed_commitments.json").read_text())
+    assert doc["osv_snapshots_sha256"] == seal["osv_snapshots_sha256"]
+    assert all(set(c) == {"candidate_id", "ecosystem", "advisory", "aliases", "repository_key", "commits", "cwes",
+                          "published"} for c in doc["candidates"])  # public metadata only, no code
+
+
+def _beta(monkeypatch, tmp_path, records):
+    from sentinel.garden.v81 import build
+    monkeypatch.setattr(build, "MANIFEST", tmp_path / "data" / "export_manifest.json")
+    monkeypatch.setattr(build, "EXPORT", tmp_path / "runs" / "export")
+    monkeypatch.setattr(build, "DATA", tmp_path / "data")
+    monkeypatch.setattr(build, "beta_records", lambda log=print: {"records": records})
+
+    def manifest(parts):
+        blobs = {"train.jsonl": ("\n".join(parts["records"]) + "\n").encode(), "validation.jsonl": b"v\n"}
+        return ({"version": build.EXPORT_VERSION, "dataset": build.BETA_VERSION,
+                 "files": {k: {"sha256": __import__("hashlib").sha256(v).hexdigest()} for k, v in blobs.items()},
+                 "records": {r: r for r in parts["records"]}}, blobs)
+    monkeypatch.setattr(build, "beta_manifest", manifest)
+    return build
+
+
+def test_verify_and_materialize_never_touch_the_frozen_manifest_and_fail_closed(tmp_path, monkeypatch):
+    build = _beta(monkeypatch, tmp_path, ["a", "b"])
+    frozen, _ = build.beta_manifest({"records": ["a", "b"]})
+    build.MANIFEST.parent.mkdir(parents=True)
+    build.MANIFEST.write_text(json.dumps(frozen, indent=1, sort_keys=True) + "\n")
+    before = build.MANIFEST.read_bytes()
+    assert "matches" in build.build_beta(verify=True)["verify"] and not build.EXPORT.exists()  # verify writes nothing
+    out = build.build_beta(materialize=True)
+    assert (build.EXPORT / "train.jsonl").read_text() == "a\nb\n" and build.MANIFEST.read_bytes() == before
+    assert set(out["files"]) == {"train.jsonl", "validation.jsonl"}
+    (build.EXPORT / "train.jsonl").unlink()
+    build = _beta(monkeypatch, tmp_path, ["a", "c"])  # this host rebuilds something else
+    for kwargs in ({"verify": True}, {"materialize": True}):
+        with pytest.raises(SystemExit, match="1 missing, 1 new"):
+            build.build_beta(**kwargs)
+    assert not (build.EXPORT / "train.jsonl").exists() and build.MANIFEST.read_bytes() == before
+
+
+def test_a_build_refuses_to_replace_a_differing_frozen_manifest(tmp_path, monkeypatch):
+    build = _beta(monkeypatch, tmp_path, ["a"])
+    frozen, _ = build.beta_manifest({"records": ["a"]})
+    build.MANIFEST.parent.mkdir(parents=True)
+    build.MANIFEST.write_text(json.dumps(frozen, indent=1, sort_keys=True) + "\n")
+    before = build.MANIFEST.read_bytes()
+    build = _beta(monkeypatch, tmp_path, ["a", "z"])
+    with pytest.raises(SystemExit, match="--replace-frozen"):
+        build.build_beta()
+    assert build.MANIFEST.read_bytes() == before and not build.EXPORT.exists()
+    with pytest.raises(SystemExit, match="no frozen Beta manifest"):
+        build.MANIFEST.unlink()
+        build.build_beta(verify=True)
+
+
+def test_the_superseded_alpha_build_cannot_overwrite_the_beta(tmp_path, monkeypatch):
+    from sentinel.garden.v81 import build
+    monkeypatch.setattr(build, "MANIFEST", tmp_path / "export_manifest.json")
+    build.MANIFEST.write_text(json.dumps({"dataset": build.BETA_VERSION}))
+    monkeypatch.setattr(build, "build", lambda: pytest.fail("alpha build must not run"))
+    with pytest.raises(SystemExit, match="superseded alpha"):
+        build.main(["--alpha"])

@@ -21,6 +21,11 @@ Resumable: every stage result is cached under runs/garden_v81/intake/ keyed by i
 work. Nothing with code is committed: data/garden/v81/intake/ holds identifiers, reasons and counts only.
 
     ESS_TOKENIZER_JSON=... python -m sentinel.garden.v81.intake run --osv-dir DIR [--workers 4] [--limit N]
+    ESS_TOKENIZER_JSON=... python -m sentinel.garden.v81.intake run --replay     # the recorded candidate list
+
+`run --osv-dir` records the discovered candidates with the snapshot digests in data/garden/v81/intake/discovered.json
+(public advisory metadata, no code). `run --replay` rebuilds from that list on another host. A `--second-wave` run
+writes its record, candidates and summary to data/garden/v81/intake/second_wave/, so the frozen Beta stays rebuildable.
 """
 from __future__ import annotations
 
@@ -336,11 +341,46 @@ def qualify(built: list[dict[str, Any]], refs: list[tuple[str, set[int]]]) -> di
     return out
 
 
-def run(osv_dir: Path, workers: int = 4, limit: int | None = None, second_wave: bool = False, log=print) -> dict[str, Any]:
+DISCOVERED = DATA / "discovered.json"
+SECOND_WAVE = "second_wave"  # its own directory: a second-wave run never overwrites the frozen Beta's intake record
+
+
+def output_dir(second_wave: bool) -> Path:
+    return DISCOVERED.parent / SECOND_WAVE if second_wave else DISCOVERED.parent
+
+
+def snapshot_digests(osv_dir: Path) -> dict[str, str]:
+    return {eco: hashlib.sha256((osv_dir / f"{eco}.zip").read_bytes()).hexdigest()
+            for eco in ("Go", "npm", "PyPI") if (osv_dir / f"{eco}.zip").is_file()}
+
+
+def discovered_candidates(osv_dir: Path | None, second_wave: bool, replay: bool) -> list[dict[str, Any]]:
+    """The candidate list of a run: discovered from an OSV snapshot (and recorded with its digests, public metadata
+    only), or with replay=True the recorded list itself, so another host rebuilds the same Beta without the snapshot
+    (OSV snapshots are regenerated continuously and cannot be downloaded again in identical form)."""
+    recorded = output_dir(second_wave) / DISCOVERED.name
+    if replay:
+        if not recorded.is_file():
+            raise SystemExit(f"--replay needs the recorded candidate list {recorded}")
+        doc = json.loads(recorded.read_text())
+        if doc.get("version") != VERSION or doc.get("second_wave") != second_wave:
+            raise SystemExit(f"the recorded candidate list is {doc.get('version')} second_wave={doc.get('second_wave')}; "
+                             f"this run is {VERSION} second_wave={second_wave}")
+        return doc["candidates"]
+    if osv_dir is None:
+        raise SystemExit("--osv-dir or --replay is required")
+    discovered = discover(osv_dir, second_wave)
+    _write(recorded, {"version": VERSION, "second_wave": second_wave, "osv_snapshots_sha256": snapshot_digests(osv_dir),
+                        "candidates": discovered})
+    return discovered
+
+
+def run(osv_dir: Path | None, workers: int = 4, limit: int | None = None, second_wave: bool = False, log=print,
+        replay: bool = False) -> dict[str, Any]:
     from sentinel.garden.v8 import factory
     from sentinel.ess.patcheval import SourceError
 
-    discovered = discover(osv_dir, second_wave)[:limit]
+    discovered = discovered_candidates(osv_dir, second_wave, replay)[:limit]
     rank = repository_rank(discovered)
     capped = [c for c in discovered if rank[c["candidate_id"]] >= MAX_PROCESSED_PER_REPOSITORY]
     candidates = [c for c in discovered if rank[c["candidate_id"]] < MAX_PROCESSED_PER_REPOSITORY]
@@ -392,8 +432,8 @@ def run(osv_dir: Path, workers: int = 4, limit: int | None = None, second_wave: 
     summary = {"version": VERSION, "second_wave": second_wave, "stages": {k: dict(v) for k, v in stages.items()},
                "accepted": sum(v["status"] == "accepted" for v in verdicts.values()),
                "accepted_by_tier": dict(Counter(v["tier"] for v in verdicts.values() if v["status"] == "accepted"))}
-    _write(DATA / "candidates.json", sorted(rows, key=lambda r: r["candidate_id"]))
-    _write(DATA / "summary.json", summary)
+    _write(output_dir(second_wave) / "candidates.json", sorted(rows, key=lambda r: r["candidate_id"]))
+    _write(output_dir(second_wave) / "summary.json", summary)
     return summary
 
 
@@ -401,7 +441,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sentinel.garden.v81.intake")
     sub = parser.add_subparsers(dest="command", required=True)
     r = sub.add_parser("run")
-    r.add_argument("--osv-dir", type=Path, required=True)
+    source = r.add_mutually_exclusive_group(required=True)
+    source.add_argument("--osv-dir", type=Path)
+    source.add_argument("--replay", action="store_true",
+                        help="use the recorded candidate list data/garden/v81/intake/discovered.json (no OSV snapshot)")
     r.add_argument("--workers", type=int, default=4)
     r.add_argument("--limit", type=int)
     r.add_argument("--second-wave", action="store_true", help="also the owner-approved repositories of approvals_v81.yaml")
@@ -412,7 +455,8 @@ def main(argv: list[str] | None = None) -> int:
         rows = discover(args.osv_dir)
         print(json.dumps({"candidates": len(rows), "by_ecosystem": Counter(r["ecosystem"] for r in rows)}, indent=1))
         return 0
-    print(json.dumps(run(args.osv_dir, args.workers, args.limit, args.second_wave), indent=1, sort_keys=True))
+    print(json.dumps(run(args.osv_dir, args.workers, args.limit, args.second_wave, replay=args.replay), indent=1,
+                     sort_keys=True))
     return 0
 
 

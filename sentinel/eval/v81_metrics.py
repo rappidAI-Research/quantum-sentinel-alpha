@@ -18,7 +18,8 @@ Definitions (all ties counted conservatively or as 0.5 where stated):
   separately from score metrics.
 - **CWE:** exact, and hierarchy-aware (equal, or a MITRE view-1000 parent or child of the label); both reported.
 
-`cluster_bootstrap` is a paired percentile bootstrap over original families, optionally stratified (e.g. by cohort).
+`cluster_bootstrap` is a paired percentile bootstrap over original families, optionally stratified (e.g. by cohort)
+and optionally over coarser units (e.g. repositories) when families are not independent.
 """
 from __future__ import annotations
 
@@ -158,16 +159,31 @@ def cwe_match(predicted: str | None, label: str | None, alternates: Iterable[str
 
 def cluster_bootstrap(rows_a: list[dict[str, Any]], rows_b: list[dict[str, Any]],
                       statistic: Callable[[list[dict[str, Any]]], float | None], *, reps: int = 2000,
-                      seed: int = 20261211, strata: dict[str, str] | None = None) -> dict[str, Any]:
-    """Paired percentile bootstrap of statistic(b) - statistic(a) over original families (within strata)."""
+                      seed: int = 20261211, strata: dict[str, str] | None = None,
+                      clusters: dict[str, str] | None = None) -> dict[str, Any]:
+    """Paired percentile bootstrap of statistic(b) - statistic(a) over original families (within strata).
+
+    `clusters` maps every original family to a coarser resampling unit (e.g. its repository): whole units are drawn,
+    so families that share a repository are not treated as independent. Every family needs a unit (fail closed), and
+    a unit must lie in one stratum. Without `clusters` the unit is the family; identity clusters give the identical
+    result.
+    """
     index = {name: defaultdict(list) for name in ("a", "b")}
     for name, rows in (("a", rows_a), ("b", rows_b)):
         for r in rows:
             index[name][origin(r["family"])].append(r)
     families = sorted(set(index["a"]) & set(index["b"]))
-    groups: dict[str, list[str]] = defaultdict(list)
+    if clusters is not None and (missing := [f for f in families if f not in clusters]):
+        raise ValueError(f"no resampling unit for {len(missing)} families, e.g. {missing[0]}")
+    members: dict[str, list[str]] = defaultdict(list)
     for f in families:
-        groups[(strata or {}).get(f, "all")].append(f)
+        members[clusters[f] if clusters is not None else f].append(f)
+    groups: dict[str, list[str]] = defaultdict(list)
+    for unit, fs in sorted(members.items()):
+        stratum = {(strata or {}).get(f, "all") for f in fs}
+        if len(stratum) != 1:
+            raise ValueError(f"resampling unit {unit} spans strata {sorted(stratum)}")
+        groups[stratum.pop()].append(unit)
     def value(name, sample):
         out = []
         for k, f in enumerate(sample):
@@ -179,7 +195,7 @@ def cluster_bootstrap(rows_a: list[dict[str, Any]], rows_b: list[dict[str, Any]]
     point = diff(families)
     rng, values = random.Random(seed), []
     for _ in range(reps):
-        sample = [rng.choice(g) for key in sorted(groups) for g in [groups[key]] for _ in g]
+        sample = [f for key in sorted(groups) for g in [groups[key]] for _ in g for f in members[rng.choice(g)]]
         v = diff(sample)
         if v is not None:
             values.append(v)
@@ -187,4 +203,5 @@ def cluster_bootstrap(rows_a: list[dict[str, Any]], rows_b: list[dict[str, Any]]
     ci = ([values[int(0.025 * len(values))], values[int(math.ceil(0.975 * len(values))) - 1]]
           if len(values) >= 0.9 * reps else None)
     return {"estimate": point, "ci95": ci, "families": len(families), "replicates": len(values),
+            "resampling_unit": "family" if clusters is None else "cluster", "units": len(members),
             "strata": {k: len(v) for k, v in sorted(groups.items())}}

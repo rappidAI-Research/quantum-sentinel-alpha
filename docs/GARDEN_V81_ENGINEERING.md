@@ -34,6 +34,11 @@ here has run on the AWS GPU host yet.
 - `v81-train --arm A`: budgeted supervisor and worker, resumable.
 - Evaluation arms `v81_<arm>` and `v81_<arm>_step200` in `garden_v8_eval run`.
 
+**Committed CPU plans** (`data/garden/v81/plans/<arm>.json`):
+- all five arms have 842 steps, 6,736 examples and 0 overlength drops;
+- 3.43–3.51 estimated GPU hours per arm (table: docs/GARDEN_V81_DATASET.md § 3b);
+- the preflight fails if a host's readiness or encoding digests differ from them.
+
 **Not implemented.** D4 (repair retention) has no arm. Its design waits for the D1 outcome (pre-registration § 3).
 
 ## 2. Preflight (`python -m sentinel.train.v81_preflight`)
@@ -47,7 +52,7 @@ The preflight runs these checks and reports each one separately. A critical fail
 | `<arm>:config` | committed configuration and allowed differences | yes |
 | `<arm>:export` | export files and per-record hashes | yes |
 | `<arm>:foundation` | pinned revision and tokenizer offline; decision and stop token ids | yes |
-| `<arm>:plan` | bound arm on CPU: 842 steps, examples, overlength, seal | yes |
+| `<arm>:plan` | bound arm on CPU: 842 steps, examples, overlength, seal; readiness and encoding digests identical to the committed plan `data/garden/v81/plans/<arm>.json` | yes |
 | `<arm>:resume` | fresh directory, or resumable with the same configuration | yes |
 | `<arm>:budget` | no active ledger reservation | yes |
 | disk | at least 25 GB for training, 5 GB on CPU | yes |
@@ -73,7 +78,12 @@ A crashing check counts as a failure. `--freeze-reference` records the qualified
 - every arm of the frozen study plan completed: run status, the planned 842 steps, config digest and export digest;
 - an unused cohort version. The cohort is unsealed once per version: a second unsealing for another plan is refused, because a cohort inspected for one decision is not untouched for the next.
 
-**The study plan** is frozen by `cohorts freeze-plan` after the Beta export, before training.
+**The study plan** is frozen by `cohorts freeze-plan` after the Beta export, before training. It is deliberately **not frozen yet**:
+- the C1/C2 confirmation items are not built;
+- G2's precondition of at least 300 built confirmation families is open;
+- whether D1 uses the current Beta or waits for the second wave is an owner decision.
+
+Freezing binds the D1 arms and the cohort version for good.
 
 **Integrity versus confidentiality.**
 - The v1 seal uses a public salt. It gives **integrity**: any change of membership after the fact is detectable.
@@ -91,9 +101,13 @@ A crashing check counts as a failure. `--freeze-reference` records the qualified
 - **three-way decisions:** argmax or generated;
 - **CWE:** exact and MITRE-hierarchy CWE matching.
 
-**Bootstrap.** Copies `f#k` of one family never form a cross pair. The bootstrap is paired, over original families, optionally stratified (C1/C2).
+**Bootstrap.**
+- Copies `f#k` of one family never form a cross pair.
+- The bootstrap is paired, over original families, optionally stratified (C1/C2).
+- **Repository clusters** (`clusters=`) resample whole repositories when families are not independent. Identity clusters reproduce the family bootstrap exactly; missing units and units spanning strata fail closed (tests).
+- Reason: the public C1 calibration members come 44 % from one repository (pre-registration, proposed amendment A2).
 
-**Verification.** 244 tests against independent O(n²) implementations with heavy ties and copies. The historical metrics in `sentinel.ess.ess1` are unchanged.
+**Verification.** 249 tests against independent O(n²) implementations with heavy ties and copies. The repository-cluster interval endpoints are checked against brute-force enumeration of all resamples. The historical metrics in `sentinel.ess.ess1` are unchanged.
 
 ## 5. Foundation compatibility (CPU, `data/garden/v81/compatibility.json`)
 
@@ -119,17 +133,27 @@ These properties were checked from the pinned tokenizer and config files and the
 | Step | Command | Writes |
 | --- | --- | --- |
 | Discovery | `intake discover --osv-dir …` | nothing |
-| Acquisition, localization, build, qualification | `intake run --osv-dir …` | runs/ caches; `data/garden/v81/intake/` (ids, reasons, counts) |
+| Acquisition, localization, build, qualification | `intake run --osv-dir …` | runs/ caches; `data/garden/v81/intake/` (ids, reasons, counts) and `discovered.json` (the candidate list with the OSV snapshot digests) |
+| Replay on another host | `intake run --replay` | the same, from the recorded list: no OSV snapshot needed |
+| Second wave | `intake run --osv-dir … --second-wave` | its own directory `data/garden/v81/intake/second_wave/`: never overwrites the frozen Beta's intake record |
 | Negatives | `negatives mine`, then `negatives verify` | candidates and verdicts |
-| Build | `build` (Beta) | export, manifest, stats, quality, family register |
+| Build | `build` (Beta) | export, manifest, stats, quality, family register; **refuses** to replace a differing frozen manifest (`--replace-frozen` = new export version) |
 | Verify-only | `build --verify` | **nothing**: recomputes and compares byte for byte |
+| Materialize (AWS) | `build --materialize` | only the export files under `runs/`, only on a byte-identical match; never `data/` |
+| Superseded α | `build --alpha` | refused while the frozen manifest is the Beta |
 | Freeze | `cohorts freeze-plan` | the study plan, refused if it would change |
 | Training consumption | `load_v81_arm` | nothing; verifies manifest, record hashes and seal |
 
 **Guarantees.**
 - Intake stage files and Beta artifacts are written atomically (temp file and rename).
 - Persisted near-duplicate fingerprints use a process-independent hash instead of Python's randomized `hash()`. Identity across `PYTHONHASHSEED` values is tested in subprocesses.
-- Two v8.1-α builds were byte-identical. The Beta verify-only result is reported in docs/GARDEN_V81_DATASET.md.
+- Two v8.1-α builds were byte-identical.
+- The Beta reproduced byte for byte:
+  - in three processes with different hash seeds;
+  - after a replay;
+  - after re-fetching 12 candidates from GitHub with their caches removed.
+
+  Details: docs/GARDEN_V81_DATASET.md § 3b.
 
 ## 7. Minimal GPU smoke test (separate approval; about 0.5 GPU-hour, about 1 USD)
 
@@ -146,15 +170,17 @@ This needs a scratch-mode switch in the trainer that is not implemented. The pla
 
 | # | Deliverable | Status |
 | --- | --- | --- |
-| 1 | Historical audit | IMPLEMENTED; final-results check pending (`Garden-V8-Final-Results.json` not yet supplied; `v81_audit --final-results` ready) |
-| 2 | Case-level error analysis | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING (exporter for v8, ESS, Q stages and patches; artifacts are on AWS) |
-| 3–4 | Qualified Beta dataset, increased diversity | see docs/GARDEN_V81_DATASET.md (measured) |
-| 5 | Scalable verified hard negatives | PARTIALLY IMPLEMENTED (10 of about 160,000 scanned functions verified; property-scoped and excluded from global SFT) |
-| 6–7 | Quality, leakage audit; freeze and verify | VERIFIED on CPU |
-| 8–9 | Trainer integration, executable configurations | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING |
-| 10, 12 | Evaluation infrastructure, statistics | VERIFIED on CPU (scoring contract) |
-| 11 | Cohort management | PARTIALLY IMPLEMENTED (hardened seal; C1/C2 items not built) |
-| 13 | Foundation compatibility | VERIFIED on CPU properties; GPU items pending |
-| 14 | AWS preflight and smoke test | Preflight: IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING. Smoke test: plan only |
+| 1 | Historical audit | VERIFIED (16/16 central numbers). The final-results check is BLOCKED: `Garden-V8-Final-Results.json` was not supplied; `v81_audit --final-results` is ready |
+| 2 | Case-level error analysis | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING (exporter for v8, ESS, Q stages and patches; the artifacts are on AWS) |
+| 3 | Beta dataset from the 516 advisories | VERIFIED on CPU: 61 new families with measured stage yields and a reason per rejection. Frozen and reproducible (manifest `f8ff6880…`) |
+| 4 | Second wave (188 repositories, 758 advisories) | BLOCKED on owner confirmation. The review package is ready; the code path is `--second-wave` |
+| 5 | Scalable verified hard negatives | PARTIALLY IMPLEMENTED: 10 of about 160,000 scanned functions verified, property-scoped and excluded from the global SFT |
+| 6–7 | Quality, leakage and shortcut audit; freeze and verify | VERIFIED on CPU |
+| 8–9 | Trainer integration, executable configurations, committed plans | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING |
+| 10, 12 | Evaluation infrastructure, statistics | VERIFIED on CPU (scoring contract, repository-cluster bootstrap) |
+| 11 | Cohort management | PARTIALLY IMPLEMENTED: hardened seal and study-plan freezing. The C1/C2 item builder is not implemented, and A2 is proposed |
+| 13 | Foundation compatibility | VERIFIED on CPU properties; the GPU items are pending |
+| 14 | AWS preflight; smoke test | Preflight: IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING. Smoke test: PARTIALLY IMPLEMENTED, plan only, because the scratch mode is missing |
 | 15 | Checkpoint and resume | VERIFIED on CPU (provenance refusal); GPU resume equivalence pending |
-| 16–17 | Fault-injection tests, CI | see the final report |
+| 16 | Data lifecycle (replay, materialize, verify-only, frozen guard) | VERIFIED on CPU, including the partial fresh-fetch test. The full fresh-host replay is pending |
+| 17 | D4 repair arm | not implemented, by design: waits for D1 |

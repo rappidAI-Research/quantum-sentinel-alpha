@@ -24,6 +24,7 @@ from sentinel.eval.io import PROJECT_ROOT
 
 VERSION = "garden-v81-preflight-1"
 REFERENCE = PROJECT_ROOT / "runs" / "garden_v81" / "runtime_reference.json"
+PLANS = PROJECT_ROOT / "data" / "garden" / "v81" / "plans"  # reviewed CPU plans: readiness and encoding digests
 KNOWN_RUNTIME = {  # facts recorded by the completed AWS runs (data/garden/v8/results/q_v8_step200.json)
     "gpu_name": "NVIDIA L40S", "cuda_version": "13.2", "loaded_dtype": "bfloat16",
     "kernels": ["causal_conv1d.causal_conv1d_interface.causal_conv1d_fn",
@@ -118,9 +119,18 @@ def check_plan(arm: str) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         return _result("fail", f"{type(exc).__name__}: {exc}"[:300])
     b = data.garden_v8
-    return _result("ok", {k: b[k] for k in ("total_steps", "train_examples", "validation_examples", "seal_sha256",
-                                            "export_manifest_sha256")} | {"dropped_overlength": {k: len(v) for k, v in b["dropped_overlength"].items()},
-                                                                          "readiness_sha256": data.readiness_sha256})
+    detail = {k: b[k] for k in ("total_steps", "train_examples", "validation_examples", "seal_sha256", "export_manifest_sha256")}
+    detail |= {"dropped_overlength": {k: len(v) for k, v in b["dropped_overlength"].items()},
+               "readiness_sha256": data.readiness_sha256}
+    reference = PLANS / f"{arm}.json"
+    if not reference.is_file():
+        return _result("fail", {**detail, "reason": f"no committed CPU plan {reference}"})
+    committed = json.loads(reference.read_text())
+    differs = [k for k, mine in (("readiness_sha256", data.readiness_sha256), ("encoding_digests", data.encoding_digests))
+               if committed.get(k) != mine]
+    if differs:  # this host would train on other data or another tokenization than the reviewed plan
+        return _result("fail", {**detail, "reason": f"differs from the committed CPU plan in {', '.join(differs)}"})
+    return _result("ok", {**detail, "committed_plan": "identical readiness and encoding digests"})
 
 
 def check_resume(arm: str) -> dict[str, Any]:

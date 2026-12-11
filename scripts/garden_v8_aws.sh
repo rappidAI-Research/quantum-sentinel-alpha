@@ -106,15 +106,21 @@ case "$stage" in
     exec "$py" -B -m sentinel.eval.garden_v8_eval report --cases ess_cd
     ;;
   v81-build)
-    # Garden v8.1 B (CPU; ESS_TOKENIZER_JSON = the pinned foundation tokenizer.json): mine negatives, build the export
-    "$py" -B -m sentinel.garden.v81.negatives mine
-    exec "$py" -B -m sentinel.garden.v81.build
+    # Garden v8.1 Beta on this host (CPU, network for the pinned public fix commits; ESS_TOKENIZER_JSON = the pinned
+    # foundation tokenizer.json): replay the recorded intake candidate list, then write the export only if it matches
+    # the frozen manifest byte for byte. Nothing frozen is rewritten; a mismatch exits non-zero and writes no export.
+    "$py" -B -m sentinel.garden.v81.intake run --replay
+    exec "$py" -B -m sentinel.garden.v81.build --materialize
+    ;;
+  v81-verify)
+    # CPU, read only: recompute the Beta export and compare with the frozen manifest (never writes)
+    exec "$py" -B -m sentinel.garden.v81.build --verify
     ;;
   *)
     echo "Usage: $0 [materialize | plan --arm primary|control | compare | train --arm primary|control [--max-hours H]" >&2
     echo "          | eval --stage v8|v8-step200 | eval-check [--arm ARM] | eval-cases --arm ARM --cases v8_validation|ess" >&2
     echo "          | eval-cases --arm ARM --cases ess_cd (ESS C/D diagnostic) | report" >&2
-    echo "          | v81-cases | v81-report-cd | v81-build | v81-preflight [--arm A] [--gpu] | v81-plan --arm A | v81-train --arm A]" >&2
+    echo "          | v81-cases | v81-report-cd | v81-build | v81-verify | v81-preflight [--arm A] [--gpu] | v81-plan --arm A | v81-train --arm A]" >&2
     exit 2
     ;;
 esac
