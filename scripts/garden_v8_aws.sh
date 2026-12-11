@@ -49,8 +49,16 @@ case "$stage" in
     ;;
   eval-cases)
     # frozen v8 validation families (--cases v8_validation) or the ESS corpus (--cases ess, also ESS1_GPU_APPROVED=1)
+    # --arm is consumed by the option loop above (it selects training configs elsewhere): forward it here
+    [ -n "$arm" ] || { echo "eval-cases needs --arm ARM" >&2; exit 2; }
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    exec "$py" -B -m sentinel.eval.garden_v8_eval run "${args[@]}"
+    exec "$py" -B -m sentinel.eval.garden_v8_eval run --arm "$arm" "${args[@]}"
+    ;;
+  eval-check)
+    # CPU, read only: every evaluation arm's checkpoint, provenance and model identity (no GPU, no approval)
+    export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    if [ -n "$arm" ]; then args=(--arm "$arm" "${args[@]}"); fi
+    exec "$py" -B -m sentinel.eval.garden_v8_eval check "${args[@]}"
     ;;
   report)
     "$py" -B -m sentinel.eval.garden_v8_eval report --cases v8_validation
@@ -63,7 +71,8 @@ case "$stage" in
     ;;
   *)
     echo "Usage: $0 [materialize | plan --arm primary|control | compare | train --arm primary|control [--max-hours H]" >&2
-    echo "          | eval --stage v8|v8-step200 | eval-cases --arm ARM --cases v8_validation|ess | report]" >&2
+    echo "          | eval --stage v8|v8-step200 | eval-check [--arm ARM] | eval-cases --arm ARM --cases v8_validation|ess" >&2
+    echo "          | report]" >&2
     exit 2
     ;;
 esac

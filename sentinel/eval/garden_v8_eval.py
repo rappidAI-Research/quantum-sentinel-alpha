@@ -274,6 +274,58 @@ def report(cases: str = "v8_validation") -> dict[str, Any]:
 DEFAULT_HOURS, CEILING_HOURS, HOURLY_USD = 1.5, 3.0, 1.861
 
 
+def completion(arm: str) -> dict[str, dict[str, str]]:
+    """Per case set and condition: "complete" when every frozen item of the condition has a row, else done/total
+    (read only), so a continuation never repeats a completed evaluation."""
+    from sentinel.ess import ess1
+
+    out: dict[str, dict[str, str]] = {}
+    for cases, loader in (("v8_validation", load_inputs), ("ess", ess1.load_inputs)):
+        status = {}
+        for condition in CONDITIONS:
+            try:
+                expected = {i["item_id"] for i in loader(condition)}
+            except (OSError, ValueError, KeyError) as exc:
+                status[condition] = f"inputs_unavailable:{type(exc).__name__}"
+                continue
+            path = ROOT / cases / arm / f"{condition}.jsonl"
+            done = ({json.loads(l)["item_id"] for l in path.read_text().splitlines() if l.strip()}
+                    if path.is_file() else set())
+            status[condition] = "complete" if expected and done >= expected else f"{len(done & expected)}/{len(expected)}"
+        out[cases] = status
+    return out
+
+
+def check(arms: tuple[str, ...] = ARMS, factory=None) -> dict[str, Any]:
+    """CPU only, read only: resolve every arm's checkpoint exactly as `run` does (provenance, checksums,
+    tokenizer proof; the backend is constructed but never loaded) and compare its adapter identity with the
+    header of every evaluation artifact already written for that arm."""
+    result: dict[str, Any] = {}
+    for arm in arms:
+        entry: dict[str, Any] = {}
+        try:
+            instance, cfg, identity = (factory or backend)(arm)
+            if getattr(instance, "loaded", False):
+                raise RuntimeError("check must not load model weights")
+            entry = {"status": "resolved", "model_id": cfg.model_id, "revision": cfg.revision,
+                     "adapter": str(getattr(instance, "adapter", None)), "weights_sha256": identity.get("weights_sha256"),
+                     "checkpoint_step": identity.get("checkpoint_step"), "artifacts": {}}
+            for cases in ("v8_validation", "ess"):
+                header = ROOT / cases / arm / "run.json"
+                if header.is_file():
+                    doc = json.loads(header.read_text())
+                    same = (doc.get("adapter_weights_sha256") == entry["weights_sha256"]
+                            and (doc.get("model_id"), doc.get("revision")) == (cfg.model_id, cfg.revision))
+                    entry["artifacts"][cases] = "matches" if same else "DIFFERS"
+                    if not same:
+                        entry["status"] = "artifact_identity_mismatch"
+        except Exception as exc:  # noqa: BLE001 - reported per arm, nothing is changed
+            entry = {"status": "unresolved", "error": f"{type(exc).__name__}: {exc}"[:400]}
+        entry["completion"] = completion(arm)
+        result[arm] = entry
+    return result
+
+
 def main(argv: list[str] | None = None) -> int:
     import math
     import sys
@@ -290,11 +342,17 @@ def main(argv: list[str] | None = None) -> int:
         r.add_argument("--hourly-usd", type=float, default=HOURLY_USD)
         r.add_argument("--seconds", type=float)
         r.add_argument("--elapsed-before", type=float)
+    c = sub.add_parser("check", help="CPU, read only: resolve every arm's checkpoint and model identity")
+    c.add_argument("--arm", action="append", choices=ARMS)
     p = sub.add_parser("report")
     p.add_argument("--cases", choices=("v8_validation", "ess"), default="v8_validation")
     args = parser.parse_args(argv)
     if args.command == "materialize":
         print(json.dumps(materialize(write_manifest=args.write_manifest), indent=1))
+    elif args.command == "check":
+        result = check(tuple(args.arm or ARMS))
+        print(json.dumps(result, indent=1, sort_keys=True))
+        return 0 if all(v["status"] == "resolved" for v in result.values()) else 1
     elif args.command in ("run", "_worker"):
         if os.environ.get(APPROVAL) != "1":
             raise SystemExit(f"Garden v8 GPU evaluation needs {APPROVAL}=1 (separate approval)")

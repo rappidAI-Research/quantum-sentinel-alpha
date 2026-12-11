@@ -369,18 +369,25 @@ def baselines(budget: corpus.Budget | None = None) -> dict[str, Any]:
 # GPU runs (approval and budget gated)
 # ---------------------------------------------------------------------------------------------
 def _backend(arm: str):
-    from sentinel.eval import compare, e2plus, g0, g1_compatibility, q
+    """(backend, config, identity) of a historical arm, resolved exactly as the Q pipeline resolves it:
+    E2 Step 200 through `g1_compare` (as `sentinel.eval.g0.inputs`), Q1 through `q.q1_checkpoint`."""
+    from sentinel.eval import dso2, e2plus, g0, g1_compare, g1_compatibility, q
+    from sentinel.eval import dso2_archive as archive
     from sentinel.eval.runner import GenerationSettings
     from sentinel.train.config import load_train_config
 
     foundation, source = q.ARMS[arm]
     cfg = load_train_config(q.FOUNDATIONS[foundation])
     if source[0] == "e2":
-        base = compare.load_data(None, legacy=True)
-        adapter, identity = compare._pinned_checkpoint(g0.SEED, base, legacy=True, step=200)
-    else:
+        archive.safe_path(cfg.output_dir / "run.json")
+        dso2.guard_tree(cfg.output_dir / f"checkpoints/step-{g0.STEP:06d}")
+        base = g1_compare.load_data(None, legacy=True)
+        adapter, identity = g1_compare._pinned_checkpoint(g0.SEED, base, legacy=True, step=g0.STEP)
+    elif source[0] == "q1":
         _, data, _ = q.q1_readiness()
         adapter, identity = q.q1_checkpoint(cfg, data, source[1])
+    else:
+        raise ValueError(f"{arm} is not a historical arm (Garden v8 arms resolve in sentinel.eval.garden_v8_eval)")
     tokenizer, proof = g1_compatibility.load_tokenizer(None, offline=True, config=cfg)
     generation = GenerationSettings(max_new_tokens=g0.ANSWER_TOKENS)
     backend = q.QBackend(cfg, adapter, e2plus.RUNTIME, generation, proof, proof["stop_ids"])

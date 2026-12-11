@@ -408,3 +408,51 @@ python -m sentinel.train.v8_gradients --tokenizer-dir PATH --output data/garden/
 ```bash
 python -m sentinel.garden.v8.review summary
 ```
+
+## 15. Evaluation infrastructure hotfix (after training)
+
+Garden v8 primary and control training, the Q `v8` evaluation stage and the primary v8-validation comparison
+ran at the frozen commit `4c7bc163e9e5eef02d1e013d4d6ce9955228893b`. Two launcher defects blocked the historical
+reference arms on the frozen v8 validation families and the ESS corpus:
+
+1. **Wrapper argument forwarding.** The option loop of `scripts/garden_v8_aws.sh` consumes `--arm`, which selects
+   the training configuration for `plan`, `compare` and `train`. The `eval-cases` branch did not pass it on to
+   `sentinel.eval.garden_v8_eval run`, which requires it. `eval-cases` now forwards `--arm` (and refuses to start
+   without one). Every other branch is unchanged, as the wrapper tests check.
+2. **Historical E2 backend.** `sentinel.ess.ess1._backend` imported `sentinel.eval.compare` (the generated-run
+   comparison report), which has neither `load_data` nor `_pinned_checkpoint`. Both live in
+   `sentinel.eval.g1_compare`. The working Q pipeline imports `g1_compare as compare` in `sentinel.eval.g0.inputs`
+   and calls `load_data(None, legacy=True)` and `_pinned_checkpoint(SEED=1234, base, legacy=True, step=200)`. The
+   loader now uses that module and contract, with the same path guards. Both resolution paths load the identical
+   E2 configuration (same SHA-256). Q1 arms keep `q.q1_checkpoint`; a v8 arm passed to this loader is refused.
+
+   A monkey patch inside the supervising process cannot fix this, because the budgeted run starts the arm in a
+   new interpreter (`garden_v8_eval run` → `_worker`); the fix is in the module itself.
+
+**Added (read only, CPU):** `garden_v8_eval check` (`bash scripts/garden_v8_aws.sh eval-check`). For every one of
+the seven registered arms it:
+- resolves the checkpoint exactly as a run does (checksums, provenance, tokenizer proof), without loading
+  weights
+- compares the adapter and model identity with the header of every evaluation artifact already written
+- reports per case set and condition whether the arm is complete
+
+**Unchanged:** training data, exports, model weights, checkpoints, evaluation inputs and their manifests,
+metrics, thresholds, calibration, preregistered criteria, the trainer, and the Q pipeline.
+
+Compatibility with completed artifacts:
+- An arm's artifact header records model, revision, adapter hash, prompt hash, decision token ids, inputs-manifest
+  hash and decoding, but no git commit. Completed v8-validation artifacts therefore resume unchanged, and any
+  identity difference is refused.
+- Completed Q stages return "already complete" without running.
+- v8 checkpoints are bound to the export, configuration and readiness, and record their training commit as
+  provenance. They do not require the evaluation commit to equal the training commit.
+
+Tests:
+- `tests/test_garden_v8_eval_hotfix.py` covers:
+  - wrapper forwarding for all seven arms and both case sets, the unchanged other branches, and refusal
+    without an arm
+  - E2 and Q1 backend initialization contracts, dispatch of all seven arms, identity checks against existing
+    artifacts, and the real loader in a fresh interpreter
+  - approval, budget reservation, the supervisor-to-worker command, resume without duplicates, and refusal
+    of a different adapter
+- Against the pre-hotfix code, 20 of these tests fail.

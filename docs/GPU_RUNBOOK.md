@@ -1769,6 +1769,13 @@ GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval --stage v8
 GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval --stage v8-step200
 ```
 
+Before any case-set run, resolve every arm and see what is already complete (CPU, read only; exits non-zero
+if an arm does not resolve or an existing artifact belongs to another adapter):
+
+```bash
+bash scripts/garden_v8_aws.sh eval-check
+```
+
 5. The frozen v8 validation families, every arm (repeat with each of `ornith_e2_step200`, `qwen_q1_step200`, `qwen_q1_step346`, `qwen_v8_primary`, `qwen_v8_control`, `qwen_v8_primary_step200`, `qwen_v8_control_step200`):
 
 ```bash
