@@ -1,0 +1,141 @@
+# Garden v8.1 — dataset design, build and quality assurance (Phases B and C)
+
+Status: **v8.1-α built and verified on CPU; v8.1-β (data expansion) and the new evaluation cohorts are designed, sized
+and sealed, not yet built.**
+- No model was trained.
+- No code is committed. `data/garden/v81/` holds identifiers, hashes, counts and audits only.
+
+## 1. Design decisions and their evidence (docs/GARDEN_V81_RCA.md)
+
+| Change | Root cause | Decision |
+| --- | --- | --- |
+| Independent, property-scoped hard negatives | R4: every v8 negative is a corrected twin | **built**: structurally verified negatives from the approved fix trees (§ 2) |
+| CWE refinement of Class/Pillar labels | R7 | **built, minimal**: only where mechanism evidence fixes a MITRE descendant (4 families); hierarchy-aware CWE scoring is a declared new evaluation metric instead |
+| More independent families | R8 | **designed, sized** (§ 4): 516 new advisories in already-approved repositories; 758 more need owner rights decisions |
+| Minimal (control) targets for the first v8.1 experiment | R5, R6 | **decided** (pre-registration D1); grounded targets return only through D3 |
+| Tier C | O4 | **kept as in v8** (weight 0.4 in the primary recipe, uniform in the control recipe): no evidence for or against; removing 51 % of families would confound D1 |
+| Abstention share (21 % of detection records) | over-abstention 0.08–0.36 of v8 arms | **kept**; flagged as a β option, not changed without a test |
+| Semantic auxiliary records | R6 | kept in the export, unused by the D1 recipe |
+| New evaluation cohorts | R1 | **sealed** C1/C2 commitments (§ 5) |
+
+## 2. Property-scoped hard negatives (B2)
+
+**Rule** (`sentinel/garden/v81/negatives.py`, version `-6`). A function U of a family's FIXED tree is a negative for the family's property only when every one of these holds:
+
+1. U is not the analysed function. It lies in a file the fix did not change, has identical text in the vulnerable tree, has 4–150 lines and is no Garden target.
+2. U calls an **access** sink of the family's sink class (opening/writing files, executing commands, running queries, redirecting, fetching, emitting markup, deserializing). Path construction alone (`join`) is not a sink here.
+3. The sink argument derives from U's parameters.
+4. A class-appropriate safeguard protects that argument **structurally**:
+   - **nested:** the sink is nested under a condition calling the safeguard;
+   - **inline:** the safeguard is called inside the sink's arguments;
+   - **assigned:** the argument is assigned from the safeguard's result;
+   - **exit:** an early exit before the sink tests a condition calling the safeguard on the argument.
+5. **Containment, not normalization.** Path containment requires a non-literal prefix base and a normalized operand. Normalization alone (`abspath`, `realpath`, `Clean`) is no safeguard.
+
+**Labels and records.** The label is `no_finding` *for the family's property*, the same scope as the corrected twins. The evidence is static, never executable proof, so the negatives get Tier B weight. Security-vocabulary comment lines are blanked (line numbers kept), so a comment cue cannot separate them from positives.
+
+**Iterations.** The rules were tightened five times, each time after reviewing a random sample of the mined functions (run 5: every mined function). The review is AI-assisted, not human.
+
+| Run | Negatives | Sampled evidence actually valid | Defect found and removed |
+| --- | ---: | --- | --- |
+| 1 (fix-matched safeguard, any shared identifier) | 5 of 15 families | — | yield only |
+| 2 (+ class catalogue) | 95 | about 6/10 | literal prefix tests (`startswith("http")`), validators that are not redirect checks |
+| 3 (literal tests excluded) | 87 | about 6/10 | a merely shared identifier (`basename(x)` for a display name, `open(x)` on the raw value) |
+| 4 (structural relations only) | 50 → 24 | about 8.5/12 | normalization treated as a safeguard; unnormalized prefix checks (bypassable with `..`) |
+| 5 (containment only, normalized operands) | 20 | about 15/20 (full census); 1 possibly vulnerable | `hasOwnProperty` treated as a prototype-pollution guard; an unrelated outer condition accepted as "nested"; keyword arguments read as assignments |
+| 6 (final: the safeguard's own condition must test the sink's value) | **15** | 15/15 (full census, AI-assisted) | — |
+
+Reading: statically verifiable hard negatives with a real safeguard are **rare**. Across 363 eligible families and about 160,000 scanned functions, strict rules yield **15 functions from 9 repositories**:
+- path traversal: 9;
+- markup/XSS: 6;
+- Python 9, Go 6;
+- largest contributors: gitea 4, salt 3, agixt 2.
+
+They are a precise but tiny addition: 1.1 % of the 1,331 twin negatives. Independent negatives at scale need a different source (§ 6).
+
+## 3. The v8.1-α export
+
+`python -m sentinel.garden.v81.build` (`bash scripts/garden_v8_aws.sh v81-build` on the host) derives the export from the verified v8 export:
+- the 4 CWE refinements in targets only (CWE-77 → CWE-78 where every consistent sink is an OS-command call);
+- the accepted hard negatives in conditions A and B;
+- v8's validation split unchanged.
+
+| v8.1-α (train) | v8 | v8.1-α |
+| --- | ---: | ---: |
+| Families (vulnerability families) | 721 | 721 |
+| Hard-negative units (property-scoped) | 0 | 15 |
+| Detection records: finding / no_finding / abstain | 1,330 / 1,331 / 717 | 1,330 / **1,361** / 717 |
+| Semantic records | 3,378 | 3,378 (unchanged) |
+| Families with a refined CWE (targets only) | — | 4 (CWE-77 → CWE-78) |
+| Validation records | 616 | 616 (unchanged) |
+| Export manifest SHA-256 | `35c10bc7…` | `690f4562…` (two builds byte-identical) |
+
+Gate results:
+- all leakage and near-duplicate gates passed (0 rejections);
+- 0 security-comment lines needed blanking;
+- the surface-shortcut ROC AUCs moved by ≤ 0.006, and none is flagged.
+
+**Gates.**
+- Train families are disjoint from:
+  - the frozen v8 evaluation families and their repositories,
+  - the ESS pilot (families, repositories, advisories),
+  - the sealed v8.1 confirmation commitments.
+- No negative is identical to a training positive or a near-duplicate (5-shingle Jaccard ≥ 0.7) of any evaluation function.
+- The v8 record contract (`sentinel.train.garden_v8.validate_records`) holds for every record.
+- Committed artifacts:
+  - `export_manifest.json` (file and per-record SHA-256)
+  - `families.json`
+  - `sources.json` (source and rights register)
+  - `stats.json`
+  - `quality.json` (gates, refinements, surface-shortcut ROC AUC before/after)
+
+**Honest reading.** v8.1-α differs from v8 in about 1 % of the training records. It validates the pipeline end to end, but it is **not** a training candidate. D1 waits for v8.1-β (pre-registration, gate G2).
+
+## 4. Achievable data size (B1)
+
+OSV snapshots of 2026-12-09 (Go, npm, PyPI): 20,482 advisories, 11,688 with a GitHub fix commit and a CWE. Of these, 9,155 were already Garden or ESS candidates (`data/garden/v81/cohorts/pools.json`).
+
+| Pool | Advisories | Use |
+| --- | ---: | --- |
+| New, train-bucket repositories, before the cutoff | 1,274 (516 in already-approved repositories) | v8.1-β training; 758 need owner rights decisions |
+| New, validation-bucket repositories | 263 (174 before, 89 after the cutoff) | C1 evaluation (never trainable) |
+| Post-cutoff, train-bucket repositories (temporal quarantine) | 743 | C2 evaluation (never trainable) |
+| Holdout bucket | 253 | excluded, never listed |
+
+**Expected size.** The build yield of these pools is not measured; planning assumes 30–60 %. v8.1-β can therefore reach about **880–1,480** training families: 721 plus 155–310 from approved repositories, plus 230–455 if the remaining rights are granted. That is short of the 1,500–2,500 proposed in the brief.
+
+**Two ways to go further.** Neither has the verification standard yet, so both need a separate design:
+- new source types: language test suites, SecBench.js, CodeQL/Semgrep query tests beyond Garden v6's;
+- verified synthetic variants.
+
+## 5. Independent evaluation cohorts (C)
+
+**Sizing** (`python -m sentinel.garden.v81.cohorts power` → `cohorts/power.json`). This uses the paired SEs the completed v8 evaluations produced:
+- +0.03 cross-pair AUC needs 439 families at 80 % power (588 at 90 %);
+- +0.05 needs 158;
+- +0.08 recall at 10 % FPR needs 509;
+- an FPR of 0.10 ± 0.03 needs 461 negatives.
+
+**Sealing** (`cohorts seal`, `cohorts/sealed_commitments.json`). Done before any v8.1 training and before any item is built:
+- C1 `repo_disjoint`: 87 calibration and 176 confirmation advisories.
+- C2 `temporal`: 214 calibration and 529 confirmation advisories.
+- The calibration members are listed. The 705 confirmation members are committed only as SHA-256.
+- Development uses the historical cohorts, which are diagnostic after repeated use.
+
+**Guarantees and limits.**
+- The salt is public, so the seal is a **pre-commitment**: it makes any later change of membership detectable, not secret.
+- Tooling materializes confirmation items only through `unseal` (owner approval, after training).
+- Both cohorts lie in buckets the frozen split policy never admits to training.
+- C2 shares repositories with training and is always reported separately.
+
+**Not built yet.** Building C1/C2 items (acquire both trees, localize, verify, render A/B) reuses the label-blind Garden v8 factory on new candidates. It needs the Garden discovery step for these OSV records (G0). Families failing the frozen build gate drop out for every arm alike.
+
+## 6. Open items and self-review
+
+- **Review.** The negative-quality estimates come from small AI-assisted samples (10–12 per run), not human review. The rules were tuned on those samples, so the final precision is an estimate.
+- **Yield.** The new pools' build yield (30–60 %) is an assumption. The power and size ranges carry it openly.
+- **Training.** The draft configurations need the v8.1 trainer integration before any run.
+- **Analyses not yet run on real data.** The case-level taxonomy (A2) and the context diagnostic (A5) need the AWS artifacts and approval G1.
+- **Scale.** Independent negatives at scale remain unsolved by static mining. Candidates:
+  - executed property tests on sibling functions (Tier A-negatives);
+  - curated safe-pattern corpora with rights review.

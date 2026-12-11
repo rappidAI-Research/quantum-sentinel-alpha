@@ -69,10 +69,25 @@ case "$stage" in
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
     exec "$py" -B -m sentinel.train.garden_v8 train --config "$(config)" "${args[@]}"
     ;;
+  v81-cases)
+    # Garden v8.1 A2 (CPU, read only): code-free case matrix of every completed evaluation artifact, then its analysis
+    "$py" -B -m sentinel.eval.v81_cases export
+    exec "$py" -B -m sentinel.eval.v81_cases analyze --out runs/garden_v8/eval/case_analysis.json
+    ;;
+  v81-report-cd)
+    # Garden v8.1 A5 (CPU): ESS A-D report with the per-arm context utility (after eval-cases --cases ess_cd)
+    exec "$py" -B -m sentinel.eval.garden_v8_eval report --cases ess_cd
+    ;;
+  v81-build)
+    # Garden v8.1 B (CPU; ESS_TOKENIZER_JSON = the pinned foundation tokenizer.json): mine negatives, build the export
+    "$py" -B -m sentinel.garden.v81.negatives mine
+    exec "$py" -B -m sentinel.garden.v81.build
+    ;;
   *)
     echo "Usage: $0 [materialize | plan --arm primary|control | compare | train --arm primary|control [--max-hours H]" >&2
     echo "          | eval --stage v8|v8-step200 | eval-check [--arm ARM] | eval-cases --arm ARM --cases v8_validation|ess" >&2
-    echo "          | report]" >&2
+    echo "          | eval-cases --arm ARM --cases ess_cd (ESS C/D diagnostic) | report" >&2
+    echo "          | v81-cases | v81-report-cd | v81-build]" >&2
     exit 2
     ;;
 esac

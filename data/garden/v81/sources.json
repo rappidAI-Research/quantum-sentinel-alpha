@@ -1,0 +1,25 @@
+{
+ "sources": [
+  {
+   "records": "all v8 train and validation records; 4 CWE refinements in targets only",
+   "rights": "owner-approved repositories bound to the license file SHA-256 at the used revision (data/garden/approvals.yaml); unchanged from v8",
+   "source": "Garden v8 approved export (Go/npm/PyPI regression-test families, PatchEval approved repositories)"
+  },
+  {
+   "records": "functions of the same approved repositories at the same fixed revisions",
+   "rights": "inherited: same repository, same revision, same bound license file as the source family",
+   "source": "garden-v81-mined-negative"
+  },
+  {
+   "records": "data/garden/v81/cwe_hierarchy.json (identifiers, abstraction, parents)",
+   "rights": "MITRE CWE terms of use (free use with attribution); no text copied",
+   "source": "MITRE CWE 5.0 (2026-10-28), view 1000"
+  },
+  {
+   "records": "identifiers only (pools, sealed commitments)",
+   "rights": "public advisory metadata; code of the new cohorts is acquired later for internal evaluation only, never redistributed; training use needs the repository approval rules above",
+   "source": "OSV exports Go/npm/PyPI of 2026-12-09"
+  }
+ ],
+ "version": "sentinel-garden-v81"
+}

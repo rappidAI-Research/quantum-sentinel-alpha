@@ -1,0 +1,77 @@
+{
+ "gates": {},
+ "negatives": {
+  "accepted": 15,
+  "security_comment_lines_blanked": 0
+ },
+ "refinements": [
+  {
+   "basis": "tier B mechanism: CWE-consistent exec sink(s) ['Popen']",
+   "cwe": "CWE-78",
+   "family_id": "gv8-rt-1a9c88129413aa54",
+   "from": "CWE-77"
+  },
+  {
+   "basis": "tier B mechanism: CWE-consistent exec sink(s) ['exec']",
+   "cwe": "CWE-78",
+   "family_id": "gv8-rt-794d0b82bf69af99",
+   "from": "CWE-77"
+  },
+  {
+   "basis": "tier B mechanism: CWE-consistent exec sink(s) ['exec']",
+   "cwe": "CWE-78",
+   "family_id": "gv8-rt-83546f3340f101b6",
+   "from": "CWE-77"
+  },
+  {
+   "basis": "tier B mechanism: CWE-consistent exec sink(s) ['exec']",
+   "cwe": "CWE-78",
+   "family_id": "gv8-rt-e361afd808b09aac",
+   "from": "CWE-77"
+  }
+ ],
+ "shortcut_roc_auc": {
+  "flagged_v81": [],
+  "v81_train": {
+   "A_isolated": {
+    "fewer_blank_lines_is_vulnerable": 0.5556,
+    "fewer_comment_security_words_is_vulnerable": 0.4992,
+    "fewer_exits_is_vulnerable": 0.5246,
+    "fewer_guards_is_vulnerable": 0.5391,
+    "fewer_safeguard_words_is_vulnerable": 0.5473,
+    "more_sink_words_is_vulnerable": 0.4834,
+    "shorter_is_vulnerable": 0.5421
+   },
+   "B_context": {
+    "fewer_blank_lines_is_vulnerable": 0.5524,
+    "fewer_comment_security_words_is_vulnerable": 0.4993,
+    "fewer_exits_is_vulnerable": 0.5248,
+    "fewer_guards_is_vulnerable": 0.5382,
+    "fewer_safeguard_words_is_vulnerable": 0.557,
+    "more_sink_words_is_vulnerable": 0.4853,
+    "shorter_is_vulnerable": 0.5402
+   }
+  },
+  "v8_train": {
+   "A_isolated": {
+    "fewer_blank_lines_is_vulnerable": 0.5598,
+    "fewer_comment_security_words_is_vulnerable": 0.4999,
+    "fewer_exits_is_vulnerable": 0.5245,
+    "fewer_guards_is_vulnerable": 0.5406,
+    "fewer_safeguard_words_is_vulnerable": 0.5465,
+    "more_sink_words_is_vulnerable": 0.4896,
+    "shorter_is_vulnerable": 0.5437
+   },
+   "B_context": {
+    "fewer_blank_lines_is_vulnerable": 0.5564,
+    "fewer_comment_security_words_is_vulnerable": 0.5,
+    "fewer_exits_is_vulnerable": 0.5249,
+    "fewer_guards_is_vulnerable": 0.5398,
+    "fewer_safeguard_words_is_vulnerable": 0.5566,
+    "more_sink_words_is_vulnerable": 0.4906,
+    "shorter_is_vulnerable": 0.5418
+   }
+  }
+ },
+ "version": "sentinel-garden-v81"
+}

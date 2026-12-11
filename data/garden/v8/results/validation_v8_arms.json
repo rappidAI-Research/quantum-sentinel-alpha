@@ -1,0 +1,296 @@
+{
+ "arms": {
+  "qwen_v8_control": {
+   "generated": {
+    "A_isolated": {
+     "abstention_recall": 0.7419354838709677,
+     "accuracy": 0.5633802816901409,
+     "cwe_accuracy": 0.3333333333333333,
+     "evidence_identifiers_checked": 0,
+     "f1": 0.5106382978723404,
+     "false_positive_rate": 0.2545454545454545,
+     "invalid_rate": 0.0,
+     "items": 142,
+     "localization_accuracy": 0.5416666666666666,
+     "over_abstention": 0.1981981981981982,
+     "precision": 0.631578947368421,
+     "recall": 0.42857142857142855,
+     "strict_recall": 0.125,
+     "unsupported_claim_rate": null
+    },
+    "B_context": {
+     "abstention_recall": 0.78125,
+     "accuracy": 0.6265060240963856,
+     "cwe_accuracy": 0.41379310344827586,
+     "evidence_identifiers_checked": 0,
+     "f1": 0.5321100917431193,
+     "false_positive_rate": 0.19402985074626866,
+     "invalid_rate": 0.0,
+     "items": 166,
+     "localization_accuracy": 0.6896551724137931,
+     "over_abstention": 0.08208955223880597,
+     "precision": 0.6904761904761905,
+     "recall": 0.43283582089552236,
+     "strict_recall": 0.16417910447761194,
+     "unsupported_claim_rate": null
+    }
+   },
+   "scores": {
+    "A_isolated": {
+     "abstain_auc": 0.8302818947980238,
+     "abstain_items": 31,
+     "argmax": {
+      "abstention_recall": 0.7419354838709677,
+      "accuracy": 0.5492957746478874,
+      "f1": 0.5,
+      "false_positive_rate": 0.2909090909090909,
+      "invalid_rate": 0.0,
+      "items": 142,
+      "over_abstention": 0.1981981981981982,
+      "precision": 0.6,
+      "recall": 0.42857142857142855
+     },
+     "cross_pair_auc": 0.688099173553719,
+     "families": 63,
+     "matched_pair_auc": 0.7272727272727273,
+     "negatives": 55,
+     "positives": 56,
+     "pr_auc": 0.7091114787748596,
+     "recall_at_fpr_0.05": 0.25,
+     "recall_at_fpr_0.10": 0.26785714285714285,
+     "recall_at_fpr_0.15": 0.30357142857142855,
+     "roc_auc": 0.6887987012987012,
+     "strict_pair_ordering": 0.2
+    },
+    "B_context": {
+     "abstain_auc": 0.9151119402985075,
+     "abstain_items": 32,
+     "argmax": {
+      "abstention_recall": 0.78125,
+      "accuracy": 0.6385542168674698,
+      "f1": 0.5663716814159292,
+      "false_positive_rate": 0.208955223880597,
+      "invalid_rate": 0.0,
+      "items": 166,
+      "over_abstention": 0.08208955223880597,
+      "precision": 0.6956521739130435,
+      "recall": 0.47761194029850745
+     },
+     "cross_pair_auc": 0.6812528267752148,
+     "families": 67,
+     "matched_pair_auc": 0.746268656716418,
+     "negatives": 67,
+     "positives": 67,
+     "pr_auc": 0.6993294395355621,
+     "recall_at_fpr_0.05": 0.208955223880597,
+     "recall_at_fpr_0.10": 0.23880597014925373,
+     "recall_at_fpr_0.15": 0.373134328358209,
+     "roc_auc": 0.6822232122967253,
+     "strict_pair_ordering": 0.2537313432835821
+    }
+   }
+  },
+  "qwen_v8_primary": {
+   "generated": {
+    "A_isolated": {
+     "abstention_recall": 0.7419354838709677,
+     "accuracy": 0.5915492957746479,
+     "cwe_accuracy": 0.24242424242424243,
+     "evidence_identifiers_checked": 45,
+     "f1": 0.611111111111111,
+     "false_positive_rate": 0.34545454545454546,
+     "invalid_rate": 0.0,
+     "items": 142,
+     "localization_accuracy": 0.45454545454545453,
+     "over_abstention": 0.18018018018018017,
+     "precision": 0.6346153846153846,
+     "recall": 0.5892857142857143,
+     "strict_recall": 0.08928571428571429,
+     "unsupported_claim_rate": 0.0
+    },
+    "B_context": {
+     "abstention_recall": 0.8125,
+     "accuracy": 0.6385542168674698,
+     "cwe_accuracy": 0.3055555555555556,
+     "evidence_identifiers_checked": 43,
+     "f1": 0.5950413223140495,
+     "false_positive_rate": 0.26865671641791045,
+     "invalid_rate": 0.0,
+     "items": 166,
+     "localization_accuracy": 0.5555555555555556,
+     "over_abstention": 0.11940298507462686,
+     "precision": 0.6666666666666666,
+     "recall": 0.5373134328358209,
+     "strict_recall": 0.11940298507462686,
+     "unsupported_claim_rate": 0.0
+    }
+   },
+   "scores": {
+    "A_isolated": {
+     "abstain_auc": 0.8408892763731474,
+     "abstain_items": 31,
+     "argmax": {
+      "abstention_recall": 0.7419354838709677,
+      "accuracy": 0.5915492957746479,
+      "f1": 0.611111111111111,
+      "false_positive_rate": 0.34545454545454546,
+      "invalid_rate": 0.0,
+      "items": 142,
+      "over_abstention": 0.18018018018018017,
+      "precision": 0.6346153846153846,
+      "recall": 0.5892857142857143
+     },
+     "cross_pair_auc": 0.6983471074380165,
+     "families": 63,
+     "matched_pair_auc": 0.7454545454545455,
+     "negatives": 55,
+     "positives": 56,
+     "pr_auc": 0.7125752416101909,
+     "recall_at_fpr_0.05": 0.21428571428571427,
+     "recall_at_fpr_0.10": 0.26785714285714285,
+     "recall_at_fpr_0.15": 0.30357142857142855,
+     "roc_auc": 0.6991883116883116,
+     "strict_pair_ordering": 0.23636363636363636
+    },
+    "B_context": {
+     "abstain_auc": 0.9286380597014925,
+     "abstain_items": 32,
+     "argmax": {
+      "abstention_recall": 0.8125,
+      "accuracy": 0.6204819277108434,
+      "f1": 0.5806451612903225,
+      "false_positive_rate": 0.31343283582089554,
+      "invalid_rate": 0.0,
+      "items": 166,
+      "over_abstention": 0.11940298507462686,
+      "precision": 0.631578947368421,
+      "recall": 0.5373134328358209
+     },
+     "cross_pair_auc": 0.7322478516508367,
+     "families": 67,
+     "matched_pair_auc": 0.835820895522388,
+     "negatives": 67,
+     "positives": 67,
+     "pr_auc": 0.7333329080639913,
+     "recall_at_fpr_0.05": 0.19402985074626866,
+     "recall_at_fpr_0.10": 0.26865671641791045,
+     "recall_at_fpr_0.15": 0.40373134328358207,
+     "roc_auc": 0.7337937179772778,
+     "strict_pair_ordering": 0.29850746268656714
+    }
+   }
+  }
+ },
+ "cases": "v8_validation",
+ "comparisons": {
+  "qwen_v8_primary - qwen_v8_control": {
+   "A_isolated": [
+    {
+     "ci95": [
+      -0.040150041678243986,
+      0.06178451178451183
+     ],
+     "contrast": "qwen_v8_primary - qwen_v8_control",
+     "estimate": 0.010247933884297566,
+     "metric": "cross_pair_auc"
+    },
+    {
+     "ci95": [
+      -0.10526315789473684,
+      0.10344827586206895
+     ],
+     "contrast": "qwen_v8_primary - qwen_v8_control",
+     "estimate": 0.0,
+     "metric": "recall_at_fpr_0.10"
+    },
+    {
+     "ci95": [
+      -0.10526315789473684,
+      0.13636363636363635
+     ],
+     "contrast": "qwen_v8_primary - qwen_v8_control",
+     "estimate": 0.018181818181818188,
+     "metric": "matched_pair_auc"
+    },
+    {
+     "ci95": [
+      -0.056603773584905676,
+      0.13793103448275862
+     ],
+     "contrast": "qwen_v8_primary - qwen_v8_control",
+     "estimate": 0.03636363636363635,
+     "metric": "strict_pair_ordering"
+    }
+   ],
+   "B_context": [
+    {
+     "ci95": [
+      -0.011872455902306567,
+      0.11544549977385798
+     ],
+     "contrast": "qwen_v8_primary - qwen_v8_control",
+     "estimate": 0.05099502487562191,
+     "metric": "cross_pair_auc"
+    },
+    {
+     "ci95": [
+      -0.12089552238805967,
+      0.1940298507462687
+     ],
+     "contrast": "qwen_v8_primary - qwen_v8_control",
+     "estimate": 0.02985074626865672,
+     "metric": "recall_at_fpr_0.10"
+    },
+    {
+     "ci95": [
+      -0.02985074626865669,
+      0.20149253731343286
+     ],
+     "contrast": "qwen_v8_primary - qwen_v8_control",
+     "estimate": 0.08955223880597007,
+     "metric": "matched_pair_auc"
+    },
+    {
+     "ci95": [
+      -0.07462686567164178,
+      0.16417910447761191
+     ],
+     "contrast": "qwen_v8_primary - qwen_v8_control",
+     "estimate": 0.04477611940298504,
+     "metric": "strict_pair_ordering"
+    }
+   ]
+  }
+ },
+ "preregistration": {
+  "checkpoints": {
+   "primary_endpoint": "the final optimizer step of each v8 arm (both arms run the same steps)",
+   "secondary_endpoint": "Step 200 of each v8 arm (same optimizer steps as E2 and Q1 Step 200)",
+   "selection": "none: no checkpoint is chosen by validation loss, validation metrics or any test result"
+  },
+  "frozen_before_training": true,
+  "material_improvement": {
+   "cross_pair_auc": 0.03,
+   "recall_at_fpr_0.10": 0.08,
+   "rule": "both point gains, with the paired family-cluster 95% interval reported; a gain whose interval includes zero is reported as inconclusive"
+  },
+  "not_used": "validation loss alone; the protected holdout; any result to change hyperparameters of the compared runs",
+  "primary_comparison": "qwen_v8_primary minus qwen_v8_control at the primary endpoint",
+  "primary_metrics": [
+   "cross_pair_auc",
+   "recall_at_fpr_0.10"
+  ],
+  "primary_set": "frozen v8 validation families, condition B_context",
+  "primary_source": "teacher-forced decision scores logprob(finding) - logprob(no_finding) (threshold-free)",
+  "secondary": [
+   "the same on condition A_isolated",
+   "ESS corpus (reported separately)",
+   "governed cohorts via the Q pipeline v8 stage (development is reused and exploratory)",
+   "generated: precision, false-positive rate, strict recall, CWE accuracy, localization, abstention, unsupported evidence identifiers",
+   "patch-generation and coding regression (Q pipeline)"
+  ],
+  "uncertainty": "paired family-cluster percentile bootstrap (sentinel.ess.ess1, 2000 resamples)",
+  "version": "garden-v8-eval-v1"
+ },
+ "version": "garden-v8-eval-v1"
+}

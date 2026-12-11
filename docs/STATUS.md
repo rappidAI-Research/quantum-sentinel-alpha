@@ -1,12 +1,35 @@
 # Quantum Sentinel Alpha Status
 
-Last updated: 2026-12-01
+Last updated: 2026-12-11
 
 ## Current phase
 
 Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off readiness (PR #2), pre-bake-off hardening, **foundation finalization (Qwen3.5-9B)** and **Sentinel Garden** (PR #4), the **QLoRA training pipeline** (PR #5, not run), the **Sentinel Garden seed over the full advisory population** with a quality audit and a rights review queue (PR #6), the **training-readiness hardening** of November 2026 (target integrity, no invented confidence, patch supervision, independent-review packages, checkpoint trust boundary; coding sandbox in a separate PR), the **pilot rights review** (PR #9), **Sentinel Garden v2 with the training-cohort rights review** (PR #10), the **training authorization** (PR #12) and **Sentinel Garden v3** (PR #13) and the **Ornith-1.5-9B foundation integration** (this milestone). The data work for the first training run is complete and **authorized** (`docs/TRAINING_AUTHORIZATION.md`, decisions of 2026-11-15 and 2026-11-24): Garden v3 holds 1,464 training-approved records from 533 repositories, i.e. 1,871 training and 187 validation examples (detection + patch), and `python -m sentinel.train --dry-run` passes. What remains is approved GPU time. No model has been run or trained. The training foundation is now **`ornith-ai/Ornith-1.5-9B@489cb97…`** (docs/FOUNDATION.md), integrated and checked offline against its real files; the GPU procedure is docs/GPU_RUNBOOK.md.
 
 ## Completed
+
+### Garden v8.1 Phase A–C: root-cause analysis, v8.1 data pipeline, sealed cohorts (2026-12-11, CPU only, nothing trained)
+
+`docs/GARDEN_V81_RCA.md`, `docs/GARDEN_V81_DATASET.md`, `docs/GARDEN_V81_PREREGISTRATION.md`; owner documents
+`docs/MASTERPLAN_V2_9.md`, `docs/ERGEBNISBERICHT_V1_6.md`, `docs/HANDOFF_V2_9.md`.
+- **Audit:** all 16 central v8 numbers verified from the committed result files. No pre-registered contrast survives
+  Holm in either cohort, and arm orderings do not replicate (Spearman ≈ 0). The minimum detectable effect is 0.077
+  cross-pair AUC; +0.03 needs about 440 families.
+- **Forensics:**
+  - matched-pair metrics are length-confounded (surface baselines 0.75–0.81); cross-pair AUC is not (≤ 0.63)
+  - no independent negatives
+  - templated evidence
+  - semantic targets 100 % redundant with the detection labels
+  - 29–45 % abstract CWE labels
+  - no leakage
+- **New tools:**
+  - code-free case-matrix export for the AWS artifacts
+  - ESS C/D diagnostic case set (reuses A/B)
+  - structurally verified hard-negative miner
+  - v8.1 export builder with leakage and shortcut gates
+  - OSV pool sizing and sealed C1/C2 cohorts (705 confirmation advisories committed by SHA-256)
+- **Next:** G0 (CPU: case export, cohort build, data expansion), then G1 (ESS C/D, ≤ about 4 USD). D1 training only
+  after G0 (pre-registered).
 
 ### Evaluation infrastructure: inference cache, checkpoints, progress, preflight (2026-12-01, no GPU run)
 

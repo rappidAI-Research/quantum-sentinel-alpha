@@ -1,0 +1,27 @@
+{
+ "cwe_refined_families": 4,
+ "cwe_refinements": {
+  "CWE-77->CWE-78": 4
+ },
+ "export_manifest_sha256": "690f45628a3b03f77b963a4110adb9096dfb639b4ad438a1cf7cdb2950147302",
+ "hard_negative_units": 15,
+ "train_detection_by_decision": {
+  "abstain": 717,
+  "finding": 1330,
+  "no_finding": 1361
+ },
+ "train_detection_by_source": {
+  "garden-approved-go": 917,
+  "garden-approved-npm": 1285,
+  "garden-approved-pypi": 1012,
+  "garden-v81-mined-negative": 30,
+  "patcheval-verified": 164
+ },
+ "train_families": 721,
+ "train_records": {
+  "detection": 3408,
+  "semantic": 3378
+ },
+ "validation_records": 616,
+ "version": "sentinel-garden-v81"
+}

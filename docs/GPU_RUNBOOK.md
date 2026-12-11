@@ -1793,3 +1793,46 @@ GARDEN_V8_EVAL_APPROVED=1 ESS1_GPU_APPROVED=1 bash scripts/garden_v8_aws.sh eval
 ```bash
 bash scripts/garden_v8_aws.sh report
 ```
+
+## Garden v8.1 — diagnostics and continuation (docs/GARDEN_V81_RCA.md, docs/GARDEN_V81_PREREGISTRATION.md)
+
+Nothing here trains a model.
+
+**Gate G0 (CPU, no GPU approval).**
+
+1. Code-free case matrix and error taxonomy of every completed evaluation artifact. Copy `runs/garden_v8/eval/case_matrix.jsonl`, its manifest and `case_analysis.json` back for the case-level analysis.
+
+```bash
+bash scripts/garden_v8_aws.sh v81-cases
+```
+
+2. v8.1-α export: hard-negative mining and the derived export. This needs `ESS_TOKENIZER_JSON` (the pinned foundation tokenizer.json) and the materialized v8 export and trees.
+
+```bash
+bash scripts/garden_v8_aws.sh v81-build
+```
+
+**Gate G1 (owner GPU approval; at most about 2 h, at most about 4 USD).**
+
+3. ESS C/D diagnostic per arm. A/B rows are reused, and complete identical ESS-1 C/D artifacts are copied without GPU work. Run it for each of the seven arms:
+   - `ornith_e2_step200`
+   - `qwen_q1_step200`
+   - `qwen_q1_step346`
+   - `qwen_v8_primary`
+   - `qwen_v8_control`
+   - `qwen_v8_primary_step200`
+   - `qwen_v8_control_step200`
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 ESS1_GPU_APPROVED=1 bash scripts/garden_v8_aws.sh eval-cases --arm qwen_v8_primary --cases ess_cd
+```
+
+4. Report with the per-arm context utility (B−A, C−B, D−B; CPU).
+
+```bash
+bash scripts/garden_v8_aws.sh v81-report-cd
+```
+
+**Gates G2–G4** (v8.1 training) are not runnable yet:
+- the draft configurations in `configs/train/v81_drafts/` need the v8.1 trainer integration and the v8.1-β export;
+- see the pre-registration.

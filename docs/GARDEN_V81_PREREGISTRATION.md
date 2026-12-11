@@ -1,0 +1,141 @@
+# Garden v8.1 — controlled training study and pre-registration (Phases D and E)
+
+Status: **frozen design, nothing run.** Version `garden-v81-prereg-1`, committed before any v8.1 training and before any
+member of the sealed confirmation cohort was built. The v8 criterion (docs/GARDEN_V8_QA.md, `garden-v8-eval-v1`) stays
+historical and unchanged; it was not met.
+
+## 1. What the evidence allows (docs/GARDEN_V81_RCA.md)
+
+- **Arm differences.** No arm difference observed so far survives multiplicity control, and arm orderings do not replicate across cohorts.
+- **Resolution.** The existing cohorts resolve about 0.08 cross-pair AUC at best. A study aimed at +0.03 needs about 440 independent families in its confirmation cohort.
+- **Data change available today** (v8.1-α: v8 plus mined hard negatives plus 4 CWE refinements): too small to justify a training run on its own.
+
+Therefore the study is gated. GPU work starts only when the evaluation and the data can carry it.
+
+## 2. Gates (each needs a separate owner decision)
+
+| Gate | Work | GPU | Estimate | Starts when |
+| --- | --- | --- | --- | --- |
+| G0 | Case export (`v81-cases`), C1/C2 cohort build, data expansion from approved repositories, rights review of the remaining new repositories | none (CPU, network for pinned public sources) | CPU hours; disk about 20–40 GB transient | now |
+| G1 | ESS C/D diagnostic for the 7 evaluated arms (`eval-cases --cases ess_cd`) | about 1–2 h | ≤ 4 USD (ledger cap 1.5 h per arm) | owner approval |
+| G2 | D1 (data effect): 3 trainings + evaluation of 4 arms on calibration and confirmation | about 10.3 h training + about 2 h evaluation | ≈ 23 USD (cap 12 h per training) | G0 done: ≥ 300 confirmation families built, v8.1-β export frozen, trainer integration reviewed |
+| G3 | D2 (foundation) | about 3.5–7 h | ≈ 7–13 USD | D1 analysed |
+| G4 | D3 (objective) and/or D4 (repair) | about 7 h each | ≈ 13 USD each | only if justified by D1/D2 |
+
+Costs at 1.861 USD/h with the Q1 runtime basis (45 s per optimizer step of 16 examples at 4,096 tokens, scaled by mean tokens). These are estimates, not measurements.
+
+## 3. Experiments
+
+Shared settings:
+- Every training starts a fresh LoRA. No warm start from any earlier adapter.
+- NF4 QLoRA, rank 16, alpha 32, dropout 0.05, the 200 verified target modules
+- LR 1e-4, warm-up 3 %, effective batch 16, max length 4,096
+- **842 optimizer steps**: the v8 control's schedule, matched compute
+- checkpoints every 50 steps, all kept
+- The pre-registered endpoints are the final step (primary) and Step 200 (secondary), with no checkpoint selection.
+
+### D1 — data effect (primary experiment)
+
+Arms (draft configurations in `configs/train/v81_drafts/`, differing from the completed v8 control only in run name, output directory, manifest/export and seed — enforced by tests):
+
+| Arm | Foundation | Data | Objective | Seed |
+| --- | --- | --- | --- | --- |
+| `qwen_v8_control` (exists, reused) | Qwen3.5-9B@c202236… | v8 export | v8 control: E2 objective (decision weight 10, per-example mean), uniform weights, minimal targets, detection only | 1234 |
+| `d1_qwen_v8_control_s2` | same | v8 export | same | 2 |
+| `d1_qwen_v81_control_s1234` | same | v8.1-β export | same | 1234 |
+| `d1_qwen_v81_control_s2` | same | v8.1-β export | same | 2 |
+
+- **Why the control recipe.** It matched or beat the primary on ESS, is the simplest objective, and isolates data. Semantic records and pair ranking carry no demonstrated benefit (R6, P1).
+- **Matching.** Identical optimizer steps and examples per step (matched compute). Unique families, repeats and supervised tokens are reported per arm. They are not forced equal, because more independent data is the treatment.
+- **The existing v8 control is reused** as seed 1234 of the reference. Its configuration is identical except the seed (test-enforced).
+
+### D2 — foundation effect (conditional)
+
+- `d2_ornith_v81_control_s1234` is D1's v8.1 arm with the foundation Ornith-1.5-9B@489cb97… (E2's foundation): same LoRA modules, data, objective, schedule and seed.
+- Run only after D1. Its comparison partner is `d1_qwen_v81_control_s1234`.
+- A second seed only if the first contrast exceeds 0.03.
+
+### D3 — objective effect (conditional, one component)
+
+- Only if D1 shows a data gain. Same foundation and data as the winning D1 arm.
+- Exactly one change, chosen beforehand in this order of evidence:
+  1. grounded detection targets (v8 primary's detection target) instead of minimal targets;
+  2. hard-negative ranking pairs against cross-family hard negatives.
+- Semantic auxiliary records are not re-tested without new evidence (R6).
+
+### D4 — repair retention (conditional)
+
+- Only if repair is part of the release scope.
+- A separate repair adapter on the frozen detection adapter's foundation, compared with E2-style joint training at matched steps.
+- Reported separately: applicability, syntax, functional tests, security tests. Applicability alone is never sufficient.
+
+**Abort criteria.** Applied to every training:
+- the ledger cap is reached;
+- the training loss goes non-finite;
+- validation decision invalid rate > 5 % at two consecutive evaluations;
+- the bound export, configuration or foundation revision differs from the plan.
+
+An aborted run is reported, not rerun with changed settings.
+
+## 4. Evaluation sets
+
+| Set | Role | Families (advisories sealed / expected after build) |
+| --- | --- | --- |
+| C1 `repo_disjoint` calibration + confirmation | validation-bucket repositories, new advisories (before and after the cutoff) | 87 / 176 advisories (≈ 26–52 / 53–106 families at an assumed 30–60 % build yield) |
+| C2 `temporal` calibration + confirmation | post-cutoff advisories of train-bucket repositories (temporal quarantine; repository-overlapping, reported separately) | 214 / 529 advisories (≈ 64–128 / 159–317 families at 30–60 %) |
+| Development / diagnostics | frozen v8 validation families, ESS, Garden v6 cohorts | historical; never confirmatory |
+
+- Calibration and confirmation membership is fixed by `sentinel.garden.v81.cohorts` (salted hash, 30/70) over the OSV snapshots of 2026-12-09.
+- `data/garden/v81/cohorts/sealed_commitments.json` holds the calibration members and SHA-256 commitments of the confirmation members.
+- Confirmation items are materialized only by `unseal` (`GARDEN_V81_UNSEAL_APPROVED=1`, after all G2 trainings finished).
+- Families that fail the label-blind build gate drop out identically for every arm.
+
+## 5. Primary hypothesis and criterion (D1)
+
+**H1:** v8.1-β data improves threshold-free discrimination over v8 data under the identical control recipe.
+
+- **Metric.** Cross-pair AUC of the two-way score logprob(finding) − logprob(no_finding), condition B_context.
+- **Pairs.** Vulnerable and corrected items of different families, with resampled copies of one family never paired.
+- **Set.** The pooled confirmation cohort (C1 ∪ C2), stratified by cohort.
+- **Estimate.** The mean over the two seeds of each data arm: (v81_s1234 + v81_s2)/2 − (v8_s1234 + v8_s2)/2.
+- **Interval.** Paired family-cluster percentile bootstrap, 2,000 resamples, seed 20261211, stratified by cohort.
+- **Success:** estimate ≥ **+0.03**, the 95 % interval excludes 0, and both per-seed contrasts (v81_sX − v8_sX) are positive.
+  - A gain whose interval includes 0 is "inconclusive".
+  - A single-seed gain is never reported as a general improvement.
+- **Power.** The build yield of new advisories is an assumption (30–60 %; not measured for these pools). It gives 210–420 confirmation families and an MDE at 80 % power of 0.043–0.031. The threshold of 0.03 is detectable only at the upper end.
+  - Seed averaging reduces training noise but not item-sampling noise.
+  - Below 280 built families (MDE > 0.037), H1 is declared underpowered before unsealing. The decision to run G2 is then the owner's, with that power stated.
+
+## 6. Secondary criteria (reported, Holm-adjusted across the D1 family of tests)
+
+| Metric | Definition | Material change |
+| --- | --- | --- |
+| Recall at 10 % FPR | two-way score; threshold chosen on the **calibration** cohort at FPR 0.10 and applied unchanged to confirmation, where actual FPR and recall are reported with intervals | +0.08 (power about 0.45–0.7 at 210–420 families — stated in advance) |
+| Cross-pair AUC, A_isolated | as primary | +0.03 |
+| C1 and C2 separately | as primary | reported, not tested |
+| Generated decisions | precision, FPR, recall, strict recall (localization overlap AND CWE equal or a MITRE parent/child of the label — a new metric, the historical exact-match metric reported beside it), invalid rate | no regression > 0.05 (invalid: none > 0.01) |
+| Abstention | abstention recall and over-abstention on insufficient-context items | no regression > 0.05 |
+| Grounding | identifiers per item and unsupported-identifier rate | reported together, never the rate alone |
+| Matched-pair AUC, strict ordering | diagnostics only (length-confounded, R2) | not tested |
+
+## 7. Ambitious absolute targets (not success criteria)
+
+These are research targets, evaluated on the confirmation cohort at the calibration-chosen threshold. They are reported, never claimed as reached unless measured:
+- accuracy ≥ 70 %
+- precision ≥ 85 %
+- recall ≥ 55 %
+- FPR ≤ 12 %
+- strict recall ≥ 25 %
+- cross-pair AUC ≥ 0.78
+- invalid ≤ 1 %
+- patch applicability ≥ E2 (only if repair is in scope)
+
+Reporting an FPR of 12 % with ± 3 pp needs about 540 confirmation negatives; the expected cohort has 210–420. The FPR interval will therefore be about ± 3.5–5 pp.
+
+## 8. Analysis rules
+
+- **Order.** Candidate selection uses only development, calibration and validation loss. The confirmation cohort is evaluated once, for all arms together, after G2 training finished.
+- **Status.** Any candidate chosen on development data is "exploratory" until confirmed.
+- **No changes after unsealing.** Data, hyperparameters, thresholds or criteria are not changed after unsealing. A new hypothesis needs a new pre-registration and a new cohort.
+- **Excluded.** The protected holdout bucket is never read.
+- **Reporting.** Failed criteria are reported as failed.

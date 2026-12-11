@@ -1,0 +1,1246 @@
+{
+ "claims": {
+  "rows": [
+   {
+    "actual": 0.6959520578923564,
+    "arm": "ornith_e2_step200",
+    "cohort": "validation",
+    "condition": "B_context",
+    "metric": "scores.cross_pair_auc",
+    "stated": 0.696,
+    "verified": true
+   },
+   {
+    "actual": 0.6812528267752148,
+    "arm": "qwen_v8_control",
+    "cohort": "validation",
+    "condition": "B_context",
+    "metric": "scores.cross_pair_auc",
+    "stated": 0.6813,
+    "verified": true
+   },
+   {
+    "actual": 0.7322478516508367,
+    "arm": "qwen_v8_primary",
+    "cohort": "validation",
+    "condition": "B_context",
+    "metric": "scores.cross_pair_auc",
+    "stated": 0.7322,
+    "verified": true
+   },
+   {
+    "actual": 0.5373134328358209,
+    "arm": "qwen_v8_primary",
+    "cohort": "validation",
+    "condition": "B_context",
+    "metric": "generated.recall",
+    "stated": 0.5373,
+    "verified": true
+   },
+   {
+    "actual": 0.26865671641791045,
+    "arm": "qwen_v8_primary",
+    "cohort": "validation",
+    "condition": "B_context",
+    "metric": "generated.false_positive_rate",
+    "stated": 0.2687,
+    "verified": true
+   },
+   {
+    "actual": 0.11940298507462686,
+    "arm": "qwen_v8_primary",
+    "cohort": "validation",
+    "condition": "B_context",
+    "metric": "generated.strict_recall",
+    "stated": 0.1194,
+    "verified": true
+   },
+   {
+    "actual": 0.26865671641791045,
+    "arm": "qwen_v8_primary",
+    "cohort": "validation",
+    "condition": "B_context",
+    "metric": "scores.recall_at_fpr_0.10",
+    "stated": 0.2687,
+    "verified": true
+   },
+   {
+    "actual": 0.8125,
+    "arm": "qwen_v8_primary",
+    "cohort": "validation",
+    "condition": "B_context",
+    "metric": "generated.abstention_recall",
+    "stated": 0.8125,
+    "verified": true
+   },
+   {
+    "actual": 0.7663461538461539,
+    "arm": "ornith_e2_step200",
+    "cohort": "ess",
+    "condition": "B_context",
+    "metric": "scores.cross_pair_auc",
+    "stated": 0.7663,
+    "verified": true
+   },
+   {
+    "actual": 0.783974358974359,
+    "arm": "qwen_q1_step346",
+    "cohort": "ess",
+    "condition": "B_context",
+    "metric": "scores.cross_pair_auc",
+    "stated": 0.784,
+    "verified": true
+   },
+   {
+    "actual": 0.7426282051282052,
+    "arm": "qwen_v8_control",
+    "cohort": "ess",
+    "condition": "B_context",
+    "metric": "scores.cross_pair_auc",
+    "stated": 0.7426,
+    "verified": true
+   },
+   {
+    "actual": 0.7192307692307692,
+    "arm": "qwen_v8_primary",
+    "cohort": "ess",
+    "condition": "B_context",
+    "metric": "scores.cross_pair_auc",
+    "stated": 0.7192,
+    "verified": true
+   },
+   {
+    "actual": 0.525,
+    "arm": "qwen_q1_step346",
+    "cohort": "ess",
+    "condition": "B_context",
+    "metric": "scores.recall_at_fpr_0.10",
+    "stated": 0.525,
+    "verified": true
+   },
+   {
+    "actual": 0.35,
+    "arm": "qwen_v8_primary",
+    "cohort": "ess",
+    "condition": "B_context",
+    "metric": "scores.recall_at_fpr_0.10",
+    "stated": 0.35,
+    "verified": true
+   },
+   {
+    "actual": 0.7,
+    "arm": "qwen_v8_primary",
+    "cohort": "ess",
+    "condition": "B_context",
+    "metric": "generated.recall",
+    "stated": 0.7,
+    "verified": true
+   },
+   {
+    "actual": 0.35,
+    "arm": "qwen_v8_primary",
+    "cohort": "ess",
+    "condition": "B_context",
+    "metric": "generated.false_positive_rate",
+    "stated": 0.35,
+    "verified": true
+   }
+  ],
+  "total": 16,
+  "unverifiable": [
+   "E2 on Garden v6 development: accuracy 60.25 %, precision 75.81 %, recall 41.59 %, FPR 15.15 %, strict recall 14.16 %, cross-pair AUC 0.7280, patch applicability 58.70 % (consistent with docs/STATUS.md: 60.3 / 41.6 / 15.2 / 14.2 %)",
+   "v8 primary on Garden v6 development: accuracy 56.49 %, precision 80.77 %, recall 37.17 %, FPR 10.10 %, strict recall 14.16 %, cross-pair AUC 0.7375, patch applicability 34.78 % (needs Garden-V8-Final-Results.json)"
+  ],
+  "verified": 16
+ },
+ "decoding_consistency": {
+  "ess:ornith_e2_step200:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.0204,
+   "false_positive_rate": 0.0,
+   "recall": -0.05
+  },
+  "ess:ornith_e2_step200:B_context": {
+   "abstention_recall": 0.0556,
+   "accuracy": 0.0102,
+   "false_positive_rate": -0.05,
+   "recall": -0.05
+  },
+  "ess:qwen_q1_step200:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.0306,
+   "false_positive_rate": -0.1,
+   "recall": -0.025
+  },
+  "ess:qwen_q1_step200:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.0102,
+   "false_positive_rate": -0.075,
+   "recall": -0.025
+  },
+  "ess:qwen_q1_step346:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.0,
+   "false_positive_rate": -0.05,
+   "recall": -0.05
+  },
+  "ess:qwen_q1_step346:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.0408,
+   "false_positive_rate": -0.025,
+   "recall": -0.1
+  },
+  "ess:qwen_v8_control:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.0,
+   "false_positive_rate": -0.075,
+   "recall": -0.075
+  },
+  "ess:qwen_v8_control:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.0102,
+   "false_positive_rate": 0.0,
+   "recall": -0.025
+  },
+  "ess:qwen_v8_control_step200:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.0306,
+   "false_positive_rate": -0.025,
+   "recall": -0.1
+  },
+  "ess:qwen_v8_control_step200:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.0,
+   "false_positive_rate": -0.025,
+   "recall": -0.025
+  },
+  "ess:qwen_v8_primary:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.0204,
+   "false_positive_rate": 0.0,
+   "recall": -0.05
+  },
+  "ess:qwen_v8_primary:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.0204,
+   "false_positive_rate": -0.05,
+   "recall": 0.0
+  },
+  "ess:qwen_v8_primary_step200:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.0204,
+   "false_positive_rate": -0.025,
+   "recall": -0.075
+  },
+  "ess:qwen_v8_primary_step200:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.0408,
+   "false_positive_rate": -0.05,
+   "recall": -0.15
+  },
+  "validation:ornith_e2_step200:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.007,
+   "false_positive_rate": -0.0545,
+   "recall": -0.0357
+  },
+  "validation:ornith_e2_step200:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.012,
+   "false_positive_rate": -0.0149,
+   "recall": -0.0448
+  },
+  "validation:qwen_q1_step200:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.007,
+   "false_positive_rate": -0.0364,
+   "recall": -0.0536
+  },
+  "validation:qwen_q1_step200:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.0241,
+   "false_positive_rate": -0.0448,
+   "recall": -0.1045
+  },
+  "validation:qwen_q1_step346:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.007,
+   "false_positive_rate": -0.0364,
+   "recall": -0.0536
+  },
+  "validation:qwen_q1_step346:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.0241,
+   "false_positive_rate": -0.0448,
+   "recall": -0.1045
+  },
+  "validation:qwen_v8_control:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.0141,
+   "false_positive_rate": -0.0364,
+   "recall": 0.0
+  },
+  "validation:qwen_v8_control:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.012,
+   "false_positive_rate": -0.0149,
+   "recall": -0.0448
+  },
+  "validation:qwen_v8_control_step200:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": -0.007,
+   "false_positive_rate": -0.0182,
+   "recall": -0.0357
+  },
+  "validation:qwen_v8_control_step200:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.0,
+   "false_positive_rate": -0.0149,
+   "recall": -0.0149
+  },
+  "validation:qwen_v8_primary:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.0,
+   "false_positive_rate": 0.0,
+   "recall": 0.0
+  },
+  "validation:qwen_v8_primary:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.0181,
+   "false_positive_rate": -0.0448,
+   "recall": 0.0
+  },
+  "validation:qwen_v8_primary_step200:A_isolated": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.007,
+   "false_positive_rate": -0.0364,
+   "recall": -0.0179
+  },
+  "validation:qwen_v8_primary_step200:B_context": {
+   "abstention_recall": 0.0,
+   "accuracy": 0.012,
+   "false_positive_rate": -0.0448,
+   "recall": -0.0149
+  }
+ },
+ "grounding_volume": {
+  "ess:ornith_e2_step200:A_isolated": {
+   "identifiers_checked": 78,
+   "identifiers_per_item": 0.796,
+   "unsupported_claim_rate": 0.8974358974358975
+  },
+  "ess:ornith_e2_step200:B_context": {
+   "identifiers_checked": 90,
+   "identifiers_per_item": 0.918,
+   "unsupported_claim_rate": 0.9111111111111111
+  },
+  "ess:qwen_q1_step200:A_isolated": {
+   "identifiers_checked": 74,
+   "identifiers_per_item": 0.755,
+   "unsupported_claim_rate": 0.6891891891891891
+  },
+  "ess:qwen_q1_step200:B_context": {
+   "identifiers_checked": 79,
+   "identifiers_per_item": 0.806,
+   "unsupported_claim_rate": 0.8607594936708861
+  },
+  "ess:qwen_q1_step346:A_isolated": {
+   "identifiers_checked": 74,
+   "identifiers_per_item": 0.755,
+   "unsupported_claim_rate": 0.8378378378378378
+  },
+  "ess:qwen_q1_step346:B_context": {
+   "identifiers_checked": 85,
+   "identifiers_per_item": 0.867,
+   "unsupported_claim_rate": 0.9176470588235294
+  },
+  "ess:qwen_v8_control:A_isolated": {
+   "identifiers_checked": 0,
+   "identifiers_per_item": 0.0,
+   "unsupported_claim_rate": null
+  },
+  "ess:qwen_v8_control:B_context": {
+   "identifiers_checked": 0,
+   "identifiers_per_item": 0.0,
+   "unsupported_claim_rate": null
+  },
+  "ess:qwen_v8_control_step200:A_isolated": {
+   "identifiers_checked": 0,
+   "identifiers_per_item": 0.0,
+   "unsupported_claim_rate": null
+  },
+  "ess:qwen_v8_control_step200:B_context": {
+   "identifiers_checked": 0,
+   "identifiers_per_item": 0.0,
+   "unsupported_claim_rate": null
+  },
+  "ess:qwen_v8_primary:A_isolated": {
+   "identifiers_checked": 43,
+   "identifiers_per_item": 0.439,
+   "unsupported_claim_rate": 0.0
+  },
+  "ess:qwen_v8_primary:B_context": {
+   "identifiers_checked": 27,
+   "identifiers_per_item": 0.276,
+   "unsupported_claim_rate": 0.0
+  },
+  "ess:qwen_v8_primary_step200:A_isolated": {
+   "identifiers_checked": 38,
+   "identifiers_per_item": 0.388,
+   "unsupported_claim_rate": 0.0
+  },
+  "ess:qwen_v8_primary_step200:B_context": {
+   "identifiers_checked": 24,
+   "identifiers_per_item": 0.245,
+   "unsupported_claim_rate": 0.0
+  },
+  "validation:ornith_e2_step200:A_isolated": {
+   "identifiers_checked": 125,
+   "identifiers_per_item": 0.88,
+   "unsupported_claim_rate": 0.896
+  },
+  "validation:ornith_e2_step200:B_context": {
+   "identifiers_checked": 145,
+   "identifiers_per_item": 0.873,
+   "unsupported_claim_rate": 0.9310344827586207
+  },
+  "validation:qwen_q1_step200:A_isolated": {
+   "identifiers_checked": 104,
+   "identifiers_per_item": 0.732,
+   "unsupported_claim_rate": 0.7211538461538461
+  },
+  "validation:qwen_q1_step200:B_context": {
+   "identifiers_checked": 147,
+   "identifiers_per_item": 0.886,
+   "unsupported_claim_rate": 0.8367346938775511
+  },
+  "validation:qwen_q1_step346:A_isolated": {
+   "identifiers_checked": 113,
+   "identifiers_per_item": 0.796,
+   "unsupported_claim_rate": 0.8495575221238938
+  },
+  "validation:qwen_q1_step346:B_context": {
+   "identifiers_checked": 150,
+   "identifiers_per_item": 0.904,
+   "unsupported_claim_rate": 0.9066666666666666
+  },
+  "validation:qwen_v8_control:A_isolated": {
+   "identifiers_checked": 0,
+   "identifiers_per_item": 0.0,
+   "unsupported_claim_rate": null
+  },
+  "validation:qwen_v8_control:B_context": {
+   "identifiers_checked": 0,
+   "identifiers_per_item": 0.0,
+   "unsupported_claim_rate": null
+  },
+  "validation:qwen_v8_control_step200:A_isolated": {
+   "identifiers_checked": 0,
+   "identifiers_per_item": 0.0,
+   "unsupported_claim_rate": null
+  },
+  "validation:qwen_v8_control_step200:B_context": {
+   "identifiers_checked": 0,
+   "identifiers_per_item": 0.0,
+   "unsupported_claim_rate": null
+  },
+  "validation:qwen_v8_primary:A_isolated": {
+   "identifiers_checked": 45,
+   "identifiers_per_item": 0.317,
+   "unsupported_claim_rate": 0.0
+  },
+  "validation:qwen_v8_primary:B_context": {
+   "identifiers_checked": 43,
+   "identifiers_per_item": 0.259,
+   "unsupported_claim_rate": 0.0
+  },
+  "validation:qwen_v8_primary_step200:A_isolated": {
+   "identifiers_checked": 48,
+   "identifiers_per_item": 0.338,
+   "unsupported_claim_rate": 0.0
+  },
+  "validation:qwen_v8_primary_step200:B_context": {
+   "identifiers_checked": 44,
+   "identifiers_per_item": 0.265,
+   "unsupported_claim_rate": 0.0
+  }
+ },
+ "multiplicity": {
+  "ess": {
+   "excluding_zero": 1,
+   "excluding_zero_list": [
+    {
+     "approx_z": -2.8746138439920763,
+     "ci95": [
+      -0.23750000000000004,
+      -0.04999999999999993
+     ],
+     "condition": "B_context",
+     "contrast": "qwen_v8_primary - ornith_e2_step200",
+     "estimate": -0.13749999999999996,
+     "excludes_zero": true,
+     "metric": "matched_pair_auc"
+    }
+   ],
+   "expected_by_chance": 2.4000000000000004,
+   "holm_survivors": [],
+   "intervals": 48
+  },
+  "validation": {
+   "excluding_zero": 5,
+   "excluding_zero_list": [
+    {
+     "approx_z": 2.1107304448892896,
+     "ci95": [
+      0.014925373134328346,
+      0.208955223880597
+     ],
+     "condition": "B_context",
+     "contrast": "qwen_v8_control - qwen_q1_step346",
+     "estimate": 0.10447761194029853,
+     "excludes_zero": true,
+     "metric": "strict_pair_ordering"
+    },
+    {
+     "approx_z": 2.0906282501760582,
+     "ci95": [
+      0.007462686567164201,
+      0.23134328358208955
+     ],
+     "condition": "B_context",
+     "contrast": "qwen_v8_primary - ornith_e2_step200",
+     "estimate": 0.11940298507462688,
+     "excludes_zero": true,
+     "metric": "matched_pair_auc"
+    },
+    {
+     "approx_z": 2.0999614120072003,
+     "ci95": [
+      0.007462686567164201,
+      0.21641791044776126
+     ],
+     "condition": "B_context",
+     "contrast": "qwen_v8_primary - qwen_q1_step200",
+     "estimate": 0.11194029850746268,
+     "excludes_zero": true,
+     "metric": "matched_pair_auc"
+    },
+    {
+     "approx_z": 2.256795707735298,
+     "ci95": [
+      0.00937689050211743,
+      0.12306777645659928
+     ],
+     "condition": "A_isolated",
+     "contrast": "qwen_v8_primary_step200 - qwen_v8_control_step200",
+     "estimate": 0.06545454545454543,
+     "excludes_zero": true,
+     "metric": "cross_pair_auc"
+    },
+    {
+     "approx_z": 3.0799434042772282,
+     "ci95": [
+      0.05970149253731344,
+      0.26865671641791045
+     ],
+     "condition": "B_context",
+     "contrast": "qwen_v8_primary_step200 - qwen_v8_control_step200",
+     "estimate": 0.16417910447761194,
+     "excludes_zero": true,
+     "metric": "strict_pair_ordering"
+    }
+   ],
+   "expected_by_chance": 2.4000000000000004,
+   "holm_survivors": [],
+   "intervals": 48
+  }
+ },
+ "not_provided": {
+  "Garden-V8-Final-Results.json": "Q pipeline stage v8 (final-step arms on Garden v6 development/validation); not supplied, so the development numbers of the v8 final arms are unverifiable here",
+  "Gesamtmasterplan v2.8, Ergebnisbericht v1.5, Handoff-Prompt v2.8": "owner documents, not in the repository and not uploaded",
+  "per-item evaluation artifacts": "runs/garden_v8/eval/<cases>/<arm>/<condition>.jsonl and the Q stage case files stay on the AWS host; case-level analysis uses sentinel.eval.v81_cases (export there)"
+ },
+ "power": {
+  "ess": {
+   "cross_pair_auc:A_isolated": {
+    "contrasts": 6,
+    "families": 40,
+    "families_needed": {
+     "0.03": 914,
+     "0.05": 330,
+     "0.08": 129
+    },
+    "mde_80": 0.1434,
+    "median_se": 0.0512,
+    "se_range": [
+     0.0455,
+     0.0602
+    ]
+   },
+   "cross_pair_auc:B_context": {
+    "contrasts": 6,
+    "families": 40,
+    "families_needed": {
+     "0.03": 709,
+     "0.05": 255,
+     "0.08": 100
+    },
+    "mde_80": 0.1262,
+    "median_se": 0.0451,
+    "se_range": [
+     0.037,
+     0.05
+    ]
+   },
+   "matched_pair_auc:A_isolated": {
+    "contrasts": 6,
+    "families": 40,
+    "families_needed": {
+     "0.03": 1717,
+     "0.05": 619,
+     "0.08": 242
+    },
+    "mde_80": 0.1965,
+    "median_se": 0.0702,
+    "se_range": [
+     0.0574,
+     0.0797
+    ]
+   },
+   "matched_pair_auc:B_context": {
+    "contrasts": 6,
+    "families": 40,
+    "families_needed": {
+     "0.03": 1087,
+     "0.05": 392,
+     "0.08": 153
+    },
+    "mde_80": 0.1563,
+    "median_se": 0.0558,
+    "se_range": [
+     0.0478,
+     0.0797
+    ]
+   },
+   "recall_at_fpr_0.10:A_isolated": {
+    "contrasts": 6,
+    "families": 40,
+    "families_needed": {
+     "0.03": 6047,
+     "0.05": 2177,
+     "0.08": 851
+    },
+    "mde_80": 0.3688,
+    "median_se": 0.1317,
+    "se_range": [
+     0.101,
+     0.1541
+    ]
+   },
+   "recall_at_fpr_0.10:B_context": {
+    "contrasts": 6,
+    "families": 40,
+    "families_needed": {
+     "0.03": 6478,
+     "0.05": 2332,
+     "0.08": 911
+    },
+    "mde_80": 0.3818,
+    "median_se": 0.1363,
+    "se_range": [
+     0.0872,
+     0.1499
+    ]
+   },
+   "strict_pair_ordering:A_isolated": {
+    "contrasts": 6,
+    "families": 40,
+    "families_needed": {
+     "0.03": 2984,
+     "0.05": 1074,
+     "0.08": 420
+    },
+    "mde_80": 0.2591,
+    "median_se": 0.0925,
+    "se_range": [
+     0.0765,
+     0.1084
+    ]
+   },
+   "strict_pair_ordering:B_context": {
+    "contrasts": 6,
+    "families": 40,
+    "families_needed": {
+     "0.03": 3409,
+     "0.05": 1228,
+     "0.08": 480
+    },
+    "mde_80": 0.2769,
+    "median_se": 0.0989,
+    "se_range": [
+     0.0829,
+     0.102
+    ]
+   }
+  },
+  "q_step200": {
+   "cross_pair_auc:development": {
+    "ci95": [
+     0.0107,
+     0.1218
+    ],
+    "delta": 0.0653,
+    "mde_80": 0.0794,
+    "se": 0.0283
+   },
+   "cross_pair_auc:validation": {
+    "ci95": [
+     0.0181,
+     0.1372
+    ],
+    "delta": 0.0758,
+    "mde_80": 0.0851,
+    "se": 0.0304
+   },
+   "recall_at_fpr_0.15:development": {
+    "ci95": [
+     -0.1092,
+     0.1662
+    ],
+    "delta": 0.0429,
+    "mde_80": 0.1968,
+    "se": 0.0703
+   },
+   "recall_at_fpr_0.15:validation": {
+    "ci95": [
+     -0.0938,
+     0.1
+    ],
+    "delta": 0.0064,
+    "mde_80": 0.1385,
+    "se": 0.0494
+   },
+   "roc_auc:development": {
+    "ci95": [
+     0.0112,
+     0.122
+    ],
+    "delta": 0.0655,
+    "mde_80": 0.0792,
+    "se": 0.0283
+   },
+   "roc_auc:validation": {
+    "ci95": [
+     0.0189,
+     0.1394
+    ],
+    "delta": 0.0767,
+    "mde_80": 0.0861,
+    "se": 0.0307
+   }
+  },
+  "validation": {
+   "cross_pair_auc:A_isolated": {
+    "contrasts": 6,
+    "families": 63,
+    "families_needed": {
+     "0.03": 379,
+     "0.05": 137,
+     "0.08": 54
+    },
+    "mde_80": 0.0736,
+    "median_se": 0.0263,
+    "se_range": [
+     0.0241,
+     0.029
+    ]
+   },
+   "cross_pair_auc:B_context": {
+    "contrasts": 6,
+    "families": 67,
+    "families_needed": {
+     "0.03": 441,
+     "0.05": 159,
+     "0.08": 62
+    },
+    "mde_80": 0.0769,
+    "median_se": 0.0274,
+    "se_range": [
+     0.0272,
+     0.0325
+    ]
+   },
+   "matched_pair_auc:A_isolated": {
+    "contrasts": 6,
+    "families": 63,
+    "families_needed": {
+     "0.03": 1929,
+     "0.05": 695,
+     "0.08": 272
+    },
+    "mde_80": 0.166,
+    "median_se": 0.0592,
+    "se_range": [
+     0.0529,
+     0.0673
+    ]
+   },
+   "matched_pair_auc:B_context": {
+    "contrasts": 6,
+    "families": 67,
+    "families_needed": {
+     "0.03": 1971,
+     "0.05": 710,
+     "0.08": 278
+    },
+    "mde_80": 0.1627,
+    "median_se": 0.0581,
+    "se_range": [
+     0.0533,
+     0.0723
+    ]
+   },
+   "recall_at_fpr_0.10:A_isolated": {
+    "contrasts": 6,
+    "families": 63,
+    "families_needed": {
+     "0.03": 2138,
+     "0.05": 770,
+     "0.08": 301
+    },
+    "mde_80": 0.1747,
+    "median_se": 0.0624,
+    "se_range": [
+     0.0528,
+     0.0746
+    ]
+   },
+   "recall_at_fpr_0.10:B_context": {
+    "contrasts": 6,
+    "families": 67,
+    "families_needed": {
+     "0.03": 3619,
+     "0.05": 1303,
+     "0.08": 509
+    },
+    "mde_80": 0.2205,
+    "median_se": 0.0787,
+    "se_range": [
+     0.0441,
+     0.0803
+    ]
+   },
+   "strict_pair_ordering:A_isolated": {
+    "contrasts": 6,
+    "families": 63,
+    "families_needed": {
+     "0.03": 1800,
+     "0.05": 648,
+     "0.08": 254
+    },
+    "mde_80": 0.1603,
+    "median_se": 0.0572,
+    "se_range": [
+     0.0496,
+     0.064
+    ]
+   },
+   "strict_pair_ordering:B_context": {
+    "contrasts": 6,
+    "families": 67,
+    "families_needed": {
+     "0.03": 1782,
+     "0.05": 642,
+     "0.08": 251
+    },
+    "mde_80": 0.1547,
+    "median_se": 0.0552,
+    "se_range": [
+     0.0495,
+     0.0609
+    ]
+   }
+  }
+ },
+ "provenance": {
+  "ess": {
+   "file": "ess.json",
+   "sha256": "affb9339fdb4a879b14a2887ec3453507c3cd023cd2f4642d0ba70504bb2ef1e"
+  },
+  "q_step200": {
+   "file": "q_v8_step200.json",
+   "git": "70fde213944964b391d30fb60fe8780b33abaf89",
+   "result_sha256_verified": true,
+   "sha256": "163a297b0a382330cea33209e9d055f471a947cd8babcb257e27de84d8b77c02"
+  },
+  "validation": {
+   "file": "validation_full.json",
+   "sha256": "788235992655c4463a4e0fcc51b9aed4adc465a7490c953371687887b23526b4"
+  },
+  "validation_historical": {
+   "file": "validation_historical.json",
+   "identical_to_full_comparison": true,
+   "sha256": "4dbaf65d82b9eff90678d62ac1d5baa6551d14347e0951ce3cc4a3bdc4275107"
+  },
+  "validation_v8_arms": {
+   "file": "validation_v8_arms.json",
+   "identical_to_full_comparison": true,
+   "sha256": "5401f2a874bb30b91421a1baee102625f7675d998b8a69266263477067a74b5a"
+  }
+ },
+ "rank_agreement": {
+  "cross_pair_auc:A_isolated": {
+   "arms": 7,
+   "order_ess": [
+    "ornith_e2_step200",
+    "qwen_q1_step346",
+    "qwen_v8_primary",
+    "qwen_v8_control",
+    "qwen_q1_step200",
+    "qwen_v8_control_step200",
+    "qwen_v8_primary_step200"
+   ],
+   "order_validation": [
+    "qwen_v8_primary",
+    "qwen_v8_control",
+    "qwen_v8_primary_step200",
+    "ornith_e2_step200",
+    "qwen_q1_step346",
+    "qwen_q1_step200",
+    "qwen_v8_control_step200"
+   ],
+   "spearman": 0.21428571428571427
+  },
+  "cross_pair_auc:B_context": {
+   "arms": 7,
+   "order_ess": [
+    "qwen_q1_step346",
+    "ornith_e2_step200",
+    "qwen_q1_step200",
+    "qwen_v8_control",
+    "qwen_v8_control_step200",
+    "qwen_v8_primary",
+    "qwen_v8_primary_step200"
+   ],
+   "order_validation": [
+    "qwen_v8_primary",
+    "ornith_e2_step200",
+    "qwen_q1_step200",
+    "qwen_v8_control",
+    "qwen_v8_primary_step200",
+    "qwen_q1_step346",
+    "qwen_v8_control_step200"
+   ],
+   "spearman": -0.03571428571428571
+  },
+  "matched_pair_auc:A_isolated": {
+   "arms": 7,
+   "order_ess": [
+    "qwen_q1_step346",
+    "qwen_v8_control_step200",
+    "qwen_v8_primary",
+    "ornith_e2_step200",
+    "qwen_q1_step200",
+    "qwen_v8_control",
+    "qwen_v8_primary_step200"
+   ],
+   "order_validation": [
+    "ornith_e2_step200",
+    "qwen_q1_step346",
+    "qwen_v8_primary",
+    "qwen_v8_control",
+    "qwen_v8_primary_step200",
+    "qwen_v8_control_step200",
+    "qwen_q1_step200"
+   ],
+   "spearman": 0.18712029714127992
+  },
+  "matched_pair_auc:B_context": {
+   "arms": 7,
+   "order_ess": [
+    "ornith_e2_step200",
+    "qwen_q1_step346",
+    "qwen_v8_control_step200",
+    "qwen_q1_step200",
+    "qwen_v8_primary_step200",
+    "qwen_v8_control",
+    "qwen_v8_primary"
+   ],
+   "order_validation": [
+    "qwen_v8_primary",
+    "qwen_v8_control",
+    "qwen_v8_primary_step200",
+    "qwen_q1_step200",
+    "ornith_e2_step200",
+    "qwen_q1_step346",
+    "qwen_v8_control_step200"
+   ],
+   "spearman": -0.8272727272727273
+  },
+  "pr_auc:A_isolated": {
+   "arms": 7,
+   "order_ess": [
+    "qwen_v8_control",
+    "qwen_v8_primary",
+    "ornith_e2_step200",
+    "qwen_v8_control_step200",
+    "qwen_q1_step200",
+    "qwen_q1_step346",
+    "qwen_v8_primary_step200"
+   ],
+   "order_validation": [
+    "qwen_v8_primary",
+    "qwen_v8_control",
+    "qwen_v8_primary_step200",
+    "ornith_e2_step200",
+    "qwen_q1_step346",
+    "qwen_q1_step200",
+    "qwen_v8_control_step200"
+   ],
+   "spearman": 0.4642857142857143
+  },
+  "pr_auc:B_context": {
+   "arms": 7,
+   "order_ess": [
+    "qwen_v8_control",
+    "qwen_q1_step346",
+    "ornith_e2_step200",
+    "qwen_v8_control_step200",
+    "qwen_q1_step200",
+    "qwen_v8_primary",
+    "qwen_v8_primary_step200"
+   ],
+   "order_validation": [
+    "qwen_v8_primary",
+    "qwen_v8_control",
+    "ornith_e2_step200",
+    "qwen_v8_primary_step200",
+    "qwen_q1_step200",
+    "qwen_v8_control_step200",
+    "qwen_q1_step346"
+   ],
+   "spearman": -0.14285714285714285
+  },
+  "recall_at_fpr_0.10:A_isolated": {
+   "arms": 7,
+   "order_ess": [
+    "qwen_v8_control",
+    "qwen_v8_primary",
+    "qwen_q1_step200",
+    "qwen_v8_primary_step200",
+    "ornith_e2_step200",
+    "qwen_v8_control_step200",
+    "qwen_q1_step346"
+   ],
+   "order_validation": [
+    "qwen_v8_primary_step200",
+    "qwen_q1_step346",
+    "ornith_e2_step200",
+    "qwen_q1_step200",
+    "qwen_v8_control",
+    "qwen_v8_control_step200",
+    "qwen_v8_primary"
+   ],
+   "spearman": -0.40451991747794525
+  },
+  "recall_at_fpr_0.10:B_context": {
+   "arms": 7,
+   "order_ess": [
+    "qwen_q1_step346",
+    "qwen_q1_step200",
+    "qwen_v8_control",
+    "qwen_v8_control_step200",
+    "ornith_e2_step200",
+    "qwen_v8_primary_step200",
+    "qwen_v8_primary"
+   ],
+   "order_validation": [
+    "qwen_v8_primary",
+    "qwen_q1_step200",
+    "qwen_v8_control",
+    "qwen_q1_step346",
+    "qwen_v8_control_step200",
+    "ornith_e2_step200",
+    "qwen_v8_primary_step200"
+   ],
+   "spearman": 0.0909241209316635
+  },
+  "roc_auc:A_isolated": {
+   "arms": 7,
+   "order_ess": [
+    "ornith_e2_step200",
+    "qwen_q1_step346",
+    "qwen_v8_primary",
+    "qwen_q1_step200",
+    "qwen_v8_control",
+    "qwen_v8_control_step200",
+    "qwen_v8_primary_step200"
+   ],
+   "order_validation": [
+    "qwen_v8_primary",
+    "qwen_v8_control",
+    "qwen_v8_primary_step200",
+    "ornith_e2_step200",
+    "qwen_q1_step346",
+    "qwen_q1_step200",
+    "qwen_v8_control_step200"
+   ],
+   "spearman": 0.14414999403128942
+  },
+  "roc_auc:B_context": {
+   "arms": 7,
+   "order_ess": [
+    "qwen_q1_step346",
+    "ornith_e2_step200",
+    "qwen_q1_step200",
+    "qwen_v8_control",
+    "qwen_v8_control_step200",
+    "qwen_v8_primary",
+    "qwen_v8_primary_step200"
+   ],
+   "order_validation": [
+    "qwen_v8_primary",
+    "ornith_e2_step200",
+    "qwen_q1_step200",
+    "qwen_v8_control",
+    "qwen_v8_primary_step200",
+    "qwen_q1_step346",
+    "qwen_v8_control_step200"
+   ],
+   "spearman": -0.03571428571428571
+  },
+  "strict_pair_ordering:A_isolated": {
+   "arms": 7,
+   "order_ess": [
+    "qwen_q1_step346",
+    "ornith_e2_step200",
+    "qwen_v8_control",
+    "qwen_v8_primary_step200",
+    "qwen_v8_primary",
+    "qwen_q1_step200",
+    "qwen_v8_control_step200"
+   ],
+   "order_validation": [
+    "qwen_q1_step200",
+    "ornith_e2_step200",
+    "qwen_q1_step346",
+    "qwen_v8_primary",
+    "qwen_v8_primary_step200",
+    "qwen_v8_control",
+    "qwen_v8_control_step200"
+   ],
+   "spearman": 0.06958374259266012
+  },
+  "strict_pair_ordering:B_context": {
+   "arms": 7,
+   "order_ess": [
+    "qwen_q1_step200",
+    "qwen_q1_step346",
+    "qwen_v8_primary",
+    "qwen_v8_control",
+    "qwen_v8_primary_step200",
+    "ornith_e2_step200",
+    "qwen_v8_control_step200"
+   ],
+   "order_validation": [
+    "qwen_v8_primary",
+    "qwen_v8_primary_step200",
+    "qwen_v8_control",
+    "qwen_q1_step200",
+    "ornith_e2_step200",
+    "qwen_q1_step346",
+    "qwen_v8_control_step200"
+   ],
+   "spearman": 0.2522624895547565
+  }
+ },
+ "score_definitions": {
+  "bootstrap_duplicate_families": {
+   "expected_share_of_cross_pairs": "about 1/families (1.5 % at 67 families, 2.5 % at 40)",
+   "impact": "second order on paired differences; fixed only in the v8.1 evaluator (historical results unchanged)",
+   "issue": "resampled copies of one family are renamed f#k, so a family drawn twice contributes vulnerable/corrected pairs of the same family to the cross-pair statistic"
+  },
+  "cross_pair_auc": {
+   "pairs": "vulnerable x corrected of different families",
+   "score": "logprob(finding) - logprob(no_finding)",
+   "uses_two_way_score": true
+  },
+  "generated_metrics": "parsed decoded replies at each arm's own decoding; not thresholded, not calibrated",
+  "matched_pair_auc": {
+   "pairs": "vulnerable vs corrected of the same family",
+   "score": "logprob(finding) - logprob(no_finding)"
+  },
+  "recall_at_fpr": {
+   "consequence": "the two pre-registered primary metrics rank items by different scores: recall at a fixed FPR also moves with the abstain logit, which v8 training raised",
+   "score": "logprob(finding) - max(logprob(no_finding), logprob(abstain))",
+   "uses_three_way_margin": true
+  }
+ },
+ "step_effects": {
+  "ess:primary_minus_control_same_step:A_isolated": {
+   "final": 0.0016,
+   "step200": -0.0138
+  },
+  "ess:primary_minus_control_same_step:B_context": {
+   "final": -0.0234,
+   "step200": -0.0362
+  },
+  "ess:qwen_v8_control:A_isolated": {
+   "cross_pair_auc": 0.0192,
+   "matched_pair_auc": -0.025,
+   "pr_auc": 0.0398,
+   "recall_at_fpr_0.10": 0.075
+  },
+  "ess:qwen_v8_control:B_context": {
+   "cross_pair_auc": 0.0109,
+   "matched_pair_auc": -0.025,
+   "pr_auc": 0.0188,
+   "recall_at_fpr_0.10": 0.0
+  },
+  "ess:qwen_v8_primary:A_isolated": {
+   "cross_pair_auc": 0.0346,
+   "matched_pair_auc": 0.05,
+   "pr_auc": 0.0752,
+   "recall_at_fpr_0.10": 0.0333
+  },
+  "ess:qwen_v8_primary:B_context": {
+   "cross_pair_auc": 0.0237,
+   "matched_pair_auc": -0.05,
+   "pr_auc": 0.0214,
+   "recall_at_fpr_0.10": -0.025
+  },
+  "validation:primary_minus_control_same_step:A_isolated": {
+   "final": 0.0102,
+   "step200": 0.0655
+  },
+  "validation:primary_minus_control_same_step:B_context": {
+   "final": 0.051,
+   "step200": 0.0539
+  },
+  "validation:qwen_v8_control:A_isolated": {
+   "cross_pair_auc": 0.0678,
+   "matched_pair_auc": 0.0455,
+   "pr_auc": 0.0506,
+   "recall_at_fpr_0.10": 0.0
+  },
+  "validation:qwen_v8_control:B_context": {
+   "cross_pair_auc": 0.0581,
+   "matched_pair_auc": 0.1269,
+   "pr_auc": 0.0566,
+   "recall_at_fpr_0.10": 0.0142
+  },
+  "validation:qwen_v8_primary:A_isolated": {
+   "cross_pair_auc": 0.0126,
+   "matched_pair_auc": 0.0545,
+   "pr_auc": 0.016,
+   "recall_at_fpr_0.10": -0.0268
+  },
+  "validation:qwen_v8_primary:B_context": {
+   "cross_pair_auc": 0.0552,
+   "matched_pair_auc": 0.0896,
+   "pr_auc": 0.0611,
+   "recall_at_fpr_0.10": 0.0597
+  }
+ },
+ "version": "garden-v81-integrity-v1"
+}

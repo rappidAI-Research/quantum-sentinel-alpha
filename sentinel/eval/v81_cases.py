@@ -1,0 +1,285 @@
+"""Garden v8.1 Phase A2: case-level error analysis across all seven evaluated arms (CPU only).
+
+Two steps, because the per-item artifacts exist only on the AWS host:
+
+    python -m sentinel.eval.v81_cases export     # on the host: code-free case matrix from the run artifacts
+    python -m sentinel.eval.v81_cases analyze    # anywhere: error taxonomy from that matrix
+
+`export` reads runs/garden_v8/eval/<cases>/<arm>/<condition>.jsonl (written by `garden_v8_eval run`), checks
+every artifact header against the frozen inputs manifest, joins the private labels and writes
+runs/garden_v8/eval/case_matrix.jsonl plus a manifest with SHA-256. The matrix holds identifiers, labels,
+scores, parsed decisions and numeric item features only: no code, no context, no reply or evidence text,
+so it can leave the host. Incomplete conditions are skipped, never partially exported.
+
+`analyze` derives, per arm and pairwise between arms:
+- error types: false positive, false negative, over-abstention, missed abstention, wrong CWE (exact and
+  MITRE-hierarchy-related), wrong or overly broad localization, unsupported evidence identifiers, invalid output;
+- attribution: discrimination (the family's vulnerable item is not scored above its corrected item) versus
+  calibration (ordered correctly, decided wrongly) versus schema (invalid) versus evaluation logic (a CWE
+  counted wrong that is a MITRE parent/child/sibling of the label; a localization within two lines);
+- consensus items: every arm decides against the label, which flags candidate annotation errors for review;
+- reference-correct/candidate-wrong item sets for every pre-registered comparison, and the reverse.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import random
+from collections import Counter, defaultdict
+from pathlib import Path
+from typing import Any
+
+from sentinel.eval.io import PROJECT_ROOT
+
+VERSION = "garden-v81-cases-v1"
+EVAL_ROOT = PROJECT_ROOT / "runs" / "garden_v8" / "eval"
+MATRIX = EVAL_ROOT / "case_matrix.jsonl"
+MATRIX_MANIFEST = EVAL_ROOT / "case_matrix_manifest.json"
+HIERARCHY = PROJECT_ROOT / "data" / "garden" / "v81" / "cwe_hierarchy.json"
+CASE_SETS = ("v8_validation", "ess")
+CONDITIONS = ("A_isolated", "B_context", "C_context_facts", "D_oracle_context")
+BROAD_SPAN_SHARE = 0.5  # a predicted span covering at least half the function counts as overly broad
+
+
+def _finding_score(lp):
+    return lp["finding"] - lp["no_finding"]
+
+
+def _margin(lp):
+    return lp["finding"] - max(lp["no_finding"], lp["abstain"])
+
+
+def _cwe_relation(pred: str | None, label: str | None, h: dict[str, dict[str, Any]]) -> str:
+    if not pred or not label:
+        return "none"
+    if pred == label:
+        return "exact"
+    pp, lp = set((h.get(pred) or {}).get("parents_1000", [])), set((h.get(label) or {}).get("parents_1000", []))
+    if label in pp:
+        return "child_of_label"
+    if pred in lp:
+        return "parent_of_label"
+    if pp & lp:
+        return "sibling"
+    return "unrelated"
+
+
+def _item_features(item: dict[str, Any]) -> dict[str, Any]:
+    from sentinel.garden.v81 import surface
+
+    f = surface.features(item["code"], item.get("context"))
+    return {"code_lines": int(f["code_lines"]), "guards": int(f["guards"]), "context_chars": int(f["context_chars"]),
+            "has_context": bool(item.get("context"))}
+
+
+def export(arms: tuple[str, ...] | None = None) -> dict[str, Any]:
+    from sentinel.ess import ess1
+    from sentinel.eval import garden_v8_eval as ev
+
+    h = json.loads(HIERARCHY.read_text())["entries"]
+    sources = {"v8_validation": (ev.load_labels(), ev.load_inputs, ev.MANIFEST),
+               "ess": (ess1.load_labels(), ess1.load_inputs, ess1.DATA / "inputs_manifest.json")}
+    rows: dict[tuple[str, str], dict[str, Any]] = {}
+    included: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+    for cases, (labels, loader, manifest) in sources.items():
+        manifest_sha = hashlib.sha256(Path(manifest).read_bytes()).hexdigest()
+        for condition in CONDITIONS:
+            try:
+                items = {i["item_id"]: i for i in loader(condition)}
+            except (OSError, KeyError, ValueError):
+                continue  # condition not part of this case set (or inputs not materialized here)
+            for arm in arms or ev.ARMS:
+                out = ev.ROOT / cases / arm
+                path = out / f"{condition}.jsonl"
+                if not path.is_file() or not (out / "run.json").is_file():
+                    continue
+                header = json.loads((out / "run.json").read_text())
+                if header.get("inputs_manifest_sha256") != manifest_sha:
+                    raise ValueError(f"{out}/run.json is bound to other inputs than the frozen manifest")
+                done = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+                if {r["item_id"] for r in done} != set(items):
+                    continue  # incomplete: never exported partially
+                included[cases][condition].append(arm)
+                for r in done:
+                    key = (cases, r["item_id"])
+                    if key not in rows:
+                        lab, item = labels[r["item_id"]], items[r["item_id"]]
+                        spans = lab.get("localization") or []
+                        rows[key] = {"cases": cases, "item_id": r["item_id"], "condition": condition,
+                                     "family_id": lab["family_id"], "expected": lab["decision"],
+                                     "language": lab["language"].lower(), "tier": lab.get("tier"),
+                                     "label_cwe": lab.get("cwe"), "label_cwe_abstraction": (h.get(lab.get("cwe") or "") or {}).get("abstraction"),
+                                     "localization": spans, **_item_features(item), "arms": {}}
+                    lp = r["logprob"]
+                    lines = rows[key]["code_lines"]
+                    pred_span = (r.get("start_line"), r.get("end_line"))
+                    loc_ok = loc_near = None
+                    if r["decision"] == "finding" and rows[key]["expected"] == "finding" and pred_span[0] is not None:
+                        loc_ok = any(pred_span[0] <= b and a <= pred_span[1] for a, b in rows[key]["localization"])
+                        loc_near = any(pred_span[0] - 2 <= b and a <= pred_span[1] + 2 for a, b in rows[key]["localization"])
+                    claims = ess1.unsupported_claims(r.get("evidence"), item["code"] + "\n" + (item.get("context") or ""))
+                    rows[key]["arms"][arm] = {
+                        "finding_score": round(_finding_score(lp), 5), "margin": round(_margin(lp), 5),
+                        "argmax": max(lp, key=lp.get), "decision": r["decision"], "cwe": r.get("cwe"),
+                        "cwe_relation": _cwe_relation(r.get("cwe"), rows[key]["label_cwe"], h)
+                        if r["decision"] == "finding" and rows[key]["expected"] == "finding" else None,
+                        "start_line": pred_span[0], "end_line": pred_span[1], "loc_ok": loc_ok, "loc_within_2": loc_near,
+                        "span_share": round((pred_span[1] - pred_span[0] + 1) / lines, 4)
+                        if pred_span[0] is not None and pred_span[1] is not None and lines else None,
+                        "identifiers_checked": claims["checked"], "identifiers_unsupported": claims["unsupported"]}
+    text = "".join(json.dumps(rows[k], sort_keys=True) + "\n" for k in sorted(rows))
+    MATRIX.write_text(text)
+    manifest = {"version": VERSION, "rows": len(rows), "sha256": hashlib.sha256(text.encode()).hexdigest(),
+                "included": {c: dict(v) for c, v in included.items()},
+                "contains": "identifiers, labels, scores, parsed decisions, numeric item features; no code, context or reply text"}
+    MATRIX_MANIFEST.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
+    return manifest
+
+
+# ---------------------------------------------------------------------------------------------
+# Analysis
+# ---------------------------------------------------------------------------------------------
+def load_matrix(path: Path = MATRIX, manifest: Path = MATRIX_MANIFEST) -> list[dict[str, Any]]:
+    text = path.read_text()
+    meta = json.loads(manifest.read_text())
+    if hashlib.sha256(text.encode()).hexdigest() != meta["sha256"]:
+        raise ValueError("the case matrix differs from its manifest")
+    return [json.loads(l) for l in text.splitlines() if l.strip()]
+
+
+def error_types(row: dict[str, Any], a: dict[str, Any]) -> list[str]:
+    exp, dec = row["expected"], a["decision"]
+    out = []
+    if dec == "invalid":
+        return ["invalid_output"]
+    if exp == "no_finding" and dec == "finding":
+        out.append("false_positive")
+    if exp == "finding" and dec == "no_finding":
+        out.append("false_negative")
+    if exp in ("finding", "no_finding") and dec == "abstain":
+        out.append("over_abstention")
+    if exp == "abstain" and dec != "abstain":
+        out.append("missed_abstention")
+    if exp == "finding" and dec == "finding":
+        rel = a.get("cwe_relation")
+        if rel not in ("exact", None):
+            out.append("cwe_related_not_exact" if rel in ("child_of_label", "parent_of_label", "sibling") else "cwe_wrong")
+        if a.get("loc_ok") is False:
+            out.append("localization_within_2_lines" if a.get("loc_within_2") else "localization_wrong")
+        elif a.get("span_share") is not None and a["span_share"] >= BROAD_SPAN_SHARE:
+            out.append("localization_too_broad")
+    if a.get("identifiers_unsupported"):
+        out.append("unsupported_identifier")
+    return out
+
+
+def attribution(rows: list[dict[str, Any]], arm: str) -> Counter:
+    """Decision errors on vulnerable/corrected items split into discrimination versus calibration."""
+    by_family: dict[tuple, dict[str, dict]] = defaultdict(dict)
+    for r in rows:
+        if arm in r["arms"] and r["expected"] in ("finding", "no_finding"):
+            by_family[(r["cases"], r["condition"], r["family_id"])][r["expected"]] = r
+    out = Counter()
+    for fam in by_family.values():
+        if "finding" not in fam or "no_finding" not in fam:
+            continue
+        v, c = fam["finding"]["arms"][arm], fam["no_finding"]["arms"][arm]
+        ordered = v["finding_score"] > c["finding_score"]
+        for row, wrong in ((fam["finding"], v["decision"] != "finding"), (fam["no_finding"], c["decision"] == "finding")):
+            if row["arms"][arm]["decision"] == "invalid":
+                out["schema"] += 1
+            elif wrong:
+                out["calibration" if ordered else "discrimination"] += 1
+    return out
+
+
+def _bootstrap_share(flags: list[tuple[str, bool]], reps: int = 1000, seed: int = 20261211) -> list[float] | None:
+    fams = sorted({f for f, _ in flags})
+    if len(fams) < 5:
+        return None
+    by = defaultdict(list)
+    for f, x in flags:
+        by[f].append(x)
+    rng, vals = random.Random(seed), []
+    for _ in range(reps):
+        sample = [x for f in (rng.choice(fams) for _ in fams) for x in by[f]]
+        vals.append(sum(sample) / len(sample))
+    vals.sort()
+    return [round(vals[int(0.025 * reps)], 4), round(vals[int(0.975 * reps) - 1], 4)]
+
+
+def analyze(rows: list[dict[str, Any]], comparisons=None) -> dict[str, Any]:
+    from sentinel.eval.garden_v8_eval import COMPARISONS
+
+    arms = sorted({a for r in rows for a in r["arms"]})
+    result: dict[str, Any] = {"version": VERSION, "items": len(rows), "arms": {}, "pairwise": {}, "consensus": {}}
+    for arm in arms:
+        sub = [r for r in rows if arm in r["arms"]]
+        types = Counter(t for r in sub for t in error_types(r, r["arms"][arm]))
+        shares = {}
+        for t in ("false_positive", "false_negative", "over_abstention", "missed_abstention", "invalid_output"):
+            denom = {"false_positive": "no_finding", "false_negative": "finding", "missed_abstention": "abstain"}.get(t)
+            pool = [r for r in sub if denom is None or r["expected"] == denom]
+            if t == "over_abstention":
+                pool = [r for r in sub if r["expected"] in ("finding", "no_finding")]
+            flags = [(r["family_id"], t in error_types(r, r["arms"][arm])) for r in pool]
+            shares[t] = {"rate": round(sum(x for _, x in flags) / len(flags), 4) if flags else None,
+                         "ci95": _bootstrap_share(flags)}
+        strata = defaultdict(Counter)
+        for r in sub:
+            if r["expected"] not in ("finding", "no_finding"):
+                continue
+            wrong = r["arms"][arm]["decision"] != r["expected"]
+            keys = [("tier", r.get("tier")), ("language", r["language"]), ("has_context", r["has_context"]),
+                    ("condition", r["condition"]), ("length_quartile", min(3, r["code_lines"] // 25))]
+            if r["expected"] == "finding":
+                keys.append(("positive_cwe_abstraction", r.get("label_cwe_abstraction")))
+            for key, value in keys:
+                strata[f"{key}={value}"]["n"] += 1
+                strata[f"{key}={value}"]["wrong"] += wrong
+        result["arms"][arm] = {"items": len(sub), "error_types": dict(types), "rates": shares,
+                               "attribution": dict(attribution(sub, arm)),
+                               "decision_error_rate_by_stratum": {k: round(v["wrong"] / v["n"], 4) for k, v in sorted(strata.items())}}
+    for cand, ref in comparisons or COMPARISONS:
+        if cand not in arms or ref not in arms:
+            continue
+        both = [r for r in rows if cand in r["arms"] and ref in r["arms"]]
+        gained = [r["item_id"] for r in both if r["arms"][cand]["decision"] == r["expected"] != r["arms"][ref]["decision"]]
+        lost = [r["item_id"] for r in both if r["arms"][ref]["decision"] == r["expected"] != r["arms"][cand]["decision"]]
+        result["pairwise"][f"{cand} - {ref}"] = {"items": len(both), "candidate_right_reference_wrong": len(gained),
+                                                  "reference_right_candidate_wrong": len(lost),
+                                                  "sign_test_items": len(gained) + len(lost),
+                                                  "lost_items": sorted(lost), "gained_items": sorted(gained)}
+    for r in rows:
+        decs = [a["decision"] for a in r["arms"].values()]
+        if len(decs) >= 5 and all(d != r["expected"] and d != "invalid" for d in decs):
+            result["consensus"].setdefault(r["cases"], []).append(
+                {"item_id": r["item_id"], "family_id": r["family_id"], "expected": r["expected"],
+                 "decisions": dict(Counter(decs)), "condition": r["condition"]})
+    result["consensus_counts"] = {k: len(v) for k, v in result["consensus"].items()}
+    return result
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m sentinel.eval.v81_cases")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("export", help="on the evaluation host: code-free case matrix from the run artifacts")
+    a = sub.add_parser("analyze", help="error taxonomy from an exported case matrix")
+    a.add_argument("--matrix", type=Path, default=MATRIX)
+    a.add_argument("--manifest", type=Path, default=MATRIX_MANIFEST)
+    a.add_argument("--out", type=Path)
+    args = parser.parse_args(argv)
+    if args.command == "export":
+        print(json.dumps(export(), indent=1, sort_keys=True))
+        return 0
+    result = analyze(load_matrix(args.matrix, args.manifest))
+    text = json.dumps(result, indent=1, sort_keys=True) + "\n"
+    if args.out:
+        args.out.write_text(text)
+    print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

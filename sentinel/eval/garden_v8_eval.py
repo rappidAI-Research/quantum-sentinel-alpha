@@ -34,6 +34,7 @@ INPUTS = ROOT / "inputs"
 LABELS = ROOT / "labels.jsonl"
 MANIFEST = PROJECT_ROOT / "data" / "garden" / "v8" / "eval_inputs_manifest.json"
 CONDITIONS = ("A_isolated", "B_context")
+CD_CONDITIONS = ("C_context_facts", "D_oracle_context")  # ESS only (Garden v8.1 A5 diagnostic)
 SALT = "gv8-eval-items-v1"
 APPROVAL = "GARDEN_V8_EVAL_APPROVED"
 V8_ARMS = {"qwen_v8_primary": ("primary", "final"), "qwen_v8_control": ("control", "final"),
@@ -212,9 +213,15 @@ def run(arm: str, cases: str = "v8_validation", log=print) -> Path:
         raise SystemExit(f"Garden v8 GPU evaluation needs {APPROVAL}=1 (separate approval)")
     from sentinel.ess import ess1
 
-    if cases == "ess":
+    if cases in ("ess", "ess_cd"):
         if os.environ.get(ess1.APPROVAL) != "1":
             raise SystemExit(f"the ESS corpus also needs {ess1.APPROVAL}=1")
+        if cases == "ess_cd":
+            # Garden v8.1 A5 diagnostic: the facts (C) and oracle (D) conditions in the SAME artifact directory and
+            # header as the completed A/B run, so A/B rows are reused and never recomputed; an ESS-1 run of a
+            # historical arm with an identical header supplies complete C/D files without any GPU work.
+            reuse_ess1_cd(arm, log=log)
+            return ess1.run_arm(arm, CD_CONDITIONS, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ARMS)
         # conditions A and B only: v8 trains neither the facts condition (C) nor the oracle diagnostic (D)
         return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ARMS)
     return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "v8_validation", loader=load_inputs,
@@ -237,8 +244,8 @@ def _rows(out: Path, condition: str, labels: dict[str, dict[str, Any]], expected
 def report(cases: str = "v8_validation") -> dict[str, Any]:
     from sentinel.ess import ess1
 
-    if cases == "ess":
-        labels, conditions = ess1.load_labels(), CONDITIONS
+    if cases in ("ess", "ess_cd"):
+        labels, conditions = ess1.load_labels(), CONDITIONS + (CD_CONDITIONS if cases == "ess_cd" else ())
         loader = lambda c: ess1.load_inputs(c)  # noqa: E731
     else:
         labels, conditions, loader = load_labels(), CONDITIONS, load_inputs
@@ -247,7 +254,7 @@ def report(cases: str = "v8_validation") -> dict[str, Any]:
                               "comparisons": {}}
     scored: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(dict)
     for arm in ARMS:
-        out = ROOT / cases / arm
+        out = ROOT / ("ess" if cases == "ess_cd" else cases) / arm
         if not (out / "run.json").is_file():
             continue
         entry: dict[str, Any] = {"scores": {}, "generated": {}}
@@ -262,6 +269,8 @@ def report(cases: str = "v8_validation") -> dict[str, Any]:
                 [{**r, "family": labels[r["item_id"]]["family_id"], "expected": labels[r["item_id"]]["decision"],
                   "visible": visible[condition][r["item_id"]]} for r in rows], labels)
         result["arms"][arm] = entry
+    if cases == "ess_cd":
+        result["context_utility"] = {arm: context_utility(by) for arm, by in scored.items()}
     for candidate, reference in COMPARISONS:
         for condition in conditions:
             if condition in scored.get(candidate, {}) and condition in scored.get(reference, {}):
@@ -269,6 +278,44 @@ def report(cases: str = "v8_validation") -> dict[str, Any]:
                 result["comparisons"].setdefault(f"{candidate} - {reference}", {})[condition] = [
                     ess1.contrast(both, reference, candidate, metric) for metric in METRICS]
     return result
+
+
+def reuse_ess1_cd(arm: str, log=print) -> list[str]:
+    """Copy complete ESS-1 C/D files of a historical arm when its ESS-1 header equals this arm's ESS header
+    (same model, revision, adapter checksum, prompt, decision tokens, inputs manifest and decoding). Never
+    overwrites an existing file and never copies an incomplete one."""
+    from sentinel.ess import ess1
+
+    src, dst = ess1.OUT / arm, ROOT / "ess" / arm
+    if not (src / "run.json").is_file() or not (dst / "run.json").is_file():
+        return []
+    if json.loads((src / "run.json").read_text()) != json.loads((dst / "run.json").read_text()):
+        log(f"[ess_cd] {arm}: the ESS-1 artifacts belong to another configuration; not reused")
+        return []
+    copied = []
+    for condition in CD_CONDITIONS:
+        source, target = src / f"{condition}.jsonl", dst / f"{condition}.jsonl"
+        if target.exists() or not source.is_file():
+            continue
+        expected = {i["item_id"] for i in ess1.load_inputs(condition)}
+        rows = [json.loads(l) for l in source.read_text().splitlines() if l.strip()]
+        if {r["item_id"] for r in rows} == expected and len(rows) == len(expected):
+            target.write_text(source.read_text())
+            copied.append(condition)
+            log(f"[ess_cd] {arm} {condition}: reused the identical ESS-1 artifact")
+    return copied
+
+
+def context_utility(rows: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    """Per arm: paired family-cluster contrasts between conditions (B - A, C - B, D - B) on the ESS corpus.
+    D (oracle) is a diagnostic upper reference for context, never a realistic production condition."""
+    from sentinel.ess import ess1
+
+    out = {}
+    for a, b in (("A_isolated", "B_context"), ("B_context", "C_context_facts"), ("B_context", "D_oracle_context")):
+        if a in rows and b in rows:
+            out[f"{b} - {a}"] = [ess1.contrast(rows, a, b, m) for m in ("cross_pair_auc", "recall_at_fpr_0.10", "matched_pair_auc")]
+    return out
 
 
 DEFAULT_HOURS, CEILING_HOURS, HOURLY_USD = 1.5, 3.0, 1.861
@@ -282,7 +329,7 @@ def completion(arm: str) -> dict[str, dict[str, str]]:
     out: dict[str, dict[str, str]] = {}
     for cases, loader in (("v8_validation", load_inputs), ("ess", ess1.load_inputs)):
         status = {}
-        for condition in CONDITIONS:
+        for condition in CONDITIONS + (CD_CONDITIONS if cases == "ess" else ()):
             try:
                 expected = {i["item_id"] for i in loader(condition)}
             except (OSError, ValueError, KeyError) as exc:
@@ -337,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("run", "_worker"):
         r = sub.add_parser(name)
         r.add_argument("--arm", required=True, choices=ARMS)
-        r.add_argument("--cases", choices=("v8_validation", "ess"), default="v8_validation")
+        r.add_argument("--cases", choices=("v8_validation", "ess", "ess_cd"), default="v8_validation")
         r.add_argument("--max-hours", type=float, default=DEFAULT_HOURS)
         r.add_argument("--hourly-usd", type=float, default=HOURLY_USD)
         r.add_argument("--seconds", type=float)
@@ -345,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="CPU, read only: resolve every arm's checkpoint and model identity")
     c.add_argument("--arm", action="append", choices=ARMS)
     p = sub.add_parser("report")
-    p.add_argument("--cases", choices=("v8_validation", "ess"), default="v8_validation")
+    p.add_argument("--cases", choices=("v8_validation", "ess", "ess_cd"), default="v8_validation")
     args = parser.parse_args(argv)
     if args.command == "materialize":
         print(json.dumps(materialize(write_manifest=args.write_manifest), indent=1))
