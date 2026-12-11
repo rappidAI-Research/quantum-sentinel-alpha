@@ -1,27 +1,49 @@
 {
- "cwe_refined_families": 4,
- "cwe_refinements": {
-  "CWE-77->CWE-78": 4
+ "export_manifest_sha256": "f8ff688091af19fa3e58027cb1fade529f0a55389deafd0187154d3a77f50d9a",
+ "gates": {
+  "evidence_regrounded": 0
  },
- "export_manifest_sha256": "690f45628a3b03f77b963a4110adb9096dfb639b4ad438a1cf7cdb2950147302",
- "hard_negative_units": 15,
+ "new_family_selection": {
+  "kept": 61
+ },
+ "property_scoped_negatives": "excluded from the detection SFT (verified ones: data/garden/v81/negatives_summary.json)",
+ "quarantined": {
+  "records": 0,
+  "unpaired_partners": 0
+ },
  "train_detection_by_decision": {
-  "abstain": 717,
-  "finding": 1330,
-  "no_finding": 1361
+  "abstain": 781,
+  "finding": 1430,
+  "no_finding": 1431
  },
  "train_detection_by_source": {
   "garden-approved-go": 917,
   "garden-approved-npm": 1285,
   "garden-approved-pypi": 1012,
-  "garden-v81-mined-negative": 30,
+  "garden-v81-osv-go": 122,
+  "garden-v81-osv-npm": 60,
+  "garden-v81-osv-pypi": 82,
   "patcheval-verified": 164
  },
- "train_families": 721,
- "train_records": {
-  "detection": 3408,
-  "semantic": 3378
+ "train_families": 782,
+ "train_families_by_language": {
+  "go": 224,
+  "javascript": 194,
+  "python": 243,
+  "typescript": 121
  },
+ "train_families_by_tier": {
+  "A": 106,
+  "B": 274,
+  "C": 402
+ },
+ "train_families_new": 61,
+ "train_families_v8": 721,
+ "train_records": {
+  "detection": 3642,
+  "semantic": 3642
+ },
+ "train_repositories": 539,
  "validation_records": 616,
- "version": "sentinel-garden-v81"
+ "version": "sentinel-garden-v81-beta"
 }

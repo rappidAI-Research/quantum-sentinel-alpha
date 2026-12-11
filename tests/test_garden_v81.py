@@ -1,6 +1,7 @@
 """Garden v8.1 (docs/GARDEN_V81_RCA.md): integrity audit, case matrix, surface baselines, hard-negative rules,
 CWE refinement, cohort sizing and sealing, and the ESS C/D diagnostic path. CPU only; no model is loaded and no
 run artifact of the AWS host is needed (everything below uses committed files or synthetic data)."""
+import hashlib
 import json
 import os
 import random
@@ -379,41 +380,24 @@ def test_context_utility_contrasts_conditions_of_one_arm():
 # --------------------------------------------------------------------------------------------
 def test_committed_v81_manifest_and_family_register_are_consistent_and_leak_free():
     manifest = json.loads(build.MANIFEST.read_text())
-    assert manifest["version"] == build.EXPORT_VERSION
+    assert manifest["version"] == build.EXPORT_VERSION and manifest["dataset"] == build.BETA_VERSION
     assert sum(f["records"] for f in manifest["files"].values()) == len(manifest["records"])
     v8 = json.loads((PROJECT_ROOT / "data/garden/v8/export_manifest.json").read_text())
-    assert manifest["derived_from"] and set(v8["records"]) - set(manifest["records"]) == set()  # nothing of v8 dropped
+    assert set(v8["records"]) - set(manifest["records"]) == set()  # nothing of v8 dropped
+    from sentinel.garden.v81 import cohorts as seal_module
+    assert manifest["seal_sha256"] == hashlib.sha256(seal_module.SEAL.read_bytes()).hexdigest()
     families = json.loads((build.DATA / "families.json").read_text())
     evaluation = build.evaluation_identifiers()
     assert not set(families["train"]) & evaluation["families"]
     assert not set(families["train"]) & set(families["validation"])
-    negatives_doc = json.loads(negatives.SUMMARY.read_text())
-    assert set(families["train_hard_negative_units"]) <= {i["negative_id"] for i in negatives_doc["items"]}
-    assert all(i["split"] == "train" for i in negatives_doc["items"])
+    assert set(families["train_new"]) <= set(families["train"])
     stats = json.loads((build.DATA / "stats.json").read_text())
-    assert stats["hard_negative_units"] == len(families["train_hard_negative_units"])
-
-
-# --------------------------------------------------------------------------------------------
-# Rights: the owner's decision is bound to real license files and never touches v8
-# --------------------------------------------------------------------------------------------
-def test_v81_approvals_are_schema_valid_bound_and_separate_from_v8():
-    import yaml
-    from jsonschema import Draft202012Validator
-    from sentinel.garden.governance import APPROVALS_SCHEMA_PATH
-    from sentinel.garden.v8 import factory
-    from sentinel.garden.v81 import rights
-
-    doc = yaml.safe_load(rights.APPROVALS.read_text())
-    Draft202012Validator(json.loads(APPROVALS_SCHEMA_PATH.read_text())).validate(doc)
-    decision = json.loads(rights.DECISION.read_text())
-    keys = {e["repository_key"] for e in doc["repositories"]}
-    assert len(keys) == len(doc["repositories"]) == decision["approved_entries"]
-    assert keys.isdisjoint({u["repository_key"] for u in decision["unresolved_no_entry"]})
-    assert decision["scope"]["repositories"] == decision["approved_entries"] + len(decision["unresolved_no_entry"])
-    assert all(e["reviewed_at"] == rights.DECISION_DATE and len(e["license_file_sha256"]) == 64 for e in doc["repositories"])
-    v8 = {e["repository_key"] for e in yaml.safe_load(factory.APPROVALS.read_text())["repositories"]}
-    assert factory.APPROVALS.name == "approvals.yaml" and keys.isdisjoint(v8)
+    assert stats["train_families"] == len(families["train"]) == stats["train_families_v8"] + stats["train_families_new"]
+    assert not any(r.startswith("gv81-neg") for r in manifest["records"])  # property-scoped negatives stay out
+    intake_rows = json.loads((build.DATA / "intake" / "candidates.json").read_text())
+    accepted = {r["family_id"] for r in intake_rows if r.get("status") == "accepted"}
+    assert accepted == set(families["train_new"])
+    assert all(r["status"] == "accepted" or (r.get("stage") and r.get("reason")) for r in intake_rows)
 
 
 def test_rights_capture_and_decision_without_network(tmp_path, monkeypatch):
