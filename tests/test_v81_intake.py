@@ -39,7 +39,7 @@ def test_discovery_keeps_only_new_approved_train_bucket_advisories_before_the_cu
 
 
 def _family(fid, advisory, code, *, status="built", pool="approved", split="train", tier="B"):
-    return {"family_id": fid, "status": status, "reason": None if status == "built" else "build_error:X",
+    return {"family_id": fid, "repository_key": f"o/{fid}", "status": status, "reason": None if status == "built" else "build_error:X",
             "rights": {"pool": pool, "reason": None if pool == "approved" else "repository_not_owner_approved"},
             "split": split, "tier": tier, "advisories": [advisory], "language": "python",
             "records": [{"task": "detection", "variant": "vulnerable", "messages": [{}, {"content": f"Language: Python\nCode:\n{code}"}]}]}
@@ -107,3 +107,16 @@ def test_compatibility_verdict_ignores_only_the_documented_differences():
     committed = json.loads(v81_compat.OUT.read_text())
     assert committed["cpu_verdict"].startswith("compatible")
     assert {k for k, v in committed["identical_between_foundations"].items() if not v} <= {"chat_template_sha256", "weight_dtypes"}
+
+
+def test_repository_caps_are_deterministic_and_label_blind(monkeypatch):
+    cands = [{"candidate_id": f"npm:GHSA-{i}", "repository_key": "o/big" if i < 50 else f"o/r{i}"} for i in range(60)]
+    rank = intake.repository_rank(cands)
+    assert rank == intake.repository_rank(list(reversed(cands)))
+    assert sum(rank[c["candidate_id"]] < intake.MAX_PROCESSED_PER_REPOSITORY for c in cands if c["repository_key"] == "o/big") == 40
+    monkeypatch.setattr(intake, "MAX_ACCEPTED_PER_REPOSITORY", 2)
+    built = [{**_family(f"f{i}", f"GHSA-{i}", f"def g{i}(a{i}):\n    return os.system('x' + a{i} * {i})\n"), "repository_key": "o/big"}
+             for i in range(4)]
+    verdicts = intake.qualify(built, [])
+    assert [v["status"] for _, v in sorted(verdicts.items())] == ["accepted", "accepted", "rejected", "rejected"]
+    assert {v.get("reason") for v in verdicts.values()} == {None, "repository_family_cap"}

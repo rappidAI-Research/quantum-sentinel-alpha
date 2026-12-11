@@ -47,6 +47,21 @@ RUNS = PROJECT_ROOT / "runs" / "garden_v81" / "intake"
 DATA = PROJECT_ROOT / "data" / "garden" / "v81" / "intake"
 MIN_FREE_BYTES = 6_000_000_000
 MAX_FUNCTIONS, MIN_LINES, MAX_LINES = 3, 4, 150
+# Diversity caps (decided 2026-12-11 after the first full run: 413 of the 516 candidates come from one repository).
+# v8's largest repository contributes 12 families; the Beta keeps that ceiling so no single project dominates.
+MAX_PROCESSED_PER_REPOSITORY, MAX_ACCEPTED_PER_REPOSITORY = 40, 12
+
+
+def repository_rank(candidates: list[dict[str, Any]]) -> dict[str, int]:
+    """Deterministic, label-blind order of the candidates within each repository (salted SHA-256)."""
+    by_repo: dict[str, list[str]] = defaultdict(list)
+    for c in candidates:
+        by_repo[c["repository_key"]].append(c["candidate_id"])
+    rank = {}
+    for ids in by_repo.values():
+        for i, cid in enumerate(sorted(ids, key=lambda x: hashlib.sha256(f"gv81-intake-rank:{x}".encode()).hexdigest())):
+            rank[cid] = i
+    return rank
 ECOSYSTEM_LANGUAGES = {"Go": ("go",), "npm": ("javascript", "typescript"), "PyPI": ("python",)}
 TEST_PATH = __import__("re").compile(r"(^|/)(tests?|__tests__|spec|specs|testing|testdata|fixtures?|examples?|docs?)/|"
                                      r"(_test\.go|\.test\.[cm]?[jt]sx?|\.spec\.[cm]?[jt]sx?|(^|/)test_[^/]*\.py|_test\.py)$")
@@ -174,7 +189,15 @@ def acquire_candidate(c: dict[str, Any]) -> dict[str, Any]:
     for fix in c["commits"]:
         attempt: dict[str, Any] = {"fix": fix}
         try:
-            gitdir = regress.fetch(c["repository_key"], fix)
+            try:
+                gitdir = regress.fetch(c["repository_key"], fix)
+            except RuntimeError as exc:
+                if "exceeds the limit" not in str(exc):
+                    raise
+                # the shared shallow cache accumulates every fetched commit of a repository: start a fresh one
+                shutil.rmtree(regress.GIT_CACHE / c["repository_key"].replace("/", "__"), ignore_errors=True)
+                attempt["cache_reset"] = True
+                gitdir = regress.fetch(c["repository_key"], fix)
             parents = regress._git(gitdir, "rev-list", "--parents", "-n", "1", fix).stdout.decode().split()
             if len(parents) < 2:
                 attempt["reason"] = "root_commit_without_parent"
@@ -280,6 +303,7 @@ def qualify(built: list[dict[str, Any]], refs: list[tuple[str, set[int]]]) -> di
     out: dict[str, dict[str, Any]] = {}
     seen_advisory: set[str] = set()
     accepted_shingles: list[tuple[str, set[int]]] = []
+    per_repository: Counter = Counter()
     for f in sorted(built, key=lambda f: f["family_id"]):
         if f.get("status") != "built":
             out[f["family_id"]] = {"status": "rejected", "stage": "build", "reason": f.get("reason")}
@@ -302,6 +326,10 @@ def qualify(built: list[dict[str, Any]], refs: list[tuple[str, set[int]]]) -> di
             out[f["family_id"]] = {"status": "rejected", "stage": "dedup",
                                    "reason": "near_duplicate_of_evaluation_item" if dup == "evaluation" else "near_duplicate_of_existing_family"}
             continue
+        if per_repository[f["repository_key"]] >= MAX_ACCEPTED_PER_REPOSITORY:
+            out[f["family_id"]] = {"status": "rejected", "stage": "diversity_cap", "reason": "repository_family_cap"}
+            continue
+        per_repository[f["repository_key"]] += 1
         seen_advisory |= set(f["advisories"])
         accepted_shingles.append((f["family_id"], sh))
         out[f["family_id"]] = {"status": "accepted", "tier": f["tier"]}
@@ -312,9 +340,13 @@ def run(osv_dir: Path, workers: int = 4, limit: int | None = None, second_wave: 
     from sentinel.garden.v8 import factory
     from sentinel.ess.patcheval import SourceError
 
-    candidates = discover(osv_dir, second_wave)[:limit]
+    discovered = discover(osv_dir, second_wave)[:limit]
+    rank = repository_rank(discovered)
+    capped = [c for c in discovered if rank[c["candidate_id"]] >= MAX_PROCESSED_PER_REPOSITORY]
+    candidates = [c for c in discovered if rank[c["candidate_id"]] < MAX_PROCESSED_PER_REPOSITORY]
     stages: dict[str, Counter] = defaultdict(Counter)
-    stages["discover"]["candidates"] = len(candidates)
+    stages["discover"]["candidates"] = len(discovered)
+    stages["diversity_cap"]["repository_candidate_cap"] = len(capped)
     lock = threading.Lock()
     by_repo: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for c in candidates:
@@ -337,7 +369,8 @@ def run(osv_dir: Path, workers: int = 4, limit: int | None = None, second_wave: 
     except SourceError:
         names = factory.mitre_cwe_names()
     built = []
-    rows = []
+    rows = [{"candidate_id": c["candidate_id"], "status": "rejected", "stage": "diversity_cap",
+             "reason": "repository_candidate_cap"} for c in capped]
     for c in candidates:
         a = acquired[c["candidate_id"]]
         if a.get("status") != "localized":
