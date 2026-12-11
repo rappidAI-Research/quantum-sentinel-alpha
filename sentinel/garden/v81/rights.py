@@ -159,8 +159,92 @@ def run(osv_dir: Path, workers: int = 8) -> dict[str, Any]:
     return {k: v for k, v in summary.items() if k != "repositories"}
 
 
+# ---------------------------------------------------------------------------------------------
+# Second owner decision (2026-12-11, after the review package): confirm the second wave with two exclusions
+# ---------------------------------------------------------------------------------------------
+CONFIRMATION = DATA / "rights" / f"owner_confirmation_second_wave_{DECISION_DATE}.json"
+CONFIRMATION_STATEMENT = ("Ich bestätige die zweite Welle wieder komplett. Ich habe alles geprüft. Wir machen es wie vorher. "
+                          "Trag alles ein. Mach es. Die 7 mit nicht erkannter Lizenz lässt du raus. Und die 10 anderen, "
+                          "wo die Lizenzdatei sich ändert, lässt du auch raus.")
+CONFIRMATION_TEXT = ("Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): "
+                     "the second wave is confirmed as before")
+EXCLUSION_REASONS = {"unrecognized_license": "the license text was not recognized",
+                     "license_file_differs_between_fix_commits": "the license file differs between the fix commits"}
+
+
+def exclusions(decision: dict[str, Any]) -> dict[str, list[str]]:
+    """The two groups the owner excluded, derived from the recorded first decision (not from free text)."""
+    return {"unrecognized_license": sorted(n["repository_key"] for n in decision["repositories"] if n["category"] == "unknown"),
+            "license_file_differs_between_fix_commits": sorted(decision["license_file_differs_between_fix_commits"])}
+
+
+def confirm_second_wave(*, approvals: Path | None = None, decision_path: Path | None = None,
+                        confirmation: Path | None = None) -> dict[str, Any]:
+    """Apply the owner's second decision: approved entries stay approved (noted as confirmed); the excluded groups
+    become `blocked` (schema default-deny). Applied once: refuses if the approvals changed since the first decision,
+    and reports `already_applied` when its own result is in place."""
+    from sentinel.garden.governance import APPROVALS_SCHEMA_PATH
+    from jsonschema import Draft202012Validator
+
+    approvals, decision_path = approvals or APPROVALS, decision_path or DECISION
+    confirmation = confirmation or CONFIRMATION
+    current = hashlib.sha256(approvals.read_bytes()).hexdigest()
+    if confirmation.is_file():
+        done = json.loads(confirmation.read_text())
+        if done.get("approvals_sha256_after") == current:
+            return {"status": "already_applied", "approvals_sha256": current}
+        raise SystemExit(f"{confirmation} exists but the approvals changed afterwards; refusing to apply twice")
+    decision = json.loads(decision_path.read_text())
+    if decision["approvals_sha256"] != current:
+        raise SystemExit("the approvals changed since the recorded first decision; refusing")
+    groups = exclusions(decision)
+    excluded = {repo: [g for g, repos in groups.items() if repo in repos] for repo in set().union(*groups.values())}
+    document = yaml.safe_load(approvals.read_text())
+    blocked, confirmed = [], []
+    for entry in document["repositories"]:
+        repo = entry["repository_key"]
+        if repo in excluded:
+            entry["decision"], entry["terms_status"] = "blocked", "blocked"
+            entry["notes"] += (f" {CONFIRMATION_TEXT}, except this repository: excluded by the owner because "
+                               + " and ".join(EXCLUSION_REASONS[g] for g in excluded[repo]) + ".")
+            blocked.append(repo)
+        else:
+            entry["notes"] += f" {CONFIRMATION_TEXT}; this repository stays approved."
+            confirmed.append(repo)
+    Draft202012Validator(json.loads(APPROVALS_SCHEMA_PATH.read_text())).validate(document)
+    missing = sorted(set(excluded) - set(blocked))
+    if missing:
+        raise SystemExit(f"excluded repositories without an approval entry: {missing}")
+    header = "".join(line + "\n" for line in approvals.read_text().splitlines() if line.startswith("#"))
+    tmp = approvals.with_suffix(".tmp")
+    tmp.write_text(header + yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=120))
+    tmp.replace(approvals)
+    notes = {n["repository_key"]: n for n in decision["repositories"]}
+    summary = {"version": VERSION, "decided_by": "project owner", "date": DECISION_DATE,
+               "statement": CONFIRMATION_STATEMENT, "basis": "data/garden/v81/rights/REVIEW_PACKAGE.md",
+               "excluded": {g: repos for g, repos in groups.items()},
+               "blocked_repositories": len(blocked),
+               "blocked_advisories": sum(notes[r]["advisories"] for r in blocked),
+               "approved_repositories": len(confirmed),
+               "approved_advisories": sum(notes[r]["advisories"] for r in confirmed),
+               "approved_by_category": dict(Counter(notes[r]["category"] for r in confirmed)),
+               "unchanged_without_entry": [u["repository_key"] for u in decision["unresolved_no_entry"]],
+               "approvals_sha256_before": current,
+               "approvals_sha256_after": hashlib.sha256(approvals.read_bytes()).hexdigest()}
+    confirmation.parent.mkdir(parents=True, exist_ok=True)
+    confirmation.write_text(json.dumps(summary, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+    return summary
+
+
 def main(argv: list[str] | None = None) -> int:
+    import sys
+
     parser = argparse.ArgumentParser(prog="python -m sentinel.garden.v81.rights")
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv[:1] == ["confirm-second-wave"]:
+        print(json.dumps(confirm_second_wave(), indent=1, sort_keys=True, ensure_ascii=False))
+        return 0
     parser.add_argument("--osv-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     print(json.dumps(run(args.osv_dir), indent=1, sort_keys=True))

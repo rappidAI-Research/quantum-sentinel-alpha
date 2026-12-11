@@ -94,11 +94,48 @@ def approved_repositories(second_wave: bool = False) -> set[str]:
     return out
 
 
+def owner_excluded_repositories(second_wave: bool = False) -> set[str]:
+    """Second-wave repositories the owner excluded (approvals_v81.yaml decision `blocked`); none in the first wave."""
+    if not second_wave:
+        return set()
+    doc = yaml.safe_load((PROJECT_ROOT / "data" / "garden" / "v81" / "approvals_v81.yaml").read_text())
+    return {e["repository_key"].lower() for e in doc["repositories"] if e.get("decision") == "blocked"}
+
+
+def v81_approvals() -> dict[str, dict[str, Any]]:
+    doc = yaml.safe_load((PROJECT_ROOT / "data" / "garden" / "v81" / "approvals_v81.yaml").read_text())
+    return {e["repository_key"].lower(): e for e in doc["repositories"] if e.get("decision") == "approved_for_training"}
+
+
+def with_v81_rights(family: dict[str, Any], tree: Path, approvals: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The v8 factory reads data/garden/approvals.yaml only (so the frozen v8 export cannot change). A second-wave
+    family it reports as not owner-approved is checked against its v8.1 approval instead: same rule, the reviewed
+    license file must be unchanged at the used revision. Recomputed on every run, never cached, so a later owner
+    decision takes effect."""
+    rights = family.get("rights") or {}
+    if family.get("status") != "built" or rights.get("reason") != "repository_not_owner_approved":
+        return family
+    entry = approvals.get(family["repository_key"].lower())
+    if entry is None:
+        return family
+    allowed = {entry["license_file_sha256"], *entry.get("additional_license_file_sha256s", [])}
+    path = tree / entry["license_file"]
+    digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+    if digest not in allowed:
+        new = {"pool": "rights_pending", "reason": "approved_license_file_differs_at_used_revision",
+               "license": entry["license_spdx"], "approvals": "approvals_v81.yaml"}
+    else:
+        new = {"pool": "approved", "license": entry["license_spdx"], "reviewer": entry["reviewer"],
+               "reviewed_at": entry["reviewed_at"], "approvals": "approvals_v81.yaml"}
+    return {**family, "rights": new}
+
+
 def discover(osv_dir: Path, second_wave: bool = False) -> list[dict[str, Any]]:
     from sentinel.garden.v81 import cohorts
 
     used = cohorts.used_identifiers()
     approved = approved_repositories(second_wave)
+    excluded = owner_excluded_repositories(second_wave)
     cutoff = common.split_settings().temporal_cutoff[:10]
     out = []
     for eco in ("Go", "npm", "PyPI"):
@@ -108,12 +145,15 @@ def discover(osv_dir: Path, second_wave: bool = False) -> list[dict[str, Any]]:
             if a["aliases"] & used["ids"] or any(sha[:12] in used["commits"] for _, sha in a["commits"]):
                 continue
             repo = sorted(r for r, _ in a["commits"])[0]
-            if common.bucket(repo) != "train" or (a["published"] or "")[:10] >= cutoff or repo not in approved:
+            if common.bucket(repo) != "train" or (a["published"] or "")[:10] >= cutoff or repo not in approved | excluded:
                 continue
-            out.append({"candidate_id": f"{eco}:{key}", "ecosystem": eco, "advisory": key,
-                        "aliases": sorted(a["aliases"]), "repository_key": repo,
-                        "commits": sorted(sha for r, sha in a["commits"] if r == repo),
-                        "cwes": sorted(a["cwes"]), "published": a["published"]})
+            row = {"candidate_id": f"{eco}:{key}", "ecosystem": eco, "advisory": key,
+                   "aliases": sorted(a["aliases"]), "repository_key": repo,
+                   "commits": sorted(sha for r, sha in a["commits"] if r == repo),
+                   "cwes": sorted(a["cwes"]), "published": a["published"]}
+            if repo in excluded:
+                row["owner_excluded"] = True  # recorded with a reason, never fetched
+            out.append(row)
     return out
 
 
@@ -303,13 +343,15 @@ def reference_shingles() -> list[tuple[str, set[int]]]:
     return refs
 
 
-def qualify(built: list[dict[str, Any]], refs: list[tuple[str, set[int]]]) -> dict[str, dict[str, Any]]:
-    """Deterministic: one family per advisory, then near-duplicate exclusion in family-id order."""
+def qualify(built: list[dict[str, Any]], refs: list[tuple[str, set[int]]],
+            priority: dict[str, int] | None = None) -> dict[str, dict[str, Any]]:
+    """Deterministic: one family per advisory, then near-duplicate exclusion in (priority, family-id) order. The
+    priority keeps earlier waves first, so a later wave never displaces an already-frozen family."""
     out: dict[str, dict[str, Any]] = {}
     seen_advisory: set[str] = set()
     accepted_shingles: list[tuple[str, set[int]]] = []
     per_repository: Counter = Counter()
-    for f in sorted(built, key=lambda f: f["family_id"]):
+    for f in sorted(built, key=lambda f: ((priority or {}).get(f["family_id"], 0), f["family_id"])):
         if f.get("status") != "built":
             out[f["family_id"]] = {"status": "rejected", "stage": "build", "reason": f.get("reason")}
             continue
@@ -381,11 +423,15 @@ def run(osv_dir: Path | None, workers: int = 4, limit: int | None = None, second
     from sentinel.ess.patcheval import SourceError
 
     discovered = discovered_candidates(osv_dir, second_wave, replay)[:limit]
+    owner_excluded = [c for c in discovered if c.get("owner_excluded")]
+    discovered = [c for c in discovered if not c.get("owner_excluded")]
     rank = repository_rank(discovered)
     capped = [c for c in discovered if rank[c["candidate_id"]] >= MAX_PROCESSED_PER_REPOSITORY]
     candidates = [c for c in discovered if rank[c["candidate_id"]] < MAX_PROCESSED_PER_REPOSITORY]
     stages: dict[str, Counter] = defaultdict(Counter)
-    stages["discover"]["candidates"] = len(discovered)
+    stages["discover"]["candidates"] = len(discovered) + len(owner_excluded)
+    if owner_excluded:
+        stages["rights"]["owner_excluded_repository"] = len(owner_excluded)
     stages["diversity_cap"]["repository_candidate_cap"] = len(capped)
     lock = threading.Lock()
     by_repo: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -411,6 +457,11 @@ def run(osv_dir: Path | None, workers: int = 4, limit: int | None = None, second
     built = []
     rows = [{"candidate_id": c["candidate_id"], "status": "rejected", "stage": "diversity_cap",
              "reason": "repository_candidate_cap"} for c in capped]
+    rows += [{"candidate_id": c["candidate_id"], "status": "rejected", "stage": "rights",
+              "reason": "owner_excluded_repository"} for c in owner_excluded]
+    first_wave = approved_repositories(False)
+    v81 = v81_approvals() if second_wave else {}
+    priority: dict[str, int] = {}
     for c in candidates:
         a = acquired[c["candidate_id"]]
         if a.get("status") != "localized":
@@ -420,9 +471,12 @@ def run(osv_dir: Path | None, workers: int = 4, limit: int | None = None, second
             continue
         stages["acquire_or_localize"]["localized"] += 1
         f = build_candidate(c, a, names)
+        if second_wave:
+            f = with_v81_rights(f, acquire.TREES / a["fix"] / "vulnerable", v81)
+        priority[f["family_id"]] = 0 if c["repository_key"].lower() in first_wave else 1
         built.append(f)
         rows.append({"candidate_id": c["candidate_id"], "family_id": a["family_id"], "status": "built_pending_qualification"})
-    verdicts = qualify(built, reference_shingles())
+    verdicts = qualify(built, reference_shingles(), priority)
     for row in rows:
         if row.get("family_id") in verdicts:
             row.update(verdicts[row["family_id"]])

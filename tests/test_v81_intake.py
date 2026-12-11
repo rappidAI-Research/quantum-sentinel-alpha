@@ -219,3 +219,51 @@ def test_the_superseded_alpha_build_cannot_overwrite_the_beta(tmp_path, monkeypa
     monkeypatch.setattr(build, "build", lambda: pytest.fail("alpha build must not run"))
     with pytest.raises(SystemExit, match="superseded alpha"):
         build.main(["--alpha"])
+
+
+def test_second_wave_rights_use_the_v81_approval_and_are_never_cached(tmp_path):
+    tree = tmp_path / "vulnerable"
+    tree.mkdir()
+    (tree / "LICENSE").write_text("MIT text")
+    digest = __import__("hashlib").sha256(b"MIT text").hexdigest()
+    family = {"family_id": "f", "status": "built", "repository_key": "O/R",
+              "rights": {"pool": "rights_pending", "reason": "repository_not_owner_approved"}}
+    entry = {"license_file": "LICENSE", "license_file_sha256": digest, "license_spdx": "MIT", "reviewer": "owner",
+             "reviewed_at": "2026-12-11"}
+    assert intake.with_v81_rights(family, tree, {"o/r": entry})["rights"]["pool"] == "approved"
+    assert intake.with_v81_rights(family, tree, {})["rights"]["pool"] == "rights_pending"  # blocked or absent: default-deny
+    changed = intake.with_v81_rights(family, tree, {"o/r": {**entry, "license_file_sha256": "0" * 64}})
+    assert changed["rights"]["reason"] == "approved_license_file_differs_at_used_revision"
+    first_wave = {**family, "rights": {"pool": "approved"}}
+    assert intake.with_v81_rights(first_wave, tree, {"o/r": {**entry, "license_file_sha256": "0" * 64}}) is first_wave
+    rejected = {**family, "status": "rejected"}
+    assert intake.with_v81_rights(rejected, tree, {"o/r": entry}) is rejected
+
+
+def test_owner_excluded_repositories_are_recorded_and_never_fetched(tmp_path, monkeypatch):
+    def adv(gid, repo):
+        return {"id": gid, "aliases": [], "published": "2025-01-01",
+                "references": [{"url": f"https://github.com/{repo}/commit/abc123def456"}],
+                "database_specific": {"cwe_ids": ["CWE-79"]}}
+    _osv(tmp_path, "npm", [adv("GHSA-a", "o/approved"), adv("GHSA-b", "o/excluded"), adv("GHSA-c", "o/unknown")])
+    _osv(tmp_path, "Go", [])
+    _osv(tmp_path, "PyPI", [])
+    monkeypatch.setattr(cohorts, "used_identifiers", lambda: {"ids": set(), "commits": set(), "repositories": set()})
+    monkeypatch.setattr(intake, "approved_repositories", lambda second_wave=False: {"o/approved"})
+    monkeypatch.setattr(intake, "owner_excluded_repositories", lambda second_wave=False: {"o/excluded"} if second_wave else set())
+    from sentinel.garden.v8 import common
+    monkeypatch.setattr(common, "bucket", lambda repo: "train")
+    assert [r["candidate_id"] for r in intake.discover(tmp_path)] == ["npm:GHSA-a"]
+    rows = intake.discover(tmp_path, second_wave=True)
+    assert [(r["candidate_id"], r.get("owner_excluded")) for r in rows] == [("npm:GHSA-a", None), ("npm:GHSA-b", True)]
+
+
+def test_a_later_wave_never_displaces_an_earlier_family():
+    code = "def handler(request):\n    path = request.args['p']\n    return open(path).read()\n" * 3
+    early = _family("z-first-wave", "GHSA-1", code)
+    late = _family("a-second-wave", "GHSA-2", code)  # sorts first by id, but is a near duplicate of the early one
+    plain = intake.qualify([early, late], [])
+    assert plain["a-second-wave"]["status"] == "accepted" and plain["z-first-wave"]["status"] == "rejected"
+    ordered = intake.qualify([early, late], [], {"z-first-wave": 0, "a-second-wave": 1})
+    assert ordered["z-first-wave"]["status"] == "accepted"
+    assert ordered["a-second-wave"]["reason"] == "near_duplicate_of_existing_family"
