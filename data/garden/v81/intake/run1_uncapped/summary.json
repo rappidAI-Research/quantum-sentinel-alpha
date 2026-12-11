@@ -1,0 +1,36 @@
+{
+ "accepted": 142,
+ "accepted_by_tier": {
+  "B": 69,
+  "C": 73
+ },
+ "second_wave": false,
+ "stages": {
+  "accepted": {
+   "tier_B": 69,
+   "tier_C": 73
+  },
+  "acquire_or_localize": {
+   "fix_committed_after_cutoff": 1,
+   "localized": 220,
+   "no_function_level_change_in_family_language": 35,
+   "root_commit_without_parent": 5,
+   "source_unavailable": 255
+  },
+  "build": {
+   "corrected_target_exceeds_150_lines": 5,
+   "decisive_change_outside_visible_input": 54,
+   "target_region_not_changed_by_verified_fix": 4
+  },
+  "dedup": {
+   "near_duplicate_of_existing_family": 5
+  },
+  "discover": {
+   "candidates": 516
+  },
+  "rights": {
+   "approved_license_file_differs_at_used_revision": 10
+  }
+ },
+ "version": "sentinel-garden-v81-intake-1"
+}
