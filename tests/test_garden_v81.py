@@ -439,3 +439,44 @@ def test_committed_v81_manifest_and_family_register_are_consistent_and_leak_free
     assert all(i["split"] == "train" for i in negatives_doc["items"])
     stats = json.loads((build.DATA / "stats.json").read_text())
     assert stats["hard_negative_units"] == len(families["train_hard_negative_units"])
+
+
+# --------------------------------------------------------------------------------------------
+# Rights: the owner's decision is bound to real license files and never touches v8
+# --------------------------------------------------------------------------------------------
+def test_v81_approvals_are_schema_valid_bound_and_separate_from_v8():
+    import yaml
+    from jsonschema import Draft202012Validator
+    from sentinel.garden.governance import APPROVALS_SCHEMA_PATH
+    from sentinel.garden.v8 import factory
+    from sentinel.garden.v81 import rights
+
+    doc = yaml.safe_load(rights.APPROVALS.read_text())
+    Draft202012Validator(json.loads(APPROVALS_SCHEMA_PATH.read_text())).validate(doc)
+    decision = json.loads(rights.DECISION.read_text())
+    keys = {e["repository_key"] for e in doc["repositories"]}
+    assert len(keys) == len(doc["repositories"]) == decision["approved_entries"]
+    assert keys.isdisjoint({u["repository_key"] for u in decision["unresolved_no_entry"]})
+    assert decision["scope"]["repositories"] == decision["approved_entries"] + len(decision["unresolved_no_entry"])
+    assert all(e["reviewed_at"] == rights.DECISION_DATE and len(e["license_file_sha256"]) == 64 for e in doc["repositories"])
+    v8 = {e["repository_key"] for e in yaml.safe_load(factory.APPROVALS.read_text())["repositories"]}
+    assert factory.APPROVALS.name == "approvals.yaml" and keys.isdisjoint(v8)
+
+
+def test_rights_capture_and_decision_without_network(tmp_path, monkeypatch):
+    from sentinel.garden.v81 import rights
+
+    monkeypatch.setattr(rights, "CACHE", tmp_path)
+    mit = b"Permission is hereby granted, free of charge, to any person obtaining a copy of this software"
+    def fetch(url):
+        if url.endswith("/c1/LICENSE"):
+            return mit
+        if url.endswith("/c2/LICENSE"):
+            return mit + b" changed"
+        return None
+    files = rights.capture("o/r", ["c1", "c2"], fetch=fetch)
+    entry, note = rights.decide("o/r", {"advisories": ["npm:A", "npm:B"], "commits": ["c1", "c2"]}, files, "Owner")
+    assert entry["license_spdx"] == "MIT" and entry["license_file"] == "LICENSE"
+    assert note["license_file_differs_at_commits"] == ["c2"]
+    none, issue = rights.decide("o/x", {"advisories": ["npm:C"], "commits": ["c9"]}, {"c9": {}}, "Owner")
+    assert none is None and issue["issue"] == "no_root_license_file_found_at_any_fix_commit"

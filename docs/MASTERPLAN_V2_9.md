@@ -39,9 +39,9 @@ v2.9 ändert die Reihenfolge deshalb gegenüber dem Auftrag: erst Messbarkeit un
 
 | Stufe | Inhalt | Ressourcen | Freigabe |
 | --- | --- | --- | --- |
-| G0 (jetzt) | Case-Export auf AWS, Bau der neuen Kohorten C1 (repo-disjunkt) und C2 (zeitlich), Datenerweiterung aus bereits genehmigten Repositories (516 neue Advisories), Rechteprüfung für 758 weitere | CPU, öffentliche Quellen | keine GPU; Rechte: Owner |
-| G1 | ESS-C/D-Diagnose (Kontext vs. Verständnis) für 7 Arme | ≤ ca. 2 GPU-h, ≤ ca. 4 USD | Owner |
-| G2 | D1 Dateneffekt: v8 vs. v8.1-β, Control-Rezept, je 2 Seeds, gematchte 842 Schritte | ca. 12 GPU-h, ca. 23 USD | Owner, nach G0 |
+| G0 (jetzt) | Case-Export auf AWS, Bau der neuen Kohorten C1 (repo-disjunkt) und C2 (zeitlich), Datenerweiterung (516 + 748 Advisories in genehmigten Repositories) | CPU, öffentliche Quellen | **freigegeben 2026-12-11**; Rechte: 179 von 188 Repositories gebunden |
+| G1 | ESS-C/D-Diagnose (Kontext vs. Verständnis) für 7 Arme | ≤ ca. 2 GPU-h, ≤ ca. 4 USD | **freigegeben 2026-12-11** |
+| G2 | D1 Dateneffekt: v8 vs. v8.1-β, Control-Rezept, je 2 Seeds, gematchte 842 Schritte | ca. 12 GPU-h, ca. 23 USD | **freigegeben 2026-12-11**, sobald G0 und die Vorbedingungen der Preregistrierung erfüllt sind |
 | G3 | D2 Foundation-Effekt (Ornith vs. Qwen auf v8.1) | ca. 4–7 GPU-h | Owner, nach D1 |
 | G4 | D3 Objective / D4 Repair (je eine Komponente) | ca. 7 GPU-h je | Owner, nur bei Evidenz |
 
@@ -62,6 +62,6 @@ Messkriterien und Analyseregeln stehen in `docs/GARDEN_V81_PREREGISTRATION.md` u
 
 ## 6. Realistische Erwartung
 
-- **Trainingsdaten:** Aus öffentlichen OSV-Daten (Go, npm, PyPI) sind ohne neue Quellentypen etwa 880–1.480 Trainingsfamilien erreichbar, nicht 1.500–2.500. Das sind 721 plus 30–60 % von 1.274 neuen Advisories; nur 516 davon liegen in bereits genehmigten Repositories.
+- **Trainingsdaten:** Aus öffentlichen OSV-Daten (Go, npm, PyPI) sind ohne neue Quellentypen etwa 880–1.480 Trainingsfamilien erreichbar, nicht 1.500–2.500. Das sind 721 plus 30–60 % von 1.274 neuen Advisories. Nach der Owner-Entscheidung vom 2026-12-11 liegen 1.264 davon in genehmigten Repositories (516 bisher plus 748 neu gebunden).
 - **Bestätigungskohorte:** Erwartet werden 210–420 Familien. Das folgt aus einer angenommenen, nicht gemessenen Build-Ausbeute von 30–60 %. Damit liegt die nachweisbare Mindestdifferenz bei 0.031–0.043 Cross-pair AUC.
 - **Absolute Ziele:** Die Zielwerte (Accuracy ≥ 70 %, Precision ≥ 85 %, FPR ≤ 12 % usw.) bleiben Forschungsziele. Kein bisheriges Modell erreicht sie, und es gibt keine Evidenz, dass ein einzelner nächster Schritt sie erreicht.

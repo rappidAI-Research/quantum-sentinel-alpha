@@ -28,8 +28,11 @@ Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off re
   - structurally verified hard-negative miner
   - v8.1 export builder with leakage and shortcut gates
   - OSV pool sizing and sealed C1/C2 cohorts (705 confirmation advisories committed by SHA-256)
-- **Next:** G0 (CPU: case export, cohort build, data expansion), then G1 (ESS C/D, ≤ about 4 USD). D1 training only
-  after G0 (pre-registered).
+- **Owner decision 2026-12-11** (docs/TRAINING_AUTHORIZATION.md):
+  - G0 and G1 are approved; G2 is approved subject to its pre-registered preconditions.
+  - Rights for 179 of 188 new repositories are bound to their license files (`data/garden/v81/approvals_v81.yaml`).
+  - 9 repositories without a root license file stay pending.
+- **Next:** G0 (CPU: case export, cohort build, data expansion) and G1 on the AWS host. D1 training only after G0.
 
 ### Evaluation infrastructure: inference cache, checkpoints, progress, preflight (2026-12-01, no GPU run)
 

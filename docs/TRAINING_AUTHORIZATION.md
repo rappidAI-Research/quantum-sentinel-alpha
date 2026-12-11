@@ -219,3 +219,34 @@ authorized, complete Garden v6 cohort. This does not authorize new source, label
 V7 semantic targets, protected splits, public weights, G2, or a further seed.
 Provision the CPU and GPU stages separately; neither implementation nor CPU
 preflight starts a GPU job. Only the operator starts each GPU stage explicitly.
+
+## Decision of 2026-12-11 (Garden v8.1)
+
+The project owner's written decision of 2026-12-11. The owner reviewed all repositories of the Garden v8.1 expansion scope, has all licenses and rights, and agreed to every decision proposed in docs/GARDEN_V81_PREREGISTRATION.md.
+
+**Rights.**
+- Scope: 188 train-bucket repositories with 758 new advisories (computed by `sentinel.garden.v81.rights`).
+- **179 repositories (748 advisories) are approved for training.**
+  - Each entry is bound to the SHA-256 of its root license file at the fix commit.
+  - Entries are in `data/garden/v81/approvals_v81.yaml`, read by the v8.1 pipeline only. `data/garden/approvals.yaml`, and with it the frozen v8 export, is unchanged.
+  - Detected licenses: 142 permissive, 5 weak copyleft, 25 strong copyleft (23 AGPL-3.0, 1 GPL-2.0, 1 GPL-3.0), 7 unrecognized. The owner approved them all.
+  - In 10 repositories the license file differs between fix commits. Families at a commit whose file differs stay `rights_pending`, as the v8 rule does.
+- **9 repositories (10 advisories) have no entry.** No root license file was found at any of their fix commits, so no file could be bound.
+  - This contradicts the statement that every license is present (the license may only be declared in package metadata).
+  - These stay `rights_pending` until the owner names the license file or document.
+- Record: `data/garden/v81/rights/owner_decision_2026-12-11.json`.
+
+**Gates.**
+
+| Gate | Decision |
+| --- | --- |
+| G0 (CPU: case export, C1/C2 build, data expansion) | approved |
+| G1 (ESS C/D diagnostic, ≤ about 2 GPU h, ≤ about 4 USD) | approved; runs on the AWS host (`eval-cases --cases ess_cd`) |
+| Order G0 before G2 | confirmed |
+| G2 (D1, about 23 USD) | approved subject to its pre-registered preconditions: G0 complete, v8.1-β export frozen, trainer integration reviewed |
+| G3/G4 | not part of this decision; only if D1/D2 justify them |
+
+**Unchanged by this decision.**
+- The historical results and the v8 criterion: not met.
+- The status of the AI-assisted reviews: not human review.
+- The sealed confirmation cohort.

@@ -16,9 +16,9 @@ Therefore the study is gated. GPU work starts only when the evaluation and the d
 
 | Gate | Work | GPU | Estimate | Starts when |
 | --- | --- | --- | --- | --- |
-| G0 | Case export (`v81-cases`), C1/C2 cohort build, data expansion from approved repositories, rights review of the remaining new repositories | none (CPU, network for pinned public sources) | CPU hours; disk about 20–40 GB transient | now |
-| G1 | ESS C/D diagnostic for the 7 evaluated arms (`eval-cases --cases ess_cd`) | about 1–2 h | ≤ 4 USD (ledger cap 1.5 h per arm) | owner approval |
-| G2 | D1 (data effect): 3 trainings + evaluation of 4 arms on calibration and confirmation | about 10.3 h training + about 2 h evaluation | ≈ 23 USD (cap 12 h per training) | G0 done: ≥ 300 confirmation families built, v8.1-β export frozen, trainer integration reviewed |
+| G0 | Case export (`v81-cases`), C1/C2 cohort build, data expansion from approved repositories (rights decided 2026-12-11: 179 of 188 repositories bound) | none (CPU, network for pinned public sources) | CPU hours; disk about 20–40 GB transient | **approved 2026-12-11** |
+| G1 | ESS C/D diagnostic for the 7 evaluated arms (`eval-cases --cases ess_cd`) | about 1–2 h | ≤ 4 USD (ledger cap 1.5 h per arm) | **approved 2026-12-11** |
+| G2 | D1 (data effect): 3 trainings + evaluation of 4 arms on calibration and confirmation | about 10.3 h training + about 2 h evaluation | ≈ 23 USD (cap 12 h per training) | **approved 2026-12-11 subject to:** G0 done, ≥ 300 confirmation families built, v8.1-β export frozen, trainer integration reviewed |
 | G3 | D2 (foundation) | about 3.5–7 h | ≈ 7–13 USD | D1 analysed |
 | G4 | D3 (objective) and/or D4 (repair) | about 7 h each | ≈ 13 USD each | only if justified by D1/D2 |
 

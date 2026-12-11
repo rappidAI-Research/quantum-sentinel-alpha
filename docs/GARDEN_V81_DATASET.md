@@ -11,7 +11,7 @@ and sealed, not yet built.**
 | --- | --- | --- |
 | Independent, property-scoped hard negatives | R4: every v8 negative is a corrected twin | **built**: structurally verified negatives from the approved fix trees (§ 2) |
 | CWE refinement of Class/Pillar labels | R7 | **built, minimal**: only where mechanism evidence fixes a MITRE descendant (4 families); hierarchy-aware CWE scoring is a declared new evaluation metric instead |
-| More independent families | R8 | **designed, sized** (§ 4): 516 new advisories in already-approved repositories; 758 more need owner rights decisions |
+| More independent families | R8 | **designed, sized, rights decided** (§ 4): 516 new advisories in previously approved repositories, plus 748 in 179 repositories approved by the owner on 2026-12-11 (`approvals_v81.yaml`); 10 advisories in 9 repositories without a root license file stay pending |
 | Minimal (control) targets for the first v8.1 experiment | R5, R6 | **decided** (pre-registration D1); grounded targets return only through D3 |
 | Tier C | O4 | **kept as in v8** (weight 0.4 in the primary recipe, uniform in the control recipe): no evidence for or against; removing 51 % of families would confound D1 |
 | Abstention share (21 % of detection records) | over-abstention 0.08–0.36 of v8 arms | **kept**; flagged as a β option, not changed without a test |
@@ -97,7 +97,7 @@ OSV snapshots of 2026-12-09 (Go, npm, PyPI): 20,482 advisories, 11,688 with a Gi
 
 | Pool | Advisories | Use |
 | --- | ---: | --- |
-| New, train-bucket repositories, before the cutoff | 1,274 (516 in already-approved repositories) | v8.1-β training; 758 need owner rights decisions |
+| New, train-bucket repositories, before the cutoff | 1,274 (516 previously approved; 748 approved 2026-12-11; 10 pending) | v8.1-β training |
 | New, validation-bucket repositories | 263 (174 before, 89 after the cutoff) | C1 evaluation (never trainable) |
 | Post-cutoff, train-bucket repositories (temporal quarantine) | 743 | C2 evaluation (never trainable) |
 | Holdout bucket | 253 | excluded, never listed |

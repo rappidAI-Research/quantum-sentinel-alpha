@@ -1,0 +1,1803 @@
+{
+ "approvals_sha256": "2fa277bd95b553cf9d8af16a1e2afa3e6913f3e3109518cc46242cfd5b6738df",
+ "approved_by_category": {
+  "permissive": 142,
+  "strong_copyleft": 25,
+  "unknown": 7,
+  "weak_copyleft": 5
+ },
+ "approved_by_license": {
+  "AGPL-3.0": 23,
+  "Apache-2.0": 65,
+  "BSD-2-Clause": 4,
+  "BSD-3-Clause": 12,
+  "GPL-2.0": 1,
+  "GPL-3.0": 1,
+  "LGPL-2.1": 4,
+  "LGPL-3.0": 1,
+  "MIT": 56,
+  "PSF-2.0": 1,
+  "Unlicense": 1,
+  "Zlib": 1,
+  "multiple:Apache-2.0|MIT": 2,
+  "unknown": 7
+ },
+ "approved_entries": 179,
+ "decided_by": "project owner (reviewer as in approvals.yaml)",
+ "decision": "Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses and rights are present; approved for training.",
+ "license_file_differs_between_fix_commits": [
+  "ansible/ansible",
+  "apache/airflow",
+  "backstage/backstage",
+  "containous/traefik",
+  "ethereum/go-ethereum",
+  "openzeppelin/openzeppelin-contracts",
+  "python-pillow/pillow",
+  "tensorflow/tensorflow",
+  "tryghost/ghost",
+  "websockets/ws"
+ ],
+ "repositories": [
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "1panel-dev/1panel"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "license",
+   "repository_key": "absolunet/kafe"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE.txt",
+   "repository_key": "actualbudget/actual"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "adguardteam/dnsproxy"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "alchemyplatform/aa-sdk"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "multiple:Apache-2.0|MIT",
+   "license_file": "LICENSE-APACHE",
+   "repository_key": "alexcrichton/openssl-src-rs"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE.txt",
+   "repository_key": "altcha-org/altcha-lib"
+  },
+  {
+   "advisories": 11,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "COPYING",
+   "license_file_differs_at_commits": [
+    "270b39f6ff02511a2199505161218cbd1a5ae34f"
+   ],
+   "repository_key": "ansible/ansible"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "anthropic-experimental/sandbox-runtime"
+  },
+  {
+   "advisories": 63,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_differs_at_commits": [
+    "042c2acaed7c01933d37c2f8434640ce140a4b27",
+    "04cacdd0a7526927137b452f38c3e894a5d2ce4a",
+    "08d25607abe8593ecb90a84e338896bb79692d7b",
+    "09be0c5c7e847dda1d0be5776f8d5e327ff2281a",
+    "0a95299691e2d6a9b874adfae94d246a7f681ec9",
+    "0e1c106d7cd0703125528a691088e42e17c99929",
+    "101d59c4b88ab979d305b8d96f612c27c8a44aa8",
+    "120dbed3462cedcb980aac022c587ba434249eb1",
+    "12bfb571a895a28a58d3189b0fc10cfc1b89e24c",
+    "13336272e32872247fa7d17e964ccd88ec8d1376",
+    "180bca4f993b7b778a8d2c65d3d357652218922b",
+    "18347d36e67894604436f3ef47d273532683b473",
+    "18386026c28939fa6d91d198c5489c295a05dcd2",
+    "1a86aec01d827ba8caf41b645db56663a9a61850",
+    "1a96407cd2d76616c1137de288f092d4f3b097fa",
+    "1cbb0ad26dd17f218c6ab1c2ae59b262c443a443",
+    "1dda6fdde7c6bcaf0d6534786beeeba868006dd2",
+    "21cedff205e7d62675949fda2aa4616d77232b76",
+    "24a54242d56058846c7978130b3f37ca045d5142",
+    "27265516d2b897585f5019ecd820cfe5471fd351",
+    "2844dad1c762f5c7dd1271866d3661bf66657300",
+    "28abf87bd173cc4cedc57f553118470e5745a968",
+    "2a0106e4edf67c5905ebfcb82a6008662ae0f7ad",
+    "2adbe882e68df0e2b1084bc869616bb01e416aa7",
+    "2c4c5bc604e9ab0cc1e98f7bee7d31d566579462",
+    "2caa186935151683076b74357daad83d2538a3f6",
+    "2f3b1c780472afd4c8a93633e6633feb7083792e",
+    "2fa51576e1283f5732e38fada686fd248d9c3a1e",
+    "2fef2ab1bf0f8c727a503940c9c65fd5be208386",
+    "33ec72948f74f56f2adb5e2d388e60e88e8a3fa3",
+    "372e699c2d1e11f7087b5340454d0a0a6a56fbf5",
+    "3871f00230b7064e6234aa65b8a00ee2b6d33e4c",
+    "38fc9cd823feafd8ec61d5d5c7eddb9e9162f755",
+    "3909232fafd09ac72b49010ecdfd6ea48f06d5cf",
+    "394a727ac2c18d58978bf186a7a92923460ec110",
+    "3bd8f020e8b7bdeb7f618bdbdfb3557f117b29d3",
+    "3f7756bea71a7c7988511ec0557314ffb15fbe5e",
+    "409c249121bd9c8902fc2ba551b21873ab41f953",
+    "4390524a41fdfd2d57f1d2dc98ad7b4009c8399e",
+    "4d8599e8b0520ff4226fbad72f724afae50fdd08",
+    "56e7555c42f013f789a4b718676ff09b4a9d5135",
+    "5c2bb7b0b0e717b11f093910b443243330ad93ca",
+    "5e35926c7eda0dfa11a9623e4bf5f60c2bd6b3f6",
+    "63d9b24aad0b4b9397682ddac1ea5824354789b3",
+    "66d0d05ea0802aec407e0ef5435a962080db0926",
+    "673026c740411cc6447aede8c6a816460fe03a59",
+    "6a6b6ff409fb48c28bd63482828632a3c5a5bb93",
+    "6aca2c2d395952341ab1b201c59011920b5a5c77",
+    "6b065840323f9a4fc8e372b458d26e419e4fa99b",
+    "6f24836e5ee56c452947aa87f84a21dd4f8eb87c",
+    "73280e489c8a766264f2dd9225c3c899f31be758",
+    "7486153f451e4d2bb1c6fd9cbb5a63430157c99c",
+    "7a5bb88ad78d600fbb1676a55752597928115bd8",
+    "828aaa0b1d95caf90612a648867c17aec7e87874",
+    "8324c87e05741e5a673c43b315619a3788bacc2e",
+    "8d76538d6e105947272b000581c6fabec20146b1",
+    "90255d9d44a649025f588497f6c82177dad48326",
+    "93957e917ff4cfb0be11aef088bd9527cf728a04",
+    "94eb647de692a4d9555b02dce85974da5d4c04e3",
+    "965e76d9ed00ef354a834739ac46f24068630951",
+    "97839f7b0a8ae66d6079bb7fad5a363068f61617",
+    "97b2735d65e95c4633966667b6db3908540f3937",
+    "9c4defa08268322b9db80123a22d7b56b2063446",
+    "9e01476a50b9be27c4b1e6c6e24d36f290629195",
+    "9e305d6b810a2a21e2591a80a80ec41acb3afed0",
+    "9fb4814d29d934cef3b02fb3b2547f9fb76aaa97",
+    "a4a0b5dd3d0ce05311c70bb9a32b66a650dbc0b4",
+    "a7d8fe64a15b9c228654441166a5ba85d0a5f8ef",
+    "a7fa258ba1c69a18e0f620499625f6026768dc24",
+    "a8900fa5f2b8963e9f57ba4ae5520a5d339aeaad",
+    "aae4a83cdfb3be4afeefd88a7bfa3c4d8d184958",
+    "ab8c55878e3e4257d2276226cb17b047ba856686",
+    "ac65b82eeeeaa670e09a83c7da65cbac7e89f8db",
+    "afa4b11fddfdbadb048f742cf66d5c21c675a5c8",
+    "b606b871226d649913a37fd074eeae5d86ebc3a1",
+    "b6836986846058e9e5fa271fb7b22ae721020787",
+    "b6a2cd1aa34f69a36ea127e4f7f5ba87f4aca420",
+    "b7a46c970d638028a4a7643ad000dcee951fb9ef",
+    "bc2646be043f71b4d1ab7eefd2af65a60bf919f2",
+    "bcec1df703cd4a01520a90c3f801cca6f97d9bfd",
+    "bf01d10cd348e679916034de1befb79ec6e46ff8",
+    "c14ea8f0f34944d2ecfa9021d167602e8b2b8b90",
+    "c6369beed53d41c0a70415b0d958bf0604124ad7",
+    "c78e16588ee399f6eaf60425eb1ad7fa6d3fe352",
+    "c9dc9263986c1a55520ba44b6e5b0fcbd6c48712",
+    "caf1f264b845153b9a61b00b1a57acb7c320e743",
+    "cf3452d76e2ef5a8bae247f9fc90c759ff9df02f",
+    "cf4eb3fb9b5cf4a8369b890e39523d4c05eed161",
+    "d01248382fe45a5f5a7fdeed4082a80c5f814ad8",
+    "d772f38f843b9add5319a01cf51a844145b01f63",
+    "d8d0e8c59203f793f81d47d5adb1362df0b5d8d1",
+    "d944eb0de216d9e1d125fae5ce4af7440154deb4",
+    "d9814eb3a2fc1dbbb885a0a2c1b7a23ce1cfa148",
+    "daa281c0364609d6812921123cf47e4118b40484",
+    "dbacacbd4d476da757de148a4e747924c34fd7fe",
+    "dca5e7d116b5c8b103df13f89f061757c13c41ae",
+    "dfa7b26ddaca80ee8fd9915ee9f6eac50fac77f6",
+    "e4c3ecf8ceaefa17525b495e4bcb5b2f41309603",
+    "f0f67e8bc9dcb9444cfc5b88ee075191785469b7",
+    "f2ea8a3e1753012bfe0d529c9c8be66cf55ca28f",
+    "f4b9cc74976b7df1acbc3c63471b5751b3e2c40c",
+    "f5d802791fa5f6b13b635f06a1ea2eccc22a9ba7",
+    "f5d8201ea7935d17cecaf25fc90d4ef0ccdd627b",
+    "fe6d00a54f83468e296777d3b83b65a2ae7169ec",
+    "fed4921098d51fd3ec17b7f5cff80f6c36fd05e2"
+   ],
+   "repository_key": "apache/airflow"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.txt",
+   "repository_key": "apache/doris-mcp-server"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "apache/spark"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "arnika-project/arnika"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "authlib/authlib"
+  },
+  {
+   "advisories": 6,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "aws/aws-iot-device-sdk-java-v2"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.txt",
+   "repository_key": "aws/aws-sdk-go"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "aws/aws-sdk-js-v3"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.txt",
+   "repository_key": "aws/sagemaker-python-sdk"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "azure/go-ntlmssp"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.txt",
+   "repository_key": "b-step62/mlflow"
+  },
+  {
+   "advisories": 5,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_differs_at_commits": [
+    "8cefadca04cbf01d0394b0cb1983247e5f1d6208"
+   ],
+   "repository_key": "backstage/backstage"
+  },
+  {
+   "advisories": 2,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "basekick-labs/arc"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "bitnami-labs/sealed-secrets"
+  },
+  {
+   "advisories": 4,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "blacklanternsecurity/bbot"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "bnb-chain/tss-lib"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "brix/crypto-js"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "brockpetrie/vue-moment"
+  },
+  {
+   "advisories": 2,
+   "category": "unknown",
+   "license": "unknown",
+   "license_file": "LICENSE",
+   "repository_key": "budibase/budibase"
+  },
+  {
+   "advisories": 1,
+   "category": "unknown",
+   "license": "unknown",
+   "license_file": "LICENSE",
+   "repository_key": "bugsink/bugsink"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "casework/case-utilities-python"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "cheqd/cheqd-node"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "cilium/cilium"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "clastix/kamaji"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "cloudnativelabs/kube-router"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "coder/coder"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "cometbft/cometbft"
+  },
+  {
+   "advisories": 4,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "containerd/containerd"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_differs_at_commits": [
+    "e63db782c11c7b8bfce30be4c902e7ef8f9f33d2"
+   ],
+   "repository_key": "containous/traefik"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "ctfer-io/chall-manager"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "ctfer-io/fullchain"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "ctfer-io/monitoring"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "ctfer-io/romeo"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "cure53/dompurify"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "cvxopt/cvxopt"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "datanoisetv/tinyice"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.md",
+   "repository_key": "davidstutz/bootstrap-multiselect"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "License.md",
+   "repository_key": "dbt-labs/dbt-core"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "designcomputer/mysql_mcp_server"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "devfile/registry-support"
+  },
+  {
+   "advisories": 2,
+   "category": "weak_copyleft",
+   "license": "LGPL-2.1",
+   "license_file": "LICENSE",
+   "repository_key": "digitalbazaar/forge"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "django-cms/django-filer"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "dragonflyoss/dragonfly"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "dwisiswant0/cwa-filter-rules"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "dynaconf/dynaconf"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "eflexsystems/node-samba-client"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "electerm/electerm"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "elysiajs/elysia"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "entronad/crypto-es"
+  },
+  {
+   "advisories": 4,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "COPYING",
+   "license_file_differs_at_commits": [
+    "d990df909d7839640143344e79356754384dcdd0"
+   ],
+   "repository_key": "ethereum/go-ethereum"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "filosottile/nistec"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "finos/git-proxy"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "fission/fission"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "fkie-cad/yapscan"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "fredrik-johansson/mpmath"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.txt",
+   "repository_key": "free5gc/openapi"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-2-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "furqansoftware/node-whois"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "getsentry/sentry"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "go-vikunja/vikunja"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "gofiber/utils"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "google/brotli"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "googlechromelabs/critters"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "grpc/grpc"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.txt",
+   "repository_key": "haiwen/seadoc-editor"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "hapijs/crumb"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-2-Clause",
+   "license_file": "LICENSE.md",
+   "repository_key": "hapijs/wreck"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.md",
+   "repository_key": "haxtheweb/haxcms-nodejs"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "huggingface/transformers"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "indico/flask-multipass"
+  },
+  {
+   "advisories": 4,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "COPYING.txt",
+   "repository_key": "ipython/ipython"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "license": "multiple:Apache-2.0|MIT",
+   "license_file": "LICENSE-APACHE",
+   "repository_key": "jaredforth/webp"
+  },
+  {
+   "advisories": 1,
+   "category": "weak_copyleft",
+   "license": "LGPL-2.1",
+   "license_file": "COPYING",
+   "repository_key": "jelmer/dulwich"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.txt",
+   "repository_key": "jhipster/generator-jhipster"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE.txt",
+   "repository_key": "jorenbroekema/expr-eval"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "jsgiven/jsgiven"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "jstnmcbrd/dectalk-tts"
+  },
+  {
+   "advisories": 2,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENCE",
+   "repository_key": "juju/juju"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "jupyterhub/firstuseauthenticator"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "kiali/kiali"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "klever-io/klever-go"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "koajs/router"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "kuadrant/mcp-gateway"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "kubernetes-sigs/secrets-store-csi-driver"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "lepture/mistune"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE.md",
+   "repository_key": "libjpeg-turbo/libjpeg-turbo"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "lobehub/lobe-chat"
+  },
+  {
+   "advisories": 1,
+   "category": "unknown",
+   "license": "unknown",
+   "license_file": "LICENSE",
+   "repository_key": "lobehub/lobehub"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "license",
+   "repository_key": "lukeed/sirv"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "m1k1o/neko"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.txt",
+   "repository_key": "mattermost/desktop"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "mesop-dev/mesop"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "microsoft/onefuzz"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "microsoft/playwright"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "misp/misp-maltego"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "misskey-dev/summaly"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "modelcontextprotocol/go-sdk"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "modelcontextprotocol/inspector"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "repository_key": "monetr/monetr"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "mongodb/mongo-php-driver"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "morgan-phoenix/enrocrypt"
+  },
+  {
+   "advisories": 3,
+   "category": "unknown",
+   "license": "unknown",
+   "license_file": "LICENSE.md",
+   "repository_key": "n8n-io/n8n"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.md",
+   "repository_key": "nearform/fast-jwt"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "netflix/lemur"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "nhost/nhost"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "COPYING",
+   "repository_key": "nicolargo/glances"
+  },
+  {
+   "advisories": 5,
+   "category": "unknown",
+   "license": "unknown",
+   "license_file": "LICENSE.md",
+   "repository_key": "nocodb/nocodb"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "node-saml/xml-crypto"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "nodejs/undici"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "nolabs-ai/nono-py"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "nousresearch/hermes-agent"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "npm/npm"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "nuxt/devtools"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "nvidia/nemo"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "olivetin/olivetin"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "onnx/onnx"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "open-policy-agent/opa"
+  },
+  {
+   "advisories": 1,
+   "category": "weak_copyleft",
+   "license": "LGPL-2.1",
+   "license_file": "COPYING",
+   "repository_key": "openbabel/openbabel"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "openbao/openbao"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "openfga/openfga"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "openstack/octavia"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "opentofu/opentofu"
+  },
+  {
+   "advisories": 4,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_differs_at_commits": [
+    "88ac712e06832bce73b41e8166cded2729e25205",
+    "92224533b1263772b0774eec3134e132a3d7b2a6",
+    "a6286d0fded8771b3a645e5813e51993c490399c",
+    "d9474327a492f9f310f31bc53f38dbea56ed9a57"
+   ],
+   "repository_key": "openzeppelin/openzeppelin-contracts"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "oscal-compass/compliance-trestle"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "pallets/quart"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "parisneo/lollms"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "patrickhener/goshs"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "repository_key": "payloadcms/payload"
+  },
+  {
+   "advisories": 6,
+   "category": "unknown",
+   "license": "unknown",
+   "license_file": "LICENSE",
+   "repository_key": "pgadmin-org/pgadmin4"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "php/frankenphp"
+  },
+  {
+   "advisories": 3,
+   "category": "weak_copyleft",
+   "license": "LGPL-2.1",
+   "license_file": "LICENSE",
+   "repository_key": "plone/products.cmfplone"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "poezio/slixmpp"
+  },
+  {
+   "advisories": 8,
+   "category": "permissive",
+   "license": "Zlib",
+   "license_file": "LICENSE",
+   "repository_key": "portainer/portainer"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "prettier/eslint-config-prettier"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "psd-tools/psd-tools"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "pterodactyl/wings"
+  },
+  {
+   "advisories": 9,
+   "category": "permissive",
+   "license": "BSD-2-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "py-pdf/pypdf"
+  },
+  {
+   "advisories": 31,
+   "category": "unknown",
+   "license": "unknown",
+   "license_file": "LICENSE",
+   "license_file_differs_at_commits": [
+    "10c4f75aaa383bd9671e923e3b91d391ea12d781",
+    "143032103c9f2d55a0a7960bd3e630cb72549e8a",
+    "1e092419b6806495c683043ab3feb6ce264f3b9c",
+    "1fe1bb49c452b0318cad12ea9d97c3bef188e9a7",
+    "2444cddab2f83f28687c7c20871574acbb6dbcf3",
+    "2a93aba5cfcf6e241ab4f9392c13e3b74032c061",
+    "3bf5eddb89afdf690eceaa52bc4d3546ba9a5f87",
+    "3bf614e4b8615d0ce1d5039efaf6db447fe7c468",
+    "3cb854e8b2bab43f40e342e665f9340d861aa628",
+    "3fee28eb9479bf7d59e0fa08068f9cc4a6e2f04c",
+    "427221ef5f19157001bf8b1ad7cfe0b905ca8c26",
+    "45c726fd4daa63236a8f3653530f297dc87b160a",
+    "4853e522bddbec66022c0915b9a56255d0188bf9",
+    "4e0d9b0b9740d258ade40cce248c93777362ac1e",
+    "5543e4e2d409cd9e409bc64cdc77be0af007a31f",
+    "5a5e6db0abf4e7a638fb1b3408c4e495a096cb92",
+    "5bdf54b5a76b54fb00bd05f2d733e0a4173eefc9",
+    "6dcbf5bd96b717c58d7b642949da8d323099928e",
+    "774e53bb132461d8d5ebefec1162e29ec0ebc63d",
+    "893a40850c2d5da41537958e40569c029a6e127b",
+    "8b8076bdcb3815be0ef0d279651d8d1342b8ea61",
+    "93b22b846e0269ee9594ff71a72bec02d2bea8fd",
+    "a79b65c47c7dc6fe623aadf09aa6192fc54548f3",
+    "ab52630d0644e42a75eb88b78b9a9d7438a6fbeb",
+    "ae453aa18b66af54e7ff716f4ccb33adca60afd4",
+    "baae9ec4b67c68e3adaf1208cf54e8de5e38a6fd",
+    "bb6c11fb889e6c11b0ee122b828132ee763b5856",
+    "c48271ab354db49cdbd740bc45e13be4f0f7993c",
+    "cbdce6c5d054fccaf4af34b47f212355c64ace7a",
+    "cbfdde7b1f2295059a20a539ee9960f0bec7b299",
+    "eb8c1206d6b170d4e798a00db7432e023853da5c",
+    "ef98b3510e3e4f14b547762764813d7e5ca3c5a4",
+    "f891baa604636cd2506a9360d170bc2cf4963cc5"
+   ],
+   "repository_key": "python-pillow/pillow"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "PSF-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "python/cpython"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "pytorch/pytorch"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "COPYING",
+   "repository_key": "rclone/rclone"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "reactive-firewall/multicast"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "repository_key": "remix-run/react-router"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "COPYING.txt",
+   "repository_key": "roundup-tracker/roundup"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "GPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "sagernet/sing"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "senchalabs/connect"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "sentriz/gonic"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "sepinetam/stata-mcp"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "siteboon/claudecodeui"
+  },
+  {
+   "advisories": 11,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "siyuan-note/siyuan"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-2-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "slack-go/slack"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "snyk/cli"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "spacemeshos/api"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "repository_key": "sslmate/go-pkcs12"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "stevenweathers/thunderdome-planning-poker"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "storybookjs/storybook"
+  },
+  {
+   "advisories": 374,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_differs_at_commits": [
+    "00302787b788c5ff04cb6f62aed5a74d936e86c0",
+    "00c7ed7ce81c2126ebc17dfe7073b5c0efd5ec0a",
+    "01cff3f986259d661103412a20745928c727326f",
+    "030af767d357d1b4088c4a25c72cb3906abac489",
+    "045deec1cbdebb27d817008ad5df94d96a08b1bf",
+    "0462de5b544ed4731aa2fb23946ac22c01856b80",
+    "05cbebd3c6bb8f517a158b0155debb8df79017ff",
+    "094329d0dcb8290bed2b1ee420934971f422c86d",
+    "0a365c029e437be0349c31f8d4c9926b69fa3fa1",
+    "0aaaae6eca5a7175a193696383f582f53adab23f",
+    "0ab290774f91a23bebe30a358fde4e53ab4876a0",
+    "0b5662bc2be13a8c8f044d925d87fb6e56247cd8",
+    "0b5be2717a19ca7bf505369eb8bdd341405d263d",
+    "0cc38aaa4064fd9e79101994ce9872c6d91f816b",
+    "0d45ea1ca641b21b73bcf9c00e0179cda284e7e7",
+    "0f931751fb20f565c4e94aa6df58d54a003cdb30",
+    "106d8f4fb89335a2c52d7c895b7a7485465ca8d9",
+    "1071f554dbd09f7e101324d366eec5f4fe5a3ece",
+    "12b1ff82b3f26ff8de17e58703231d5a02ef1b8b",
+    "12c727cee857fa19be717f336943d95fca4ffe4f",
+    "1361fb7e29449629e1df94d44e0427ebec8c83c7",
+    "136b51f10903e044308cf77117c0ed9871350475",
+    "14607c0707040d775e06b6817325640cb4b5864c",
+    "14755416e364f17fb1870882fa778c7fec7f16e3",
+    "14fea662350e7c26eb5fe1be2ac31704e5682ee6",
+    "15691e456c7dc9bd6be203b09765b063bf4a380c",
+    "1970c2158b1ffa416d159d03c3370b9a462aee35",
+    "1a2a87229d1d61e23a39373777c056161eb4084d",
+    "1a8528bfb572884eb8137dab1bf649705c960c47",
+    "1b0e0ec27e7895b9985076eab32445026ae5ca94",
+    "1c56f53be0b722ca657cbc7df461ed676c8642a2",
+    "1c8709b437fec10875b0cf271889afec9bbf582e",
+    "1cb6bb6c2a6019417c9adaf9e6843ba75ee2580b",
+    "1d04d7d93f4ed3854abf75d6b712d72c3f70d6b6",
+    "1dc6a7ce6e0b3e27a7ae650bfc05b195ca793f88",
+    "1e206baedf8bef0334cca3eb92bab134ef525a28",
+    "1e922ccdf6bf46a3a52641f99fd47d54c1decd13",
+    "1fb27733f943295d874417630edd3b38b34ce082",
+    "203214568f5bc237603dbab6e1fd389f1572f5c9",
+    "20431e9044cf2ad3c0323c34888b192f3289af6b",
+    "204945b19e44b57906c9344c0d00120eeeae178a",
+    "22e07fb204386768e5bcbea563641ea11f96ceb8",
+    "23968a8bf65b009120c43b5ebcceaf52dbc9e943",
+    "240655511cd3e701155f944a972db71b6c0b1bb6",
+    "25d622ffc432acc736b14ca3904177579e733cc6",
+    "26eb323554ffccd173e8a79a8c05c15b685ae4d1",
+    "27b417360cbd671ef55915e4bb6bb06af8b8a832",
+    "2be2cdf3a123e231b16f766aa0e27d56b4606535",
+    "2c74674348a4708ced58ad6eb1b23354df8ee044",
+    "2d88f470dea2671b430884260f3626b1fe99830a",
+    "2e0ee46f1a47675152d3d865797a18358881d7a6",
+    "301ae88b331d37a2a16159b65b255f4f9eb39314",
+    "311403edbc9816df80274bd1ea8b3c0c0f22c3fa",
+    "31bd5026304677faa8a0b77602c6154171b9aec1",
+    "3218043d6d3a019756607643cf65574fbfef5d7a",
+    "32fdcbff9d06d010d908fcc4bd4b36eb3ce15925",
+    "33be22c65d86256e6826666662e40dbdfe70ee83",
+    "368af875869a204b4ac552b9ddda59f6a46a56ec",
+    "3712a2d3455e6ccb924daa5724a3652a86f6b585",
+    "376c352a37ce5a68b721406dc7e77ac4b6cf483d",
+    "37c01fb5e25c3d80213060460196406c43d31995",
+    "38cbad757b2e1c0d64b95e4582408fa66627a67c",
+    "390611e0d45c5793c7066110af37c8514e6a6c54",
+    "3d89911481ba6ebe8c88c1c0b595412121e6c645",
+    "3ebedd7e345453d68e279cfc3e4072648e5e12e5",
+    "3f6fe4dfef6f57e768260b48166c27d148f3015f",
+    "4071d8e2f6c45c1955a811fee757ca2adbe462c1",
+    "41727ff06111117bdf86b37db198217fd7a143cc",
+    "42459e4273c2e47a3232cc16c4f4fff3b3a35c38",
+    "4253f96a58486ffe84b61c0415bb234a4632ee73",
+    "42ed6ac86856956da65b5957a26fab130ff9471c",
+    "44b7f486c0143f68b56c34e2d01e146ee445134a",
+    "4504a081af71514bb1828048363e6540f797005b",
+    "46d5b0852528ddfd614ded79bccc75589f801bd9",
+    "480641e3599775a8895254ffbc0fc45621334f68",
+    "482da92095c4d48f8784b1f00dda4f81c28d2988",
+    "4923de56ec94fff7770df259ab7f2288a74feb41",
+    "49847ae69a4e1a97ae7f2db5e217c77721e37948",
+    "49f73c55d56edffebde4bca4a407ad69c1cae433",
+    "4a91f2069f7145aab6ba2d8cfe41be8a110c18a5",
+    "4aacb30888638da75023e6601149415b39763d76",
+    "4c0ee937c0f61c4fc5f5d32d9bb4c67428012a60",
+    "4d74d8a00b07441cba090a02e0dd9ed385145bf4",
+    "4dddb2fd0b01cdd196101afbba6518658a2c9e07",
+    "4f38b1ac8e42727e18a2f0bde06d3bee8e77b250",
+    "5117e0851348065ed59c991562c0ec80d9193db2",
+    "51300ba1cc2f487aefec6e6631fef03b0e08b298",
+    "532f5c5a547126c634fefd43bbad1dc6417678ac",
+    "537bc7c723439b9194a358f64d871dd326c18887",
+    "548b5eaf23685d86f722233d8fbc21d0a4aecb96",
+    "578e634b4f1c1c684d4b4294f9e5281b2133b3ed",
+    "579261dcd446385831fe4f7457d802a59685121d",
+    "5899741d0421391ca878da47907b1452f06aaf1b",
+    "5ac1b9e24ff6afc465756edf845d2e9660bd34bf",
+    "5b048e87e4e55990dae6b547add4dae59f4e1c76",
+    "5b491cd5e41ad63735161cec9c2a568172c8b6a3",
+    "5c8c9a8bfe750f9743d0c859bae112060b216f5c",
+    "5dc7f6981fdaf74c8c5be41f393df705841fb7c5",
+    "5e52ef5a461570cfb68f3bdbbebfe972cb4e0fd8",
+    "5ecec9c6fbdbc6be03295685190a45e7eee726ab",
+    "5f7975d09eac0f10ed8a17dbb6f5964977725adc",
+    "63c6a29d0f2d692b247f7bf81f8732d6442fad09",
+    "67784700869470d65d5f2ef20aeb5e97c31673cb",
+    "67bfd9feeecfb3c61d80f0e46d89c170fbee682b",
+    "6841e522a3e7d48706a02e8819836e809f738682",
+    "68422b215e618df5ad375bcdc6d2052e9fd3080a",
+    "68867bf01239d9e1048f98cbad185bf4761bedd3",
+    "6972f9dfe325636b3db4e0bc517ee22a159365c0",
+    "698e01511f62a3c185754db78ebce0eee1f0184d",
+    "69c68ecbb24dff3fa0e46da0d16c821a2dd22d7c",
+    "6b5adc0877de832b2a7c189532dbbbc64622eeb6",
+    "6d36ba65577006affb272335b7c1abd829010708",
+    "6d94002a09711d297dbba90390d5482b76113899",
+    "6da6620efad397c85493b8f8667b821403516708",
+    "6fc9141f42f6a72180ecd24021c3e6b36165fe0d",
+    "6fd02f44810754ae7481838b6a67c5df7f909ca3",
+    "701cfaca222a82afbeeb17496bd718baa65a67d2",
+    "704866eabe03a9aeda044ec91a8d0c83fc1ebdbe",
+    "718721986aa137691ee23f03638867151f74935f",
+    "744009c9e5cc5d0447f0dc39d055f917e1fd9e16",
+    "7731e8dfbe4a56773be5dc94d631611211156659",
+    "77dd114513d7796e1e2b8aece214a380af26fbf4",
+    "79865b542f9ffdc9caeb255631f7c56f1d4b6517",
+    "799f835a3dfa00a4d852defa29b15841eea9d64f",
+    "7ae2af34087fb4b5c8915279efd03da3b81028bc",
+    "7c1692bd417eb4f9b33ead749a41166d6080af85",
+    "7c8cc4ec69cd348e44ad6a2699057ca88faad3e5",
+    "7cf73a2274732c9d82af51c2bc2cf90d13cd7e6d",
+    "7e283f97d8c784d3eae5062d9de25d0f432ad239",
+    "7f283ff806b2031f407db64c4d3edcda8fb9f9f5",
+    "801c1c6be5324219689c98e1bd3e0ca365ee834d",
+    "82e6203221865de4008445b13c69b6826d2b28d9",
+    "87158f43f05f2720a374f3e6d22a7aaa3a33f750",
+    "8721ba96e5760c229217b594f6d2ba332beedf22",
+    "874bda09e6702cd50bac90b453b50bcc65b2769e",
+    "890f7164b70354c57d40eda52dcdd7658677c09f",
+    "8933b8a21280696ab119b63263babdb54c298538",
+    "8a513cec4bec15961fbfdedcaa5376522980455c",
+    "8a793b5d7f59e37ac7f3cd0954a750a2fe76bad4",
+    "8a84f7a2b5a2b27ecf88d25bad9ac777cd2f7992",
+    "8b5b9dc96666a3a5d27fad7179ff215e3b74b67c",
+    "8ba6fa29cd8bf9cef9b718dc31c78c73081f5b31",
+    "8c2092e9f9ef78b3f9060f8bf5ce7a49d1ccdc8f",
+    "8e45822aa0b9f5df4b4c64f221e64dc930a70a9d",
+    "8ee24e7949a203d234489f9da2c5bf45a7d5157d",
+    "8f37b52e1320d8d72a9529b2468277791a261197",
+    "9294094df6fea79271778eb7e7ae1bad8b5ef98f",
+    "92dba16749fae36c246bec3f9ba474d9ddeb7662",
+    "93f428fd1768df147171ed674fee1fc5ab8309ec",
+    "953f28dca13c92839ba389c055587cfe6c723578",
+    "955059813cc325dc1db5e2daa6221271406d4439",
+    "96f364a1ca3009f98980021c4b32be5fdcca33a1",
+    "97282c6d0d34476b6ba033f961590b783fa184cd",
+    "9728c60e136912a12d99ca56e106b7cce7af5986",
+    "99085e8ff02c3763a0ec2263e44daec416f6a387",
+    "9a133d73ae4b4664d22bd1aa6d654fec13c52ee1",
+    "9c1dc920d8ffb4893d6c9d27d1f039607b326743",
+    "9de11bdc2cf1284b2f635419bd3e6bbc7643eb2c",
+    "9e62869465573cb2d9b5053f1fa02a81fce21d69",
+    "9e82dce6e6bd1f36a57e08fa85af213e2b2f2622",
+    "a0d64445116c43cf46a5666bd4eee28e7a82f244",
+    "a1b11d2fdd1e51bfe18bb1ede804f60abfa92da6",
+    "a324ac84e573fba362a5e53d4e74d5de6729933e",
+    "a3d9f9be9ac2296615644061b40cefcee341dcc4",
+    "a4030d8ba3692c438997c27be2dd95f3d5f54827",
+    "a4e138660270e7599793fa438cd7b2fc2ce215a6",
+    "a7116dd3913c4a4afd2a3a938573aa7c785fdfc6",
+    "a74768f8e4efbda4def9f16ee7e13cf3922ac5f7",
+    "a7c02f1a9bbc35473969618a09ee5f9f5d3e52d9",
+    "a871989d7b6c18cdebf2fb4f0e5c5b62fbc19edf",
+    "a8ad3e5e79c75f36edb81e0ba3f3c0c5442aeddc",
+    "aab9998916c2ffbd8f0592059fad352622f89cda",
+    "ab51e5b813573dc9f51efa335aebcf2994125ee9",
+    "abcced051cb1bd8fb05046ac3b6023a7ebcc4578",
+    "ac117ee8a8ea57b73d34665cdf00ef3303bc0b11",
+    "ace0c15a22f7f054abcc1f53eabbcb0a1239a9e2",
+    "adf095206f25471e864a8e63a0f1caef53a0e3a6",
+    "ae2daeb45abfe2c6dda539cf8d0d6f653d3ef412",
+    "af5fcebb37c8b5d71c237f4e59c6477015c78ce6",
+    "afac8158d43691661ad083f6dd9e56f327c1dcb7",
+    "b055b9c474cd376259dde8779908f9eeaf097d93",
+    "b12aa1d44352de21d1a6faaf04172d8c2508b42b",
+    "b1b323042264740c398140da32e93fb9c2c9f33e",
+    "b1cc5e5a50e7cee09f2c6eb48eb40ee9c4125025",
+    "b22786e7e9b7bdb6a56936ff29cc7e9968d7bc1d",
+    "b619c6f865715ca3b15ef1842b5b95edbaa710ad",
+    "b64638ec5ccaa77b7c1eb90958e3d85ce381f91b",
+    "b761c9b652af2107cfbc33efd19be0ce41daa33e",
+    "b9bd6cfd1c50e6807846af9a86f9b83cafc9c8ae",
+    "ba4e8ac4dc2991e350d5cc407f8598c8d4ee70fb",
+    "ba6822bd7b7324ba201a28b2f278c29a98edbef2",
+    "bb6a0383ed553c286f87ca88c207f6774d5c4a8f",
+    "bc9c546ce7015c57c2f15c168b3d9201de679a1d",
+    "be7a4de6adfbd303ce08be4332554dff70362612",
+    "be7b286d40bc68cb0b56f702186cc4837d508058",
+    "c1e1fc899ad5f8c725dcbb6470069890b5060bc7",
+    "c22736982844d19af623ccd7d33e2d199493eee7",
+    "c2426bba00a01de6913738df8fa78e0215fcce02",
+    "c283e542a3f422420cfdb332414543b62fc4e4a5",
+    "c2b31ff2d3151acb230edc3f5b1832d2c713a9e0",
+    "c48431588e7cf8aff61d4c299231e3e925144df8",
+    "c4d7afb6a5986b04505aca4466ae1951686c80f6",
+    "c570e2ecfc822941335ad48f6e10df4e21f11c96",
+    "c57c0b9f3a4f8684f3489dd9a9ec627ad8b599f5",
+    "c59c37e7b2d563967da813fa50fe20b21f4da683",
+    "c5b0d5f8ac19888e46ca14b0e27562e7fbbee9a9",
+    "c6173f5fe66cdbab74f4f869311fe6aae2ba35f4",
+    "c79ba87153ee343401dbe9d1954d7f79e521eb14",
+    "c89ab82a82585cdaa90bf4911980e9e845909e78",
+    "c99d98cd189839dcf51aee94e7437b54b31f8abd",
+    "ca38dab9d3ee66c5de06f11af9a4b1200da5ef75",
+    "ca8c013b5e97b1373b3bb1c97ea655e69f31a575",
+    "cb164786dc891ea11d3a900e90367c339305dc7b",
+    "cbda3c6b2dbbd3fbdc482ff8c0170a78ec2e97d0",
+    "cd31fd0ce0449a9e0f83dcad08d6ed7f1d6bef3f",
+    "cfa91be9863a91d5105a3b4941096044ab32036b",
+    "d107fee1e4a9a4462f01564798d345802acc2aef",
+    "d11f21bbdfa54f3576ae860fc927bf23c675ebc0",
+    "d3738dd70f1c9ceb547258cbb82d853da8771850",
+    "d58c96946b2880991d63d1dacacb32f0a4dfa453",
+    "d6b57f461b39fd1aa8c1b870f1b974aac3554955",
+    "d6ed5bcfe1dcab9e85a4d39931bd18d99018e75b",
+    "d7de67733925de196ec8863a33445b73f9562d1d",
+    "d81b1351da3e8c884ff836b64458d94e4a157c15",
+    "d8f8236c29744b8e3247c083fd21c9a87180505c",
+    "d94ffe08a65400f898241c0374e9edc6fa8ed257",
+    "da4aad5946be30e5f049920fa076e1f7ef021261",
+    "da5ff2daf618591f64b2b62d9d9803951b945e9f",
+    "da8558533d925694483d2c136a9220d6d49d843c",
+    "da857cfa0fde8f79ad0afdbc94e88b5d4bbec764",
+    "db4f9717c41bccc3ce10099ab61996b246099892",
+    "dcc21c7bc972b10b6fb95c2fb0f4ab5a59680ec2",
+    "dcd7867de0fea4b72a2b34bd41eb74548dc23886",
+    "dfa22b348b70bb89d6d6ec0ff53973bacb4f4695",
+    "dfa9921e6343727b05f42f8d4a918b19528ff994",
+    "e07e1c3d26492c06f078c7e5bf2d138043e199c1",
+    "e11f55585f614645b360563072ffeb5c3eeff162",
+    "e3749a6d5d1e8d11806d4a2e9cc3123d1a90b75e",
+    "e41cb124cd0b325821af85cdacd9d8a12e206418",
+    "e47eb1453f35666795a31e208c28922b08756c69",
+    "e5272d4204ff5b46136a1ef1204fc00597e21837",
+    "e6340f0665d53716ef3197ada88936c2a5f7a2d3",
+    "e67caccea81167402c62977b5c521f2a8b261d6a",
+    "e6a7c7cc18c3aaad1ae0872cb0a959f5c923d2bd",
+    "e6b213cebb56f485bd400961a2ed109aeeac9d3c",
+    "e6cf28c72ba2eb949ca950d834dd6d66bb01cfae",
+    "e746adbfcfee15e9cfdb391ff746c765b99bdf9b",
+    "e7f497570abb6b4ae5af4970620cd880e4c0c904",
+    "e84c975313e8e8e38bb2ea118196369c45c51378",
+    "e86605c0a336c088b638da02135ea6f9f6753618",
+    "e8dc63704c88007ee4713076605c90188d66f3d2",
+    "e9c81c1e1a9cd8dd31f4e83676cab61b60658429",
+    "ea3b43e98c32c97b35d52b4c66f9107452ca8fb2",
+    "eb921122119a6b6e470ee98b89e65d721663179d",
+    "ebc1a2ffe5a7573d905e99bd0ee3568ee07c12c1",
+    "ebc70b7a592420d3d2f359e4b1694c236b82c7ae",
+    "eccb7ec454e6617738554a255d77f08e60ee0808",
+    "ecf768cbe50cedc0a45ce1ee223146a3d3d26d23",
+    "ee119d4a498979525046fba1c3dd3f13a039fbb1",
+    "eebb96c2830d48597d055d247c0e9aebaea94cd5",
+    "ef0c008ee84bad91ec6725ddc42091e19a30cf0e",
+    "ef1d027be116f25e25bb94a60da491c2cf55bd0b",
+    "efea03b38fb8d3b81762237dc85e579cc5fc6e87",
+    "f09caa532b6e1ac8d2aa61b7832c78c5b79300c6",
+    "f2a673bd34f0d64b8e40a551ac78989d16daad09",
+    "f2c3931113eaafe9ef558faaddd48e00a6606235",
+    "f410212e373eb2aec4c9e60bf3702eba99a38aba",
+    "f4159ccef23d11eb58ee4263beaaeac1be3343c7",
+    "f4c364a5d6880557f6f5b6eb5cee2c407f0186b3",
+    "f50a14b00560a383865c2273e4a9094add3888d5",
+    "f61c57bd425878be108ec787f4d96390579fb83e",
+    "f6c40f0c6cbf00d46c7717a26419f2062f2f8694",
+    "f6fde895ef9c77d848061c0517f19d0ec2682f3a",
+    "f760f88b4267d981e13f4b302c437ae800445968",
+    "f7cc8755ac6683131fdfa7a8a121f9d7a9dec6fb",
+    "f8378920345f4f4604202d4ab15ef64b2aceaa16",
+    "f851613f8f0fb0c838d160ced13c134f778e3ce7",
+    "f911af101dc0ce0eec17a8740bec9b613ae4195e",
+    "f94ef358bb3e91d517446454edff6535bcfe8e4a",
+    "fa6b7782fbb14aa08d767bc799c531f5e1fb3bb8",
+    "faa76f39014ed3b5e2c158593b1335522e573c7f",
+    "fca9874a9b42a2134f907d2fb46ab774a831404a",
+    "fcd18ce3101f245b083b30655c27b239dc72221e",
+    "fcfef195637c6e365577829c4d67681695956e7d",
+    "ff489d95a9006be080ad14feb378f2b4dac35552",
+    "ff70c47a396ef1e3cb73c90513da4f5cb71bebba",
+    "ff8894044dfae5568ecbf2ed514c1a37dc394f1b",
+    "fff2c8326280c07733828f990548979bdc893859"
+   ],
+   "repository_key": "tensorflow/tensorflow"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "tethik/flask-session-captcha"
+  },
+  {
+   "advisories": 2,
+   "category": "strong_copyleft",
+   "license": "GPL-2.0",
+   "license_file": "LICENSE.md",
+   "repository_key": "tinymce/tinymce"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "license": "Unlicense",
+   "license_file": "LICENSE",
+   "repository_key": "tox-dev/filelock"
+  },
+  {
+   "advisories": 1,
+   "category": "weak_copyleft",
+   "license": "LGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "trailofbits/fickling"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "treeverse/lakefs"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_differs_at_commits": [
+    "378dd913aa8d0fd0da29b0ffced8884579598b0f"
+   ],
+   "repository_key": "tryghost/ghost"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "twisted/treq"
+  },
+  {
+   "advisories": 4,
+   "category": "permissive",
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "repository_key": "unclecode/crawl4ai"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "weaveworks/tf-controller"
+  },
+  {
+   "advisories": 3,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "weblateorg/weblate"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "webpack/webpack-dev-server"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_differs_at_commits": [
+    "bca91adf15677e47dbe4f959653452727be28b94"
+   ],
+   "repository_key": "websockets/ws"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "repository_key": "whiskeysockets/baileys"
+  },
+  {
+   "advisories": 2,
+   "category": "strong_copyleft",
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "repository_key": "zitadel/zitadel"
+  }
+ ],
+ "scope": {
+  "advisories": 758,
+  "repositories": 188
+ },
+ "unresolved_no_entry": [
+  {
+   "advisories": 1,
+   "issue": "no_root_license_file_found_at_any_fix_commit",
+   "repository_key": "bekacru/better-call"
+  },
+  {
+   "advisories": 2,
+   "issue": "no_root_license_file_found_at_any_fix_commit",
+   "repository_key": "connectbot/sshlib"
+  },
+  {
+   "advisories": 1,
+   "issue": "no_root_license_file_found_at_any_fix_commit",
+   "repository_key": "evilpacket/marked"
+  },
+  {
+   "advisories": 1,
+   "issue": "no_root_license_file_found_at_any_fix_commit",
+   "repository_key": "flitbit/json-ptr"
+  },
+  {
+   "advisories": 1,
+   "issue": "no_root_license_file_found_at_any_fix_commit",
+   "repository_key": "seal773/openclaw-claude-bridge"
+  },
+  {
+   "advisories": 1,
+   "issue": "no_root_license_file_found_at_any_fix_commit",
+   "repository_key": "simpleledger/slp-validate"
+  },
+  {
+   "advisories": 1,
+   "issue": "no_root_license_file_found_at_any_fix_commit",
+   "repository_key": "simpleledger/slp-validate.js"
+  },
+  {
+   "advisories": 1,
+   "issue": "no_root_license_file_found_at_any_fix_commit",
+   "repository_key": "th30d4y/openlearnx"
+  },
+  {
+   "advisories": 1,
+   "issue": "no_root_license_file_found_at_any_fix_commit",
+   "repository_key": "vadimdemedes/secure-compare"
+  }
+ ],
+ "version": "sentinel-garden-v81-rights-1"
+}

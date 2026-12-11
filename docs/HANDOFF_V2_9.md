@@ -36,14 +36,16 @@ Stand: 2026-12-11. Nachfolger von Handoff-Prompt v2.8 (lag nicht vor; wird nicht
 ## Offene Blocker
 
 1. Die Einzelfall-Artefakte liegen nur auf AWS. Sie werden mit `bash scripts/garden_v8_aws.sh v81-cases` exportiert.
-2. Die C/D-Diagnose braucht GPU-Freigabe G1.
-3. Der Bau der Kohorten C1/C2 und die Datenerweiterung brauchen CPU-Zeit, Netzwerk und Platz (~20–40 GB). Die neuen Repositories brauchen zusätzlich Rechteentscheidungen des Owners (758 Advisories in nicht genehmigten Repositories).
+2. Die C/D-Diagnose ist freigegeben (G1, 2026-12-11). Sie muss auf dem AWS-Host gestartet werden; diese Sitzung hat keinen Zugriff darauf.
+3. Der Bau der Kohorten C1/C2 und die Datenerweiterung (G0) sind freigegeben, brauchen aber CPU-Zeit, Netzwerk und Platz (~20–40 GB).
+   - Rechte: 179 von 188 neuen Repositories sind gebunden und freigegeben (`data/garden/v81/approvals_v81.yaml`).
+   - 9 Repositories ohne Lizenzdatei am Fix-Commit bleiben `rights_pending`.
 4. Die Trainer-Integration für v8.1-Arme ist bewusst noch nicht gebaut. Sie hängt an G2 und am v8.1-β-Export.
 5. Folgende Dokumente fehlen und sollten nachgereicht werden: `Garden-V8-Final-Results.json`, Masterplan v2.8, Ergebnisbericht v1.5, Handoff v2.8.
 
 ## Nächster Schritt für die nächste Sitzung
 
-Owner-Entscheidung zu G0, G1 und zu den Rechten. Danach in dieser Reihenfolge:
+Die Owner-Entscheidungen vom 2026-12-11 sind erfasst (`docs/TRAINING_AUTHORIZATION.md`). Als Nächstes in dieser Reihenfolge:
 1. Kohorten C1/C2 bauen (gleicher label-blinder Build wie v8).
 2. Datenerweiterung aus den genehmigten Repositories.
 3. Trainer-Integration der Entwürfe.
