@@ -38,6 +38,19 @@ GARDEN_V8_CONFIGS = {
     "control": PROJECT_ROOT / "configs/train/qlora_qwen35_9b_garden_v8_control.yaml",
 }
 GARDEN_V8_MANIFEST = "data/garden/v8/export_manifest.json"
+# Garden v8.1 (docs/GARDEN_V81_PREREGISTRATION.md): every arm is the completed v8 control recipe with only its
+# export, recipe, seed and (D2) foundation changed; sentinel.train.garden_v8.check_v81_config enforces this.
+GARDEN_V81_MANIFEST = "data/garden/v81/export_manifest.json"
+GARDEN_V81_EXPORTS = {"v8": (GARDEN_V8_MANIFEST, "runs/garden_v8/export"),
+                      "v81": (GARDEN_V81_MANIFEST, "runs/garden_v81/export")}
+GARDEN_V81_RECIPES = ("control", "grounded")
+GARDEN_V81_CONFIGS = {
+    "d1_qwen_v8_control_s2": PROJECT_ROOT / "configs/train/qlora_qwen35_9b_garden_v81_d1_v8_control_s2.yaml",
+    "d1_qwen_v81_control_s1234": PROJECT_ROOT / "configs/train/qlora_qwen35_9b_garden_v81_d1_control_s1234.yaml",
+    "d1_qwen_v81_control_s2": PROJECT_ROOT / "configs/train/qlora_qwen35_9b_garden_v81_d1_control_s2.yaml",
+    "d2_ornith_v81_control_s1234": PROJECT_ROOT / "configs/train/qlora_ornith15_9b_garden_v81_d2_control_s1234.yaml",
+    "d3_qwen_v81_grounded_s1234": PROJECT_ROOT / "configs/train/qlora_qwen35_9b_garden_v81_d3_grounded_s1234.yaml",
+}
 
 
 def supervision_layer_version(layer: dict[str, Any] | None) -> str | None:
@@ -299,12 +312,21 @@ def load_train_config(path: Path = DEFAULT_TRAIN_CONFIG) -> TrainConfig:
         raise ConfigError("decision-share-v1 is restricted to the separate E2+ objective arm")
     if settings.garden_v8 is not None:
         v8 = settings.garden_v8
-        if (not isinstance(v8, dict) or set(v8) != {"export_dir", "arm"} or v8["arm"] not in GARDEN_V8_CONFIGS
+        v81 = isinstance(v8, dict) and v8.get("arm") in GARDEN_V81_CONFIGS
+        if v81:
+            if (set(v8) != {"export_dir", "arm", "export", "recipe"} or v8["export"] not in GARDEN_V81_EXPORTS
+                    or v8["recipe"] not in GARDEN_V81_RECIPES or v8["export_dir"] != GARDEN_V81_EXPORTS[v8["export"]][1]):
+                raise ConfigError("data.garden_v8 of a v8.1 arm must be {export_dir, arm, export: v8|v81, recipe: control|grounded} "
+                                  "with the export's own directory")
+            manifest = GARDEN_V81_EXPORTS[v8["export"]][0]
+        elif (not isinstance(v8, dict) or set(v8) != {"export_dir", "arm"} or v8["arm"] not in GARDEN_V8_CONFIGS
                 or not isinstance(v8["export_dir"], str) or not v8["export_dir"].startswith("runs/")):
             raise ConfigError("data.garden_v8 must be {export_dir: runs/..., arm: primary|control}")
-        if (settings.tasks != ("detection",) or settings.garden_config != GARDEN_V8_MANIFEST
+        else:
+            manifest = GARDEN_V8_MANIFEST
+        if (settings.tasks != ("detection",) or settings.garden_config != manifest
                 or settings.supervision_layer is not None or settings.cohort is not None or settings.train_fraction != 1.0):
-            raise ConfigError("Garden v8 trains from its bound export only (tasks [detection], the v8 manifest, no other layer)")
+            raise ConfigError("Garden v8/v8.1 trains from its bound export only (tasks [detection], the export's manifest, no other layer)")
         if objective is None or objective.normalization != "legacy" or objective.patch_task_weight != 1.0:
             raise ConfigError("Garden v8 requires an explicit legacy-normalized objective without patch weighting")
         if init_adapter is not None or e2plus_arm is not None:

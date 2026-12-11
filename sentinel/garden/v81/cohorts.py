@@ -237,20 +237,134 @@ def seal(cohort_keys: dict[str, list[str]], *, snapshots: dict[str, str] | None 
             "confirmation_commitments": len(doc["confirmation_commitments"])}
 
 
-def is_sealed(family_key: str, path: Path = SEAL) -> bool:
-    """For training loaders: True when the key is a sealed confirmation member (refuse it)."""
-    if not path.is_file():
-        return False
-    return commitment(family_key) in set(json.loads(path.read_text())["confirmation_commitments"])
+# ---------------------------------------------------------------------------------------------
+# Hardened seal access (review of 2026-12-11: fail closed, artifact-bound unsealing, single use)
+# ---------------------------------------------------------------------------------------------
+LOCK = DATA / "cohorts" / "seal_lock.json"            # committed: the SHA-256 of the frozen seal document
+STUDY_PLAN = DATA / "cohorts" / "study_plan.json"     # committed before training: the arms whose completion unseals
+UNSEAL_LEDGER = PROJECT_ROOT / "runs" / "garden_v81" / "cohorts" / "unseal_ledger.json"
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
 
-def unseal(candidate_keys: list[str], training_finished: bool, path: Path = SEAL) -> list[str]:
+class SealError(RuntimeError):
+    """Raised whenever seal metadata is missing, malformed, tampered with or inconsistent (fail closed)."""
+
+
+def load_seal(path: Path | None = None, lock: Path | None = None) -> dict[str, Any]:
+    """The frozen seal, verified against its committed lock; any defect raises SealError."""
+    path, lock = path or SEAL, lock or LOCK
+    try:
+        raw = path.read_bytes()
+        expected = json.loads(lock.read_text())
+    except (OSError, ValueError) as exc:
+        raise SealError(f"seal metadata missing or unreadable: {type(exc).__name__}") from exc
+    if expected.get("seal_sha256") != hashlib.sha256(raw).hexdigest():
+        raise SealError("the seal document differs from its committed lock (tampered or replaced)")
+    try:
+        doc = json.loads(raw)
+    except ValueError as exc:
+        raise SealError("the seal document is not valid JSON") from exc
+    commitments = doc.get("confirmation_commitments")
+    if (doc.get("version") != VERSION or doc.get("salt_id") not in (SALT, KEYED_SALT_ID)
+            or not isinstance(commitments, list) or not commitments
+            or any(not isinstance(c, str) or not HEX64.match(c) for c in commitments)
+            or commitments != sorted(set(commitments)) or not isinstance(doc.get("cohorts"), dict)):
+        raise SealError("the seal document is malformed or inconsistent")
+    listed = [k for c in doc["cohorts"].values() for k in c.get("calibration", [])]
+    if doc["salt_id"] == SALT and any(role_of(k) != "calibration" for k in listed):
+        raise SealError("a listed calibration member is not a calibration member under the frozen partition")
+    if doc["salt_id"] == SALT and any(commitment(k) in set(commitments) for k in listed):
+        raise SealError("a calibration member is also committed as a confirmation member")
+    return doc
+
+
+def is_sealed(family_key: str, path: Path | None = None, lock: Path | None = None) -> bool:
+    """For training loaders: True when the key is a sealed confirmation member. Fails closed (SealError) when the
+    seal or its lock is missing, malformed or tampered with, so a loader can never train on an unchecked record."""
+    doc = load_seal(path, lock)
+    digest = commitment(family_key) if doc["salt_id"] == SALT else None
+    if digest is None:  # keyed seal: membership cannot be computed without the owner's key, so every key is refused
+        raise SealError("a keyed (v2) seal needs the owner's membership oracle; training loaders must exclude the "
+                        "cohort pools by bucket and cutoff instead")
+    return digest in set(doc["confirmation_commitments"])
+
+
+def write_lock(path: Path | None = None, lock: Path | None = None) -> dict[str, str]:
+    path, lock = path or SEAL, lock or LOCK
+    value = {"seal": path.name, "seal_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    lock.write_text(json.dumps(value, indent=1, sort_keys=True) + "\n")
+    return value
+
+
+def verify_training_completed(plan_path: Path | None = None, root: Path = PROJECT_ROOT) -> dict[str, Any]:
+    """Every arm of the frozen study plan must have a completed training run bound to the planned configuration and
+    export (run.json status, final step, config SHA-256, data manifest SHA-256). Returns the plan digest."""
+    plan_path = plan_path or STUDY_PLAN
+    try:
+        plan_raw = plan_path.read_bytes()
+        plan = json.loads(plan_raw)
+    except (OSError, ValueError) as exc:
+        raise SealError(f"the frozen study plan is missing or unreadable: {type(exc).__name__}") from exc
+    arms = plan.get("arms")
+    if not isinstance(arms, list) or not arms:
+        raise SealError("the study plan lists no arms")
+    for arm in arms:
+        run_path = root / arm["output_dir"] / "run.json"
+        try:
+            run = json.loads(run_path.read_text())
+        except (OSError, ValueError) as exc:
+            raise SealError(f"{arm['name']}: no readable run.json ({type(exc).__name__})") from exc
+        state, binding = run.get("state") or {}, ((run.get("data") or {}).get("garden_v8") or {})
+        if (run.get("status") != "completed" or not state.get("step") or state.get("step") != binding.get("total_steps")
+                or binding.get("total_steps") != arm["total_steps"]):
+            raise SealError(f"{arm['name']}: training is not completed at its planned {arm['total_steps']} steps")
+        if (run.get("config") or {}).get("sha256") != arm["config_sha256"]:
+            raise SealError(f"{arm['name']}: the completed run used another configuration")
+        manifest = ((run.get("data") or {}).get("garden_v8") or {}).get("export_manifest_sha256")
+        if manifest != arm["export_manifest_sha256"]:
+            raise SealError(f"{arm['name']}: the completed run used another export")
+    return {"plan_sha256": hashlib.sha256(plan_raw).hexdigest(), "arms": len(arms)}
+
+
+def unseal(candidate_keys: list[str], *, path: Path | None = None, lock: Path | None = None,
+           plan_path: Path | None = None, ledger: Path | None = None, root: Path = PROJECT_ROOT) -> list[str]:
+    """Confirmation members among the candidates, only (1) with the owner's approval, (2) after every arm of the
+    frozen plan completed training, and (3) once per cohort version: a second unsealing for another plan is refused
+    (a cohort inspected for one decision is no longer untouched for the next one)."""
     if os.environ.get(UNSEAL) != "1":
         raise SystemExit(f"the confirmation cohort is sealed; {UNSEAL}=1 (owner decision) is required")
-    if not training_finished:
-        raise SystemExit("the confirmation cohort is unsealed only after the bound v8.1 training plan has finished")
-    members = set(json.loads(path.read_text())["confirmation_commitments"])
+    path, lock, plan_path, ledger = path or SEAL, lock or LOCK, plan_path or STUDY_PLAN, ledger or UNSEAL_LEDGER
+    doc = load_seal(path, lock)
+    receipt = verify_training_completed(plan_path, root)
+    seal_sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    used = json.loads(ledger.read_text()) if ledger.is_file() else {}
+    previous = used.get(seal_sha)
+    if previous and previous != receipt["plan_sha256"]:
+        raise SystemExit("this confirmation cohort was already unsealed for another study plan; a new decision needs "
+                         "a new, versioned cohort")
+    if doc["salt_id"] != SALT:
+        raise SealError("a keyed (v2) seal is unsealed only with the owner's key (sentinel.garden.v81.cohorts unseal --key-file)")
+    members = set(doc["confirmation_commitments"])
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    ledger.write_text(json.dumps({**used, seal_sha: receipt["plan_sha256"]}, indent=1, sort_keys=True) + "\n")
     return sorted(k for k in set(candidate_keys) if commitment(k) in members)
+
+
+# Keyed seal (v2, optional): role assignment and commitments with an owner-held key. Without the key the membership
+# is not derivable from public data, which the public-salt v1 seal cannot offer (v1 = integrity, v2 = confidentiality
+# against anyone without the key). Replacing v1 by v2 is a new, versioned cohort and must happen before training.
+KEYED_SALT_ID = "gv81-cohort-partition-v2-keyed"
+
+
+def keyed_role(key: bytes, family_key: str) -> str:
+    import hmac
+    x = int(hmac.new(key, f"role:{family_key}".encode(), "sha256").hexdigest(), 16) % 10_000 / 10_000
+    return "calibration" if x < PARTITION["calibration"] else "confirmation"
+
+
+def keyed_commitment(key: bytes, family_key: str) -> str:
+    import hmac
+    return hmac.new(key, f"sealed:{family_key}".encode(), "sha256").hexdigest()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -270,6 +384,7 @@ def main(argv: list[str] | None = None) -> int:
         keys = result.pop("_keys")
         if args.command == "seal":
             result = seal(keys, snapshots=result["osv_snapshots_sha256"])
+            result["lock"] = write_lock()
         else:
             POOLS.parent.mkdir(parents=True, exist_ok=True)
             POOLS.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")

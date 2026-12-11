@@ -746,8 +746,11 @@ def train(
         from sentinel.eval.dso2 import guard_tree
         from sentinel.train.g1 import exclusive_training_run
 
-        if os.environ.get("GARDEN_V8_TRAIN_APPROVED") != "1":
-            raise ValueError("Garden v8 training requires separate owner GPU approval (GARDEN_V8_TRAIN_APPROVED=1)")
+        from sentinel.train.config import GARDEN_V81_CONFIGS
+
+        approval = "GARDEN_V81_TRAIN_APPROVED" if config.data.garden_v8["arm"] in GARDEN_V81_CONFIGS else "GARDEN_V8_TRAIN_APPROVED"
+        if os.environ.get(approval) != "1":
+            raise ValueError(f"Garden v8/v8.1 training requires separate owner GPU approval ({approval}=1)")
         if (data is None or data.garden_v8 is None or data.garden_v8.get("arm") != config.data.garden_v8["arm"]
                 or not data.readiness_sha256 or not data.encoding_digests):
             raise ValueError("Garden v8 training requires the bound export arm (sentinel.train.garden_v8.load_arm)")

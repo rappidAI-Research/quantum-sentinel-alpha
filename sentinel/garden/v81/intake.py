@@ -1,0 +1,387 @@
+"""Garden v8.1 Beta intake: new OSV advisories in already-approved repositories -> qualified Garden families.
+
+Stages (each writes one machine-readable row per candidate, with a reason for every rejection):
+
+1. discover   OSV snapshot -> advisories with a GitHub fix commit and a CWE, not used by any Garden dataset, Garden v8
+              family or the ESS pilot, train-bucket repository, published before the temporal cutoff, repository in
+              data/garden/approvals.yaml (the 516 of docs/GARDEN_V81_DATASET.md). Owner-approved repositories of
+              data/garden/v81/approvals_v81.yaml join only with --second-wave (file-level review package first).
+2. acquire    fetch the fix commit and its parent (no hooks, no filters, size cap), verify the revision (exists,
+              exactly one parent, commit date before the cutoff), extract the vulnerable and fixed trees (language
+              sources, manifests, root licenses only) - the v8 acquisition code, unchanged.
+3. localize   changed lines of non-test source files of the family language, mapped to the innermost function of
+              the vulnerable file (sentinel.garden.code); at most 3 functions, each 4-150 lines.
+4. rights     the approved license file must be unchanged at the used revision (sentinel.garden.v8.factory.rights).
+5. build      the frozen v8 family builder (label-blind context, tiers B/C, grounded records, inferability gate).
+              Tier A needs isolated execution of the upstream tests (Docker), which this stage never runs.
+6. qualify    one family per advisory and per fix commit; near-duplicate exclusion (token 5-shingle Jaccard >= 0.85)
+              against every v8 family, the frozen evaluation items and the ESS pilot; record contract checks.
+
+Resumable: every stage result is cached under runs/garden_v81/intake/ keyed by its inputs; rerunning skips completed
+work. Nothing with code is committed: data/garden/v81/intake/ holds identifiers, reasons and counts only.
+
+    ESS_TOKENIZER_JSON=... python -m sentinel.garden.v81.intake run --osv-dir DIR [--workers 4] [--limit N]
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import threading
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+import yaml
+
+from sentinel.eval.io import PROJECT_ROOT
+from sentinel.garden import code as garden_code
+from sentinel.garden.v8 import acquire, common, regress
+
+VERSION = "sentinel-garden-v81-intake-1"
+RUNS = PROJECT_ROOT / "runs" / "garden_v81" / "intake"
+DATA = PROJECT_ROOT / "data" / "garden" / "v81" / "intake"
+MIN_FREE_BYTES = 6_000_000_000
+MAX_FUNCTIONS, MIN_LINES, MAX_LINES = 3, 4, 150
+ECOSYSTEM_LANGUAGES = {"Go": ("go",), "npm": ("javascript", "typescript"), "PyPI": ("python",)}
+TEST_PATH = __import__("re").compile(r"(^|/)(tests?|__tests__|spec|specs|testing|testdata|fixtures?|examples?|docs?)/|"
+                                     r"(_test\.go|\.test\.[cm]?[jt]sx?|\.spec\.[cm]?[jt]sx?|(^|/)test_[^/]*\.py|_test\.py)$")
+
+
+def _write(path: Path, value: Any) -> None:
+    """Atomic JSON write (temp file + rename): an interrupted write never leaves a partial artifact."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + f".tmp{os.getpid()}")
+    tmp.write_text(json.dumps(value, indent=1, sort_keys=True, default=sorted) + "\n")
+    tmp.replace(path)
+
+
+# ---------------------------------------------------------------------------------------------
+# 1. discover
+# ---------------------------------------------------------------------------------------------
+def approved_repositories(second_wave: bool = False) -> set[str]:
+    docs = [PROJECT_ROOT / "data" / "garden" / "approvals.yaml"]
+    if second_wave:
+        docs.append(PROJECT_ROOT / "data" / "garden" / "v81" / "approvals_v81.yaml")
+    out = set()
+    for d in docs:
+        out |= {e["repository_key"].lower() for e in yaml.safe_load(d.read_text())["repositories"]
+                if e.get("decision") == "approved_for_training"}
+    return out
+
+
+def discover(osv_dir: Path, second_wave: bool = False) -> list[dict[str, Any]]:
+    from sentinel.garden.v81 import cohorts
+
+    used = cohorts.used_identifiers()
+    approved = approved_repositories(second_wave)
+    cutoff = common.split_settings().temporal_cutoff[:10]
+    out = []
+    for eco in ("Go", "npm", "PyPI"):
+        for key, a in sorted(cohorts.osv_advisories(osv_dir / f"{eco}.zip").items()):
+            if not a["commits"] or not a["cwes"]:
+                continue
+            if a["aliases"] & used["ids"] or any(sha[:12] in used["commits"] for _, sha in a["commits"]):
+                continue
+            repo = sorted(r for r, _ in a["commits"])[0]
+            if common.bucket(repo) != "train" or (a["published"] or "")[:10] >= cutoff or repo not in approved:
+                continue
+            out.append({"candidate_id": f"{eco}:{key}", "ecosystem": eco, "advisory": key,
+                        "aliases": sorted(a["aliases"]), "repository_key": repo,
+                        "commits": sorted(sha for r, sha in a["commits"] if r == repo),
+                        "cwes": sorted(a["cwes"]), "published": a["published"]})
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# 2-3. acquire and localize
+# ---------------------------------------------------------------------------------------------
+def _changed_old_lines(gitdir: Path, parent: str, fix: str, path: str) -> list[tuple[int, int]]:
+    from sentinel.garden.diff import parse_unified_diff
+
+    diff = regress._git(gitdir, "diff", "-U0", "--no-renames", parent, fix, "--", path).stdout.decode(errors="replace")
+    spans = []
+    for h in parse_unified_diff(diff):
+        start, count = h.old_start, h.old_count
+        if count == 0:  # pure insertion: attach to the line before it (the guard is added inside that function)
+            spans.append((max(start, 1), max(start, 1)))
+        else:
+            spans.append((start, start + count - 1))
+    return spans
+
+
+def language_of(path: str, ecosystem: str) -> str | None:
+    lang = garden_code.language_of(path)
+    return lang if lang in ECOSYSTEM_LANGUAGES[ecosystem] else None
+
+
+def localize(gitdir: Path, parent: str, fix: str, changed: list[tuple[str, str]], ecosystem: str) -> dict[str, Any]:
+    targets, notes = [], Counter()
+    for status, path in changed:
+        lang = language_of(path, ecosystem)
+        if lang is None:
+            continue
+        if TEST_PATH.search(path) or garden_code.path_role(path) != "source":
+            notes["non_source_change"] += 1
+            continue
+        if status != "M":
+            notes[f"file_{status}"] += 1
+            continue
+        old = regress.show(gitdir, parent, path)
+        if old is None:
+            continue
+        try:
+            functions = garden_code.find_functions(lang, old)
+        except Exception:  # noqa: BLE001 - unparsable source is a recorded rejection, never a guess
+            notes["unparsable_vulnerable_file"] += 1
+            continue
+        hit: dict[tuple[int, int, str], int] = {}
+        for a, b in _changed_old_lines(gitdir, parent, fix, path):
+            fn = garden_code.innermost(functions, a, b)
+            if fn is None:
+                notes["change_outside_functions"] += 1
+                continue
+            hit[(fn.start, fn.end, fn.name)] = hit.get((fn.start, fn.end, fn.name), 0) + (b - a + 1)
+        for (start, end, name), changed_lines in sorted(hit.items()):
+            if not MIN_LINES <= end - start + 1 <= MAX_LINES:
+                notes["function_length_out_of_range"] += 1
+                continue
+            text = "\n".join(old.split("\n")[start - 1:end])
+            targets.append({"side": "vulnerable", "file_path": path, "lines": [start, end], "status": "exact",
+                            "function": name, "language": lang, "changed_lines": changed_lines,
+                            "garden_record_id": None, "garden_content_sha256": hashlib.sha256(text.encode()).hexdigest()})
+    targets.sort(key=lambda t: (-t["changed_lines"], t["file_path"], t["lines"]))
+    return {"targets": targets[:MAX_FUNCTIONS], "notes": dict(notes)}
+
+
+def free_bytes() -> int:
+    return shutil.disk_usage(PROJECT_ROOT).free
+
+
+def acquire_candidate(c: dict[str, Any]) -> dict[str, Any]:
+    """Stages 2-3 for one candidate (first fix commit that localizes, in sorted order)."""
+    path = RUNS / "acquired" / (c["candidate_id"].replace(":", "__") + ".json")
+    if path.is_file():
+        return json.loads(path.read_text())
+    if free_bytes() < MIN_FREE_BYTES:
+        return {"candidate_id": c["candidate_id"], "stage": "acquire", "status": "deferred", "reason": "disk_space_guard"}
+    out: dict[str, Any] = {"candidate_id": c["candidate_id"], "repository_key": c["repository_key"], "attempts": []}
+    cutoff = common.parse_time(common.split_settings().temporal_cutoff)
+    for fix in c["commits"]:
+        attempt: dict[str, Any] = {"fix": fix}
+        try:
+            gitdir = regress.fetch(c["repository_key"], fix)
+            parents = regress._git(gitdir, "rev-list", "--parents", "-n", "1", fix).stdout.decode().split()
+            if len(parents) < 2:
+                attempt["reason"] = "root_commit_without_parent"
+                out["attempts"].append(attempt)
+                continue
+            parent = parents[1]  # first parent: for a merge commit, the merged change as a whole
+            attempt["merge_commit"] = len(parents) > 2
+            regress.fetch(c["repository_key"], parent)
+            when = regress._git(gitdir, "show", "-s", "--format=%cI", fix).stdout.decode().strip()
+            if common.parse_time(when) >= cutoff:
+                attempt["reason"] = "fix_committed_after_cutoff"
+                out["attempts"].append(attempt)
+                continue
+            changed = regress.changed(gitdir, parent, fix)
+            loc = localize(gitdir, parent, fix, changed, c["ecosystem"])
+            attempt.update({"parent": parent, "committed_at": when, "localization": loc["notes"]})
+            if not loc["targets"]:
+                attempt["reason"] = "no_function_level_change_in_family_language"
+                out["attempts"].append(attempt)
+                continue
+            language = loc["targets"][0]["language"]
+            family_id = "gv81-rt-" + hashlib.sha256(f"{c['repository_key']}@{fix}".encode()).hexdigest()[:16]
+            acquired = acquire.acquire_family({"family_id": family_id, "repository_key": c["repository_key"],
+                                               "fixed_revision": fix, "vulnerable_revision": parent, "language": language})
+            if acquired.get("status") != "acquired":
+                attempt["reason"] = "tree_extraction_failed:" + str(acquired.get("error", ""))[:80]
+                out["attempts"].append(attempt)
+                continue
+            out.update({"status": "localized", "family_id": family_id, "fix": fix, "parent": parent,
+                        "committed_at": when, "language": language,
+                        "targets": [t for t in loc["targets"] if t["language"] == language]})
+            out["attempts"].append(attempt)
+            break
+        except Exception as exc:  # noqa: BLE001 - network/source failures are recorded per attempt
+            attempt["reason"] = f"source_unavailable:{type(exc).__name__}"
+            attempt["error"] = str(exc)[-200:]
+            out["attempts"].append(attempt)
+    if out.get("status") != "localized":
+        out.update({"status": "rejected", "stage": "acquire_or_localize",
+                    "reason": out["attempts"][-1].get("reason") if out["attempts"] else "no_fix_commit"})
+    _write(path, out)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# 4-6. rights, build, qualify
+# ---------------------------------------------------------------------------------------------
+def spec_for(c: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
+    cves = sorted(x for x in c["aliases"] if x.startswith("CVE-"))
+    return {"family_id": a["family_id"], "source": f"garden-v81-osv-{c['ecosystem'].lower()}",
+            "repository_key": c["repository_key"], "language": a["language"],
+            "split": common.split_for(c["repository_key"], a["committed_at"]), "advisories": [c["advisory"]],
+            "cves": cves, "fix_commits": [a["fix"]], "fix_committed_at": a["committed_at"],
+            "primary_cwe": c["cwes"][0] if c["cwes"] else None, "cwes": c["cwes"],
+            "case_root": str(acquire.TREES / a["fix"]), "acquired": True,
+            "targets": [{k: t[k] for k in ("side", "file_path", "lines", "status", "function", "garden_record_id",
+                                           "garden_content_sha256")} for t in a["targets"]],
+            "verification_file": None, "verification_kind": "upstream_regression_test"}
+
+
+def build_candidate(c: dict[str, Any], a: dict[str, Any], names: dict[str, str]) -> dict[str, Any]:
+    from sentinel.garden.v8 import factory
+
+    spec = spec_for(c, a)
+    key = hashlib.sha256(json.dumps([VERSION, spec], sort_keys=True).encode()).hexdigest()
+    path = RUNS / "families" / f"{a['family_id']}.json"
+    if path.is_file():
+        existing = json.loads(path.read_text())
+        if existing.get("spec_sha256") == key:
+            return existing
+    result = {**factory.build_one(spec, names), "spec_sha256": key, "candidate_id": c["candidate_id"]}
+    _write(path, result)
+    return result
+
+
+def _code_shingles(language: str, code: str) -> set[int]:
+    return garden_code.shingles(garden_code.normalized_tokens(language, code))
+
+
+def reference_shingles() -> list[tuple[str, set[int]]]:
+    """Every function the new families must not duplicate: v8 families (both sides), frozen evaluation items, ESS."""
+    from sentinel.garden.v81 import forensics
+
+    refs = []
+    for path in sorted((common.RUNS / "families").glob("*.json")):
+        f = json.loads(path.read_text())
+        for r in f.get("records") or []:
+            if r.get("task", "detection") == "detection" and r.get("messages"):
+                code = r["messages"][1]["content"].split("\nCode:\n", 1)[-1]
+                refs.append((f["family_id"], _code_shingles(f["language"], code)))
+    for loader in (forensics.v8_validation_cohort, forensics.ess_cohort):
+        try:
+            _, inputs = loader()
+        except (OSError, ValueError):
+            continue
+        for v in inputs.values():
+            refs.append(("evaluation", _code_shingles(v["language"].lower(), v["code"])))
+    return refs
+
+
+def qualify(built: list[dict[str, Any]], refs: list[tuple[str, set[int]]]) -> dict[str, dict[str, Any]]:
+    """Deterministic: one family per advisory, then near-duplicate exclusion in family-id order."""
+    out: dict[str, dict[str, Any]] = {}
+    seen_advisory: set[str] = set()
+    accepted_shingles: list[tuple[str, set[int]]] = []
+    for f in sorted(built, key=lambda f: f["family_id"]):
+        if f.get("status") != "built":
+            out[f["family_id"]] = {"status": "rejected", "stage": "build", "reason": f.get("reason")}
+            continue
+        if f["rights"]["pool"] != "approved":
+            out[f["family_id"]] = {"status": "rejected", "stage": "rights", "reason": f["rights"].get("reason")}
+            continue
+        if f["split"] != "train":
+            out[f["family_id"]] = {"status": "rejected", "stage": "split", "reason": f"split_{f['split']}"}
+            continue
+        if set(f["advisories"]) & seen_advisory:
+            out[f["family_id"]] = {"status": "rejected", "stage": "dedup", "reason": "advisory_already_has_a_family"}
+            continue
+        vuln = [r for r in f["records"] if r.get("variant") == "vulnerable" and r.get("task") == "detection"]
+        code = vuln[0]["messages"][1]["content"].split("\nCode:\n", 1)[-1] if vuln else ""
+        sh = _code_shingles(f["language"], code)
+        dup = next((rid for rid, other in refs + accepted_shingles if other and sh and garden_code.jaccard(sh, other) >= 0.85),
+                   None)
+        if dup is not None:
+            out[f["family_id"]] = {"status": "rejected", "stage": "dedup",
+                                   "reason": "near_duplicate_of_evaluation_item" if dup == "evaluation" else "near_duplicate_of_existing_family"}
+            continue
+        seen_advisory |= set(f["advisories"])
+        accepted_shingles.append((f["family_id"], sh))
+        out[f["family_id"]] = {"status": "accepted", "tier": f["tier"]}
+    return out
+
+
+def run(osv_dir: Path, workers: int = 4, limit: int | None = None, second_wave: bool = False, log=print) -> dict[str, Any]:
+    from sentinel.garden.v8 import factory
+    from sentinel.ess.patcheval import SourceError
+
+    candidates = discover(osv_dir, second_wave)[:limit]
+    stages: dict[str, Counter] = defaultdict(Counter)
+    stages["discover"]["candidates"] = len(candidates)
+    lock = threading.Lock()
+    by_repo: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for c in candidates:
+        by_repo[c["repository_key"]].append(c)
+    acquired: dict[str, dict[str, Any]] = {}
+
+    def repo_job(repo: str) -> None:
+        for c in by_repo[repo]:
+            a = acquire_candidate(c)
+            with lock:
+                acquired[c["candidate_id"]] = a
+                if len(acquired) % 25 == 0:
+                    log(f"[v81-intake] acquired {len(acquired)}/{len(candidates)}")
+        shutil.rmtree(regress.GIT_CACHE / repo.replace("/", "__"), ignore_errors=True)  # trees are kept
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(repo_job, sorted(by_repo)))
+    try:
+        names = factory._cwe_names()
+    except SourceError:
+        names = factory.mitre_cwe_names()
+    built = []
+    rows = []
+    for c in candidates:
+        a = acquired[c["candidate_id"]]
+        if a.get("status") != "localized":
+            stages["acquire_or_localize"][a.get("reason", "unknown").split(":")[0]] += 1
+            rows.append({"candidate_id": c["candidate_id"], "status": "rejected", "stage": a.get("stage", "acquire"),
+                         "reason": a.get("reason")})
+            continue
+        stages["acquire_or_localize"]["localized"] += 1
+        f = build_candidate(c, a, names)
+        built.append(f)
+        rows.append({"candidate_id": c["candidate_id"], "family_id": a["family_id"], "status": "built_pending_qualification"})
+    verdicts = qualify(built, reference_shingles())
+    for row in rows:
+        if row.get("family_id") in verdicts:
+            row.update(verdicts[row["family_id"]])
+    for f in built:
+        v = verdicts[f["family_id"]]
+        stages[v.get("stage", "accepted")][v.get("reason") or f"tier_{v.get('tier')}"] += 1
+    summary = {"version": VERSION, "second_wave": second_wave, "stages": {k: dict(v) for k, v in stages.items()},
+               "accepted": sum(v["status"] == "accepted" for v in verdicts.values()),
+               "accepted_by_tier": dict(Counter(v["tier"] for v in verdicts.values() if v["status"] == "accepted"))}
+    _write(DATA / "candidates.json", sorted(rows, key=lambda r: r["candidate_id"]))
+    _write(DATA / "summary.json", summary)
+    return summary
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m sentinel.garden.v81.intake")
+    sub = parser.add_subparsers(dest="command", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--osv-dir", type=Path, required=True)
+    r.add_argument("--workers", type=int, default=4)
+    r.add_argument("--limit", type=int)
+    r.add_argument("--second-wave", action="store_true", help="also the owner-approved repositories of approvals_v81.yaml")
+    d = sub.add_parser("discover")
+    d.add_argument("--osv-dir", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if args.command == "discover":
+        rows = discover(args.osv_dir)
+        print(json.dumps({"candidates": len(rows), "by_ecosystem": Counter(r["ecosystem"] for r in rows)}, indent=1))
+        return 0
+    print(json.dumps(run(args.osv_dir, args.workers, args.limit, args.second_wave), indent=1, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

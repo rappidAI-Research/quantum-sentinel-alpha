@@ -32,13 +32,22 @@ from typing import Any
 import yaml
 
 from sentinel.eval.checkpoint import canonical_sha256
-from sentinel.train.config import (GARDEN_V8_CONFIGS, GARDEN_V8_MANIFEST, PROJECT_ROOT, Q1_CONFIG, TrainConfig,
+from sentinel.train.config import (GARDEN_V81_CONFIGS, GARDEN_V81_EXPORTS, GARDEN_V8_CONFIGS, GARDEN_V8_MANIFEST,
+                                   PROJECT_ROOT, Q1_CONFIG, TrainConfig,
                                    load_train_config)  # noqa: F401
 from sentinel.train.data import (DECISION_PREFIX, IGNORE_INDEX, EncodedExample, TrainingData, encode_all,
                                  encoding_sha256, example_windows, pair_batches, with_pairs)
 
 VERSION = "garden-v8-train-v1"
 EXPORT_VERSION = "sentinel-garden-v8-export-1"
+V81_EXPORT_VERSION = "sentinel-garden-v81-export-1"
+V81_VERSION = "garden-v81-train-v1"
+# v8.1 arms: identical to the completed v8 control configuration except these keys (sentinel.train.config)
+V81_ALLOWED_DIFFERENCES = {"run_name", "output_dir", "data.garden_config", "data.garden_v8.export_dir", "data.garden_v8.arm",
+                           "data.garden_v8.export", "data.garden_v8.recipe", "training.seed", "foundation"}
+V81_FOUNDATIONS = {"configs/model/foundation_qwen35_9b.yaml", "configs/model/foundation.yaml"}
+V81_APPROVAL = "GARDEN_V81_TRAIN_APPROVED"
+V8_TRAINING_PLAN = PROJECT_ROOT / "data" / "garden" / "v8" / "training_plan.json"
 ARMS = ("primary", "control")
 TASKS = ("detection", "semantic")
 TIERS = ("A", "B", "C")
@@ -167,9 +176,11 @@ def load_export(export_dir: Path, manifest_path: Path | None = None) -> dict[str
     manifest_path = manifest_path or PROJECT_ROOT / GARDEN_V8_MANIFEST
     raw_manifest = manifest_path.read_bytes()
     manifest = json.loads(raw_manifest)
-    if manifest.get("version") != EXPORT_VERSION or set(manifest.get("files", {})) != {"train.jsonl", "validation.jsonl"}:
+    if manifest.get("version") not in (EXPORT_VERSION, V81_EXPORT_VERSION) or set(manifest.get("files", {})) != {"train.jsonl", "validation.jsonl"}:
         raise ExportError("unknown Garden v8 export manifest")
-    out: dict[str, Any] = {"manifest_sha256": _sha256(raw_manifest), "splits": {}}
+    out_version = manifest["version"]
+    out: dict[str, Any] = {"manifest_sha256": _sha256(raw_manifest), "splits": {}, "version": out_version,
+                           "seal_sha256": manifest.get("seal_sha256")}
     seen: dict[str, str] = {}
     for name, meta in sorted(manifest["files"].items()):
         raw = (Path(export_dir) / name).read_bytes()
@@ -254,6 +265,9 @@ def matched_control_rows(rows: list[dict[str, Any]], steps: int, epochs: int, ac
 def load_arm(config: TrainConfig, tokenizer: Any, *, export_dir: Path | None = None,
              manifest_path: Path | None = None, verify_identity: bool = True) -> TrainingData:
     """The bound TrainingData of one arm (CPU): verified export, encoded once, matched schedule, digests."""
+    if config.data.garden_v8["arm"] in GARDEN_V81_CONFIGS:
+        return load_v81_arm(config, tokenizer, export_dir=export_dir, manifest_path=manifest_path,
+                            verify_identity=verify_identity)
     identity = (check_config(config) if verify_identity
                 else {"arm": config.data.garden_v8["arm"], "config_sha256": config.sha256})
     export = load_export(export_dir or PROJECT_ROOT / config.data.garden_v8["export_dir"], manifest_path)
@@ -301,6 +315,97 @@ def load_arm(config: TrainConfig, tokenizer: Any, *, export_dir: Path | None = N
 
 
 # --------------------------------------------------------------------------------------------
+# Garden v8.1 arms (docs/GARDEN_V81_PREREGISTRATION.md)
+# --------------------------------------------------------------------------------------------
+def v81_total_steps() -> int:
+    """The matched compute of every v8.1 arm: the completed v8 control's optimizer steps (committed training plan)."""
+    plan = json.loads(V8_TRAINING_PLAN.read_text())
+    steps = plan["control"]["optimizer_steps"]
+    if steps != plan["primary"]["optimizer_steps"] or not isinstance(steps, int) or steps <= 0:
+        raise ExportError("the committed v8 training plan does not fix one matched step count")
+    return steps
+
+
+def check_v81_config(config: TrainConfig) -> dict[str, Any]:
+    """A v8.1 arm is the committed v8 control configuration with only V81_ALLOWED_DIFFERENCES changed, its exact
+    committed file, the control objective, a pinned foundation, and data keys matching its arm registry entry."""
+    arm = config.data.garden_v8["arm"]
+    path = GARDEN_V81_CONFIGS[arm]
+    frozen = load_train_config(path)
+    if config.sha256 != frozen.sha256 or config.as_dict() != frozen.as_dict():
+        raise ValueError(f"use the exact committed Garden v8.1 configuration {path.name}")
+    base = _flatten(yaml.safe_load(GARDEN_V8_CONFIGS["control"].read_text(encoding="utf-8")))
+    mine = _flatten(yaml.safe_load(path.read_text(encoding="utf-8")))
+    changed = {k for k in set(base) | set(mine) if base.get(k) != mine.get(k)}
+    if not changed <= V81_ALLOWED_DIFFERENCES:
+        raise ValueError(f"a v8.1 arm may differ from the v8 control only in {sorted(V81_ALLOWED_DIFFERENCES)}; "
+                         f"it differs in {sorted(changed - V81_ALLOWED_DIFFERENCES)}")
+    if mine["foundation"] not in V81_FOUNDATIONS:
+        raise ValueError("a v8.1 arm uses one of the pinned foundations")
+    if {k: v for k, v in asdict(config.objective).items()} != OBJECTIVES["control"]:
+        raise ValueError("every v8.1 arm uses the v8 control objective (decision weight 10, no ranking)")
+    return {"arm": arm, "config_sha256": config.sha256, "changed_keys": sorted(changed)}
+
+
+def v81_examples(export: dict[str, Any], recipe: str) -> dict[str, Any]:
+    """Detection-only examples, uniform weights, no pairs. `control`: the minimal Garden-style targets;
+    `grounded`: the evidence-grounded detection targets (the D3 objective variant)."""
+    train, validation = export["splits"]["train"], export["splits"]["validation"]
+    control = recipe == "control"
+    def ex(r):
+        return {**_example(r, control=control), "weight": 1.0}
+    return {"examples": {"train": [ex(r) for r in train if r["task"] == "detection"],
+                         "validation": [ex(r) for r in validation if r["task"] == "detection"]},
+            "pairs": {}, "records": {r["record_id"]: r for r in train + validation}}
+
+
+def load_v81_arm(config: TrainConfig, tokenizer: Any, *, export_dir: Path | None = None,
+                 manifest_path: Path | None = None, verify_identity: bool = True) -> TrainingData:
+    from sentinel.garden.v81 import cohorts
+
+    v8 = config.data.garden_v8
+    identity = check_v81_config(config) if verify_identity else {"arm": v8["arm"], "config_sha256": config.sha256}
+    seal = cohorts.load_seal()  # fails closed: no v8.1 training without a verified seal and lock
+    export = load_export(export_dir or PROJECT_ROOT / v8["export_dir"],
+                         manifest_path or PROJECT_ROOT / GARDEN_V81_EXPORTS[v8["export"]][0])
+    expected_version = EXPORT_VERSION if v8["export"] == "v8" else V81_EXPORT_VERSION
+    if export["version"] != expected_version:
+        raise ExportError(f"the {v8['export']} arm needs a {expected_version} export")
+    seal_sha = hashlib.sha256(cohorts.SEAL.read_bytes()).hexdigest()
+    if v8["export"] == "v81" and export.get("seal_sha256") != seal_sha:
+        raise ExportError("the v8.1 export was not built against the current sealed cohort (rebuild and re-freeze)")
+    t = config.training
+    max_len, eot = config.data.max_seq_len, config.data.end_of_turn
+    steps = v81_total_steps()
+    built = v81_examples(export, v8["recipe"])
+    rows = built["examples"]["train"]
+    _, dropped = _encode(tokenizer, rows, max_len, eot, "train")
+    kept = [r for r in rows if r["record_id"] not in set(dropped)]
+    train_rows, repeat = matched_control_rows(kept, steps, t.num_epochs, t.gradient_accumulation_steps, t.seed)
+    _, v_dropped = _encode(tokenizer, built["examples"]["validation"], max_len, eot, "validation")
+    validation_rows = [r for r in built["examples"]["validation"] if r["record_id"] not in set(v_dropped)]
+    train_encoded, again = encode_all(tokenizer, train_rows, max_len, eot)
+    if again:
+        raise ExportError("examples were dropped after the overlength filter")
+    validation_encoded, _ = encode_all(tokenizer, validation_rows, max_len, eot)
+    binding = {"version": V81_VERSION, "arm": v8["arm"], "recipe": v8["recipe"], "export": v8["export"],
+               "export_manifest_sha256": export["manifest_sha256"], "config_sha256": identity["config_sha256"],
+               "seal_sha256": seal_sha, "seal_commitments": len(seal["confirmation_commitments"]),
+               "total_steps": steps, "primary_total_steps": steps, "train_examples": len(train_rows),
+               "validation_examples": len(validation_rows),
+               "dropped_overlength": {"train": sorted(dropped), "validation": sorted(v_dropped)}, "control_repeat": repeat}
+    digests = {"train": encoding_sha256(train_encoded), "validation": encoding_sha256(validation_encoded)}
+    receipt = {"binding": binding, "encoding_digests": digests, "identity": identity}
+    families = {r["family_id"] for r in export["splits"]["train"]}
+    return TrainingData(
+        train=train_rows, validation=validation_rows,
+        sha256=canonical_sha256({"train": train_rows, "validation": validation_rows}),
+        record_ids=tuple(r["record_id"] for r in train_rows), repositories=len(families), tasks=("detection",),
+        examples_by_task={"detection": {"train": len(train_rows), "validation": len(validation_rows)}},
+        pairs={}, readiness_sha256=canonical_sha256(receipt), encoding_digests=digests, garden_v8=binding)
+
+
+# --------------------------------------------------------------------------------------------
 # CPU plan: composition, tokens, exposure, loss shares, schedule and cost
 # --------------------------------------------------------------------------------------------
 def _cwe(record: dict[str, Any]) -> str | None:
@@ -314,7 +419,8 @@ def plan(config: TrainConfig, tokenizer: Any, *, export_dir: Path | None = None,
          manifest_path: Path | None = None, verify_identity: bool = True) -> dict[str, Any]:
     data = load_arm(config, tokenizer, export_dir=export_dir, manifest_path=manifest_path,
                     verify_identity=verify_identity)
-    export = load_export(export_dir or PROJECT_ROOT / config.data.garden_v8["export_dir"], manifest_path)
+    export = load_export(export_dir or PROJECT_ROOT / config.data.garden_v8["export_dir"],
+                         manifest_path or PROJECT_ROOT / config.data.garden_config)
     records = {r["record_id"]: r for rows in export["splits"].values() for r in rows}
     encoded, _ = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn)
     tokens = sum(len(e.input_ids) for e in encoded)
@@ -469,8 +575,9 @@ def main(argv: list[str] | None = None) -> int:
     if config.data.garden_v8 is None:
         raise SystemExit("not a Garden v8 configuration")
     arm = config.data.garden_v8["arm"]
-    if args.command in ("train", "_worker") and os.environ.get("GARDEN_V8_TRAIN_APPROVED") != "1":
-        raise SystemExit("Garden v8 training requires separate owner GPU approval (GARDEN_V8_TRAIN_APPROVED=1)")
+    approval = V81_APPROVAL if arm in GARDEN_V81_CONFIGS else "GARDEN_V8_TRAIN_APPROVED"
+    if args.command in ("train", "_worker") and os.environ.get(approval) != "1":
+        raise SystemExit(f"Garden v8/v8.1 training requires separate owner GPU approval ({approval}=1)")
     if args.command == "plan":
         print(json.dumps(plan(config, _tokenizer(config, args.tokenizer_dir)), indent=1, sort_keys=True))
         return 0

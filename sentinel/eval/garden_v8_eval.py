@@ -41,6 +41,14 @@ V8_ARMS = {"qwen_v8_primary": ("primary", "final"), "qwen_v8_control": ("control
            "qwen_v8_primary_step200": ("primary", 200), "qwen_v8_control_step200": ("control", 200)}
 HISTORICAL_ARMS = ("ornith_e2_step200", "qwen_q1_step200", "qwen_q1_step346")
 ARMS = HISTORICAL_ARMS + tuple(V8_ARMS)
+# Garden v8.1 arms (sentinel.train.config.GARDEN_V81_CONFIGS): the final step (primary endpoint) and Step 200.
+# Kept out of ARMS so the checks and reports of the completed v8 study stay exactly as they were.
+V81_ARMS = {**{f"v81_{arm}": (arm, "final") for arm in (
+    "d1_qwen_v8_control_s2", "d1_qwen_v81_control_s1234", "d1_qwen_v81_control_s2", "d2_ornith_v81_control_s1234",
+    "d3_qwen_v81_grounded_s1234")}, **{f"v81_{arm}_step200": (arm, 200) for arm in (
+    "d1_qwen_v8_control_s2", "d1_qwen_v81_control_s1234", "d1_qwen_v81_control_s2", "d2_ornith_v81_control_s1234",
+    "d3_qwen_v81_grounded_s1234")}}
+ALL_ARMS = ARMS + tuple(V81_ARMS)
 COMPARISONS = (("qwen_v8_primary", "qwen_v8_control"), ("qwen_v8_primary", "qwen_q1_step200"),
                ("qwen_v8_primary", "ornith_e2_step200"), ("qwen_v8_control", "qwen_q1_step346"),
                ("qwen_v8_primary_step200", "qwen_v8_control_step200"), ("qwen_v8_primary_step200", "qwen_q1_step200"))
@@ -165,7 +173,9 @@ def checkpoint(arm: str, step: int | str) -> tuple[Path, dict[str, Any]]:
     from sentinel.train.config import GARDEN_V8_CONFIGS, load_train_config
     from sentinel.train.trainer import check_resume_provenance, checkpoint_provenance, verify_checkpoint_files
 
-    config = load_train_config(GARDEN_V8_CONFIGS[arm])
+    from sentinel.train.config import GARDEN_V81_CONFIGS
+
+    config = load_train_config(GARDEN_V81_CONFIGS[arm] if arm in GARDEN_V81_CONFIGS else GARDEN_V8_CONFIGS[arm])
     data = garden_v8.load_arm(config, garden_v8._tokenizer(config, None))
     total = data.garden_v8["total_steps"]
     step = total if step == "final" else int(step)
@@ -198,8 +208,10 @@ def backend(arm: str):
     from sentinel.eval.runner import GenerationSettings
     from sentinel.train.config import GARDEN_V8_CONFIGS, load_train_config
 
-    name, step = V8_ARMS[arm]
-    cfg = load_train_config(GARDEN_V8_CONFIGS[name])
+    from sentinel.train.config import GARDEN_V81_CONFIGS
+
+    name, step = V8_ARMS[arm] if arm in V8_ARMS else V81_ARMS[arm]
+    cfg = load_train_config(GARDEN_V81_CONFIGS[name] if name in GARDEN_V81_CONFIGS else GARDEN_V8_CONFIGS[name])
     adapter, identity = checkpoint(name, step)
     _, proof = g1_compatibility.load_tokenizer(None, offline=True, config=cfg)
     instance = q.QBackend(cfg, adapter, e2plus.RUNTIME, GenerationSettings(max_new_tokens=g0.ANSWER_TOKENS), proof,
@@ -221,11 +233,11 @@ def run(arm: str, cases: str = "v8_validation", log=print) -> Path:
             # header as the completed A/B run, so A/B rows are reused and never recomputed; an ESS-1 run of a
             # historical arm with an identical header supplies complete C/D files without any GPU work.
             reuse_ess1_cd(arm, log=log)
-            return ess1.run_arm(arm, CD_CONDITIONS, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ARMS)
+            return ess1.run_arm(arm, CD_CONDITIONS, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ALL_ARMS)
         # conditions A and B only: v8 trains neither the facts condition (C) nor the oracle diagnostic (D)
-        return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ARMS)
+        return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ALL_ARMS)
     return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "v8_validation", loader=load_inputs,
-                        manifest=MANIFEST, backend_factory=backend, arms=ARMS)
+                        manifest=MANIFEST, backend_factory=backend, arms=ALL_ARMS)
 
 
 # --------------------------------------------------------------------------------------------
@@ -253,7 +265,7 @@ def report(cases: str = "v8_validation") -> dict[str, Any]:
     result: dict[str, Any] = {"version": VERSION, "cases": cases, "preregistration": PREREGISTRATION, "arms": {},
                               "comparisons": {}}
     scored: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(dict)
-    for arm in ARMS:
+    for arm in ALL_ARMS:
         out = ROOT / ("ess" if cases == "ess_cd" else cases) / arm
         if not (out / "run.json").is_file():
             continue
@@ -383,14 +395,14 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--write-manifest", action="store_true", help="freeze the manifest (before any training)")
     for name in ("run", "_worker"):
         r = sub.add_parser(name)
-        r.add_argument("--arm", required=True, choices=ARMS)
+        r.add_argument("--arm", required=True, choices=ALL_ARMS)
         r.add_argument("--cases", choices=("v8_validation", "ess", "ess_cd"), default="v8_validation")
         r.add_argument("--max-hours", type=float, default=DEFAULT_HOURS)
         r.add_argument("--hourly-usd", type=float, default=HOURLY_USD)
         r.add_argument("--seconds", type=float)
         r.add_argument("--elapsed-before", type=float)
     c = sub.add_parser("check", help="CPU, read only: resolve every arm's checkpoint and model identity")
-    c.add_argument("--arm", action="append", choices=ARMS)
+    c.add_argument("--arm", action="append", choices=ALL_ARMS)
     p = sub.add_parser("report")
     p.add_argument("--cases", choices=("v8_validation", "ess", "ess_cd"), default="v8_validation")
     args = parser.parse_args(argv)

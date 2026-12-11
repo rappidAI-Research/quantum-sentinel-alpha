@@ -23,6 +23,16 @@ config() {
     *) echo "use --arm primary|control" >&2; exit 2 ;;
   esac
 }
+v81config() {
+  case "$arm" in
+    d1_qwen_v8_control_s2) echo "configs/train/qlora_qwen35_9b_garden_v81_d1_v8_control_s2.yaml" ;;
+    d1_qwen_v81_control_s1234) echo "configs/train/qlora_qwen35_9b_garden_v81_d1_control_s1234.yaml" ;;
+    d1_qwen_v81_control_s2) echo "configs/train/qlora_qwen35_9b_garden_v81_d1_control_s2.yaml" ;;
+    d2_ornith_v81_control_s1234) echo "configs/train/qlora_ornith15_9b_garden_v81_d2_control_s1234.yaml" ;;
+    d3_qwen_v81_grounded_s1234) echo "configs/train/qlora_qwen35_9b_garden_v81_d3_grounded_s1234.yaml" ;;
+    *) echo "use --arm d1_qwen_v8_control_s2|d1_qwen_v81_control_s1234|d1_qwen_v81_control_s2|d2_ornith_v81_control_s1234|d3_qwen_v81_grounded_s1234" >&2; exit 2 ;;
+  esac
+}
 case "$stage" in
   materialize)
     # ESS_TOKENIZER_JSON: the pinned foundation tokenizer.json (prompt budget of the reconstructed inputs)
@@ -69,6 +79,22 @@ case "$stage" in
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
     exec "$py" -B -m sentinel.train.garden_v8 train --config "$(config)" "${args[@]}"
     ;;
+  v81-plan)
+    # CPU: the bound v8.1 arm (export, seal, matched 842 steps, tokens, cost estimate); no GPU, no approval
+    export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    exec "$py" -B -m sentinel.train.garden_v8 plan --config "$(v81config)" "${args[@]}"
+    ;;
+  v81-train)
+    # GPU (owner gate G2, GARDEN_V81_TRAIN_APPROVED=1): budgeted supervisor + worker, resumable from the last checkpoint
+    export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    exec "$py" -B -m sentinel.train.garden_v8 train --config "$(v81config)" "${args[@]}"
+    ;;
+  v81-preflight)
+    # CPU by default (add --gpu on the GPU host): every check reported separately; non-zero exit on a critical failure
+    export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    if [ -n "$arm" ]; then args=(--arm "$arm" "${args[@]}"); fi
+    exec "$py" -B -m sentinel.train.v81_preflight "${args[@]}"
+    ;;
   v81-cases)
     # Garden v8.1 A2 (CPU, read only): code-free case matrix of every completed evaluation artifact, then its analysis
     "$py" -B -m sentinel.eval.v81_cases export
@@ -87,7 +113,7 @@ case "$stage" in
     echo "Usage: $0 [materialize | plan --arm primary|control | compare | train --arm primary|control [--max-hours H]" >&2
     echo "          | eval --stage v8|v8-step200 | eval-check [--arm ARM] | eval-cases --arm ARM --cases v8_validation|ess" >&2
     echo "          | eval-cases --arm ARM --cases ess_cd (ESS C/D diagnostic) | report" >&2
-    echo "          | v81-cases | v81-report-cd | v81-build]" >&2
+    echo "          | v81-cases | v81-report-cd | v81-build | v81-preflight [--arm A] [--gpu] | v81-plan --arm A | v81-train --arm A]" >&2
     exit 2
     ;;
 esac

@@ -289,26 +289,6 @@ def test_partition_is_deterministic_and_close_to_its_shares():
     assert abs(roles.count("confirmation") / len(keys) - cohorts.PARTITION["confirmation"]) < 0.03
 
 
-def test_seal_is_frozen_and_unseal_needs_approval_and_finished_training(tmp_path, monkeypatch):
-    path = tmp_path / "seal.json"
-    keys = {"repo_disjoint": [f"Go:GHSA-{i}" for i in range(50)], "temporal": [f"npm:GHSA-{i}" for i in range(50)]}
-    cohorts.seal(keys, path=path)
-    members = [k for v in keys.values() for k in v if cohorts.role_of(k) == "confirmation"]
-    assert members and all(cohorts.is_sealed(k, path) for k in members)
-    doc = json.loads(path.read_text())
-    listed = {k for c in doc["cohorts"].values() for k in c["calibration"]}
-    assert listed.isdisjoint(members) and len(listed) + len(members) == 100
-    with pytest.raises(ValueError, match="frozen"):
-        cohorts.seal({"repo_disjoint": keys["repo_disjoint"][:10]}, path=path)
-    monkeypatch.delenv(cohorts.UNSEAL, raising=False)
-    with pytest.raises(SystemExit):
-        cohorts.unseal(members, True, path)
-    monkeypatch.setenv(cohorts.UNSEAL, "1")
-    with pytest.raises(SystemExit):
-        cohorts.unseal(members, False, path)
-    assert cohorts.unseal(members + ["npm:other"], True, path) == sorted(members)
-
-
 def test_committed_seal_lists_no_confirmation_member():
     doc = json.loads(cohorts.SEAL.read_text())
     assert doc["confirmation_commitments"] and all(len(c) == 64 for c in doc["confirmation_commitments"])
@@ -392,33 +372,6 @@ def test_context_utility_contrasts_conditions_of_one_arm():
     assert set(result) == {"B_context - A_isolated", "D_oracle_context - B_context"}
     d = {e["metric"]: e for e in result["D_oracle_context - B_context"]}
     assert d["cross_pair_auc"]["estimate"] > 0
-
-
-# --------------------------------------------------------------------------------------------
-# D: draft configurations differ from the completed v8 control only where the design says
-# --------------------------------------------------------------------------------------------
-def _flat(doc, prefix=""):
-    out = {}
-    for k, v in doc.items():
-        if isinstance(v, dict):
-            out.update(_flat(v, f"{prefix}{k}."))
-        else:
-            out[f"{prefix}{k}"] = v
-    return out
-
-
-@pytest.mark.parametrize("name, foundation_changes", [("d1_qwen_v81_control_s1234", False), ("d1_qwen_v81_control_s2", False),
-                                                      ("d1_qwen_v8_control_s2", False), ("d2_ornith_v81_control_s1234", True)])
-def test_draft_configs_change_only_the_preregistered_keys(name, foundation_changes):
-    import yaml
-
-    base = _flat(yaml.safe_load((PROJECT_ROOT / "configs/train/qlora_qwen35_9b_garden_v8_control.yaml").read_text()))
-    draft = _flat(yaml.safe_load((PROJECT_ROOT / f"configs/train/v81_drafts/{name}.yaml").read_text()))
-    changed = {k for k in set(base) | set(draft) if base.get(k) != draft.get(k)}
-    allowed = {"run_name", "output_dir", "data.garden_config", "data.garden_v8.export_dir", "training.seed"}
-    assert changed <= allowed | ({"foundation"} if foundation_changes else set())
-    assert ("foundation" in changed) == foundation_changes
-    assert draft["objective.pair_rank_weight"] == 0.0 and draft["objective.decision_token_weight"] == 10.0
 
 
 # --------------------------------------------------------------------------------------------
