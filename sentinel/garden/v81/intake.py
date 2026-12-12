@@ -7,7 +7,7 @@ Stages (each writes one machine-readable row per candidate, with a reason for ev
               data/garden/approvals.yaml (the 516 of docs/GARDEN_V81_DATASET.md). Owner-approved repositories of
               data/garden/v81/approvals_v81.yaml join only with --second-wave (file-level review package first).
 2. acquire    fetch the fix commit and its parent (no hooks, no filters, size cap), verify the revision (exists,
-              exactly one parent, commit date before the cutoff), extract the vulnerable and fixed trees (language
+              actual first parent from the hashed commit object, commit date before the cutoff), extract the vulnerable and fixed trees (language
               sources, manifests, root licenses only) - the v8 acquisition code, unchanged.
 3. localize   changed lines of non-test source files of the family language, mapped to the innermost function of
               the vulnerable file (sentinel.garden.code); at most 3 functions, each 4-150 lines.
@@ -17,15 +17,15 @@ Stages (each writes one machine-readable row per candidate, with a reason for ev
 6. qualify    one family per advisory and per fix commit; near-duplicate exclusion (token 5-shingle Jaccard >= 0.85)
               against every v8 family, the frozen evaluation items and the ESS pilot; record contract checks.
 
-Resumable: every stage result is cached under runs/garden_v81/intake/ keyed by its inputs; rerunning skips completed
-work. Nothing with code is committed: data/garden/v81/intake/ holds identifiers, reasons and counts only.
+Frozen reconstruction uses only the accepted family IDs and their pinned fix commits. It never writes under
+data/garden/v81/intake/. A full file and record manifest comparison is required before publishing family caches.
+New discovery and qualification are separate and write to a fresh runtime directory.
 
-    ESS_TOKENIZER_JSON=... python -m sentinel.garden.v81.intake run --osv-dir DIR [--workers 4] [--limit N]
-    ESS_TOKENIZER_JSON=... python -m sentinel.garden.v81.intake run --replay     # the recorded candidate list
+    ESS_TOKENIZER_JSON=... python -m sentinel.garden.v81.intake run --replay --second-wave
+    ESS_TOKENIZER_JSON=... python -m sentinel.garden.v81.intake run --osv-dir DIR --output-dir runs/new-intake
 
-`run --osv-dir` records the discovered candidates with the snapshot digests in data/garden/v81/intake/discovered.json
-(public advisory metadata, no code). `run --replay` rebuilds from that list on another host. A `--second-wave` run
-writes its record, candidates and summary to data/garden/v81/intake/second_wave/, so the frozen Beta stays rebuildable.
+Original discovery snapshots, verdicts and summaries remain immutable. Rejected candidates whose acquisition now
+succeeds are considered only in a separate discovery report, never incorporated into Beta-2 by replay.
 """
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ import argparse
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import threading
 from collections import Counter, defaultdict
@@ -47,6 +48,7 @@ from sentinel.garden import code as garden_code
 from sentinel.garden.v8 import acquire, common, regress
 
 VERSION = "sentinel-garden-v81-intake-1"
+ACQUISITION_VERSION = "gv81-commit-object-parents-1"
 RUNS = PROJECT_ROOT / "runs" / "garden_v81" / "intake"
 DATA = PROJECT_ROOT / "data" / "garden" / "v81" / "intake"
 MIN_FREE_BYTES = 6_000_000_000
@@ -237,31 +239,44 @@ def acquire_candidate(c: dict[str, Any], *, cache_dir: Path | None = RUNS / "acq
     if window not in WINDOWS:
         raise ValueError(f"unknown date window {window}")
     path = cache_dir / (c["candidate_id"].replace(":", "__") + ".json") if cache_dir is not None else None
+    binding = hashlib.sha256(json.dumps([ACQUISITION_VERSION, c, window, prefix], sort_keys=True).encode()).hexdigest()
     if path is not None and path.is_file():
-        return json.loads(path.read_text())
+        try:
+            cached = json.loads(path.read_bytes())
+            if cached.get("cache_binding") == binding and cached.get("status") == "localized":
+                gitdir = regress.fetch(c["repository_key"], cached["fix"])
+                parents = regress.commit_metadata(gitdir, cached["fix"])["parents"]
+                family = {"family_id": cached["family_id"], "repository_key": c["repository_key"],
+                          "fixed_revision": cached["fix"], "vulnerable_revision": cached["parent"], "language": cached["language"]}
+                expected_id = prefix + hashlib.sha256(f"{c['repository_key']}@{cached['fix']}".encode()).hexdigest()[:16]
+                if (parents[:1] == [cached["parent"]] and cached["fix"] in c["commits"]
+                        and cached["family_id"] == expected_id and acquire.cached_family(family)):
+                    loc = localize(gitdir, cached["parent"], cached["fix"],
+                                   regress.changed(gitdir, cached["parent"], cached["fix"]), c["ecosystem"])
+                    language = loc["targets"][0]["language"]
+                    if (cached["language"] == language
+                            and cached["targets"] == [t for t in loc["targets"] if t["language"] == language]
+                            and acquire.acquire_family(family)["status"] == "acquired"):
+                        return cached
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError, IndexError):
+            pass  # interrupted, legacy, transient or invalid cache: retry this candidate, preserving the evidence
+        path.rename(path.with_name(path.name + f".invalid-{secrets.token_hex(8)}"))
     if free_bytes() < MIN_FREE_BYTES:
         return {"candidate_id": c["candidate_id"], "stage": "acquire", "status": "deferred", "reason": "disk_space_guard"}
-    out: dict[str, Any] = {"candidate_id": c["candidate_id"], "repository_key": c["repository_key"], "attempts": []}
+    out: dict[str, Any] = {"candidate_id": c["candidate_id"], "repository_key": c["repository_key"], "attempts": [],
+                           "cache_binding": binding}
     cutoff = common.parse_time(common.split_settings().temporal_cutoff)
     for fix in c["commits"]:
         attempt: dict[str, Any] = {"fix": fix}
         try:
-            try:
-                gitdir = regress.fetch(c["repository_key"], fix)
-            except RuntimeError as exc:
-                if "exceeds the limit" not in str(exc):
-                    raise
-                # the shared shallow cache accumulates every fetched commit of a repository: start a fresh one
-                shutil.rmtree(regress.GIT_CACHE / c["repository_key"].replace("/", "__"), ignore_errors=True)
-                attempt["cache_reset"] = True
-                gitdir = regress.fetch(c["repository_key"], fix)
-            parents = regress._git(gitdir, "rev-list", "--parents", "-n", "1", fix).stdout.decode().split()
-            if len(parents) < 2:
+            gitdir = regress.fetch(c["repository_key"], fix)
+            parents = regress.commit_metadata(gitdir, fix)["parents"]
+            if not parents:
                 attempt["reason"] = "root_commit_without_parent"
                 out["attempts"].append(attempt)
                 continue
-            parent = parents[1]  # first parent: for a merge commit, the merged change as a whole
-            attempt["merge_commit"] = len(parents) > 2
+            parent = parents[0]  # first parent: for a merge commit, the merged change as a whole
+            attempt["merge_commit"] = len(parents) > 1
             regress.fetch(c["repository_key"], parent)
             when = regress._git(gitdir, "show", "-s", "--format=%cI", fix).stdout.decode().strip()
             after = common.parse_time(when) >= cutoff
@@ -317,12 +332,12 @@ def spec_for(c: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
             "verification_file": None, "verification_kind": "upstream_regression_test"}
 
 
-def build_candidate(c: dict[str, Any], a: dict[str, Any], names: dict[str, str]) -> dict[str, Any]:
+def build_candidate(c: dict[str, Any], a: dict[str, Any], names: dict[str, str], *, family_dir: Path | None = None) -> dict[str, Any]:
     from sentinel.garden.v8 import factory
 
     spec = spec_for(c, a)
     key = hashlib.sha256(json.dumps([VERSION, spec], sort_keys=True).encode()).hexdigest()
-    path = RUNS / "families" / f"{a['family_id']}.json"
+    path = (family_dir or RUNS / "families") / f"{a['family_id']}.json"
     if path.is_file():
         existing = json.loads(path.read_text())
         if existing.get("spec_sha256") == key:
@@ -410,7 +425,8 @@ def snapshot_digests(osv_dir: Path) -> dict[str, str]:
             for eco in ("Go", "npm", "PyPI") if (osv_dir / f"{eco}.zip").is_file()}
 
 
-def discovered_candidates(osv_dir: Path | None, second_wave: bool, replay: bool) -> list[dict[str, Any]]:
+def discovered_candidates(osv_dir: Path | None, second_wave: bool, replay: bool,
+                          *, record_dir: Path | None = None) -> list[dict[str, Any]]:
     """The candidate list of a run: discovered from an OSV snapshot (and recorded with its digests, public metadata
     only), or with replay=True the recorded list itself, so another host rebuilds the same Beta without the snapshot
     (OSV snapshots are regenerated continuously and cannot be downloaded again in identical form)."""
@@ -425,6 +441,9 @@ def discovered_candidates(osv_dir: Path | None, second_wave: bool, replay: bool)
         return doc["candidates"]
     if osv_dir is None:
         raise SystemExit("--osv-dir or --replay is required")
+    recorded = (record_dir or RUNS / "discovery") / DISCOVERED.name
+    if recorded.exists():
+        raise SystemExit(f"discovery output already exists: {recorded}; choose a new output directory")
     discovered = discover(osv_dir, second_wave)
     _write(recorded, {"version": VERSION, "second_wave": second_wave, "osv_snapshots_sha256": snapshot_digests(osv_dir),
                         "candidates": discovered})
@@ -432,11 +451,21 @@ def discovered_candidates(osv_dir: Path | None, second_wave: bool, replay: bool)
 
 
 def run(osv_dir: Path | None, workers: int = 4, limit: int | None = None, second_wave: bool = False, log=print,
-        replay: bool = False) -> dict[str, Any]:
+        replay: bool = False, output: Path | None = None) -> dict[str, Any]:
     from sentinel.garden.v8 import factory
     from sentinel.ess.patcheval import SourceError
 
-    discovered = discovered_candidates(osv_dir, second_wave, replay)[:limit]
+    if replay:
+        if not second_wave or limit is not None or output is not None or osv_dir is not None:
+            raise SystemExit("frozen replay requires --second-wave, no limit, output override or OSV discovery")
+        from sentinel.garden.v81 import replay as frozen_replay
+        return frozen_replay.reconstruct(log)
+    destination = output or RUNS / "discoveries" / secrets.token_hex(12)
+    if destination.resolve().is_relative_to((PROJECT_ROOT / "data").resolve()):
+        raise SystemExit("new discovery output must be outside frozen metadata under data/")
+    if destination.exists():
+        raise SystemExit("discovery output exists; choose a fresh directory")
+    discovered = discovered_candidates(osv_dir, second_wave, False, record_dir=destination)[:limit]
     owner_excluded = [c for c in discovered if c.get("owner_excluded")]
     discovered = [c for c in discovered if not c.get("owner_excluded")]
     rank = repository_rank(discovered)
@@ -460,7 +489,6 @@ def run(osv_dir: Path | None, workers: int = 4, limit: int | None = None, second
                 acquired[c["candidate_id"]] = a
                 if len(acquired) % 25 == 0:
                     log(f"[v81-intake] acquired {len(acquired)}/{len(candidates)}")
-        shutil.rmtree(regress.GIT_CACHE / repo.replace("/", "__"), ignore_errors=True)  # trees are kept
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(repo_job, sorted(by_repo)))
@@ -484,7 +512,7 @@ def run(osv_dir: Path | None, workers: int = 4, limit: int | None = None, second
                          "reason": a.get("reason")})
             continue
         stages["acquire_or_localize"]["localized"] += 1
-        f = build_candidate(c, a, names)
+        f = build_candidate(c, a, names, family_dir=destination / "families")
         if second_wave:
             f = with_v81_rights(f, acquire.TREES / a["fix"] / "vulnerable", v81)
         priority[f["family_id"]] = 0 if c["repository_key"].lower() in first_wave else 1
@@ -508,9 +536,9 @@ def run(osv_dir: Path | None, workers: int = 4, limit: int | None = None, second
     summary = {"version": VERSION, "second_wave": second_wave, "stages": {k: dict(v) for k, v in stages.items()},
                "accepted": sum(v["status"] == "accepted" for v in verdicts.values()),
                "accepted_by_tier": dict(Counter(v["tier"] for v in verdicts.values() if v["status"] == "accepted"))}
-    _write(output_dir(second_wave) / "candidates.json", sorted(rows, key=lambda r: r["candidate_id"]))
-    _write(output_dir(second_wave) / "summary.json", summary)
-    return summary
+    _write(destination / "candidates.json", sorted(rows, key=lambda r: r["candidate_id"]))
+    _write(destination / "summary.json", summary)
+    return {**summary, "output": str(destination), "mode": "new_discovery_only"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -524,6 +552,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--workers", type=int, default=4)
     r.add_argument("--limit", type=int)
     r.add_argument("--second-wave", action="store_true", help="also the owner-approved repositories of approvals_v81.yaml")
+    r.add_argument("--output-dir", type=Path, help="fresh directory under runs/ for new discovery only")
     d = sub.add_parser("discover")
     d.add_argument("--osv-dir", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -531,7 +560,7 @@ def main(argv: list[str] | None = None) -> int:
         rows = discover(args.osv_dir)
         print(json.dumps({"candidates": len(rows), "by_ecosystem": Counter(r["ecosystem"] for r in rows)}, indent=1))
         return 0
-    print(json.dumps(run(args.osv_dir, args.workers, args.limit, args.second_wave, replay=args.replay), indent=1,
+    print(json.dumps(run(args.osv_dir, args.workers, args.limit, args.second_wave, replay=args.replay, output=args.output_dir), indent=1,
                      sort_keys=True))
     return 0
 

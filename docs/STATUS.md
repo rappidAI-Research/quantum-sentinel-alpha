@@ -4,6 +4,8 @@ Last updated 2026-12-12
 
 ## Current phase
 
+The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.
+
 Garden v8.1 CPU recovery, PR #27. Beta-2 is frozen at 887 families. The clean-checkout membership test uses committed metadata. The keyed cohort remains unsealed and unqualified. The separate repair index has 594 eligible pairs. No D4 training or GPU validation has taken place. See [report v1.9](ERGEBNISBERICHT_V1_9.md), [masterplan v2.13](MASTERPLAN_V2_13.md) and [handoff v2.13](HANDOFF_V2_13.md).
 
 ## Historical baseline

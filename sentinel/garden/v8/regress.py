@@ -13,6 +13,7 @@ Go is implemented first because its modules are hermetic; other ecosystems are r
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -26,6 +27,7 @@ import threading
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -39,14 +41,14 @@ GOMODCACHE = common.RUNS / "gomodcache"
 GARDEN_MANIFEST = common.PROJECT_ROOT / "data" / "garden" / "seed_v6" / "manifest.jsonl"
 # golang:1.27-bookworm (go1.27.5): newer than every go directive, so no toolchain switch is needed offline
 GO_IMAGE = "golang@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f"
-GIT = ["git", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "protocol.file.allow=never",
+GIT = ["git", "--no-replace-objects", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "protocol.file.allow=never",
        "-c", "protocol.ext.allow=never", "-c", "credential.helper=", "-c", "advice.detachedHead=false"]
 MAX_REPO_BYTES = 1_500_000_000
 POLICY = {**{k: v for k, v in verify.POLICY.items() if k not in ("capabilities", "host_mounts")},
           "version": "garden-v8-regress-isolation-v1", "capabilities": "drop ALL",
           "host_mounts": "two read-only bind mounts: the tree and the pre-fetched module cache",
           "memory_mib": 6144, "tmpfs_tmp_mib": 4096}
-_LOCKS: dict[str, threading.Lock] = defaultdict(threading.Lock)
+_LOCKS: dict[str, threading.RLock] = defaultdict(threading.RLock)
 # Runner fixes (2026-12-12, Garden v8.1 Tier-A follow-up), isolation unchanged: vendored Go modules build with
 # -mod=vendor (the module cache is deliberately not prefetched for them); an npm install that fails only on peer-
 # dependency resolution (ERESOLVE) is retried with --legacy-peer-deps, still with --ignore-scripts.
@@ -102,17 +104,81 @@ def _git(gitdir: Path, *args: str, timeout: int = 900, check: bool = True) -> su
     return done
 
 
+@contextmanager
+def repository_lock(repository_key: str):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository_key) or ".." in repository_key.split("/"):
+        raise ValueError("invalid repository key")
+    GIT_CACHE.mkdir(parents=True, exist_ok=True)
+    with _LOCKS[repository_key], (GIT_CACHE / (repository_key.replace("/", "__") + ".lock")).open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def repository_url(repository_key: str) -> str:
+    return f"https://github.com/{repository_key}.git"
+
+
+def commit_metadata(gitdir: Path, revision: str) -> dict[str, Any]:
+    """Read and hash the actual commit object. Shallow traversal and replacement refs cannot hide parents."""
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("acquisition requires a full commit SHA")
+    raw = _git(gitdir, "cat-file", "commit", revision).stdout
+    digest = hashlib.sha1(b"commit " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    if digest != revision:
+        raise ValueError("commit object hash mismatch")
+    headers = raw.split(b"\n\n", 1)[0].splitlines()
+    trees = [line[5:].decode("ascii") for line in headers if line.startswith(b"tree ")]
+    parents = [line[7:].decode("ascii") for line in headers if line.startswith(b"parent ")]
+    if len(trees) != 1 or any(not re.fullmatch(r"[0-9a-f]{40}", sha) for sha in [*trees, *parents]):
+        raise ValueError("invalid commit metadata")
+    return {"revision": revision, "tree": trees[0], "parents": parents}
+
+
+def _complete_commit(gitdir: Path, revision: str) -> bool:
+    try:
+        meta = commit_metadata(gitdir, revision)
+        objects = _git(gitdir, "rev-list", "--objects", "--missing=print", meta["tree"])
+        return not any(line.startswith(b"?") for line in objects.stdout.splitlines())
+    except (RuntimeError, ValueError):
+        return False
+
+
 def fetch(repository_key: str, *revisions: str) -> Path:
+    """Acquire full pinned commit trees and their direct parents, independent of shallow boundaries."""
+    if not revisions or any(not re.fullmatch(r"[0-9a-f]{40}", rev) for rev in revisions):
+        raise ValueError("acquisition requires full commit SHAs")
     gitdir = GIT_CACHE / repository_key.replace("/", "__")
-    with _LOCKS[repository_key]:
+    with repository_lock(repository_key):
         if not (gitdir / "HEAD").exists():
             gitdir.mkdir(parents=True, exist_ok=True)
             _git(gitdir, "init", "-q", "--bare")
-            _git(gitdir, "remote", "add", "origin", f"https://github.com/{repository_key}.git")
+        url = repository_url(repository_key)
+        origin = _git(gitdir, "remote", "get-url", "origin", check=False)
+        if origin.returncode:
+            _git(gitdir, "remote", "add", "origin", url)
+        elif origin.stdout.decode().strip() != url:
+            raise ValueError("Git cache origin differs from the requested repository")
+
+        def ensure(rev):
+            if not _complete_commit(gitdir, rev):
+                # Refetch repairs a cached commit whose tree objects were lost during interruption.
+                for attempt in range(2):
+                    try:
+                        _git(gitdir, "-c", "fetch.fsckObjects=true", "fetch", "-q", "--refetch", "--depth=2",
+                             "--no-tags", "origin", rev, timeout=1800)
+                        break
+                    except (RuntimeError, subprocess.TimeoutExpired) as exc:
+                        transient = isinstance(exc, subprocess.TimeoutExpired) or any(t in str(exc).lower() for t in
+                            ("timed out", "connection reset", "could not resolve", "early eof", "http 502", "http 503", "http 504"))
+                        if attempt or not transient:
+                            raise
+            if not _complete_commit(gitdir, rev):
+                raise RuntimeError(f"incomplete acquired commit tree {rev}")
+
         for rev in revisions:
-            if _git(gitdir, "cat-file", "-e", f"{rev}^{{commit}}", check=False).returncode == 0:
-                continue
-            _git(gitdir, "fetch", "-q", "--depth=2", "--no-tags", "origin", rev, timeout=1800)
+            ensure(rev)
+            for parent in commit_metadata(gitdir, rev)["parents"]:
+                ensure(parent)
         size = sum(p.stat().st_size for p in gitdir.rglob("*") if p.is_file())
         if size > MAX_REPO_BYTES:
             raise RuntimeError(f"repository cache {size / 1e9:.1f} GB exceeds the limit")

@@ -8,8 +8,10 @@ stage reproducible; a rebuild elsewhere re-fetches by commit SHA and must reprod
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
+import secrets
 import shutil
 import threading
 import time
@@ -26,6 +28,7 @@ TREES = common.RUNS / "trees"
 SUFFIXES = {"go": {".go"}, "python": {".py"}, "javascript": {".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"},
             "typescript": {".ts", ".tsx", ".js", ".mjs", ".cjs", ".jsx"}}
 MAX_TREE_FILES = 20000
+ACQUISITION_VERSION = "git-object-parents-1"
 
 
 def keep(path: str, language: str) -> bool:
@@ -44,15 +47,54 @@ def tree_manifest(root: Path) -> dict[str, str]:
             for p in sorted(root.rglob("*")) if p.is_file()}
 
 
+def cached_family(family: dict[str, Any]) -> dict[str, Any] | None:
+    root = TREES / family["fixed_revision"]
+    try:
+        result = json.loads((root / "acquired.json").read_bytes())
+        if (result.get("acquisition_version") != ACQUISITION_VERSION or result.get("status") != "acquired"
+                or any(result.get(k) != family[k] for k in
+                       ("repository_key", "fixed_revision", "vulnerable_revision", "language"))):
+            return None
+        for side in ("vulnerable", "fixed"):
+            if not (root / side).is_dir() or any(p.is_symlink() for p in (root / side).rglob("*")):
+                return None
+            manifest = tree_manifest(root / side)
+            if result[side] != {"files": len(manifest),
+                                "tree_sha256": hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()}:
+                return None
+        return result
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def acquire_family(family: dict[str, Any]) -> dict[str, Any]:
+    """Validate complete caches, preserve stale/failed attempts, then retry only this pinned pair."""
+    fix = family["fixed_revision"]
+    if not __import__("re").fullmatch(r"[0-9a-f]{40}", fix):
+        raise ValueError("full fix SHA required")
+    locks = TREES / ".locks"
+    locks.mkdir(parents=True, exist_ok=True)
+    with regress._LOCKS[f"tree:{fix}"], (locks / f"{fix}.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if result := cached_family(family):
+            gitdir = regress.fetch(family["repository_key"], fix, family["vulnerable_revision"])
+            expected = [[s, p] for s, p in regress.changed(gitdir, family["vulnerable_revision"], fix)]
+            if result.get("changed_files") == expected:
+                return result
+        out_dir = TREES / fix
+        if out_dir.exists():
+            out_dir.rename(TREES / f"{fix}.invalid-{secrets.token_hex(8)}")
+        return _acquire_family(family)
+
+
+def _acquire_family(family: dict[str, Any]) -> dict[str, Any]:
     fix, parent = family["fixed_revision"], family["vulnerable_revision"]
     out_dir = TREES / fix
     record_path = out_dir / "acquired.json"
-    if record_path.is_file():
-        return json.loads(record_path.read_text())
     started = time.monotonic()
     result: dict[str, Any] = {"family_id": family["family_id"], "repository_key": family["repository_key"],
-                              "fixed_revision": fix, "vulnerable_revision": parent}
+                              "fixed_revision": fix, "vulnerable_revision": parent, "language": family["language"],
+                              "acquisition_version": ACQUISITION_VERSION}
     try:
         gitdir = regress.fetch(family["repository_key"], fix, parent)
         files = regress.changed(gitdir, parent, fix)

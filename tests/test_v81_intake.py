@@ -128,7 +128,7 @@ def test_run_records_the_candidate_list_and_replay_uses_it_without_a_snapshot(tm
     monkeypatch.setattr(intake, "discover", lambda osv_dir, second_wave=False: rows)
     (tmp_path / "osv").mkdir()
     (tmp_path / "osv" / "npm.zip").write_bytes(b"snapshot")
-    assert intake.discovered_candidates(tmp_path / "osv", False, False) == rows
+    assert intake.discovered_candidates(tmp_path / "osv", False, False, record_dir=tmp_path) == rows
     doc = json.loads((tmp_path / "discovered.json").read_text())
     assert doc["candidates"] == rows and doc["version"] == intake.VERSION and doc["second_wave"] is False
     assert doc["osv_snapshots_sha256"] == {"npm": __import__("hashlib").sha256(b"snapshot").hexdigest()}
@@ -142,9 +142,14 @@ def test_run_records_the_candidate_list_and_replay_uses_it_without_a_snapshot(tm
     with pytest.raises(SystemExit, match="second_wave=False"):
         intake.discovered_candidates(None, True, True)  # a mislabelled record is refused too
     monkeypatch.setattr(intake, "discover", lambda osv_dir, second_wave=False: rows)
-    intake.discovered_candidates(tmp_path / "osv", True, False)
+    # Discovery cannot overwrite the malformed historical file. A fresh destination is required.
+    with pytest.raises(SystemExit, match="output already exists"):
+        intake.discovered_candidates(tmp_path / "osv", True, False, record_dir=tmp_path / "second_wave")
+    fresh = tmp_path / "fresh"
+    intake.discovered_candidates(tmp_path / "osv", True, False, record_dir=fresh)
     assert json.loads((tmp_path / "discovered.json").read_text())["second_wave"] is False  # first wave untouched
-    assert json.loads((tmp_path / "second_wave" / "discovered.json").read_text())["second_wave"] is True
+    assert json.loads((tmp_path / "second_wave" / "discovered.json").read_text())["second_wave"] is False
+    assert json.loads((fresh / "discovered.json").read_text())["second_wave"] is True
     monkeypatch.setattr(intake, "discover", lambda *a, **k: pytest.fail("replay must not read a snapshot"))
     (tmp_path / "discovered.json").unlink()
     with pytest.raises(SystemExit, match="needs the recorded candidate list"):

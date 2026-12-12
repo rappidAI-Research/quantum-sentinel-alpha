@@ -2,6 +2,8 @@
 
 Stand 12. Dezember 2026. PR #27 bleibt offen. Der [Ergebnisbericht](ERGEBNISBERICHT_V1_9.md) dokumentiert die Grenzen. Diese Reihenfolge ersetzt die v8.1-Anleitung aus v2.12.
 
+Für die Wiederherstellung nach dem fehlgeschlagenen AWS-Replay zuerst die [Hotfix-Anleitung](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) verwenden. Der dortige Replay rekonstruiert ausschließlich die eingefrorenen Akzeptanzen.
+
 ## 1. CPU auf dem vorbereiteten AWS-Host
 
 Vorausgesetzt sind ein sauberer Checkout, die projektübliche Python-Umgebung, beide lokal gepinnten Foundation-Snapshots, der bestehende v8-Export samt Bäumen, die historischen ESS- und Q-Artefakte und ausreichend Host-Speicher. Für die Patch-Materialisierung ist zusätzlich der private, geprüfte v6-Export erforderlich. Der folgende Block verlangt den absoluten Tokenizer-Pfad in der Umgebung. Auf einem neuen Host zuerst die unabhängigen Prüfsummen mit dem geprüften PR-Commit vergleichen.

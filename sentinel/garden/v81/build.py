@@ -397,7 +397,7 @@ def _write_atomic(path: Path, text: str) -> None:
     tmp.replace(path)
 
 
-def beta_records(log=print, wave: int = CURRENT_WAVE) -> dict[str, Any]:
+def beta_records(log=print, wave: int = CURRENT_WAVE, *, intake_families: Path | None = None) -> dict[str, Any]:
     """Everything the Beta export of one intake wave consists of, computed in memory (no writes)."""
     from sentinel.ess.patcheval import SourceError
     from sentinel.garden.v8 import assemble, factory, quality
@@ -418,7 +418,7 @@ def beta_records(log=print, wave: int = CURRENT_WAVE) -> dict[str, Any]:
     # second-wave families carry the v8 factory's rights (approvals.yaml only): recompute them against their v8.1
     # approval, exactly as the intake did; first-wave families are unchanged by this
     new = [intake.with_v81_rights(f, acquire.TREES / f["fix_commits"][0] / "vulnerable", v81)
-           for f in (json.loads((INTAKE_FAMILIES / f"{fid}.json").read_text()) for fid in sorted(accepted_ids))]
+           for f in (json.loads(((intake_families or INTAKE_FAMILIES) / f"{fid}.json").read_text()) for fid in sorted(accepted_ids))]
     first = intake.approved_repositories(False)
     kept, decisions = select_waves([[f for f in new if f["repository_key"].lower() in first],
                                     [f for f in new if f["repository_key"].lower() not in first]])
