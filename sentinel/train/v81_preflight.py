@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -258,18 +257,22 @@ def check_study_plan(arm: str) -> dict[str, Any]:
         return _result("fail", str(exc))
 
 
-def freeze_reference() -> dict[str, Any]:
-    packages = check_packages()["detail"]["versions"]
-    gpu = check_gpu()
-    value = {"version": VERSION, "packages": packages, "gpu": gpu["detail"], "kernels": check_cuda_kernels()["detail"]}
+def freeze_reference(result: dict[str, Any]) -> None:
+    if result["mode"] != "gpu" or not result["ready"]:
+        raise SystemExit("a successful GPU preflight is required")
+    checks = result["checks"]
+    value = {"version": VERSION, "packages": checks["packages"]["detail"]["versions"],
+             "gpu": checks["gpu"]["detail"], "kernels": checks["cuda_kernels"]["detail"]}
     REFERENCE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = REFERENCE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(value, indent=1, sort_keys=True) + "\n")
-    tmp.replace(REFERENCE)
-    return value
+    with REFERENCE.open("x") as stream:
+        stream.write(json.dumps(value, indent=1, sort_keys=True) + "\n")
 
 
-def run(arms: list[str], gpu: bool = False) -> dict[str, Any]:
+def run(arms: list[str], gpu: bool = False, *, smoke: bool = False) -> dict[str, Any]:
+    if smoke:
+        from sentinel.train.v81_smoke import ARMS
+        if not arms or not set(arms) <= set(ARMS.values()):
+            raise ValueError("unknown smoke arm")
     checks: dict[str, Callable[[], dict[str, Any]]] = {"git": check_git, "seal": check_seal,
                                                        "disk": lambda: check_disk("train" if gpu else "cpu"),
                                                        "ram": check_ram, "packages": check_packages, "cohorts": check_cohorts}
@@ -277,6 +280,8 @@ def run(arms: list[str], gpu: bool = False) -> dict[str, Any]:
         for name, fn in (("config", check_config), ("export", check_export), ("foundation", check_foundation),
                          ("plan", check_plan), ("study_plan", check_study_plan), ("resume", check_resume),
                          ("budget", check_budget)):
+            if smoke and name == "study_plan":
+                continue  # scratch only, no training or study authorization is issued
             checks[f"{arm}:{name}"] = (lambda fn=fn, arm=arm: fn(arm))
     if gpu:
         checks["gpu"] = check_gpu
@@ -287,9 +292,18 @@ def run(arms: list[str], gpu: bool = False) -> dict[str, Any]:
             results[name] = fn()
         except Exception as exc:  # noqa: BLE001 - a crashing check is a failed check, never a pass
             results[name] = _result("fail", f"check crashed: {type(exc).__name__}: {exc}"[:300])
+    if gpu:
+        if results["packages"]["status"] != "fail" and not all(results["packages"]["detail"]["versions"].values()):
+            results["packages"]["status"] = "fail"
+            results["packages"]["critical"] = True
+        if REFERENCE.is_file():
+            frozen = json.loads(REFERENCE.read_bytes())
+            for check, field in (("gpu", "gpu"), ("cuda_kernels", "kernels")):
+                if frozen.get(field) != results[check]["detail"]:
+                    results[check]["status"] = "fail"
     critical = sorted(k for k, v in results.items() if v["status"] == "fail" and v["critical"])
     return {"version": VERSION, "mode": "gpu" if gpu else "cpu", "checks": results, "critical_failures": critical,
-            "ready": not critical}
+            "purpose": "scratch_smoke" if smoke else "training", "ready": not critical}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -297,14 +311,18 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="python -m sentinel.train.v81_preflight")
     parser.add_argument("--arm", action="append", choices=sorted(GARDEN_V81_CONFIGS))
+    parser.add_argument("--smoke", action="store_true", help="qualify both scratch arms only")
     parser.add_argument("--gpu", action="store_true", help="also CUDA, VRAM and kernel checks (GPU host)")
     parser.add_argument("--freeze-reference", action="store_true")
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
-    if args.freeze_reference:
-        print(json.dumps(freeze_reference(), indent=1, sort_keys=True))
-        return 0
-    result = run(args.arm or sorted(GARDEN_V81_CONFIGS), args.gpu)
+    from sentinel.train.v81_smoke import ARMS
+    if args.freeze_reference and (not args.gpu or REFERENCE.exists()):
+        parser.error("--freeze-reference needs --gpu and a new reference")
+    arms = args.arm or sorted(ARMS.values() if args.smoke else GARDEN_V81_CONFIGS)
+    result = run(arms, args.gpu, smoke=args.smoke)
+    if args.freeze_reference and result["ready"]:
+        freeze_reference(result)
     text = json.dumps(result, indent=1, sort_keys=True, default=str)
     if args.json:
         args.json.write_text(text + "\n")

@@ -1,5 +1,7 @@
 # Quantum Sentinel Alpha — Ergebnisbericht v1.8
 
+> Historischer Stand. Die Projektion und Ausführungsempfehlungen wurden durch [Ergebnisbericht v1.9](ERGEBNISBERICHT_V1_9.md) und [Übergabe v2.13](HANDOFF_V2_13.md) ersetzt.
+
 Stand: 2026-12-12. Nachfolger von Ergebnisbericht v1.7, der unverändert bleibt.
 
 **Geltungsbereich.** Diese Runde lief nur auf CPU, plus Docker-Sandbox für die Upstream-Tests. Kein Modell wurde trainiert oder evaluiert, der geschützte Holdout wurde nicht gelesen und die Bestätigungskohorte nicht materialisiert. `Garden-V8-Final-Results.json` lag weiterhin nicht vor, und die Einzelfall-Artefakte liegen nur auf AWS.

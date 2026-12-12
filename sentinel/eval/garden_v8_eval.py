@@ -151,7 +151,7 @@ def load_inputs(condition: str) -> list[dict[str, Any]]:
     manifest = json.loads(MANIFEST.read_text())
     rows = [json.loads(l) for l in (INPUTS / f"{condition}.jsonl").read_text().splitlines() if l.strip()]
     got = {r["item_id"]: hashlib.sha256(_canonical(r).encode()).hexdigest() for r in rows}
-    if got != manifest["conditions"][condition]:
+    if len(got) != len(rows) or got != manifest["conditions"][condition]:
         raise ValueError(f"v8 evaluation inputs ({condition}) differ from the committed manifest; run `materialize`")
     return rows
 
@@ -203,7 +203,7 @@ def load_cohort_inputs(role: str, condition: str, version: str = "v1") -> list[d
     manifest = json.loads(path.read_text())
     rows = [json.loads(l) for l in (runs / role / "inputs" / f"{condition}.jsonl").read_text().splitlines() if l.strip()]
     got = {r["item_id"]: hashlib.sha256(cb.canonical(r).encode()).hexdigest() for r in rows}
-    if got != manifest["conditions"][condition]:
+    if len(got) != len(rows) or got != manifest["conditions"][condition]:
         raise ValueError(f"{role} cohort inputs ({condition}) differ from their manifest")
     if role == "confirmation":
         from sentinel.garden.v81 import cohorts
@@ -211,6 +211,8 @@ def load_cohort_inputs(role: str, condition: str, version: str = "v1") -> list[d
         plan = json.loads(cohorts.STUDY_PLAN.read_text()) if cohorts.STUDY_PLAN.is_file() else {}
         if plan.get("cohort_build_sha256") != hashlib.sha256(build.read_bytes()).hexdigest():
             raise ValueError("the committed cohort build is not the one the frozen study plan binds")
+        if version == "v2":
+            cohorts.validate_plan(cohorts.STUDY_PLAN, "v2")
         labels = list(load_cohort_labels(role, version).values())
         items = {c: [json.loads(l) for l in (runs / role / "inputs" / f"{c}.jsonl").read_text().splitlines() if l.strip()]
                  for c in cb.CONDITIONS}
@@ -333,7 +335,7 @@ def _rows(out: Path, condition: str, labels: dict[str, dict[str, Any]], expected
     if not path.is_file():
         return None
     rows = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
-    if {r["item_id"] for r in rows} != expected:
+    if len(rows) != len(expected) or {r["item_id"] for r in rows} != expected:
         return None  # incomplete: reported as missing, never partially
     return rows
 
@@ -419,7 +421,16 @@ def d1_report(condition: str = "B_context", *, reps: int = 2000, rows_of=cohort_
     def combine(v: dict[str, float]) -> float:
         return (v[D1_TREATMENT[0]] + v[D1_TREATMENT[1]]) / 2 - (v[D1_REFERENCE[0]] + v[D1_REFERENCE[1]]) / 2
     common = dict(reps=reps, strata=strata)
-    primary = m.paired_bootstrap(confirmation, combine, m.cross_pair_auc, clusters=clusters, **common)
+    # Keep a shared v2 repository intact even if it supplies multiple source
+    # strata. Group by its source profile so a draw never splits the repository.
+    repo_common = common
+    if version == "v2":
+        profiles = {}
+        for r in every:
+            profiles.setdefault(r["repository"], set()).add(r["cohort"])
+        clusters = {m.origin(r["family"]): r["repository"] for r in every}
+        repo_common = {"reps": reps, "strata": {f: "+".join(sorted(profiles[repo])) for f, repo in clusters.items()}}
+    primary = m.paired_bootstrap(confirmation, combine, m.cross_pair_auc, clusters=clusters, **repo_common)
     family = m.paired_bootstrap(confirmation, combine, m.cross_pair_auc, **common)
     per_seed = {f"seed {s}": m.cross_pair_auc(confirmation[t]) - m.cross_pair_auc(confirmation[r])
                 for s, r, t in (("1234", D1_REFERENCE[0], D1_TREATMENT[0]), ("2", D1_REFERENCE[1], D1_TREATMENT[1]))}
@@ -429,7 +440,7 @@ def d1_report(condition: str = "B_context", *, reps: int = 2000, rows_of=cohort_
     def recall(rows: list[dict[str, Any]]) -> float | None:
         return m.operating_point(rows, rows[0]["threshold"])["recall"] if rows else None
     secondary = {"recall_at_calibration_threshold_fpr_0.10": m.paired_bootstrap(with_threshold, combine, recall,
-                                                                                 clusters=clusters, **common),
+                                                                                 clusters=clusters, **repo_common),
                  "operating_points": {a: m.operating_point(confirmation[a], thresholds[a]) for a in arms},
                  "calibration_thresholds": thresholds}
     ci = primary["ci95"]
@@ -479,6 +490,8 @@ def screening_report(candidate: str, reference: str, condition: str = "B_context
     strata: dict[str, str] = {}
     per_set, missing = {}, []
     for name in sets:
+        if name not in SCREENING_SETS:
+            raise ValueError("not a preregistered screening set")
         rows = {arm: rows_of(name, arm, condition) for arm in (candidate, reference)}
         if any(v is None for v in rows.values()):
             missing.append(name)
@@ -492,7 +505,7 @@ def screening_report(candidate: str, reference: str, condition: str = "B_context
         return {"status": "incomplete", "missing": missing}
     result = m.paired_bootstrap(pooled, lambda v: v[candidate] - v[reference], m.cross_pair_auc, reps=reps, strata=strata)
     lower_90 = _lower_bound(pooled, candidate, reference, strata, reps)
-    advance = (result["estimate"] >= 0.03 and lower_90 is not None and lower_90 > -0.01
+    advance = (not missing and sets == SCREENING_SETS and result["estimate"] >= 0.03 and lower_90 is not None and lower_90 > -0.01
                and all(v >= -0.03 for v in per_set.values()))
     return {"version": VERSION, "kind": "exploratory screening (no confirmation cohort)", "candidate": candidate,
             "reference": reference, "condition": condition, "pooled": result, "lower_90": lower_90,

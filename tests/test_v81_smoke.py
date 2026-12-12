@@ -142,6 +142,9 @@ def test_the_sequence_stops_at_the_first_failure(tmp_path, monkeypatch):
     calls = []
 
     class Ledger:
+        def elapsed(self):
+            return 0
+
         def run(self, command, stage, name):
             calls.append(command)
             return 1

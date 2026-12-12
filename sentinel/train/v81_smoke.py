@@ -15,7 +15,7 @@ Per foundation, with the real arm's configuration, trainer code path, kernels an
 - **Foundation record:** the loaded dtype of the gated-DeltaNet `A_log` and norm parameters (Qwen ships 48 of them in
   F32, Ornith in BF16), device placement and kernels as the trainer verified them.
 
-One budget ledger covers the whole smoke (default 1 h, ceiling 1.5 h); every worker runs under it. The trainer accepts
+One budget ledger covers the whole smoke (2 h total including reproduction); every worker runs under it. The trainer accepts
 the smoke binding only with GARDEN_V81_SMOKE_APPROVED=1; GARDEN_V81_TRAIN_APPROVED does not unlock it, and the smoke
 approval does not unlock real training.
 
@@ -139,13 +139,23 @@ def compare_state(a: Path, b: Path) -> dict[str, Any]:
 
     x = torch.load(a / "trainer_state.pt", weights_only=True)["optimizer"]["state"]
     y = torch.load(b / "trainer_state.pt", weights_only=True)["optimizer"]["state"]
-    if set(x) != set(y):
+    if not x or set(x) != set(y):
         return {"identical_keys": False, "max_abs_diff": None}
     worst = 0.0
     for k in x:
+        if not x[k] or x[k].keys() != y[k].keys():
+            return {"identical_keys": False, "max_abs_diff": None}
         for name, value in x[k].items():
             if hasattr(value, "float"):
-                worst = max(worst, float((value.float() - y[k][name].float()).abs().max()))
+                other = y[k][name]
+                if value.shape != other.shape or value.dtype != other.dtype:
+                    return {"identical_keys": False, "max_abs_diff": None}
+                diff = float((value.float() - other.float()).abs().max())
+                if not math.isfinite(diff):
+                    raise ValueError("nonfinite optimizer state")
+                worst = max(worst, diff)
+            elif value != y[k][name]:
+                return {"identical_keys": False, "max_abs_diff": None}
     return {"identical_keys": True, "parameters": len(x), "max_abs_diff": worst}
 
 
@@ -153,10 +163,14 @@ def compare_adapters(a: Path, b: Path) -> dict[str, Any]:
     from safetensors.torch import load_file
 
     x, y = load_file(str(a / "adapter_model.safetensors")), load_file(str(b / "adapter_model.safetensors"))
-    if set(x) != set(y):
+    if not x or set(x) != set(y):
+        return {"identical_keys": False, "max_abs_diff": None, "exact": False}
+    if any(x[k].shape != y[k].shape or x[k].dtype != y[k].dtype for k in x):
         return {"identical_keys": False, "max_abs_diff": None, "exact": False}
     diffs = [float((x[k].float() - y[k].float()).abs().max()) for k in sorted(x)]
-    worst = max(diffs) if diffs else 0.0
+    if not all(map(math.isfinite, diffs)):
+        raise ValueError("nonfinite adapter")
+    worst = max(diffs)
     return {"identical_keys": True, "tensors": len(diffs), "max_abs_diff": worst, "exact": worst == 0.0}
 
 
@@ -231,6 +245,8 @@ def report(foundation: str) -> dict[str, Any]:
 def combined_budget(hourly_usd: float):
     from sentinel.eval.research_budget import locked_budget
 
+    if not math.isfinite(hourly_usd) or hourly_usd <= 0:
+        raise ValueError("invalid hourly rate")
     return locked_budget(LEDGER, COMBINED_HOURS * hourly_usd, hourly_usd, COMBINED_HOURS, 60)
 
 
@@ -249,6 +265,7 @@ def supervise(foundation: str, hours: float, hourly_usd: float, tokenizer_dir: P
         base += ["--tokenizer-dir", str(tokenizer_dir)]
     codes: dict[str, int] = {}
     with combined_budget(hourly_usd) as ledger:
+        ledger.limit_seconds = min(COMBINED_HOURS * 3600, ledger.elapsed() + hours * 3600)
         codes["uninterrupted"] = ledger.run(base + ["--run", "uninterrupted"], "smoke", name)
         if codes["uninterrupted"] != 0:
             raise SystemExit(f"run A failed (exit {codes['uninterrupted']}); the crash and resume stages were not started")
@@ -276,15 +293,28 @@ def eval_repro(arm: str = REPRO_ARM, items: int = REPRO_ITEMS, condition: str = 
     path = g.ROOT / "ess" / arm / f"{condition}.jsonl"
     if not path.is_file():
         raise SystemExit(f"no recorded ESS scores for {arm} ({path})")
-    recorded = {r["item_id"]: r for r in (json.loads(l) for l in path.read_text().splitlines() if l.strip())}
-    chosen = [i for i in ess1.load_inputs(condition) if i["item_id"] in recorded][:items]
-    backend, _, identity = g.backend(arm)
+    from sentinel.eval.prompt import prompt_sha256
+    inputs = ess1.load_inputs(condition)
+    rows = g._rows(path.parent, condition, {}, {i["item_id"] for i in inputs})
+    if not rows or len(inputs) < items:
+        raise SystemExit("incomplete ESS reproduction reference")
+    recorded = {r["item_id"]: r for r in rows}
+    chosen = inputs[:items]
+    backend, cfg, identity = g.backend(arm)
+    header = json.loads((path.parent / "run.json").read_bytes())
+    expected = {"arm": arm, "model_id": cfg.model_id, "revision": cfg.revision,
+                "adapter_weights_sha256": identity["weights_sha256"], "prompt_sha256": prompt_sha256(PROMPT_VERSION),
+                "inputs_manifest_sha256": hashlib.sha256((ess1.DATA / "inputs_manifest.json").read_bytes()).hexdigest()}
+    if any(header.get(k) != v for k, v in expected.items()):
+        raise SystemExit("ESS reproduction identity mismatch")
     backend.load()
     scorer = decision_scores.HFDecisionScorer(backend, prompt_version=PROMPT_VERSION)
     diffs = []
     for item in chosen:
         got = scorer({"case_id": item["item_id"], **{k: item[k] for k in ("language", "file", "context", "code")}})["logprob"]
         want = recorded[item["item_id"]]["logprob"]
+        if set(want) != set(got) or not all(math.isfinite(x) for x in (*want.values(), *got.values())):
+            raise ValueError("invalid decision scores")
         diffs.append(max(abs(got[k] - want[k]) for k in want))
     return repro_verdict(arm, diffs, identity)
 
@@ -332,10 +362,17 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--elapsed-before", type=float)
     args = parser.parse_args(argv)
     if args.command == "run":
-        print(json.dumps(supervise(args.foundation, args.max_hours, args.hourly_usd, args.tokenizer_dir), indent=1,
-                         sort_keys=True, default=str))
-        return 0
+        from sentinel.train.v81_preflight import REFERENCE, run
+        if not REFERENCE.is_file() or not run([ARMS[args.foundation]], gpu=True, smoke=True)["ready"]:
+            raise SystemExit("smoke requires a successful GPU preflight with frozen runtime reference")
+        result = supervise(args.foundation, args.max_hours, args.hourly_usd, args.tokenizer_dir)
+        print(json.dumps(result, indent=1, sort_keys=True, default=str))
+        return 0 if result["passed"] else 4
     if args.command == "eval-repro":
+        for arm in ARMS.values():
+            receipt = ROOT / arm / "smoke_report.json"
+            if not receipt.is_file() or json.loads(receipt.read_bytes()).get("passed") is not True:
+                raise SystemExit("both foundation smoke reports must pass first")
         print(json.dumps(supervise_repro(args.hourly_usd), indent=1, sort_keys=True))
         return 0
     if args.command == "_repro":
@@ -343,6 +380,7 @@ def main(argv: list[str] | None = None) -> int:
         active = (json.loads(budget.read_text()) if budget.is_file() else {}).get("active") or {}
         if args.seconds is None or active.get("name") != f"{VERSION}:eval-repro" or active.get("limit_seconds") != args.seconds:
             raise SystemExit("the reproduction worker runs only under its supervisor's budget reservation")
+        signal.setitimer(signal.ITIMER_REAL, args.seconds)
         result = eval_repro()
         (ROOT / "eval_repro").mkdir(parents=True, exist_ok=True)
         (ROOT / "eval_repro" / "report.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")
@@ -351,6 +389,7 @@ def main(argv: list[str] | None = None) -> int:
     active = (json.loads(budget.read_text()) if budget.is_file() else {}).get("active") or {}
     if args.seconds is None or active.get("name") != f"{VERSION}:{ARMS[args.foundation]}" or active.get("limit_seconds") != args.seconds:
         raise SystemExit("the smoke worker runs only under its supervisor's budget reservation")
+    signal.setitimer(signal.ITIMER_REAL, args.seconds)
     return worker(args.foundation, args.run, resume=args.resume, crash=args.crash, tokenizer_dir=args.tokenizer_dir)
 
 

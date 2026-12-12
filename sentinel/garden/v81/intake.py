@@ -34,11 +34,10 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
 import threading
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
 
 import yaml
@@ -492,6 +491,14 @@ def run(osv_dir: Path | None, workers: int = 4, limit: int | None = None, second
         built.append(f)
         rows.append({"candidate_id": c["candidate_id"], "family_id": a["family_id"], "status": "built_pending_qualification"})
     verdicts = qualify(built, reference_shingles(), priority)
+    from sentinel.garden.v81 import cohorts_v2
+    reserved_repos, reserved_ids = cohorts_v2.reserved()
+    for c in candidates:
+        fid = acquired[c["candidate_id"]].get("family_id")
+        if (verdicts.get(fid, {}).get("status") == "accepted"
+                and (c["repository_key"].lower() in reserved_repos
+                     or reserved_ids.intersection([c["advisory"], *c["aliases"]]))):
+            raise SystemExit("a replayed training family conflicts with the v2 reservation")
     for row in rows:
         if row.get("family_id") in verdicts:
             row.update(verdicts[row["family_id"]])

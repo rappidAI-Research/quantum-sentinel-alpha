@@ -93,6 +93,8 @@ ICC = (0.0, 0.05, 0.10, 0.20)
 
 def design_effect(cluster_sizes: list[int], icc: float) -> float:
     """Kish design effect 1 + (m_w - 1) * icc with the size-weighted mean cluster size m_w = sum(m^2) / sum(m)."""
+    if any(type(m) is not int or m <= 0 for m in cluster_sizes) or not 0 <= icc <= 1:
+        raise ValueError("expected occupied integer clusters and ICC in [0, 1]")
     n = sum(cluster_sizes)
     return 1.0 if n == 0 else 1.0 + (sum(m * m for m in cluster_sizes) / n - 1.0) * icc
 
@@ -508,10 +510,22 @@ def freeze_study_plan(decision: str = "D1", arms: tuple[str, ...] = D1_ARMS, pat
     """The arms whose completed training unseals the confirmation cohort, frozen before training: committed config
     and export-manifest digests and the matched step count. The completed v8 control is the D1 reference arm.
     Refuses to change an existing plan (a new decision needs a new, versioned cohort)."""
+    from sentinel.eval.checkpoint import atomic_write_text
+
+    path = path or STUDY_PLAN
+    doc = _plan_document(decision, arms, cohort)
+    if path.is_file() and json.loads(path.read_text()) != doc:
+        raise ValueError("the study plan is frozen; a changed plan needs a new decision and a new cohort version")
+    atomic_write_text(path, json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    return doc
+
+
+def _plan_document(decision, arms, cohort):
+    if decision != "D1" or arms != D1_ARMS or cohort not in ("v1", "v2"):
+        raise SystemExit("the D1 plan requires all preregistered arms and a known cohort")
     from sentinel.train import garden_v8
     from sentinel.train.config import GARDEN_V81_CONFIGS, GARDEN_V81_EXPORTS, GARDEN_V8_CONFIGS, load_train_config
 
-    path = path or STUDY_PLAN
     binding = study_plan_prerequisites(arms, cohort)  # refuses unless every pre-registered precondition holds
     steps = garden_v8.v81_total_steps()
     entries = []
@@ -525,14 +539,16 @@ def freeze_study_plan(decision: str = "D1", arms: tuple[str, ...] = D1_ARMS, pat
         entries.append({"name": arm, "output_dir": str(cfg.output_dir.relative_to(PROJECT_ROOT)), "config_sha256": cfg.sha256,
                         "export_manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(), "total_steps": steps})
     doc = {"version": VERSION, "decision": decision, "arms": entries,
-           "seal_sha256": hashlib.sha256((SEAL).read_bytes()).hexdigest(), **binding,
+           "seal_sha256": binding["cohort_seal_sha256"], **binding,
            "analysis": "pre-registration section 5 with amendment A2: paired repository-cluster bootstrap, stratified "
                        "by cohort, primary; family-cluster interval reported beside it",
            "rule": "the confirmation cohort is unsealed once, after every arm listed here completed training"}
-    if path.is_file() and json.loads(path.read_text()) != doc:
-        raise ValueError("the study plan is frozen; a changed plan needs a new decision and a new cohort version")
-    path.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
     return doc
+
+
+def validate_plan(path: Path, cohort: str) -> None:
+    if json.loads(path.read_bytes()) != _plan_document("D1", D1_ARMS, cohort):
+        raise SystemExit("study plan differs from the current D1 bindings")
 
 
 MIN_CONFIRMATION_FAMILIES = 300  # pre-registration section 2 (G2 precondition)
@@ -557,7 +573,17 @@ def power_gates(confirmation: dict[str, Any], calibration: dict[str, Any], condi
     by = confirmation["by_cohort"]
     sizes = {c: v["cluster_sizes"] for c, v in by.items()}
     families = sum(sum(v) for v in sizes.values())
-    pw = cohort_power(sizes, integrity)["by_icc"][f"{GATE_ICC:.2f}"] if families else {"effective_families": 0, "mde_80": None}
+    # Thresholds use unrounded quantities. The keyed build also reports pooled
+    # occupancy because a repository may occur in multiple source strata.
+    if "repository_sizes" in confirmation:
+        sizes = {"pooled": confirmation["repository_sizes"]}
+        if sum(sizes["pooled"]) != families:
+            raise ValueError("inconsistent repository occupancy")
+    if confirmation.get("families", families) != families:
+        raise ValueError("inconsistent family counts")
+    ref = (integrity or json.loads(INTEGRITY.read_bytes()))["power"]["validation"]["cross_pair_auc:B_context"]
+    effective = sum(sum(v) / design_effect(v, GATE_ICC) for v in sizes.values())
+    pw = {"effective_families": effective, "mde_80": mde(effective, ref["median_se"], ref["families"])}
     largest = max((m for v in sizes.values() for m in v), default=0)
     deff = families / pw["effective_families"] if pw["effective_families"] else None
     languages: Counter = Counter()
@@ -623,6 +649,7 @@ def require_frozen_plan(arm: str, plan_path: Path | None = None) -> dict[str, An
         problems.append("the committed cohort build is not the bound one")
     if problems:
         raise SystemExit(f"{arm} does not match the frozen study plan: " + "; ".join(problems))
+    validate_plan(plan_path, plan.get("cohort_version"))
     return {"plan_sha256": hashlib.sha256(plan_path.read_bytes()).hexdigest(), "arm": arm}
 
 
@@ -646,10 +673,31 @@ def study_plan_prerequisites(arms: tuple[str, ...] = D1_ARMS, cohort: str = "v1"
                          f"{MIN_CONFIRMATION_FAMILIES} pre-registered")
         if not seal_path.is_file() or doc["seal_sha256"] != hashlib.sha256(seal_path.read_bytes()).hexdigest():
             unmet.append("the cohort build is bound to another seal")
-        if "by_cohort" in doc.get("confirmation", {}):
+        if "by_cohort" not in doc.get("confirmation", {}):
+            unmet.append("missing cluster data for power gates")
+        else:
             gates = power_gates(doc["confirmation"], doc.get("calibration", {}))
             unmet += [f"gate {name}: {g['value']} (needs {g['threshold']})" for name, g in gates["gates"].items()
                       if not g["passed"] and name != "confirmation_families"]
+        if cohort == "v2":
+            approval_hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                               for p in cohort_build.APPROVAL_FILES if p.is_file()}
+            if (doc.get("pool_sha256") != hashlib.sha256(cohorts_v2.POOL.read_bytes()).hexdigest()
+                    or doc.get("approvals_sha256") != approval_hashes
+                    or json.loads(seal_path.read_bytes())["decisions"] != cohorts_v2.decision_binding()
+                    or json.loads(cohorts_v2.LOCK.read_bytes())["seal_sha256"] != doc["seal_sha256"]):
+                unmet.append("unbound v2 pool, rights or seal")
+            for role in ("confirmation", "calibration"):
+                part = doc[role]
+                n = part["families"]
+                if (sum(part["repository_sizes"]) != n or sum(v["families"] for v in part["by_cohort"].values()) != n
+                        or any(sum(v["cluster_sizes"]) != v["families"] or max(v["cluster_sizes"]) > 12
+                               or sum(v["languages"].values()) != v["families"] for v in part["by_cohort"].values())
+                        or any(part["items_by_decision"].get(f"B_context:{d}") != n for d in ("finding", "no_finding"))):
+                    unmet.append("inconsistent v2 family or pair counts")
+    from sentinel.garden.v81.membership import BETA2
+    if hashlib.sha256(export_build.MANIFEST.read_bytes()).hexdigest() != BETA2:
+        unmet.append("Beta-2 digest mismatch")
     manifest = json.loads(export_build.MANIFEST.read_text())
     if manifest.get("dataset") != export_build.WAVES[export_build.CURRENT_WAVE]["dataset"]:
         unmet.append("the current export is not the frozen Beta-2")
@@ -659,7 +707,8 @@ def study_plan_prerequisites(arms: tuple[str, ...] = D1_ARMS, cohort: str = "v1"
         unmet.append(f"no committed CPU plan for {', '.join(missing)}")
     if unmet:
         raise SystemExit("the D1 study plan cannot be frozen yet: " + "; ".join(unmet))
-    return {"cohort_version": cohort, "cohort_build_sha256": hashlib.sha256(build_path.read_bytes()).hexdigest(),
+    return {"cohort_seal_sha256": doc["seal_sha256"],
+            "cohort_version": cohort, "cohort_build_sha256": hashlib.sha256(build_path.read_bytes()).hexdigest(),
             "confirmation_commitment_sha256": doc["confirmation"]["commitment_sha256"],
             "confirmation_families": doc["confirmation"]["families"], "power_gates": gates,
             "calibration_manifest_sha256": doc["calibration"]["manifest_sha256"],
@@ -693,10 +742,11 @@ def main(argv: list[str] | None = None) -> int:
     h.add_argument("--osv-dir", type=Path, required=True)
     fp = sub.add_parser("freeze-plan", help="freeze the D1 study plan (after the v8.1 export is frozen, before training)")
     fp.add_argument("--cohort", choices=("v1", "v2"), default="v1")
-    sub.add_parser("gates", help="the statistical gates of the committed cohort builds")
+    g = sub.add_parser("gates", help="the statistical gates of the committed cohort builds")
     for name in ("pools", "seal"):
         p = sub.add_parser(name)
         p.add_argument("--osv-dir", type=Path, required=True, help="directory with Go.zip, npm.zip, PyPI.zip (OSV exports)")
+    g.add_argument("--require", choices=("v1", "v2"))
     args = parser.parse_args(argv)
     if args.command == "headroom":
         result = evaluation_headroom(args.osv_dir)
@@ -718,6 +768,8 @@ def main(argv: list[str] | None = None) -> int:
                 doc = json.loads(path.read_text())
                 out[name] = power_gates(doc["confirmation"], doc["calibration"])
         print(json.dumps(out, indent=1, sort_keys=True))
+        if args.require:
+            study_plan_prerequisites(cohort=args.require)
         return 0
     if args.command == "power":
         result = power()

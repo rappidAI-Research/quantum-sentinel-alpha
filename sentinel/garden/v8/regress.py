@@ -18,6 +18,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import subprocess
 import tarfile
@@ -49,7 +50,7 @@ _LOCKS: dict[str, threading.Lock] = defaultdict(threading.Lock)
 # Runner fixes (2026-12-12, Garden v8.1 Tier-A follow-up), isolation unchanged: vendored Go modules build with
 # -mod=vendor (the module cache is deliberately not prefetched for them); an npm install that fails only on peer-
 # dependency resolution (ERESOLVE) is retried with --legacy-peer-deps, still with --ignore-scripts.
-RUNNER_REVISION = "garden-v8-regress-runners-2"
+RUNNER_REVISION = "garden-v8-regress-runners-3"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -265,12 +266,15 @@ def run_go_tests(tree: Path, modroot: str, packages: dict[str, list[str]]) -> di
     probe(tree)
     names = sorted({t for tests in packages.values() for t in tests})
     regex = "^(" + "|".join(re.escape(n) for n in names) + ")$"
-    pkgs = " ".join("./" + str(PurePosixPath(d).relative_to(modroot)) if d != modroot else "." for d in sorted(packages))
-    script = f"cp -r /src /tmp/w && cd /tmp/w/{modroot} && go test -count=1 -run '{regex}' {pkgs}"
+    pkgs = shlex.join("./" + str(PurePosixPath(d).relative_to(modroot)) if d != modroot else "." for d in sorted(packages))
+    script = f"cp -r /src /tmp/w && cd /tmp/w/{shlex.quote(modroot)} && go test -count=1 -run '{regex}' {pkgs}"
     name = f"gv8-run-{secrets.token_hex(6)}"
     args = container_args(name, tree)
     if (tree / modroot / "vendor" / "modules.txt").is_file():
+        # Select this module's checked-in vendor tree even when an ancestor
+        # go.work would otherwise override its dependency resolution.
         args = [a.replace("GOFLAGS=-mod=mod", "GOFLAGS=-mod=vendor") for a in args]
+        args[-1:-1] = ["--env", "GOWORK=off"]
     started = time.monotonic()
     timed_out = False
     try:
@@ -364,20 +368,60 @@ def node_container_args(name: str, tree: Path) -> list[str]:
     return out
 
 
+def vitest_evidence(before: dict, after: dict) -> dict:
+    """Parse Vitest JSON. Require the exact same named assertions to run on both revisions."""
+    incomplete = {"status": "incomplete", "reason": "vitest_unmatched_assertions", "poc_kind": "framework"}
+
+    def assertions(run):
+        doc = json.loads(run["output_tail"])
+        rows = {}
+        for suite in doc["testResults"]:
+            for test in suite["assertionResults"]:
+                key = (suite["name"], test["fullName"])
+                if not all(key) or key in rows or not any(key[0].endswith("/" + f) for f in run["tests"]):
+                    raise ValueError("unexpected test identity")
+                if test["status"] == "failed":
+                    errors = " ".join(test["failureMessages"])
+                    if not re.search(r"AssertionError|expect\(|expected .+ to ", errors, re.IGNORECASE) or API_ERROR.search(errors):
+                        raise ValueError("not an assertion failure")
+                rows[key] = test["status"]
+        if (not rows or doc["numTotalTests"] != len(rows)
+                or doc["numFailedTests"] != list(rows.values()).count("failed")
+                or doc["numPassedTests"] != list(rows.values()).count("passed")):
+            raise ValueError("inconsistent Vitest counts")
+        return rows
+
+    if before["exit_code"] != 1 or after["exit_code"] != 0:
+        return incomplete
+    if any(r["timed_out"] or r["analysis"]["environment_markers"] for r in (before, after)):
+        return incomplete
+    try:
+        a, b = assertions(before), assertions(after)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return incomplete
+    failures = [k for k in a if a[k] == "failed"]
+    if not failures or a.keys() != b.keys() or any(
+            b[k] != ("passed" if a[k] == "failed" else a[k]) for k in a):
+        return incomplete
+    before["analysis"]["failed_tests"] = [name for _, name in failures]
+    return {"status": "verified_property_difference", "reason": "matched_vitest_assertion_difference",
+            "poc_kind": "framework", "matched": len(failures)}
+
+
 def run_js_tests(tree: Path, project: str, runner: str, files: list[str]) -> dict[str, Any]:
     rel = [str(PurePosixPath(f).relative_to(project)) if project != "." else f for f in files]
-    quoted = " ".join("'" + f.replace("'", "") + "'" for f in rel)
+    quoted = shlex.join(rel)
     commands = {
         "jest": f"./node_modules/.bin/jest --ci --runInBand --colors=false {quoted}",
-        "vitest": f"./node_modules/.bin/vitest run {quoted}",
+        "vitest": f"./node_modules/.bin/vitest run --reporter=json {quoted}",
         "mocha": f"./node_modules/.bin/mocha {quoted}",
         "esmocha": f"./node_modules/.bin/esmocha {quoted}",  # mocha with ESM loading; mocha's output format
         "ava": f"./node_modules/.bin/ava {quoted}",
         "tap": f"./node_modules/.bin/tap {quoted}",
-        "tape": " && ".join(f"node '{f}'" for f in rel) or "true",
+        "tape": " && ".join(f"node {shlex.quote(f)}" for f in rel) or "true",
         "node-test": f"node --test {quoted}",
     }
-    script = f"cp -r /src /tmp/w && cd /tmp/w/{project} && CI=1 NO_COLOR=1 {commands[runner]}"
+    script = f"cp -r /src /tmp/w && cd /tmp/w/{shlex.quote(project)} && CI=1 NO_COLOR=1 {commands[runner]}"
     name = f"gv8-js-{secrets.token_hex(6)}"
     started = time.monotonic()
     timed_out = False
@@ -439,6 +483,8 @@ def verify_js_family(family: dict[str, Any], out: dict[str, Any], gitdir: Path, 
     verdict = verify.classify(out["vulnerable_run"], out["fixed_run"], "framework")
     if verdict["status"] == "verified_property_difference" and API_ERROR.search(out["vulnerable_run"]["output_tail"]):
         verdict = {"status": "incomplete", "reason": "vulnerable_failure_is_api_error", "poc_kind": "framework"}
+    if runner == "vitest":
+        verdict = vitest_evidence(out["vulnerable_run"], out["fixed_run"])
     out["verification"] = verdict
     return out
 
@@ -562,7 +608,7 @@ def python_container_args(name: str, tree: Path, wheels: Path) -> list[str]:
 
 def run_py_tests(tree: Path, wheels: Path, project: str, requirements: list[str], files: list[str]) -> dict[str, Any]:
     rel = [str(PurePosixPath(f).relative_to(project)) if project != "." else f for f in files]
-    quoted = " ".join("'" + f.replace("'", "") + "'" for f in rel)
+    quoted = shlex.join(rel)
     reqs = " ".join("'" + r.replace("'", "") + "'" for r in requirements)
     script = (f"pip install -q --no-index --find-links /wheels {reqs} >/tmp/pip.log 2>&1 || "
               f"pip install -q --no-index --find-links /wheels pytest >>/tmp/pip.log 2>&1; "

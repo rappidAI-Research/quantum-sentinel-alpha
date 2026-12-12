@@ -146,6 +146,7 @@ def test_d1_training_requires_the_frozen_plan(tmp_path, monkeypatch):
                       "export_manifest_sha256": hashlib.sha256((pf.PROJECT_ROOT / "data/garden/v81/export_manifest.json").read_bytes()).hexdigest()}],
             "cohort_build_sha256": hashlib.sha256(b"{}").hexdigest()}
     (tmp_path / "study_plan.json").write_text(json.dumps(plan))
-    assert pf.check_study_plan("d1_qwen_v81_control_s1234")["status"] == "ok"
+    # A hand-written one-arm plan must not unlock an unqualified cohort.
+    assert pf.check_study_plan("d1_qwen_v81_control_s1234")["status"] == "fail"
     (tmp_path / "build.json").write_text('{"changed": 1}')
     assert "cohort build" in pf.check_study_plan("d1_qwen_v81_control_s1234")["detail"]

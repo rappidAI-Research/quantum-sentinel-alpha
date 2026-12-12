@@ -13,7 +13,9 @@ arm=""
 args=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --arm) arm="${2:-}"; shift 2 ;;
+    --arm)
+      if [ "$stage" = v81-preflight ]; then args+=(--arm "${2:-}"); else arm="${2:-}"; fi
+      shift 2 ;;
     *) args+=("$1"); shift ;;
   esac
 done
@@ -92,7 +94,6 @@ case "$stage" in
   v81-preflight)
     # CPU by default (add --gpu on the GPU host): every check reported separately; non-zero exit on a critical failure
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    if [ -n "$arm" ]; then args=(--arm "$arm" "${args[@]}"); fi
     exec "$py" -B -m sentinel.train.v81_preflight "${args[@]}"
     ;;
   v81-cases)
@@ -146,6 +147,9 @@ case "$stage" in
   v81-report-d1-v2)
     exec "$py" -B -m sentinel.eval.garden_v8_eval report --cases d1_v2
     ;;
+  v81-repair-export)
+    exec "$py" -B -m sentinel.garden.v81.repair "${args[@]}"
+    ;;
   v81-tier-a)
     # CPU + Docker sandbox (no network in the container): upstream regression tests of the new Beta-2 families
     exec "$py" -B -m sentinel.garden.v81.tier_a run "${args[@]}"
@@ -159,7 +163,7 @@ case "$stage" in
     echo "          | eval --stage v8|v8-step200 | eval-check [--arm ARM] | eval-cases --arm ARM --cases v8_validation|ess" >&2
     echo "          | eval-cases --arm ARM --cases ess_cd|c_calibration|c_confirmation|v2_calibration|v2_confirmation | report" >&2
     echo "          | v81-cases | v81-report-cd | v81-build | v81-verify | v81-cohorts | v81-unseal" >&2
-    echo "          | v81-smoke --foundation qwen|ornith | v81-report-d1 | v81-report-d1-v2 | v81-tier-a" >&2
+    echo "          | v81-smoke --foundation qwen|ornith | v81-report-d1 | v81-report-d1-v2 | v81-tier-a | v81-repair-export verify|materialize" >&2
     echo "          | v81-screening --candidate A --reference B | v81-cohorts-v2 seal|build|unseal" >&2
     echo "          | v81-preflight [--arm A] [--gpu] | v81-plan --arm A | v81-train --arm A]" >&2
     exit 2

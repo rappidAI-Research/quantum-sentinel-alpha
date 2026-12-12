@@ -1,6 +1,8 @@
 # Garden v8.1 — Phase A: experimental audit and root-cause analysis
 
-Status: **CPU analysis, nothing trained or evaluated on a GPU.** Every number below is recomputed from committed
+Update 2026-12-12. The following text describes the initial audit. The final Q results are now in `data/garden/v8/results/q_v8.json` and the follow-up in `data/garden/v81/audit/final_results_analysis.json`. See [report v1.9](ERGEBNISBERICHT_V1_9.md).
+
+Original status: **CPU analysis, nothing trained or evaluated on a GPU.** Every number below is recomputed from committed
 files by the named command. The owner documents Masterplan v2.8, Ergebnisbericht v1.5, Handoff-Prompt v2.8 and
 `Garden-V8-Final-Results.json` were not available to this analysis (not uploaded, not in the repository). The
 development numbers of the final v8 arms are therefore quoted, not verified.

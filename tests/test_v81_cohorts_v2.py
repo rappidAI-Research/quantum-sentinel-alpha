@@ -21,6 +21,9 @@ def keyed(tmp_path, monkeypatch):
         monkeypatch.setattr(v2, name, path)
     pool = [{**c, "cohort": "c3_reserved"} for c in _pool(8, 4)]
     (data / "pool.json").write_text(json.dumps({"candidates": pool, "reserved_repositories": sorted({c["repository_key"] for c in pool})}))
+    # Isolate pool selection and owner receipts from tests of the cryptographic seal.
+    monkeypatch.setattr(v2, "eligible_candidates", lambda: v2.canonical_candidates(pool))
+    monkeypatch.setattr(v2, "decision_binding", lambda: {"test-only": "fixture"})
     key_dir = tmp_path / "secret"
     key_dir.mkdir()
     monkeypatch.setattr(v2, "PROJECT_ROOT", tmp_path / "repo")
@@ -94,7 +97,7 @@ def test_the_v2_build_commits_no_identifier_of_either_role(keyed, monkeypatch):
     text = (keyed["data"] / "build.json").read_text()
     assert out["calibration"]["families"] + out["confirmation"]["families"] > 0
     assert "verdicts" not in json.loads(text)["calibration"]
-    assert not any(c["candidate_id"] in text or c["advisory"] in text or f"o/r" in text for c in pool)
+    assert not any(c["candidate_id"] in text or c["advisory"] in text or "o/r" in text for c in pool)
     labels = (v2.RUNS / "calibration" / "labels.jsonl").read_text()  # on the evaluation host only
     assert labels and all(json.loads(l)["item_id"].startswith("gv81k-") for l in labels.splitlines())
     manifest = (v2.RUNS / "calibration" / "manifest.json").read_bytes()

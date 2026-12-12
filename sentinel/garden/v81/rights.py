@@ -381,6 +381,11 @@ def approve_cohorts(statement: str, exclude_flags: tuple[str, ...] = (), *, capt
         raise SystemExit(f"{approvals} exists; a changed cohort decision needs a new, versioned file")
     if not statement.strip():
         raise SystemExit("the owner's statement is required verbatim")
+    from datetime import date
+
+    package = "COHORT_REVIEW_PACKAGE_V2.md" if capture_path.name.endswith("_v2.json") else "COHORT_REVIEW_PACKAGE.md"
+    if set(exclude_flags) - {"UNRECOGNIZED", "DIFFERS", "MISSING", "COPYLEFT"}:
+        raise SystemExit("unknown rights exclusion flag")
     doc = json.loads(capture_path.read_text())
     entries, excluded = [], []
     for r in doc["rows"]:
@@ -392,8 +397,8 @@ def approve_cohorts(statement: str, exclude_flags: tuple[str, ...] = (), *, capt
                         "license_spdx": r["license"] if r["license"] not in ("unknown", "none", None) else "unrecognized",
                         "license_file": r["license_file"], "license_file_sha256": r["license_file_sha256"],
                         "terms_status": "approved_for_project", "redistribution_status": "not_redistributed",
-                        "reviewer": "project owner", "reviewed_at": DECISION_DATE, "evidence_urls": [r["evidence_url"]],
-                        "notes": f"Owner decision on data/garden/v81/rights/COHORT_REVIEW_PACKAGE.md: evaluation use only. "
+                        "reviewer": "project owner", "reviewed_at": date.today().isoformat(), "evidence_urls": [r["evidence_url"]],
+                        "notes": f"Owner decision on data/garden/v81/rights/{package}, evaluation use only. "
                                  f"Statement: {statement.strip()}"})
     document = {"approvals_version": "1.0", "repositories": entries}
     Draft202012Validator(json.loads(APPROVALS_SCHEMA_PATH.read_text())).validate(document)

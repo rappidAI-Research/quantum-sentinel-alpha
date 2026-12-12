@@ -204,3 +204,20 @@ Reporting an FPR of 12 % with ± 3 pp needs about 540 confirmation negatives; th
 - **No changes after unsealing.** Data, hyperparameters, thresholds or criteria are not changed after unsealing. A new hypothesis needs a new pre-registration and a new cohort.
 - **Excluded.** The protected holdout bucket is never read.
 - **Reporting.** Failed criteria are reported as failed.
+
+## Recovery addendum, 2026-12-12 — before any D4 outcomes
+
+### A3 remains a proposal
+
+The 3,554 original entries define the reservation boundary. Before allocating roles, collapse transitive advisory aliases and shared repository/fix identities. Exclude historical training and evaluation overlaps at repository level as detailed in [Dataset § 5b](GARDEN_V81_DATASET.md#5b-keyed-cohort-v2). For v2 only, resample whole repositories within strata defined by the set of sources represented in each repository. A mixed repository must stay together in each bootstrap replicate. These changes require explicit A3 approval. The projected means cannot satisfy a gate. Use the actual build, the unrounded MDE and all existing A2 thresholds.
+
+### Exploratory D4 repair retention
+
+This rule supersedes the earlier two-arm D4 proposal for screening only. It fixes a single comparison before any candidate run. It neither authorizes training nor amends the D1 study. Require a separate owner-approved protocol binding the candidate, data, runtime, budget, calibration cutoffs, case identities and evidence hashes. Use no confirmation data. Without those bindings, the analysis is a consistency check only.
+
+1. Match the same 92 historical cases for Q1 step 346, v8 Control and the candidate. Verify IDs and test evidence against the private archive. Record application, syntax, functional regression and the targeted property separately as booleans. A failed prerequisite makes downstream success false. A missing test or ambiguous outcome blocks review. A property success requires discriminating evidence on the known original and corrected controls under the same isolated test conditions.
+2. Require at least 61 applicable patches, within four of Q1's 65. Control has 34. Count a repair only when both functional and property checks pass. Require at least ten net additional matched successes versus Control (over ten percentage points on 92 cases), one-sided exact paired sign test p ≤ 0.05 on discordant pairs, and no more than four fewer combined successes than Q1 (under five points of tolerated loss). These are practical screening margins. Related cases limit interpretation of the nominal p-value.
+3. On both frozen v8 validation and ESS B_context, compare with **each** reference. Require AUC loss ≤ 0.03 and losses in recall, strict recall and abstention recall ≤ 0.05 each. Use a fixed per-arm threshold targeting 10% FPR on a disjoint, previously designated development calibration set. Require observed FPR ≤ 12% in each set. Report denominators, threshold ties and uncertainty. Small calibration samples make this check noisy.
+4. Evaluate complete code-free evidence with `sentinel.eval.v81_repair`. All gates are conjunctive. Applicability by itself cannot advance. The program checks outcome consistency and counts, while the independent reviewer must verify identities, cutoffs and underlying test logs. A pass permits review for a new confirmation proposal only. No fallback to D1 confirmation, repeated tuning on the screen, or claim of improved security follows.
+
+Historical Q aggregates do not contain the required joint functional and property results. The screen is unevaluated.

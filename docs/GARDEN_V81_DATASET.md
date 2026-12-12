@@ -1,9 +1,6 @@
 # Garden v8.1 — dataset design, build and quality assurance (Phases B and C)
 
-Status: **v8.1-α built and verified on CPU; v8.1-β (data expansion) and the new evaluation cohorts are designed, sized
-and sealed, not yet built.**
-- No model was trained.
-- No code is committed. `data/garden/v81/` holds identifiers, hashes, counts and audits only.
+Status 2026-12-12. Beta-2 remains the reference. See § 3c for the export, § 3d for supplemental evidence and § 5b for the corrected v2 projection. Earlier estimates below are historical.
 
 ## 1. Design decisions and their evidence (docs/GARDEN_V81_RCA.md)
 
@@ -269,27 +266,20 @@ Estimates use the Q1 runtime basis at 1.861 USD/h; they are not measurements.
 
 ## 3d. Tier A and execution-verified negatives for the new Beta-2 families (measured, 2026-12-12)
 
-`python -m sentinel.garden.v81.tier_a run` ran the reviewed v8 regression verifier (`sentinel.garden.v8.regress`) on all 166 families new in v8.1. Isolation is unchanged from v8:
+`python -m sentinel.garden.v81.tier_a run` ran the reviewed v8 regression verifier (`sentinel.garden.v8.regress`) on 151 of the 166 families new in v8.1 according to the committed summary. Isolation is unchanged from v8:
 - tests run in disposable containers without network, with all capabilities dropped, user-namespace remapping and CPU, memory, PID and file-size limits;
 - dependencies are fetched on the host without running repository code (`go mod download`, `npm --ignore-scripts`, binary wheels only).
 
-| Ecosystem | Families | Verified (Tier A) | No regression test in the fix | Incomplete | Disputed |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Go | 76 | **14** | 38 | 22 | 2 |
-| npm | 36 | **2** | 5 | 28 | 1 |
-| PyPI | 54 | 0 | 21 | 31 | 2 |
-| **Total** | **166** | **16** (9.6 %) | 64 | 81 | 5 |
+| Ecosystem | Families | Verified (Tier A) | No regression test in the fix | Incomplete | Unprocessed | Disputed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Go | 76 | 14 | 38 | 16 | 6 | 2 |
+| npm | 36 | 2 | 5 | 19 | 9 | 1 |
+| PyPI | 54 | 0 | 21 | 31 | 0 | 2 |
+| **Total** | **166** | **16** | **64** | **66** | **15** | **5** |
 
 **Verified.** 16 families: a test the fix added fails on the vulnerable tree and passes after the original fix. Their corrected twins are therefore 16 **execution-verified negatives** for their properties. The yield matches v8's verifier history (Go 23 %, npm 9 %, PyPI 3 %).
 
-**Incomplete.** 81 families, chiefly:
-- environment failures (27);
-- unsupported test runners (14);
-- wheel downloads without a binary wheel (13);
-- vulnerable-side failures that are not test-level (11);
-- dependency installs (10).
-
-None is promoted.
+**Incomplete.** Of 66 incomplete outcomes, 22 are environment failures, 14 unsupported runners, 13 missing wheels, 11 non-test-level failures and six other failures. Another 15 have no outcome. The extra four claimed verifications cannot be reconstructed from this file. The Vitest JSON and Go vendor tests in this revision cover the verifier only. A matching assertion is evidence of a behavior change. It requires review against the intended property before a promotion. No evidence status was changed.
 
 **Use.** Evidence only; the frozen Beta-2 export is not rebuilt. Both v8.1 recipes (control, grounded) train detection records with weight 1.0 and minimal or grounded targets that do not read the tier. Folding the outcomes in would change metadata, not one training token. It is a new export version and belongs to D3. Outcomes: `data/garden/v81/tier_a.json` (identifiers, statuses and reasons; test output stays under runs/).
 
@@ -384,14 +374,14 @@ The projections apply the measured 37 % yield and the A2 cap. They are calibrate
 
 A decision is recorded as `approved_for_evaluation` (`rights approve-cohorts`), which never admits training.
 
-## 5b. Solving the evaluation bottleneck: sources investigated and the keyed cohort v2 (2026-12-12)
+## 5b. Keyed cohort v2
 
 **Sources investigated** (the external datasets and benchmarks are covered by the survey in docs/GARDEN_V8_SOURCES.md, with license, overlap and recommendation per source; measured here where possible):
 
 | Source | Independent evaluation potential | Verdict |
 | --- | --- | --- |
 | Unused fix-linked OSV advisories of the sealed snapshots (`cohorts headroom`) | 193 independent: 22 validation-bucket, 19 after the cutoff, 152 in train-bucket repositories without a training family. About 72 families at 37 % | Small; folded into v2 |
-| **Garden v6 candidates never used by a D1 arm** (`cohorts_v2 pool`) | **3,554 advisories in 1,916 repositories:** c3_reserved 2,398 (1,511 repositories), c2_ext 654, c1_ext 502 | **The solution**, subject to rights and a reservation |
+| **Garden v6 candidates never used by a D1 arm** (`cohorts_v2 pool`) | **3,554 advisories in 1,916 repositories:** c3_reserved 2,398 (1,511 repositories), c2_ext 654, c1_ext 502 | Raw pool before deduplication and additional exclusions |
 | OpenSSF CVE Benchmark, CVE-Genie, PatchEval non-Verified | GHSA-derived, so they overlap the pools and Garden by construction | No independent gain |
 | SecBench.js | About 222 new npm CVEs | Its own license is unresolved (survey row 3) |
 | OWASP Benchmark Python, Juice Shop, NodeGoat, CodeQL tests | Synthetic, one repository each | Useless under repository clustering (A2); at most a secondary external check |
@@ -418,36 +408,20 @@ A decision is recorded as `approved_for_evaluation` (`rights approve-cohorts`), 
 | No license file | 148 | 183 |
 | Unrecognized license | 46 | 107 |
 
-**Projection by rights scenario** (`cohorts_v2 projection`): measured 26 % yield, 70 % confirmation share, A2 cap, owner-blocked repositories excluded.
+**Corrected projection.** Run `python -m sentinel.garden.v81.cohorts_v2 projection`. The unmodified 3,554-row discovery pool and pilot are the historical inputs. Connected components of aliases and fixes retain the first salted-rank representative, giving 3,543 rows. Excluding historical training, validation, development, benchmark, ESS and accepted v1 calibration repositories leaves 3,212 candidates across 1,863 repositories before rights. Reservation still covers the full raw scope.
 
-| Owner decision (evaluation-only) | Confirmation families | Repositories | MDE (ICC 0.10) |
-| --- | ---: | ---: | ---: |
-| Today's approvals | 41 | 75 | 0.098 |
-| + clean repositories | 408 | 1,496 | 0.0305 |
-| + clean and copyleft | **476** | 1,709 | **0.0283** |
-| + every repository with a license file | **579** | 1,870 | **0.0258** |
-| Upper bound (every non-blocked repository) | 612 | 2,021 | 0.0251 |
+For each of 2,000 draws (seed 20261212), draw separate acquisition probabilities from Beta(accepted + 0.5, processed − accepted + 0.5) for c1, c2 and c3. Their observations are 5/11, 21/79 and 33/136. Randomly allocate each advisory 30/70, then process at most 40 and retain at most 12 for each repository, source and role. Within each draw, merge occupied confirmation repositories across sources. The variance multiplier is 1 + ICC × Σ m(m−1)/Σ m for integer occupancies m. The effective count is the actual count divided by this multiplier. Compute MDE at each draw before averaging, conditional on a nonempty role. Each qualified B_context pair contributes one negative. No owner key is used.
 
-Nearly every repository contributes one family, so the design effect is ≈ 1. The pre-registered +0.03 becomes detectable from "clean and copyleft" on. The calibration role is then about 200–250 families, which passes the gate of ≥ 200 negatives.
+| Evaluation scope | Calibration negatives | Confirmation pairs | Occupied repos | Effective pairs at ICC .10 | Mean MDE | MDE p05–p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Current | 13.1 | 30.7 | 17.7 | 26.6 | .12341 | .10735–.14533 |
+| Plus clean | 169.6 | 395.6 | 341.1 | 378.8 | .03245 | .02951–.03576 |
+| Plus clean and copyleft | 195.0 | 454.6 | 391.3 | 435.5 | .03026 | .02753–.03330 |
+| All with license files | 230.6 | 538.5 | 445.0 | 509.7 | .02797 | .02549–.03075 |
+| Every unblocked repo | 244.9 | 571.8 | 476.5 | 542.4 | .02711 | .02470–.02979 |
 
-The projection carries one uncertainty: the yield in the unapproved repositories may differ from the measured 26 %.
+These are planning distributions under conditional independence of acquisition outcomes. Approval selection, correlated failures, the tighter two-revision license check and changes in yield after the exclusions could shift them. The 11 processed c1 candidates are particularly weak evidence. No scenario qualifies a study. The last two scenarios are sensitivity checks only. The actual build must meet every unrounded gate, including language diversity and both negative counts. The owner decisions and order of operations are in [handoff v2.13](HANDOFF_V2_13.md).
 
-**What it takes**, all owner decisions:
-1. Evaluation-only approval of the v2 rights package (`rights approve-cohorts --scope v2`).
-2. Adopting the evaluation reservation (`cohorts_v2 reserve`). The 1,511 c3 repositories then never enter training.
-3. A partition key held by the owner (`cohorts_v2 keygen` on the evaluation host).
-4. Pre-registration amendment A3.
+## 6. Independent negatives
 
-Then:
-- `cohorts_v2 seal`, then `cohorts_v2 build` on the evaluation host;
-- `cohorts gates` and `freeze-plan --cohort v2`.
-
-## 6. Open items and self-review
-
-- **Review.** The negative-quality estimates come from small AI-assisted samples (10–12 per run), not human review. The rules were tuned on those samples, so the final precision is an estimate.
-- **Yield.** The new pools' build yield (30–60 %) is an assumption. The power and size ranges carry it openly.
-- **Training.** The draft configurations need the v8.1 trainer integration before any run.
-- **Analyses not yet run on real data.** The case-level taxonomy (A2) and the context diagnostic (A5) need the AWS artifacts and approval G1.
-- **Scale.** Independent negatives at scale remain unsolved by static mining. Candidates:
-  - executed property tests on sibling functions (Tier A-negatives);
-  - curated safe-pattern corpora with rights review.
+A practical next audit is to sample independently maintained safe examples that already have explicit property tests and a clear license. Blind reviewers to the proposed label, check scope and test isolation and deduplicate by origin before counting. Transformed copies and corrected twins are dependent. Neither a passing property test nor a static check establishes global safety. No extra task or global negative has been added.

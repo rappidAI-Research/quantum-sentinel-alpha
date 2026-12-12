@@ -58,7 +58,7 @@ NEAR_DUPLICATE = 0.85
 ITEM_SALT = "gv81-cohort-items-v1"
 RANK_SALT = "gv81-cohort-rank"
 WINDOWS = {"repo_disjoint": "any", "temporal": "after_cutoff",  # v1 cohorts
-           "c1_ext": "any", "c2_ext": "after_cutoff", "c3_reserved": "any"}  # v2 (cohorts_v2)
+           "c1_ext": "any", "c2_ext": "after_cutoff", "c3_reserved": "before_cutoff"}  # v2 (cohorts_v2)
 CONDITIONS = ("A_isolated", "B_context")
 APPROVAL_FILES = (PROJECT_ROOT / "data" / "garden" / "approvals.yaml", cohorts.DATA / "approvals_v81.yaml",
                   cohorts.DATA / "approvals_cohorts.yaml", cohorts.DATA / "approvals_cohorts_v2.yaml")
@@ -149,8 +149,9 @@ def license_rights(repo: str, tree: Path, entries: dict[str, dict[str, Any]]) ->
         return {"pool": "rights_pending", "reason": "repository_not_owner_approved"}
     allowed = {entry["license_file_sha256"], *entry.get("additional_license_file_sha256s", [])}
     path = tree / entry["license_file"]
-    digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
-    if digest not in allowed:
+    digest = (hashlib.sha256(path.read_bytes()).hexdigest()
+              if path.is_file() and path.resolve().is_relative_to(tree.resolve()) and not path.is_symlink() else None)
+    if not digest or digest not in allowed:
         return {"pool": "rights_pending", "reason": "approved_license_file_differs_at_used_revision"}
     return {"pool": "approved", "license": entry["license_spdx"], "decision": entry["decision"]}
 
@@ -164,14 +165,22 @@ def build_candidate(c: dict[str, Any], role: str, entries: dict[str, dict[str, A
     from sentinel.garden.v8 import acquire, factory
 
     runs = runs or RUNS
-    sealed = role == "confirmation"
+    keyed = c["cohort"] in {"c1_ext", "c2_ext", "c3_reserved"}
+    sealed = keyed or role == "confirmation"
     a = intake.acquire_candidate(c, cache_dir=None if sealed else runs / "acquired", window=WINDOWS[c["cohort"]],
                                  prefix="gv81-co-")
+    if keyed and a.get("status") == "deferred":
+        raise SystemExit("transient v2 acquisition failure, retry before publishing a build")
     if a.get("status") != "localized":
         return {"status": "rejected", "stage": a.get("stage", "acquire_or_localize"),
                 "reason": (a.get("reason") or "unknown").split(":")[0]}
     tree = acquire.TREES / a["fix"]
     try:
+        if keyed:
+            for side in ("vulnerable", "fixed"):
+                rights = license_rights(c["repository_key"], tree / side, entries)
+                if rights["pool"] != "approved":
+                    return {"status": "rejected", "stage": "rights", "reason": rights["reason"]}
         cache = runs / "families" / f"{a['family_id']}.json"
         spec = {**intake.spec_for(c, a), "source": f"garden-v81-cohort-{c['ecosystem'].lower()}"}
         key = hashlib.sha256(json.dumps([VERSION, spec], sort_keys=True).encode()).hexdigest()
@@ -201,13 +210,23 @@ def _vulnerable_code(f: dict[str, Any]) -> str:
 
 def reference_shingles() -> list[tuple[str, set[int]]]:
     """Training (v8 families, Beta-2 new families) and development (v8 evaluation items, ESS pilot) references."""
-    refs = intake.reference_shingles()
-    register = json.loads((cohorts.DATA / "families.json").read_text())
-    for fid in register.get("train_new", []):
-        path = intake.RUNS / "families" / f"{fid}.json"
-        if path.is_file():
-            f = json.loads(path.read_text())
-            refs.append((fid, intake._code_shingles(f["language"], _vulnerable_code(f))))
+    from sentinel.garden.v81 import forensics
+    from sentinel.garden.v81.membership import training_index
+    from sentinel.train.garden_v8 import load_export
+
+    training_index(PROJECT_ROOT)
+    beta = load_export(PROJECT_ROOT / "runs/garden_v81/export", cohorts.DATA / "export_manifest.json")
+    refs = []
+    for split in beta["splits"].values():
+        for r in split:
+            if r["task"] == "detection":
+                code = r["messages"][1]["content"].split("\nCode:\n", 1)[-1]
+                refs.append((r["family_id"], intake._code_shingles(r["language"], code)))
+    for loader in (forensics.v8_validation_cohort, forensics.ess_cohort):
+        _, inputs = loader()
+        if not inputs:
+            raise ValueError("missing evaluation references")
+        refs.extend(("evaluation", intake._code_shingles(v["language"].lower(), v["code"])) for v in inputs.values())
     return refs
 
 
@@ -311,16 +330,19 @@ def aggregates(families: list[dict[str, Any]], items: dict[str, list[dict[str, A
     return out
 
 
-def write_items(directory: Path, items: dict[str, list[dict[str, Any]]], labels: list[dict[str, Any]]) -> dict[str, Any]:
-    (directory / "inputs").mkdir(parents=True, exist_ok=True)
-    for condition, rows in items.items():
-        (directory / "inputs" / f"{condition}.jsonl").write_text(
-            "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows))
-    (directory / "labels.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in labels))
+def write_items(directory: Path | None, items: dict[str, list[dict[str, Any]]], labels: list[dict[str, Any]]) -> dict[str, Any]:
+    from sentinel.eval.checkpoint import atomic_write_text
+
+    label_text = "".join(json.dumps(r, sort_keys=True) + "\n" for r in labels)
+    if directory is not None:
+        for condition, rows in items.items():
+            atomic_write_text(directory / "inputs" / f"{condition}.jsonl",
+                              "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows))
+        atomic_write_text(directory / "labels.jsonl", label_text)
     return {"version": VERSION, "families": len({l["family_id"] for l in labels}),
             "conditions": {c: {r["item_id"]: hashlib.sha256(canonical(r).encode()).hexdigest() for r in rows}
                            for c, rows in items.items()},
-            "labels_sha256": hashlib.sha256((directory / "labels.jsonl").read_bytes()).hexdigest()}
+            "labels_sha256": hashlib.sha256(label_text.encode()).hexdigest()}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -358,6 +380,7 @@ def build(osv_dir: Path | None = None, *, replay: bool = False, workers: int = 4
 
     ctx = context or v1_context(osv_dir, replay)
     candidates = ctx.candidates()
+    refs = reference_shingles()
     entries, blocked = approvals()
     try:
         names = factory._cwe_names()
@@ -395,7 +418,10 @@ def build(osv_dir: Path | None = None, *, replay: bool = False, workers: int = 4
 
     with ThreadPoolExecutor(max_workers=workers) as pool_:
         list(pool_.map(repo_job, sorted(by_repo)))
-    rows.update(qualify(built, reference_shingles()))
+    if ctx.name == "v2" and (not built or all(f.get("reason") == "source_unavailable" for f in built)):
+        raise SystemExit("no usable acquisition results, refusing to publish a v2 build")
+    built.sort(key=lambda f: f["candidate_id"])
+    rows.update(qualify(built, refs))
     role_of = {c["candidate_id"]: (c["cohort"], ctx.role(c["candidate_id"])) for c in candidates}
     for cid, row in rows.items():
         cohort, role = role_of[cid]
@@ -411,7 +437,7 @@ def build(osv_dir: Path | None = None, *, replay: bool = False, workers: int = 4
                                      "order": f"sha256('{RANK_SALT}:' + candidate id), label-blind"},
                               "stages": {c: {r: dict(v) for r, v in by.items()} for c, by in sorted(stages.items())}}
     cal_items, cal_labels, cal_q = items_and_labels(families["calibration"], ctx.make_id)
-    manifest = write_items(ctx.runs / "calibration", cal_items, cal_labels)  # runs/ only; the committed manifest below
+    manifest = write_items(None, cal_items, cal_labels)
     manifest_text = json.dumps(manifest, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
     result["calibration"] = {**aggregates(families["calibration"], cal_items, cal_labels), "quarantined": cal_q,
                              "manifest_sha256": hashlib.sha256(manifest_text.encode()).hexdigest()}
@@ -421,6 +447,18 @@ def build(osv_dir: Path | None = None, *, replay: bool = False, workers: int = 4
     con_items, con_labels, con_q = items_and_labels(families["confirmation"], ctx.make_id)
     result["confirmation"] = {**aggregates(families["confirmation"], con_items, con_labels), "quarantined": con_q,
                               "commitment_sha256": commitment(con_items, con_labels)}
+    if ctx.name == "v2":
+        for role, labels in (("confirmation", con_labels), ("calibration", cal_labels)):
+            pairs = Counter((r["family_id"], r["decision"]) for r in labels
+                            if r["condition"] == "B_context" and r["decision"] != "abstain")
+            expected = Counter((f["family_id"], decision) for f in families[role]
+                               for decision in ("finding", "no_finding"))
+            if pairs != expected or len(expected) != 2 * len(families[role]):
+                raise SystemExit("incomplete or duplicated B_context families after quarantine")
+            result[role]["repository_sizes"] = sorted(Counter(
+                f["repository_key"].lower() for f in families[role]).values(), reverse=True)
+        if any(not result[r]["families"] for r in ("confirmation", "calibration")):
+            raise SystemExit("empty role, refusing to publish a v2 build")
     serialized = json.dumps(result, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
     if confirmation:  # the whole rebuild must equal the committed build, not only the confirmation commitment
         if serialized != ctx.build_path.read_text():
@@ -432,6 +470,9 @@ def build(osv_dir: Path | None = None, *, replay: bool = False, workers: int = 4
         bound = json.loads(cohorts.STUDY_PLAN.read_text()).get("cohort_build_sha256")
         if bound and bound != hashlib.sha256(serialized.encode()).hexdigest():
             raise SystemExit("the study plan binds another cohort build; a changed build needs a new decision")
+    if ctx.name == "v2" and ctx.build_path.exists() and ctx.build_path.read_text() != serialized:
+        raise SystemExit("the recorded v2 build differs, refusing to replace calibration")
+    write_items(ctx.runs / "calibration", cal_items, cal_labels)
     _write(ctx.calibration_manifest or ctx.runs / "calibration" / "manifest.json", manifest)
     _write(ctx.build_path, result)
     return {k: v for k, v in result.items() if k not in ("calibration", "confirmation")} | {

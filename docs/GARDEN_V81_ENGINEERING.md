@@ -1,7 +1,8 @@
 # Garden v8.1 — engineering qualification (training, evaluation and data lifecycle)
 
-Status: **CPU-verified; GPU validation pending (separate approval).** Every component below has CPU tests; nothing
-here has run on the AWS GPU host yet.
+Status on 2026-12-12. Local CPU tests cover the recovery changes. Private exports, the real GPU runtime and owner-controlled cohort v2 remain unverified. Follow [handoff v2.13](HANDOFF_V2_13.md) for the current operator sequence.
+
+The clean-checkout membership check uses the pinned Beta-2 join in `membership.py`. The scratch-only preflight requires both foundations by default and no confirmation plan. It cannot authorize D1. A successful GPU preflight can create one exclusive runtime reference. The smoke supervisors share the two-hour ledger, including reproduction. A failed comparison must stop the sequence.
 
 ## 1. Trainer support for the v8.1 arms (replaces the drafts)
 
@@ -39,7 +40,7 @@ here has run on the AWS GPU host yet.
 - 3.43–3.56 estimated GPU hours per arm (table: docs/GARDEN_V81_DATASET.md § 3c);
 - the preflight fails if a host's readiness or encoding digests differ from them.
 
-**Not implemented.** D4 (repair retention) has no arm. Its design waits for the D1 outcome (pre-registration § 3).
+**D4 scope.** The separate repair index and outcome review are implemented. The private export has not been materialized here. Joint training, token balance, checkpoint recovery and model evaluation remain unverified for D4. See the [pre-registration addendum](GARDEN_V81_PREREGISTRATION.md).
 
 ## 2. Preflight (`python -m sentinel.train.v81_preflight`)
 
@@ -250,7 +251,7 @@ Implemented 2026-12-12. Run it on the AWS L40S host after the preflight passes w
 | 14 | AWS preflight; smoke test | Preflight (now with the study-plan check): IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING. Smoke test (scratch mode, crash and resume, dtype record, eval reproduction): IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING |
 | 15 | Checkpoint and resume | VERIFIED on CPU (provenance refusal); GPU resume equivalence pending |
 | 16 | Data lifecycle (replay, materialize, verify-only, frozen guard) | VERIFIED on CPU, including the partial fresh-fetch test. The full fresh-host replay is pending |
-| 17 | D4 repair arm | not implemented, by design: waits for D1 |
+| 17 | D4 repair arm | index and exploratory review only, no joint trainer |
 | 18 | Evaluation entry for the cohorts, D1 analysis | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING: `--cases c_calibration / c_confirmation` and `report --cases d1`. Confirmation is only for the frozen plan's arms and is checked against the bound build and commitment. The A2 estimator is tested end to end on CPU |
 | 19 | D1 study plan | NOT FROZEN: the 300-family precondition and the statistical gates are unmet (§ 3, § 3b) |
 | 20 | Final results integration and error analysis | VERIFIED: checksum, 14/14 claims, `v81_final_analysis` |

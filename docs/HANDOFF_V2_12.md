@@ -1,5 +1,7 @@
 # Quantum Sentinel Alpha — Handoff v2.12
 
+> Historischer Stand. Die Projektion und Ausführungsempfehlungen wurden durch [Ergebnisbericht v1.9](ERGEBNISBERICHT_V1_9.md) und [Übergabe v2.13](HANDOFF_V2_13.md) ersetzt.
+
 Stand: 2026-12-12. Nachfolger von Handoff v2.11, der unverändert bleibt.
 
 ## Repository-Stand

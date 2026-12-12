@@ -17,12 +17,11 @@ This document reassesses D1–D4 with the owner-supplied final results (`data/ga
 **Findings.**
 1. **Discrimination has plateaued.**
    - The final-step arms span 0.713–0.722 cross-pair AUC on validation. Every recorded paired contrast includes 0: v8 control − Q1@346 is +0.010 [−0.047; 0.069], and v8 primary − E2 is −0.002 [−0.050; 0.046].
-   - Changing the data (v6 → v8), the objective (control → primary) and the foundation (Ornith → Qwen) has not moved threshold-free discrimination.
-2. **The foundation question is already answered.** E2 (Ornith) and Q1@200 (Qwen) share the data, objective and step count: development 0.728 vs 0.727, validation 0.719 vs 0.719, ESS 0.766 vs 0.759. A new Ornith-vs-Qwen screening would repeat a comparison whose answer is "no measurable difference". **D2 is dropped.**
+   - The paired intervals do not establish an improvement in threshold-free discrimination.
+2. **The foundation comparison remains unresolved.** E2 and Q1 at 200 steps have similar point estimates. These data establish neither superiority nor equivalence. Defer D2 and preserve the option of a later matched study.
 3. **A large, measured repair regression.**
    - The v8 arms apply 0.35–0.37 of patches, against 0.59 (E2) and 0.67–0.71 (Q1). They were trained without the patch task; E2 and Q1 were trained with it.
-   - The effect (−0.24 to −0.36 on 92 cases) is far outside the noise. Detection did not improve in exchange.
-   - **On the evidence, Q1@346 dominates the v8 arms:** detection is equal within noise, and repair is much better.
+   - Applicability is lower by about 24–36 points on 92 cases. A paired analysis requires case-level outcomes. Functional correctness and property repair are separate endpoints.
 4. **The weakest CWE families are not under-represented.** Mean development recall across arms:
    - ReDoS/resource limits 0.17, although it is the *largest* v8 training share (15 %);
    - authn/authz 0.18 (10.5 % share);
@@ -35,34 +34,23 @@ This document reassesses D1–D4 with the owner-supplied final results (`data/ga
 | Experiment | Evidence for | Evidence against | Decision |
 | --- | --- | --- | --- |
 | D1 data expansion (Beta-2 vs v8) | Beta-2 is 23 % larger and more diverse | The data change v6 → v8 did not move discrimination; weak families are not data-starved; confirmatory D1 needs about 550–600 independent families | **Not now**. At most an exploratory screen after G1 |
-| D2 foundation (Ornith vs Qwen) | – | Already measured: E2 vs Q1@200 identical | **Dropped** |
+| D2 foundation (Ornith vs Qwen) | – | No clear winner at step 200 | Deferred |
 | D3 objective (grounded targets) | – | v8 primary (grounded and weighted) vs control: −0.005 [−0.051; 0.043] on validation | **Dropped** unless G1 shows a context effect it could exploit |
-| D4 repair retention | A measured regression of −0.24 to −0.36, detectable on the existing patch cohort | It restores Q1-level repair; it does not improve beyond Q1 | **First training candidate**, as an exploratory screen |
-| Property-scoped negatives | 10 static and 16 execution-verified negatives | They are 0.6 % of the detection records. Every corrected twin in training already carries a property-verified negative under a global label, as the evaluation does | **No arm** (§ 4) |
+| D4 repair retention | A measured regression of −0.24 to −0.36, detectable on the existing patch cohort | Potential recovery remains unmeasured | **First training candidate**, as an exploratory screen |
+| Property-scoped negatives | 10 static candidates and 16 supplemental tests | The tests concern existing twins. No independent execution-verified negative pool is established | **No arm** (§ 4) |
 
 ## 3. The smallest informative sequence
 
-1. **GPU smoke test**: about 1.5 GPU-h within the combined cap of 2 h, about 3 USD. Engineering prerequisite, separately approved.
-2. **G1, ESS C/D diagnostic**: ≤ 2 GPU-h, already approved.
-   - It is the only cheap measurement of the leading remaining hypothesis: that the visible context, not the training data, limits discrimination.
-   - D (oracle context) clearly above B → invest in context selection and retrieval.
-   - No difference → the limit is the model's semantic reasoning on these families, and data or objective variants at 9B are unlikely to help.
-3. **One exploratory screening training**, chosen by G1: about 3.5 GPU-h, about 6.5 USD.
-   - The default is **repair retention**: the v8.1 control recipe plus the patch task, as E2 and Q1 had.
-   - It is compared with Q1@346 and the v8 control by `garden_v8_eval screening` (no confirmation cohort). It must also show detection non-inferiority.
-   - Its pre-specified rule (`SCREENING_RULE`): advance to a confirmatory study only if pooled cross-pair AUC ≥ +0.03 with a 90 % lower bound > −0.01, and no set below −0.03. For repair, patch applicability is reported against Q1@346.
-4. **Confirmatory study** only after a screen advances, on the keyed version-2 cohort (§ 5 of docs/GARDEN_V81_DATASET.md), once the owner decided its rights and reservation.
-
-**Not recommended:**
-- a full two-seed D1 now (about 23 USD for a near-certain "inconclusive");
-- another objective variant without a context effect from G1;
-- any Ornith re-screen.
+1. Reproduce the CPU inputs, then separately authorize the bounded scratch smoke.
+2. Run G1, then review the real cases. A null oracle-context contrast does not establish a model ceiling.
+3. Consider one repair-retention screen under the D4 protocol. The joint training path has not been qualified.
+4. Only after a meaningful screen, design an independent confirmation appropriate to its endpoint. The existing D1 plan is specific to the data contrast.
 
 ## 4. Property-scoped negatives (investigated)
 
 - **The idea:** train "no finding *for property P*" on verified negatives, instead of a global `no_finding`.
 - **The facts:**
-  - All 1,604 corrected twins in Beta-2 are already negatives for their own property under a global label. The 106 + 16 Tier-A ones are execution-verified. Evaluation scores the same twins as negatives (cross-pair AUC).
+  - All 1,604 corrected twins in Beta-2 are already negatives for their own property under a global label. The frozen export records 106 Tier-A families. The supplemental file reports another 16, pending evidence review. Evaluation scores the same twins as negatives (cross-pair AUC).
   - A property-scoped target needs a property-conditioned prompt, a different contract from the detection prompt the evaluations use. It would add a second task whose transfer to detection is unmeasured.
-  - The 26 additional verified negatives are 0.6 % of the 4,104 detection records.
+  - The 16 supplemental tests concern existing twins. Only ten separate static candidates remain, outside the detection records.
 - **Verdict:** no arm. Revisit only when Tier A covers hundreds of families, so that property-scoped evaluation sets can also be built.

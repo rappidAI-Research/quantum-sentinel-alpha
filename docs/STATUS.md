@@ -1,8 +1,12 @@
 # Quantum Sentinel Alpha Status
 
-Last updated: 2026-12-11
+Last updated 2026-12-12
 
 ## Current phase
+
+Garden v8.1 CPU recovery, PR #27. Beta-2 is frozen at 887 families. The clean-checkout membership test uses committed metadata. The keyed cohort remains unsealed and unqualified. The separate repair index has 594 eligible pairs. No D4 training or GPU validation has taken place. See [report v1.9](ERGEBNISBERICHT_V1_9.md), [masterplan v2.13](MASTERPLAN_V2_13.md) and [handoff v2.13](HANDOFF_V2_13.md).
+
+## Historical baseline
 
 Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off readiness (PR #2), pre-bake-off hardening, **foundation finalization (Qwen3.5-9B)** and **Sentinel Garden** (PR #4), the **QLoRA training pipeline** (PR #5, not run), the **Sentinel Garden seed over the full advisory population** with a quality audit and a rights review queue (PR #6), the **training-readiness hardening** of November 2026 (target integrity, no invented confidence, patch supervision, independent-review packages, checkpoint trust boundary; coding sandbox in a separate PR), the **pilot rights review** (PR #9), **Sentinel Garden v2 with the training-cohort rights review** (PR #10), the **training authorization** (PR #12) and **Sentinel Garden v3** (PR #13) and the **Ornith-1.5-9B foundation integration** (this milestone). The data work for the first training run is complete and **authorized** (`docs/TRAINING_AUTHORIZATION.md`, decisions of 2026-11-15 and 2026-11-24): Garden v3 holds 1,464 training-approved records from 533 repositories, i.e. 1,871 training and 187 validation examples (detection + patch), and `python -m sentinel.train --dry-run` passes. What remains is approved GPU time. No model has been run or trained. The training foundation is now **`ornith-ai/Ornith-1.5-9B@489cb97…`** (docs/FOUNDATION.md), integrated and checked offline against its real files; the GPU procedure is docs/GPU_RUNBOOK.md.
 

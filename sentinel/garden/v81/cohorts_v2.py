@@ -1,5 +1,5 @@
-"""Garden v8.1 evaluation cohorts, version 2: a separately versioned, keyed-sealed confirmation source large enough
-for the pre-registered D1 power (docs/GARDEN_V81_PREREGISTRATION.md; the v1 seal and its pools stay unchanged).
+"""Garden v8.1 evaluation cohorts, version 2: a separately versioned, keyed confirmation pool.
+Power is assessed on actual qualified pairs (docs/GARDEN_V81_PREREGISTRATION.md; the v1 seal and its pools stay unchanged).
 
 **Source.** Garden v6 discovered 10,299 fix-linked advisories (data/garden/seed_v6/candidates.jsonl, committed). The v1
 pools treated every one of them as "used", but most never became a Garden record, and none of the following was ever
@@ -41,9 +41,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from sentinel.eval.io import PROJECT_ROOT
+from sentinel.garden.v81.membership import training_index
 
 VERSION = "sentinel-garden-v81-cohorts-2"
 DATA = PROJECT_ROOT / "data" / "garden" / "v81" / "cohorts_v2"
@@ -54,15 +53,7 @@ ECOSYSTEMS = ("Go", "npm", "PyPI")
 
 
 def training_repositories() -> set[str]:
-    repos = {json.loads(l)["repository_key"].lower()
-             for l in (PROJECT_ROOT / "data" / "garden" / "v8" / "families.jsonl").read_text().splitlines() if l.strip()}
-    register = json.loads((PROJECT_ROOT / "data" / "garden" / "v81" / "families.json").read_text())
-    for fid in register.get("train_new", []):
-        path = PROJECT_ROOT / "runs" / "garden_v81" / "intake" / "families" / f"{fid}.json"
-        if not path.is_file():
-            raise SystemExit(f"the Beta-2 family {fid} is not materialized here; run the intake replay first")
-        repos.add(json.loads(path.read_text())["repository_key"].lower())
-    return repos
+    return set(training_index(PROJECT_ROOT).values())
 
 
 def excluded_advisories() -> set[str]:
@@ -101,6 +92,9 @@ def pool(osv_dir: Path | None = None) -> dict[str, Any]:
 
     cutoff = common.split_settings().temporal_cutoff[:10]
     train_repos, excluded = training_repositories(), excluded_advisories()
+    # Also retain the original exclusion of validation and unused v8 inventory repositories.
+    train_repos.update(json.loads(line)["repository_key"].lower() for line in
+                       (PROJECT_ROOT / "data/garden/v8/families.jsonl").read_text().splitlines())
     rows: dict[str, dict[str, Any]] = {}
     skipped: Counter = Counter()
     for line in (SEED / "candidates.jsonl").read_text().splitlines():
@@ -156,6 +150,8 @@ def pool(osv_dir: Path | None = None) -> dict[str, Any]:
            "repositories": len(repos),
            "note": "unmarked: roles come from the keyed (owner-held) partition; reserved repositories enter no training "
                    "intake once the owner adopts the reservation"}
+    if POOL.exists() and json.loads(POOL.read_bytes()) != doc:
+        raise SystemExit("the recorded pool is immutable, use a new cohort version")
     DATA.mkdir(parents=True, exist_ok=True)
     tmp = POOL.with_suffix(".tmp")
     tmp.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
@@ -170,7 +166,9 @@ def measure(approved_only: bool = True, workers: int = 4, log=print) -> dict[str
     from sentinel.garden.v8 import factory, regress
     from sentinel.garden.v81 import cohort_build as cb
 
-    doc = json.loads(POOL.read_text())
+    if SEAL.exists() or MEASUREMENT.exists():
+        raise SystemExit("the role-free pilot is frozen")
+    doc = {"candidates": eligible_candidates()}
     entries, blocked = cb.approvals()
     try:
         names = factory._cwe_names()
@@ -207,7 +205,6 @@ def measure(approved_only: bool = True, workers: int = 4, log=print) -> dict[str
     with ThreadPoolExecutor(max_workers=workers) as pool_:
         list(pool_.map(job, sorted(todo)))
     verdicts = cb.qualify(built, cb.reference_shingles())
-    cohort_of = {c["candidate_id"]: c["cohort"] for c in doc["candidates"]}
     accepted: dict[str, Counter] = defaultdict(Counter)
     for f in built:
         v = verdicts[f["candidate_id"]]
@@ -227,38 +224,161 @@ def measure(approved_only: bool = True, workers: int = 4, log=print) -> dict[str
     return result
 
 
-def projection(yield_rate: float, cap: int = 12) -> dict[str, Any]:
-    """Expected confirmation families (70 % role share) per rights scenario, at the measured yield and the A2 cap, with
-    their repository-cluster power. Expected cluster sizes are fractional (yield x share x advisories per repository);
-    owner-blocked repositories never count."""
-    from sentinel.garden.v81 import cohort_build as cb, cohorts, rights
+def canonical_candidates(candidates: list[dict]) -> list[dict]:
+    """One deterministic representative per transitive alias/fix component, before partition."""
+    from sentinel.garden.v81.cohort_build import rank_key
 
-    doc = json.loads(POOL.read_text())
+    parent = {}
+
+    def root(cid):
+        while parent[cid] != cid:
+            parent[cid] = parent[parent[cid]]
+            cid = parent[cid]
+        return cid
+
+    seen = {}
+    ordered = sorted(candidates, key=lambda row: rank_key(row["candidate_id"]))
+    for row in ordered:
+        cid = row["candidate_id"]
+        if cid in parent:
+            raise ValueError("duplicate candidate identifier")
+        parent[cid] = cid
+        for token in [row["advisory"], *row["aliases"], *row["commits"]]:
+            parent[root(cid)] = root(seen.setdefault(token.upper(), cid))
+    unique = {}
+    for row in ordered:
+        unique.setdefault(root(row["candidate_id"]), row)
+    return list(unique.values())
+
+
+def eligible_candidates() -> list[dict]:
+    """Conservative repository exclusion for the historical references and screening sets."""
+    from sentinel.garden.v8 import common
+    from sentinel.garden.v81 import cohort_build
+
+    raw = POOL.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != "af11b56b1fea4969af33343488794927983e23f319d2f7d99d3c20d43eda9aa7":
+        raise SystemExit("different v2 pool: use a new version")
+    candidates = json.loads(raw)["candidates"]
+    excluded = {a.upper() for a in excluded_advisories()}
+    repos = training_repositories() | common.pilot()["repositories"]
+    commits = set(common.pilot()["fix_commits"])
+    for line in (SEED / "manifest.jsonl").read_text().splitlines():
+        row = json.loads(line)
+        if (row["governance"]["approval_status"] == "training_approved"
+                or row["evaluation_role"] in {"validation", "development", "retired_development", "external_benchmark"}):
+            repos.add(row["provenance"]["repository_key"].lower())
+            commits.add(row["provenance"].get("fixed_revision"))
+    for line in (PROJECT_ROOT / "data/garden/v8/families.jsonl").read_text().splitlines():
+        row = json.loads(line)
+        repos.add(row["repository_key"].lower())
+        commits.update(row["fix_commits"])
+    calibration = json.loads(cohort_build.BUILD.read_bytes())["calibration"]["verdicts"]
+    seen = {v["candidate_id"] for v in calibration if v["status"] == "accepted"}
+    for row in json.loads(cohort_build.POOL.read_bytes())["candidates"]:
+        if row["candidate_id"] in seen:
+            repos.add(row["repository_key"].lower())
+    cutoff = common.split_settings().temporal_cutoff[:10]
+    result = []
+    for c in canonical_candidates(candidates):
+        repo = c["repository_key"].lower()
+        if c["cohort"] != classify(common.bucket(repo), c["published"][:10] >= cutoff):
+            raise SystemExit("ineligible or inconsistent v2 split")
+        if (repo in repos or commits.intersection(c["commits"])
+                or excluded.intersection(a.upper() for a in [c["advisory"], *c["aliases"]])):
+            continue
+        result.append(c)
+    return result
+
+
+def projection(yield_rate: float | None = None, cap: int = 12, *, draws: int = 2000,
+               seed: int = 20261212) -> dict[str, Any]:
+    """Posterior predictive planning only. No HMAC, source reads or actual roles."""
+    import random
+    from statistics import fmean
+
+    from sentinel.garden.v81 import cohort_build as cb
+    from sentinel.garden.v81 import cohorts, rights
+
+    if yield_rate is not None and not 0 <= yield_rate <= 1:
+        raise ValueError("yield must be a probability")
+    if type(cap) is not int or not 1 <= cap <= cb.MAX_FAMILIES_PER_REPOSITORY or draws < 1:
+        raise ValueError("invalid cap or draw count")
+    pilot = json.loads(MEASUREMENT.read_bytes())
+    raw = POOL.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != pilot["pool_sha256"]:
+        raise ValueError("pilot belongs to a different pool")
+    sample = {}
+    for source, stages in sorted(pilot["stages"].items()):
+        n = stages["pool"] - sum(v for k, v in stages.items() if k.startswith(("rights:owner_", "rights:repository_", "a2_cap:repository_candidate")))
+        sample[source] = (stages.get("accepted", 0), n)
+    if tuple(map(sum, zip(*sample.values()))) != (pilot["accepted"], pilot["processed"]):
+        raise ValueError("pilot denominator mismatch")
     approved, blocked = cb.approvals()
     capture = rights.DATA / "rights" / "cohort_license_capture_v2.json"
-    flags = ({r["repository_key"]: {f.split("(")[0] for f in r["flags"]} for r in json.loads(capture.read_text())["rows"]}
-             if capture.is_file() else {})
-    per: dict[str, Counter] = defaultdict(Counter)
-    for c in doc["candidates"]:
-        if c["repository_key"] not in blocked:
-            per[c["cohort"]][c["repository_key"]] += 1
+    flags = {r["repository_key"]: {f.split("(")[0] for f in r["flags"]}
+             for r in json.loads(capture.read_bytes())["rows"]}
+    scenarios = ["approved_now", "plus_clean", "plus_clean_and_copyleft",
+                 "plus_every_repository_with_a_license_file", "upper_bound_every_non_blocked_repository"]
+    candidates = eligible_candidates()
+    counts = Counter((c["repository_key"], c["cohort"]) for c in candidates if c["repository_key"] not in blocked)
+    groups = [[] for _ in scenarios]
+    for (repo, source), n in sorted(counts.items()):
+        flags_here = flags.get(repo, {"MISSING"})
+        level = (0 if repo in approved else 1 if not flags_here else 2 if flags_here <= {"COPYLEFT"}
+                 else 3 if "MISSING" not in flags_here else 4)
+        groups[level].append((repo, source, n))
+    rng = random.Random(seed)
     share = cohorts.PARTITION["confirmation"]
-    scenarios = {"approved_now": lambda r: r in approved,
-                 "plus_clean": lambda r: r in approved or flags.get(r) == set(),
-                 "plus_clean_and_copyleft": lambda r: r in approved or (r in flags and flags[r] <= {"COPYLEFT"}),
-                 "plus_every_repository_with_a_license_file": lambda r: r in approved or (r in flags and "MISSING" not in flags[r]),
-                 "upper_bound_every_non_blocked_repository": lambda r: True}
-    out = {"yield_rate": yield_rate, "confirmation_share": share, "license_capture": capture.is_file(), "scenarios": {}}
-    for name, admitted in scenarios.items():
-        sizes = {k: [min(cap, n * yield_rate * share) for r, n in v.items() if admitted(r)] for k, v in per.items()}
-        sizes = {k: v for k, v in sizes.items() if v}
-        power = cohorts.cohort_power(sizes)
-        out["scenarios"][name] = {"expected_confirmation_families": round(power["families"]),
-                                  "repositories": power["repositories"],
-                                  "mde_80_icc_0.10": power["by_icc"]["0.10"]["mde_80"],
-                                  "mde_80_icc_0.00": power["by_icc"]["0.00"]["mde_80"],
-                                  "effective_families_icc_0.10": power["by_icc"]["0.10"]["effective_families"]}
-    return out
+    ref = json.loads(cohorts.INTEGRITY.read_bytes())["power"]["validation"]["cross_pair_auc:B_context"]
+    sims = {name: defaultdict(list) for name in scenarios}
+    for _ in range(draws):
+        rates = {k: rng.betavariate(a + .5, n - a + .5) if yield_rate is None else yield_rate
+                 for k, (a, n) in sample.items()}
+        occupied = Counter()
+        calibration = 0
+        for name, group in zip(scenarios, groups):
+            for repo, source, n in group:
+                # The builder processes at most 40 per (source, role, repository).
+                confirm = sum(rng.random() < share for _ in range(n))
+                for role, size in enumerate((confirm, n - confirm)):
+                    qualified = min(cap, sum(rng.random() < rates[source]
+                                             for _ in range(min(size, cb.MAX_PROCESSED_PER_REPOSITORY))))
+                    if role:
+                        calibration += qualified
+                    elif qualified:
+                        occupied[repo] += qualified
+            sizes = list(occupied.values())  # merge repositories repeated across sources
+            total = sum(sizes)
+            sim = sims[name]
+            sim["confirmation_families"].append(total)
+            sim["confirmation_negatives"].append(total)
+            sim["calibration_negatives"].append(calibration)
+            sim["repositories"].append(len(sizes))
+            for rho in (0., .1):
+                deff = cohorts.design_effect(sizes, rho)
+                eff = total / deff
+                sim[f"effective_families_icc_{rho:.2f}"].append(eff)
+                mdes = sim[f"mde_80_icc_{rho:.2f}"]
+                if eff:
+                    mdes.append(cohorts.mde(eff, ref["median_se"], ref["families"]))
+    result = {}
+    for name, sim in sims.items():
+        row = {"empty_draws": sim["confirmation_families"].count(0), "p05_p95": {}}
+        for metric, values in sim.items():
+            digits = 5 if metric.startswith("mde") else 2
+            values.sort()
+            row[metric] = round(fmean(values), digits) if values else None
+            row["p05_p95"][metric] = [round(values[int(p * (len(values)-1))], digits)
+                                       for p in (.05, .95)] if values else None
+        row["expected_confirmation_families"] = row.pop("confirmation_families")
+        result[name] = row
+    return {"draws": draws, "seed": seed, "confirmation_share": share, "fixed_yield_override": yield_rate,
+            "source_accepted_processed": sample, "pool_sha256": pilot["pool_sha256"],
+            "eligible_candidates": len(candidates), "eligible_repositories": len({c["repository_key"] for c in candidates}), "cap": cap, "scenarios": result,
+            "basis": "Independent Jeffreys beta posteriors per source. Conditional Bernoulli yields. "
+                     "One B_context negative per qualified pair assumed. MDE conditional on nonempty draws. "
+                     "Planning only. Approval selection, within-repository yield correlation and domain shift unmodelled."}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -285,7 +405,8 @@ def load_key(path: Path | None = None) -> bytes:
     resolved = path.resolve()
     if resolved.is_relative_to(PROJECT_ROOT.resolve()):
         raise SystemExit("the cohort key must live outside the repository")
-    if stat.S_IMODE(resolved.stat().st_mode) & 0o077:
+    info = resolved.stat()
+    if path.is_symlink() or info.st_nlink != 1 or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
         raise SystemExit("the cohort key file must be readable by its owner only (chmod 600)")
     key = resolved.read_bytes()
     if len(key) < MIN_KEY_BYTES:
@@ -305,7 +426,7 @@ def keygen(path: Path) -> dict[str, str]:
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "wb") as handle:
         handle.write(secrets.token_bytes(64))
-    return {"key_file": str(path), "fingerprint": fingerprint(load_key(path))}
+    return {"fingerprint": fingerprint(load_key(path))}
 
 
 def fingerprint(key: bytes) -> str:
@@ -331,14 +452,17 @@ def seal(key: bytes) -> dict[str, Any]:
     from sentinel.garden.v81 import cohorts
 
     pool_raw = POOL.read_bytes()
-    candidates = json.loads(pool_raw)["candidates"]
+    if SEAL.exists() and json.loads(SEAL.read_bytes())["pool_sha256"] != hashlib.sha256(pool_raw).hexdigest():
+        raise SystemExit("the v2 seal is frozen")
+    decisions = decision_binding()
+    candidates = eligible_candidates()
     commitments: dict[str, list[str]] = {"calibration": [], "confirmation": []}
     counts: dict[str, Counter] = defaultdict(Counter)
     for c in candidates:
         r = role(key, c["candidate_id"])
         commitments[r].append(_hmac(key, f"{r}:{c['candidate_id']}"))
         counts[c["cohort"]][r] += 1
-    doc = {"version": VERSION, "salt_id": cohorts.KEYED_SALT_ID, "key_fingerprint": fingerprint(key),
+    doc = {"version": VERSION, "decisions": decisions, "salt_id": cohorts.KEYED_SALT_ID, "key_fingerprint": fingerprint(key),
            "pool_sha256": hashlib.sha256(pool_raw).hexdigest(), "partition": cohorts.PARTITION,
            "commitments": {r: sorted(v) for r, v in commitments.items()},
            "advisories_by_cohort_and_role": {k: dict(v) for k, v in sorted(counts.items())},
@@ -347,9 +471,13 @@ def seal(key: bytes) -> dict[str, Any]:
     text = json.dumps(doc, indent=1, sort_keys=True) + "\n"
     if SEAL.is_file() and SEAL.read_text() != text:
         raise SystemExit("the v2 seal is frozen; a different pool or key needs a new version")
-    SEAL.write_text(text)
-    LOCK.write_text(json.dumps({"seal": SEAL.name, "seal_sha256": hashlib.sha256(text.encode()).hexdigest()}, indent=1,
-                               sort_keys=True) + "\n")
+    from sentinel.eval.checkpoint import atomic_write_text
+
+    lock = {"seal": SEAL.name, "seal_sha256": hashlib.sha256(text.encode()).hexdigest()}
+    if LOCK.exists() and json.loads(LOCK.read_bytes()) != lock:
+        raise SystemExit("the v2 seal lock is frozen")
+    atomic_write_text(SEAL, text)
+    atomic_write_text(LOCK, json.dumps(lock, indent=1, sort_keys=True) + "\n")
     return {k: v for k, v in doc.items() if k != "commitments"}
 
 
@@ -369,10 +497,19 @@ def load_seal(key: bytes) -> dict[str, Any]:
         raise SealError("this key is not the key the v2 cohort was sealed with")
     if doc.get("pool_sha256") != hashlib.sha256(POOL.read_bytes()).hexdigest():
         raise SealError("the v2 pool differs from the sealed one")
-    for c in json.loads(POOL.read_text())["candidates"]:
+    from sentinel.garden.v81 import cohorts
+
+    expected = {"calibration": [], "confirmation": []}
+    counts = defaultdict(Counter)
+    for c in eligible_candidates():
         r = role(key, c["candidate_id"])
-        if _hmac(key, f"{r}:{c['candidate_id']}") not in set(doc["commitments"][r]):
-            raise SealError("the v2 commitments do not match the pool under this key")
+        expected[r].append(_hmac(key, f"{r}:{c['candidate_id']}"))
+        counts[c["cohort"]][r] += 1
+    if (doc.get("commitments") != {r: sorted(v) for r, v in expected.items()}
+            or doc.get("version") != VERSION or doc.get("salt_id") != cohorts.KEYED_SALT_ID
+            or doc.get("partition") != cohorts.PARTITION or doc.get("decisions") != decision_binding()
+            or doc.get("advisories_by_cohort_and_role") != counts):
+        raise SealError("v2 seal does not match the authorized pool under this key")
     return doc
 
 
@@ -381,7 +518,7 @@ def context(key: bytes):
     from sentinel.garden.v81 import cohort_build
 
     load_seal(key)
-    candidates = json.loads(POOL.read_text())["candidates"]
+    candidates = eligible_candidates()
     return cohort_build.Context(name="v2", candidates=lambda: candidates, role=lambda cid: role(key, cid),
                                 pool_path=POOL, seal_path=SEAL, build_path=BUILD, runs=RUNS, calibration_manifest=None,
                                 public_identifiers=False, make_id=lambda rid: "gv81k-" + _hmac(key, f"item:{rid}")[:16])
@@ -390,6 +527,8 @@ def context(key: bytes):
 def build(key: bytes, workers: int = 4, log=print) -> dict[str, Any]:
     from sentinel.garden.v81 import cohort_build
 
+    if UNSEAL_LEDGER.exists():
+        raise SystemExit("v2 has already entered unsealing")
     return cohort_build.build(workers=workers, log=log, context=context(key))
 
 
@@ -403,14 +542,15 @@ def unseal(key: bytes, plan_path: Path | None = None, workers: int = 4, log=prin
     if os.environ.get(cohorts.UNSEAL) != "1":
         raise SystemExit(f"the v2 confirmation cohort is sealed; {cohorts.UNSEAL}=1 (owner decision) is required")
     receipt = cohorts.verify_training_completed(plan_path)
+    cohorts.validate_plan(plan_path or cohorts.STUDY_PLAN, "v2")
     seal_sha = hashlib.sha256(SEAL.read_bytes()).hexdigest()
     used = json.loads(UNSEAL_LEDGER.read_text()) if UNSEAL_LEDGER.is_file() else {}
     if used.get(seal_sha) not in (None, receipt["plan_sha256"]):
         raise SystemExit("this v2 confirmation cohort was already unsealed for another study plan")
-    result = cohort_build.build(workers=workers, log=log, context=context(key), confirmation=True)
+    ctx = context(key)
     UNSEAL_LEDGER.parent.mkdir(parents=True, exist_ok=True)
-    UNSEAL_LEDGER.write_text(json.dumps({**used, seal_sha: receipt["plan_sha256"]}, indent=1, sort_keys=True) + "\n")
-    return result
+    cohort_build._write(UNSEAL_LEDGER, {**used, seal_sha: receipt["plan_sha256"]})
+    return cohort_build.build(workers=workers, log=log, context=ctx, confirmation=True)
 
 
 def reserve(statement: str) -> dict[str, Any]:
@@ -424,16 +564,40 @@ def reserve(statement: str) -> dict[str, Any]:
     value = {"version": VERSION, "statement": statement.strip(), "pool_sha256": hashlib.sha256(POOL.read_bytes()).hexdigest(),
              "repositories": doc["reserved_repositories"],
              "advisories": sorted({a for c in doc["candidates"] for a in [c["advisory"], *c["aliases"]]})}
-    RESERVATION.write_text(json.dumps(value, indent=1, sort_keys=True) + "\n")
+    from sentinel.garden.v81 import cohort_build
+    cohort_build._write(RESERVATION, value)
     return {"repositories": len(value["repositories"]), "advisories": len(value["advisories"])}
 
 
 def reserved() -> tuple[set[str], set[str]]:
     """(reserved repositories, reserved advisories); empty until the owner adopted the reservation."""
     if not RESERVATION.is_file():
+        if SEAL.exists() or LOCK.exists() or BUILD.exists():
+            raise SystemExit("missing evaluation reservation")
         return set(), set()
     doc = json.loads(RESERVATION.read_text())
+    raw = POOL.read_bytes()
+    rows = json.loads(raw)["candidates"]
+    if (doc.get("pool_sha256") != hashlib.sha256(raw).hexdigest() or not doc.get("statement", "").strip()
+            or doc.get("version") != VERSION
+            or doc.get("repositories") != sorted({c["repository_key"] for c in rows if c["cohort"] == "c3_reserved"})
+            or doc.get("advisories") != sorted({a for c in rows for a in [c["advisory"], *c["aliases"]]})):
+        raise SystemExit("inconsistent evaluation reservation")
     return set(doc["repositories"]), set(doc["advisories"])
+
+
+def decision_binding() -> dict:
+    from sentinel.garden.v81 import cohort_build
+
+    if not reserved()[0] or not (DATA.parent / "approvals_cohorts_v2.yaml").is_file():
+        raise SystemExit("v2 requires recorded rights and reservation decisions")
+    import yaml
+
+    decisions = yaml.safe_load((DATA.parent / "approvals_cohorts_v2.yaml").read_bytes())["repositories"]
+    if not decisions or any(r["decision"] != "approved_for_evaluation" for r in decisions):
+        raise SystemExit("v2 decisions must be evaluation only")
+    paths = [RESERVATION, *[p for p in cohort_build.APPROVAL_FILES if p.is_file()]]
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -457,10 +621,17 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(keygen(args.key_file), indent=1))
         return 0
     if args.command in ("seal", "build", "unseal"):
+        import fcntl
+        import os
+        if args.command == "seal" and os.environ.get("GARDEN_V81_A3_APPROVED") != "1":
+            raise SystemExit("the owner must adopt amendment A3 before sealing")
         key = load_key()
         fn = {"seal": lambda: seal(key), "build": lambda: build(key, args.workers),
               "unseal": lambda: unseal(key, workers=args.workers)}[args.command]
-        print(json.dumps(fn(), indent=1, sort_keys=True))
+        RUNS.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with (RUNS / "workflow.lock").open("a") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            print(json.dumps(fn(), indent=1, sort_keys=True))
         return 0
     if args.command == "reserve":
         print(json.dumps(reserve(args.statement), indent=1, sort_keys=True))
@@ -470,7 +641,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "measure":
         print(json.dumps(measure(workers=args.workers), indent=1, sort_keys=True))
     else:
-        rate = args.yield_rate or json.loads(MEASUREMENT.read_text())["yield"]
+        rate = args.yield_rate
         print(json.dumps(projection(rate), indent=1, sort_keys=True))
     return 0
 
