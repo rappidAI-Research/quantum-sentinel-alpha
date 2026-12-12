@@ -346,7 +346,7 @@ def classify(exact_controls, numerical_control, recovered, replay):
     return "controlled_resume_passed"
 
 
-def report(home):
+def report(home, *, persist=True):
     receipts = {stage: {phase: read_json(home / stage / f"{phase}.json") for phase in ("before", "after")}
                 for stage in STAGES}
     hashes = read_json(home / "binding.json")["hashes"]
@@ -371,7 +371,8 @@ def report(home):
     result = {"version": VERSION, "outcome": outcome, "exact_controls": exact_controls, "observations": receipts,
               "numerical_control": numerical_control, "reference_vs_recovery": recovered, "repeat_vs_recovery": replay,
               "historical_smoke_criteria_changed": False}
-    write_json(home / "diagnostic_report.json", result)
+    if persist:
+        write_json(home / "diagnostic_report.json", result)
     return result
 
 

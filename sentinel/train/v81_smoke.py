@@ -282,41 +282,104 @@ def supervise(foundation: str, hours: float, hourly_usd: float, tokenizer_dir: P
 REPRO_ARM, REPRO_ITEMS, REPRO_TOLERANCE, REPRO_HOURS = "qwen_v8_control", 10, 0.05, 0.5
 
 
-def eval_repro(arm: str = REPRO_ARM, items: int = REPRO_ITEMS, condition: str = "B_context") -> dict[str, Any]:
-    """Score the first recorded ESS items of a completed arm again on this host (same backend, adapter, prompt and
-    decision tokens) and compare with the recorded teacher-forced log-probabilities."""
-    require_approval()
+def _repro_reference(arm: str, items: int, condition: str):
     from sentinel.ess import ess1
-    from sentinel.eval import decision_scores, garden_v8_eval as g
-    from sentinel.eval.prompt import PROMPT_VERSION
+    from sentinel.eval import garden_v8_eval as g
+    from sentinel.train import v81_qualification as qualification
 
-    path = g.ROOT / "ess" / arm / f"{condition}.jsonl"
+    directory = g.ROOT / "ess" / arm
+    path = directory / f"{condition}.jsonl"
     if not path.is_file():
         raise SystemExit(f"no recorded ESS scores for {arm} ({path})")
-    from sentinel.eval.prompt import prompt_sha256
     inputs = ess1.load_inputs(condition)
-    rows = g._rows(path.parent, condition, {}, {i["item_id"] for i in inputs})
+    rows = g._rows(directory, condition, {}, {i["item_id"] for i in inputs})
     if not rows or len(inputs) < items:
         raise SystemExit("incomplete ESS reproduction reference")
-    recorded = {r["item_id"]: r for r in rows}
-    chosen = inputs[:items]
+    return (inputs[:items], {r["item_id"]: r for r in rows}, json.loads((directory / "run.json").read_bytes()),
+            {"run_sha256": qualification.sha256(directory / "run.json"), "scores_sha256": qualification.sha256(path),
+             "inputs_manifest_sha256": qualification.sha256(ess1.DATA / "inputs_manifest.json"), "condition": condition})
+
+
+def _compare_repro(chosen, recorded, actual):
+    ids = [row["item_id"] for row in chosen]
+    if set(actual) != set(ids):
+        raise ValueError("the ESS reproduction examples differ")
+    diffs = []
+    for item in ids:
+        got, want = actual[item], recorded[item]["logprob"]
+        if (set(want) != {"finding", "no_finding", "abstain"} or set(want) != set(got)
+                or not all(type(v) in (float, int) and math.isfinite(v) for v in (*want.values(), *got.values()))):
+            raise ValueError("invalid decision scores")
+        diffs.append(max(abs(got[k] - want[k]) for k in want))
+    return diffs
+
+
+def eval_repro(arm: str = REPRO_ARM, items: int = REPRO_ITEMS, condition: str = "B_context", *,
+               resume_attempt: str | None = None) -> dict[str, Any]:
+    """Score the original ESS B rows again on the qualified host."""
+    require_approval()
+    from sentinel.eval import decision_scores, garden_v8_eval as g
+    from sentinel.eval.prompt import PROMPT_VERSION, prompt_sha256
+    from sentinel.train import v81_qualification as qualification
+
+    proof = qualification.verify(resume_attempt)
+    chosen, recorded, header, reference = _repro_reference(arm, items, condition)
     backend, cfg, identity = g.backend(arm)
-    header = json.loads((path.parent / "run.json").read_bytes())
     expected = {"arm": arm, "model_id": cfg.model_id, "revision": cfg.revision,
                 "adapter_weights_sha256": identity["weights_sha256"], "prompt_sha256": prompt_sha256(PROMPT_VERSION),
-                "inputs_manifest_sha256": hashlib.sha256((ess1.DATA / "inputs_manifest.json").read_bytes()).hexdigest()}
+                "inputs_manifest_sha256": reference["inputs_manifest_sha256"]}
     if any(header.get(k) != v for k, v in expected.items()):
         raise SystemExit("ESS reproduction identity mismatch")
     backend.load()
     scorer = decision_scores.HFDecisionScorer(backend, prompt_version=PROMPT_VERSION)
-    diffs = []
-    for item in chosen:
-        got = scorer({"case_id": item["item_id"], **{k: item[k] for k in ("language", "file", "context", "code")}})["logprob"]
-        want = recorded[item["item_id"]]["logprob"]
-        if set(want) != set(got) or not all(math.isfinite(x) for x in (*want.values(), *got.values())):
-            raise ValueError("invalid decision scores")
-        diffs.append(max(abs(got[k] - want[k]) for k in want))
-    return repro_verdict(arm, diffs, identity)
+    if scorer.ids != header["decision_token_ids"]:
+        raise ValueError("ESS reproduction decision tokens differ")
+    actual = {item["item_id"]: scorer({"case_id": item["item_id"], **{k: item[k] for k in
+                                      ("language", "file", "context", "code")}})["logprob"] for item in chosen}
+    result = repro_verdict(arm, _compare_repro(chosen, recorded, actual), identity)
+    return {**result, "qualification": proof, "reference": reference, "scores": actual,
+            "checkpoint_step": identity["checkpoint_step"]}
+
+
+def require_eval_repro() -> None:
+    """Verify the qualified reproduction and its original inputs before ESS C/D GPU work."""
+    from sentinel.eval.prompt import PROMPT_VERSION, prompt_sha256
+    from sentinel.train import trainer, v81_qualification as qualification
+    from sentinel.train.config import GARDEN_V8_CONFIGS, load_train_config
+
+    path = ROOT / "eval_repro/report.json"
+    if not path.is_file():
+        raise SystemExit("ESS C/D needs the qualified eval-repro report")
+    result = json.loads(path.read_bytes())
+    proof = result["qualification"]
+    controlled = proof["controlled_ornith"]
+    qualification.require(proof == qualification.verify(controlled["attempt"] if controlled is not None else None),
+                          "evaluation reproduction qualification no longer matches")
+    reservations = [row for row in qualification.ledger_attempts()
+                    if row["stage"] == "smoke" and row["name"] == f"{VERSION}:eval-repro"]
+    qualification.require(reservations and reservations[-1]["outcome"] == "exit 0"
+                          and 0 < reservations[-1]["seconds"] <= reservations[-1]["limit_seconds"]
+                          and result["reservation_sha256"] == qualification.json_sha256(
+                              {k: v for k, v in reservations[-1].items() if k not in ("seconds", "outcome")}),
+                          "evaluation reproduction is not bound to a successful combined smoke ledger attempt")
+    chosen, recorded, header, reference = _repro_reference(REPRO_ARM, REPRO_ITEMS, "B_context")
+    cfg = load_train_config(GARDEN_V8_CONFIGS["control"])
+    run = json.loads((cfg.output_dir / "run.json").read_bytes())
+    step = result["checkpoint_step"]
+    qualification.require(type(step) is int and step > 0 and run["status"] == "completed"
+                          and step == run["state"]["step"], "historical reproduction checkpoint is no longer the final one")
+    checkpoint = cfg.output_dir / "checkpoints" / f"step-{step:06d}"
+    trainer.verify_checkpoint_files(checkpoint)
+    adapter = qualification.sha256(checkpoint / "adapter/adapter_model.safetensors")
+    qualification.require(result["reference"] == reference and header["arm"] == REPRO_ARM
+                          and header["model_id"] == cfg.model_id and header["revision"] == cfg.revision
+                          and header["adapter_weights_sha256"] == adapter
+                          and header["prompt_sha256"] == prompt_sha256(PROMPT_VERSION)
+                          and header["inputs_manifest_sha256"] == reference["inputs_manifest_sha256"],
+                          "historical ESS reference changed")
+    recomputed = repro_verdict(REPRO_ARM, _compare_repro(chosen, recorded, result["scores"]), {"weights_sha256": adapter})
+    qualification.require(recomputed["passed"] and all(result.get(k) == v for k, v in recomputed.items()),
+                          "ESS evaluation reproduction failed the existing tolerance")
 
 
 def repro_verdict(arm: str, diffs: list[float], identity: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -326,14 +389,22 @@ def repro_verdict(arm: str, diffs: list[float], identity: dict[str, Any] | None 
             "adapter_weights_sha256": (identity or {}).get("weights_sha256")}
 
 
-def supervise_repro(hourly_usd: float) -> dict[str, Any]:
+def supervise_repro(hourly_usd: float, resume_attempt: str | None = None) -> dict[str, Any]:
     require_approval()
     out = ROOT / "eval_repro"
     if (out / "report.json").exists():
         raise SystemExit(f"{out / 'report.json'} exists; move it aside")
+    from sentinel.train import v81_qualification as qualification
+
+    qualification.verify(resume_attempt)
+    if not (LEDGER / "budget.json").is_file():
+        raise SystemExit("the original combined smoke ledger is required")
     name = f"{VERSION}:eval-repro"
+    command = [sys.executable, "-B", "-m", "sentinel.train.v81_smoke", "_repro"]
+    if resume_attempt is not None:
+        command += ["--resume-attempt", resume_attempt]
     with combined_budget(hourly_usd) as ledger:
-        code = ledger.run([sys.executable, "-B", "-m", "sentinel.train.v81_smoke", "_repro"], "smoke", name)
+        code = ledger.run(command, "smoke", name)
     if code != 0 or not (out / "report.json").is_file():
         raise SystemExit(f"the evaluation reproduction did not complete (exit {code})")
     return json.loads((out / "report.json").read_text())
@@ -349,7 +420,11 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--tokenizer-dir", type=Path)
     e = sub.add_parser("eval-repro", help=f"re-score {REPRO_ITEMS} recorded ESS items of {REPRO_ARM} on this host")
     e.add_argument("--hourly-usd", type=float, default=HOURLY_USD)
+    e.add_argument("--resume-attempt", help="validated controlled Ornith run in the smoke directory")
+    qualification = sub.add_parser("qualify", help="verify the existing foundation smoke evidence without running a model")
+    qualification.add_argument("--resume-attempt")
     q = sub.add_parser("_repro")
+    q.add_argument("--resume-attempt")
     q.add_argument("--seconds", type=float)
     q.add_argument("--elapsed-before", type=float)
     w = sub.add_parser("_worker")
@@ -368,22 +443,29 @@ def main(argv: list[str] | None = None) -> int:
         result = supervise(args.foundation, args.max_hours, args.hourly_usd, args.tokenizer_dir)
         print(json.dumps(result, indent=1, sort_keys=True, default=str))
         return 0 if result["passed"] else 4
+    if args.command == "qualify":
+        from sentinel.train import v81_qualification
+        print(json.dumps(v81_qualification.verify(args.resume_attempt), indent=1, sort_keys=True))
+        return 0
     if args.command == "eval-repro":
-        for arm in ARMS.values():
-            receipt = ROOT / arm / "smoke_report.json"
-            if not receipt.is_file() or json.loads(receipt.read_bytes()).get("passed") is not True:
-                raise SystemExit("both foundation smoke reports must pass first")
-        print(json.dumps(supervise_repro(args.hourly_usd), indent=1, sort_keys=True))
+        print(json.dumps(supervise_repro(args.hourly_usd, args.resume_attempt), indent=1, sort_keys=True))
         return 0
     if args.command == "_repro":
         budget = LEDGER / "budget.json"
         active = (json.loads(budget.read_text()) if budget.is_file() else {}).get("active") or {}
-        if args.seconds is None or active.get("name") != f"{VERSION}:eval-repro" or active.get("limit_seconds") != args.seconds:
+        if (args.seconds is None or active.get("stage") != "smoke" or active.get("name") != f"{VERSION}:eval-repro"
+                or active.get("limit_seconds") != args.seconds):
             raise SystemExit("the reproduction worker runs only under its supervisor's budget reservation")
         signal.setitimer(signal.ITIMER_REAL, args.seconds)
-        result = eval_repro()
-        (ROOT / "eval_repro").mkdir(parents=True, exist_ok=True)
-        (ROOT / "eval_repro" / "report.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")
+        from sentinel.eval.research_budget import write_json
+        from sentinel.train import v81_qualification as qualification
+
+        result = eval_repro(resume_attempt=args.resume_attempt)
+        result["reservation_sha256"] = qualification.json_sha256(active)
+        path = ROOT / "eval_repro/report.json"
+        if path.exists():
+            raise SystemExit("the existing evaluation reproduction report must be preserved")
+        write_json(path, result)
         return 0 if result["passed"] else 4
     budget = LEDGER / "budget.json"
     active = (json.loads(budget.read_text()) if budget.is_file() else {}).get("active") or {}

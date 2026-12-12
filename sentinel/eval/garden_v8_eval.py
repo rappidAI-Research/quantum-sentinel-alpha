@@ -308,6 +308,9 @@ def run(arm: str, cases: str = "v8_validation", log=print) -> Path:
         if os.environ.get(ess1.APPROVAL) != "1":
             raise SystemExit(f"the ESS corpus also needs {ess1.APPROVAL}=1")
         if cases == "ess_cd":
+            from sentinel.train.v81_smoke import require_eval_repro
+
+            require_eval_repro()
             # Garden v8.1 A5 diagnostic: the facts (C) and oracle (D) conditions in the SAME artifact directory and
             # header as the completed A/B run, so A/B rows are reused and never recomputed; an ESS-1 run of a
             # historical arm with an identical header supplies complete C/D files without any GPU work.
@@ -686,6 +689,10 @@ def main(argv: list[str] | None = None) -> int:
         active = budget.get("active") or {}
         if args.seconds is None or active.get("name") != name or active.get("limit_seconds") != args.seconds:
             raise SystemExit("the Garden v8 evaluation worker runs only under its supervisor's budget reservation")
+        if args.cases == "ess_cd":
+            import signal
+
+            signal.setitimer(signal.ITIMER_REAL, args.seconds)
         print(run(args.arm, args.cases))
     elif args.command == "screening":
         text = json.dumps(screening_report(args.candidate, args.reference), indent=1, sort_keys=True)

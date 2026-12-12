@@ -329,6 +329,10 @@ def test_cd_run_needs_both_approvals(monkeypatch):
 
 def test_cd_run_appends_only_c_and_d_into_the_ab_artifact(tmp_path, monkeypatch):
     from sentinel.ess import ess1
+    from sentinel.train import v81_smoke
+
+    verified = []
+    monkeypatch.setattr(v81_smoke, "require_eval_repro", lambda: verified.append(True))
 
     monkeypatch.setenv(gv8.APPROVAL, "1")
     monkeypatch.setenv("ESS1_GPU_APPROVED", "1")
@@ -337,6 +341,7 @@ def test_cd_run_appends_only_c_and_d_into_the_ab_artifact(tmp_path, monkeypatch)
     seen = {}
     monkeypatch.setattr(ess1, "run_arm", lambda arm, conditions, **kw: seen.update(arm=arm, conditions=conditions, **kw) or tmp_path)
     gv8.run("qwen_v8_primary", "ess_cd")
+    assert verified == [True]
     assert seen["conditions"] == gv8.CD_CONDITIONS and seen["out_root"] == tmp_path / "ess"
 
 
