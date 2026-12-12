@@ -74,7 +74,7 @@ def _item_features(item: dict[str, Any]) -> dict[str, Any]:
             "has_context": bool(item.get("context"))}
 
 
-def export(arms: tuple[str, ...] | None = None) -> dict[str, Any]:
+def export(arms: tuple[str, ...] | None = None, *, collect=None) -> dict[str, Any]:
     from sentinel.ess import ess1
     from sentinel.eval import garden_v8_eval as ev
 
@@ -104,6 +104,8 @@ def export(arms: tuple[str, ...] | None = None) -> dict[str, Any]:
                 if not path.is_file() or not (out / "run.json").is_file():
                     continue
                 header = json.loads((out / "run.json").read_text())
+                if header.get("arm", arm) != arm or (collect is not None and "arm" not in header):
+                    raise ValueError(f"{out}: wrong or missing arm")
                 if header.get("inputs_manifest_sha256") != manifest_sha:
                     raise ValueError(f"{out}/run.json is bound to other inputs than the frozen manifest")
                 done = [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
@@ -140,11 +142,14 @@ def export(arms: tuple[str, ...] | None = None) -> dict[str, Any]:
                         if pred_span[0] is not None and pred_span[1] is not None and lines else None,
                         "identifiers_checked": claims["checked"], "identifiers_unsupported": claims["unsupported"]}
     text = "".join(json.dumps(rows[k], sort_keys=True) + "\n" for k in sorted(rows))
-    MATRIX.parent.mkdir(parents=True, exist_ok=True)
-    MATRIX.write_text(text)
     manifest = {"version": VERSION, "rows": len(rows), "sha256": hashlib.sha256(text.encode()).hexdigest(),
                 "included": {c: dict(v) for c, v in included.items()},
                 "contains": "identifiers, labels, scores, parsed decisions, numeric item features; no code, context or reply text"}
+    if collect is not None:
+        collect.extend(rows[k] for k in sorted(rows))
+        return manifest
+    MATRIX.parent.mkdir(parents=True, exist_ok=True)
+    MATRIX.write_text(text)
     MATRIX_MANIFEST.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
     return manifest
 
@@ -328,10 +333,14 @@ def _verified_patches(path: Path, stage: str, arm: str) -> list[dict]:
     if (len(records) != summary["cases"] or not records
             or sum(r["score"]["applies"] for r in records) / len(records) != summary["applies_rate"]):
         raise ValueError(f"{path}: historical patch summary mismatch")
+    for field in ("well_formed", "syntax_ok", "touches_span", "exact_match", "normalized_match"):
+        rate = f"{field}_rate"
+        if rate in summary and sum(r["score"][field] for r in records) / len(records) != summary[rate]:
+            raise ValueError(f"{path}: historical {rate} mismatch")
     return records
 
 
-def export_q(stage_roots: dict[str, Path] | None = None) -> dict[str, Any]:
+def export_q(stage_roots: dict[str, Path] | None = None, *, collect=None) -> dict[str, Any]:
     """Code-free per-case rows of every completed Q stage: teacher-forced scores (labels are embedded in the score
     documents), parsed generated decisions, and patch scores (no patch text). Unreadable artifacts are listed,
     never guessed."""
@@ -409,10 +418,13 @@ def export_q(stage_roots: dict[str, Path] | None = None) -> dict[str, Any]:
             if got:
                 report["stages"][stage].append(arm)
     text = "".join(json.dumps(rows[k], sort_keys=True) + "\n" for k in sorted(rows))
-    Q_MATRIX.parent.mkdir(parents=True, exist_ok=True)
-    Q_MATRIX.write_text(text)
     manifest = {"version": VERSION, "rows": len(rows), "sha256": hashlib.sha256(text.encode()).hexdigest(), **report,
                 "contains": "case ids, embedded labels, scores, parsed decisions and patch scores; no code or reply text"}
+    if collect is not None:
+        collect.extend(rows[k] for k in sorted(rows))
+        return manifest
+    Q_MATRIX.parent.mkdir(parents=True, exist_ok=True)
+    Q_MATRIX.write_text(text)
     Q_MANIFEST.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
     return manifest
 
@@ -429,11 +441,12 @@ def patch_taxonomy(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {arm: dict(c) for arm, c in sorted(out.items())}
 
 
-def historical():
+def historical(*, read_only=False):
     """Require the complete 7-arm archive before interpreting any diagnostic."""
     from sentinel.eval import garden_v8_eval as ev, q
 
-    meta = export()
+    rows, q_rows = [], []
+    meta = export(collect=rows) if read_only else export()
     expected = {"ess": CONDITIONS, "v8_validation": ev.CONDITIONS}
     if meta["rows"] != 700 or any(
         set(meta["included"].get(group, {}).get(condition, ())) != set(ev.ARMS)
@@ -444,10 +457,15 @@ def historical():
         frozen = PROJECT_ROOT / "data/garden/v8/results" / ("q_" + stage.replace("-", "_") + ".json")
         if json.loads((q.stage_root(stage) / "shareable.json").read_bytes()) != json.loads(frozen.read_bytes()):
             raise ValueError(f"{stage}: published results differ from frozen archive")
-    archive = export_q({stage: q.stage_root(stage) for stage in q.V8_STAGES})
+    archive = export_q({stage: q.stage_root(stage) for stage in q.V8_STAGES},
+                       collect=q_rows if read_only else None)
     counts = {f"{stage}:{arm}": 92 for stage in q.V8_STAGES for arm in q.STAGES[stage]}
     if archive["verified_patch_counts"] != counts or archive["unverified_legacy"] or archive["unreadable"]:
         raise ValueError("incomplete historical patch archive")
+    if read_only:
+        return {"matrix_sha256": meta["sha256"], "q_sha256": archive["sha256"],
+                "rows_per_arm": meta["rows"], "verified_patch_counts": counts,
+                "patch_taxonomy": patch_taxonomy(q_rows)}
     rows = load_matrix(MATRIX, MATRIX_MANIFEST)
     return {"matrix_sha256": meta["sha256"], "q_sha256": archive["sha256"],
             "by_set": {group: analyze([r for r in rows if r["cases"] == group]) for group in expected},
@@ -459,14 +477,15 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("export", help="on the evaluation host: code-free case matrix from the run artifacts")
     sub.add_parser("export-q", help="on the evaluation host: code-free case matrix of the Q stages and patch scores")
-    sub.add_parser("historical", help="strict v8 and ESS archive analysis, CPU only")
+    sub.add_parser("historical", help="strict v8 and ESS archive analysis, CPU only").add_argument(
+        "--read-only", action="store_true", help="aggregate checks only, no matrix files or item IDs")
     a = sub.add_parser("analyze", help="error taxonomy from an exported case matrix")
     a.add_argument("--matrix", type=Path, default=MATRIX)
     a.add_argument("--manifest", type=Path, default=MATRIX_MANIFEST)
     a.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
     if args.command == "historical":
-        print(json.dumps(historical(), indent=1, sort_keys=True))
+        print(json.dumps(historical(read_only=args.read_only), indent=1, sort_keys=True))
         return 0
     if args.command == "export":
         print(json.dumps(export(), indent=1, sort_keys=True))

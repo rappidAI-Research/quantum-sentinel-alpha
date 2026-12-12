@@ -32,6 +32,10 @@ def test_repeated_ess_id(tmp_path, monkeypatch):
     for i, c in enumerate(cases.CONDITIONS):
         write(out / f"{c}.jsonl", dict(item_id="id", condition=c, decision="abstain",
                                        logprob=dict(finding=-i, no_finding=0, abstain=0)))
+    write(out / "run.json", dict(inputs_manifest_sha256=sha, arm="arm"))
+    collected = []
+    assert cases.export(("arm",), collect=collected)["rows"] == len(collected) == 4
+    assert not cases.MATRIX.exists() and not cases.MATRIX_MANIFEST.exists()
     assert cases.export(("arm",))["rows"] == 4
     rows = cases.load_matrix(cases.MATRIX, cases.MATRIX_MANIFEST)
     assert [(r["condition"], r["arms"]["arm"]["finding_score"]) for r in rows] == [
@@ -55,6 +59,9 @@ def test_checkpoint_archive(tmp_path, monkeypatch, damage):
     monkeypatch.setattr(cases, "Q_MATRIX", tmp_path / "q")
     monkeypatch.setattr(cases, "Q_MANIFEST", tmp_path / "meta")
     before = cp.manifest_path.read_bytes()
+    collected = []
+    cases.export_q({"v8": tmp_path}, collect=collected)
+    assert len(collected) == 1 and not cases.Q_MATRIX.exists() and not cases.Q_MANIFEST.exists()
     assert cases.export_q({"v8": tmp_path})["verified_patch_counts"] == {"v8:a": 1}
     assert "PRIVATE" not in cases.Q_MATRIX.read_text() and cp.manifest_path.read_bytes() == before
     row = json.loads(cp.cases_path.read_bytes())
@@ -94,12 +101,22 @@ def test_receipts(tmp_path):
         spec = manifest["cases"][str(i)] = dict(suite=log, environment=log, receipts={})
         for role, number in zip((*repair.ARMS, "original", "corrected"), (34, 65, 66, 92, 92)):
             status = "pass" if i < number else "blocked"
-            row = dict(case=str(i), role=role, suite=log, environment=log, artifact=log, log=log,
+            row = dict(case=str(i), role=role, suite=log, environment=log, artifact=canonical_sha256(role), log=log,
                        applies=i < number, syntax=i < number, functional=status,
                        property="fail" if role == "original" else status)
             spec["receipts"][role] = receipt(row)
     path = tmp_path / "manifest.json"
-    assert all(v81_evidence.evaluate(tmp_path, write(path, manifest))["gates"].values())
+    digest = write(path, manifest)
+    assert v81_evidence.evaluate(tmp_path, digest)["decision"] == "consistency check only"
+    refs = {arm: {str(i): (i < n, i < n) for i in range(92)}
+            for arm, n in zip((repair.CONTROL, repair.Q1), (34, 65))}
+    assert all(v81_evidence.evaluate(tmp_path, digest, references=refs)["gates"].values())
+    refs[repair.Q1]["0"] = (True, False)
+    with pytest.raises(ValueError, match="prerequisite"):
+        v81_evidence.evaluate(tmp_path, digest, references=refs)
+    spec["receipts"]["corrected"] = receipt({**row, "artifact": canonical_sha256("original")})
+    with pytest.raises(ValueError, match="contradictory"):
+        v81_evidence.evaluate(tmp_path, write(path, manifest))
     spec["receipts"]["corrected"] = receipt({**row, "property": "fail"})
     with pytest.raises(ValueError, match="controls"):
         v81_evidence.evaluate(tmp_path, write(path, manifest))

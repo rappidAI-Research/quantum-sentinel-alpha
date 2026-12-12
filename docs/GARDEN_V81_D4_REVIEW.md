@@ -51,3 +51,55 @@ python -m sentinel.eval.v81_evidence "${D4_ARCHIVE:?}" --manifest-sha256 "${REVI
 Der strikte Export schreibt neue v2-Matrizen. Er prüft beide veröffentlichten Stufen, Armpläne, Checkpoint-Fingerprints, Positionen, IDs, SHA-256 jedes Records und identische Fallreihenfolge. Der Abgleich mit der unabhängigen privaten ID-Liste bleibt erforderlich. Legacy-Dateien zählen nicht als verifizierte Checkpoints.
 
 Das Nachweisarchiv enthält manifest.json mit cases (ID auf suite, environment und receipts) und retention_sha256 für retention.json im Format von v81_repair. Receipts ordnet original, corrected und die drei Armnamen auf SHA-256 der jeweiligen Datei HASH.json ab. Jede enthält case, role, suite, environment, artifact, log, applies, syntax, functional und property. Suite, Umgebung, Artefakt und Log werden als SHA-256 angegeben. HASH.log enthält das jeweilige Protokoll. Die beiden Voraussetzungen sind boolesch. Tests müssen pass oder fail melden, bei gescheiterter Voraussetzung ausschließlich blocked. Die Eigenschaft muss am Original scheitern und an der funktionierenden Korrektur bestehen. Fehlende, mehrdeutige oder manipulierte Nachweise blockieren. Der Prüfer muss den Manifestdigest unabhängig erhalten und Inhalte, Testabdeckung, Artefakte, Cutoffs und Isolation verifizieren. Der Leser führt keine Tests an fremdem Code aus. Ohne diese Belege ist das Screening offen.
+
+## Nur lesender AWS-Ablauf für die Archivprüfung
+
+Diese Prüfung benötigt keine GPU und lädt keine Gewichte. Sie setzt einen bereits vorbereiteten Checkout auf dem Archivhost voraus. Die Befehle ändern keine Studienartefakte. Die beiden neuen Ausgaben enthalten ausschließlich Zähler, Prüfsummen und Statusangaben. Private Quelltexte, Einzel-IDs, Modellantworten und Fehlerprotokolle verbleiben auf dem Host.
+
+1. Den freigegebenen Prüfcommit mit dem lokalen Checkout vergleichen. Die Variable REVIEW_SHA kommt aus dem unabhängig geprüften GitHub-Commit. Die vorhandene virtuelle Umgebung verwenden.
+2. Im selben Terminal den Metadaten- und Exportabgleich und die historische Prüfung ausführen. Die Umleitungen erzeugen nur neue Berichte im privaten temporären Verzeichnis. Ein Fehler im ersten Bericht hindert die unabhängige zweite Prüfung nicht. Bei Fehlern keine Ergebnisse als vollständig weitergeben.
+
+```bash
+set -euo pipefail
+umask 077
+test "$(git rev-parse HEAD)" = "${REVIEW_SHA:?}"
+test -z "$(git status --porcelain --untracked-files=no)"
+export CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+py="$PWD/.venv/bin/python"
+test -x "$py"
+reports="$(mktemp -d)"
+printf '%s\n' "$reports"
+status=0
+"$py" -B -m sentinel.eval.v81_archive >"$reports/inventory.json" || status=1
+"$py" -B -m sentinel.eval.v81_cases historical --read-only >"$reports/history.json" || status=1
+test "$status" = 0
+sha256sum "$reports/inventory.json" "$reports/history.json"
+```
+
+3. Nur bei vollständigem Archiv die beiden Berichte prüfen. Erwartet werden 700 Beobachtungen pro Arm sowie siebenmal 92 Patch-Ergebnisse. Der Inventarbericht prüft die gespeicherten Dateien direkt gegen eingefrorene SHA-256-Werte, ohne einen Export zu erzeugen. Das Budget betrifft nur die historische gemeinsame Smoke-Grenze von zwei Stunden. Auch ein sauberer Bericht qualifiziert keinen neuen Trainingslauf.
+4. Die historische Gegenprüfung von Funktion und Eigenschaft erfordert die unabhängige Freigabe des Nachweisarchivs. Der Aufruf von `v81_evidence` oben prüft zusätzlich die Anwendungs- und Syntaxwerte pro Fall gegen die beiden historischen Checkpoints. Bei fehlenden privaten Testprotokollen diesen Schritt als offen dokumentieren. Getrennte Freigaben für D4-Qualifikation und Training bleiben ausstehend.
+
+### Erwartete Dateien relativ zum Checkout
+
+| Inhalt | Pfad |
+|---|---|
+| Beta-2, eingefrorene Splits | `runs/garden_v81/export/{train,validation}.jsonl` |
+| Reparaturexport | `runs/garden_v81/repair_v1/patches.jsonl` |
+| Kalibrierung | `runs/garden_v81/cohorts/calibration/labels.jsonl`, `runs/garden_v81/cohorts/calibration/inputs/B_context.jsonl` |
+| Bestehende v1-Kalibrierungsergebnisse, sofern vorhanden | `runs/garden_v8/eval/c_calibration/<arm>/{run.json,B_context.jsonl}` |
+| ESS-Eingaben und Labels | `runs/ess/pilot_v1/inputs/<condition>.jsonl`, `data/ess/pilot_v1/labels.jsonl` |
+| Validierung | `runs/garden_v8/eval/inputs/<condition>.jsonl`, `runs/garden_v8/eval/labels.jsonl` |
+| Historische Modellantworten | `runs/garden_v8/eval/{ess,v8_validation}/<arm>/{run.json,<condition>.jsonl}` |
+| Q-Stufen | `runs/q/eval/{v8,v8-step200}/shareable.json`, darunter je Stufenverzeichnis `arm-plans/<arm>.json` und `<arm>/patch.checkpoint/{manifest.json,cases.jsonl}` |
+| Laufzeit und Kosten | `runs/garden_v81/runtime_reference.json`, `runs/garden_v81/smoke/ledgers/combined/budget.json` |
+| Vorhandene Qualifikationen | `runs/garden_v81/smoke/{d1_qwen_v81_control_s1234,d2_ornith_v81_control_s1234}/smoke_report.json`, `runs/garden_v81/smoke/eval_repro/report.json` |
+| Kontrollierter Ornith-Versuch | `runs/garden_v81/smoke/d2_ornith_v81_control_s1234/resume-check/<attempt>/diagnostic_report.json` |
+| Testnachweise | `$D4_ARCHIVE/{manifest.json,retention.json,<sha256>.json,<sha256>.log}`. Kein festes Hostverzeichnis dokumentiert. |
+
+Die Armnamen stehen in `sentinel.eval.q.STAGES`. Bedingungen sind A_isolated und B_context, für ESS zusätzlich C_context_facts und D_oracle_context. Ein vorhandener Dateipfad allein belegt weder die Gültigkeit noch die Freigabe.
+
+### Isolierte Funktionstests und Grenzen
+
+`v81_fixture.assess` prüft ausschließlich freigegebene, eigenständige Python-Fixtures mit zwei getrennten booleschen Prüfungen. Der vorab zu prüfende Digest bindet die vollständigen Quellen, beide Prüfungen und die Sandbox-Richtlinie. Die Ausführung verwendet den bestehenden ContainerExecutor ohne lokalen Ersatz. Eine negative Aussage erfordert einen vollständig abgeschlossenen Gegencheck. Ein Timeout, Importfehler oder mehrdeutiges Ergebnis bricht die Prüfung ab. Die CI-Fixture prüft, ob die öffentliche Ansicht eines synthetischen Datensatzes ein privates Feld ausblendet und den öffentlichen Namen bewahrt. Sie zählt nicht zu den 92 historischen Fällen. Für reale Projekte fehlen zugeschnittene, freigegebene Testumgebungen und Nachweise. Die Funktion erstellt keine eigenständig gültige Screening-Freigabe.
+
+Die 594 Reparaturdatensätze sind zugelassene Kandidaten. Aus der Anzahl folgt kein Mischungsverhältnis. Die tatsächliche Größe der privaten Dateien meldet der Inventarbericht in Bytes. Für D4 fehlen gemessener Durchsatz, Speichermaximum, Checkpointgrößen und tatsächlicher Speicherbedarf. Die historische Kostenschätzung darf dafür nicht als bestätigtes Budget verwendet werden.
