@@ -587,6 +587,11 @@ def main(argv: list[str] | None = None) -> int:
     from sentinel.eval.research_budget import locked_budget
 
     root = LEDGERS / arm
+    if arm in GARDEN_V81_CONFIGS:
+        from sentinel.garden.v81 import cohorts
+
+        if arm in cohorts.D1_ARMS:
+            cohorts.require_frozen_plan(arm)  # before any budget reservation or GPU work
     if args.command == "train":
         hours = min(args.max_hours, CEILING_HOURS)
         load_arm(config, _tokenizer(config, args.tokenizer_dir))  # CPU checks before any GPU reservation

@@ -78,7 +78,19 @@ A crashing check counts as a failure. `--freeze-reference` records the qualified
 - every arm of the frozen study plan completed: run status, the planned 842 steps, config digest and export digest;
 - an unused cohort version. The cohort is unsealed once per version: a second unsealing for another plan is refused, because a cohort inspected for one decision is not untouched for the next.
 
-**The study plan** is frozen by `cohorts freeze-plan` after the Beta export, before training. It is deliberately **not frozen yet**:
+**The study plan** is frozen by `cohorts freeze-plan` after the Beta export, before training.
+
+It now refuses unless every pre-registered precondition holds:
+- cohort build present and under A2;
+- at least 300 confirmation families;
+- Beta-2 current;
+- committed plans for all arms.
+
+It then binds the cohort build, the confirmation commitment, the calibration manifest, the export and the plans.
+
+A D1 arm trains only under a plan bound to exactly its configuration, its export and the committed cohort build. The trainer CLI and the critical preflight check `<arm>:study_plan` enforce this.
+
+It is deliberately **not frozen yet**:
 - the C1/C2 confirmation items are not built;
 - G2's precondition of at least 300 built confirmation families is open;
 - whether D1 uses the current Beta or waits for the second wave is an owner decision.
@@ -156,16 +168,26 @@ These properties were checked from the pinned tokenizer and config files and the
 
   Details: docs/GARDEN_V81_DATASET.md § 3b.
 
-## 7. Minimal GPU smoke test (separate approval; about 0.5 GPU-hour, about 1 USD)
+## 7. GPU scratch smoke test (`sentinel.train.v81_smoke`; separate approval; about 0.5 GPU-hour per foundation)
 
-Run on the AWS L40S host after the preflight passes with `--gpu`. Per foundation:
-1. Load NF4 with the pinned revision and record the loaded dtype of the 48 linear-attention tensors.
-2. Attach the 200 LoRA targets.
-3. Train 2 optimizer steps (32 examples) of `d1_qwen_v81_control_s1234`, or of the D2 configuration for Ornith, into a scratch directory.
-4. Save, kill the worker, resume, and compare the adapter and optimizer state with an uninterrupted 2-step run (exact match where deterministic kernels allow; the maximum absolute difference reported otherwise).
-5. Score 10 ESS items teacher-forced and compare with the recorded A/B scores of the same arm.
+Implemented 2026-12-12. Run it on the AWS L40S host after the preflight passes with `--gpu`. Per foundation it uses the real arm's configuration, trainer code path, kernels and data:
+- `--foundation qwen` → `d1_qwen_v81_control_s1234`
+- `--foundation ornith` → `d2_ornith_v81_control_s1234`
 
-This needs a scratch-mode switch in the trainer that is not implemented. The plan is therefore **not executable yet**.
+1. **Scratch binding.** The arm's first 32 matched examples (2 optimizer steps) and 8 validation examples, with their own readiness and encoding digests, `smoke: true` and their own configuration digest. All output goes to `runs/garden_v81/smoke/<arm>/`.
+   - The trainer accepts a smoke binding only with `GARDEN_V81_SMOKE_APPROVED=1` and only in that directory.
+   - A real arm is never trained there, and the smoke approval never trains a real arm.
+2. **Run A.** 2 steps uninterrupted, a checkpoint per step.
+3. **Run B.** The worker is killed with SIGKILL as soon as step 2 is logged (after its update, before its checkpoint); a new worker resumes from step 1 to step 2.
+4. **Report** (`smoke_report.json`):
+   - the adapter of B against A: maximum absolute difference, exact match;
+   - step-2 loss, `resumed_from`, placement, versions;
+   - the loaded dtype of the gated-DeltaNet `A_log`/norm parameters.
+5. **`eval-repro`.** The completed `qwen_v8_control` scores 10 recorded ESS items again on the host; the maximum |Δ logprob| must be ≤ 0.05.
+
+One budget ledger covers each smoke (default 1 h, ceiling 1.5 h), and every worker runs only under its reservation. Earlier smoke artifacts are never overwritten.
+
+**CPU tests:** approvals, isolation, binding, the crash point, the adapter comparison, the reproduction verdict and the budget refusal. GPU validation is pending.
 
 ## 8. Deliverable status
 
@@ -175,13 +197,15 @@ This needs a scratch-mode switch in the trainer that is not implemented. The pla
 | 2 | Case-level error analysis | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING (exporter for v8, ESS, Q stages and patches; the artifacts are on AWS) |
 | 3 | Beta-1 from the 516 advisories | VERIFIED on CPU: 61 new families with measured stage yields and a reason per rejection. Archived and reproducible (manifest `f8ff6880…`) |
 | 4 | Second wave, Beta-2 | VERIFIED on CPU. The owner confirmed 163 repositories and excluded 16. Result: 105 new families from 82 repositories. Beta-2 has 887 families from 621 repositories (manifest `d6ac478a…`) |
-| 5 | Scalable verified hard negatives | PARTIALLY IMPLEMENTED: 10 of about 160,000 scanned functions verified, property-scoped and excluded from the global SFT |
+| 5 | Scalable verified hard negatives, Tier A | PARTIALLY IMPLEMENTED: 10 statically verified negatives plus 16 execution-verified ones (the Tier-A run over the 166 new families, docs/GARDEN_V81_DATASET.md § 3d); evidence only, the export is unchanged |
 | 6–7 | Quality, leakage and shortcut audit; freeze and verify | VERIFIED on CPU |
 | 8–9 | Trainer integration, executable configurations, committed plans | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING |
 | 10, 12 | Evaluation infrastructure, statistics | VERIFIED on CPU (scoring contract, repository-cluster bootstrap) |
-| 11 | Cohort management | PARTIALLY IMPLEMENTED: hardened seal and study-plan freezing. The C1/C2 item builder is not implemented, and A2 is proposed |
+| 11 | Cohort management, C1/C2 builder | VERIFIED on CPU: builder with rights gate, A2 and count-only confirmation, run on the approved subset (62 confirmation, 22 calibration families); end-to-end and corruption tests. BLOCKED for G2: at most about 170 families are reachable with the sealed pools, against 300 pre-registered |
 | 13 | Foundation compatibility | VERIFIED on CPU properties; the GPU items are pending |
-| 14 | AWS preflight; smoke test | Preflight: IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING. Smoke test: PARTIALLY IMPLEMENTED, plan only, because the scratch mode is missing |
+| 14 | AWS preflight; smoke test | Preflight (now with the study-plan check): IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING. Smoke test (scratch mode, crash and resume, dtype record, eval reproduction): IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING |
 | 15 | Checkpoint and resume | VERIFIED on CPU (provenance refusal); GPU resume equivalence pending |
 | 16 | Data lifecycle (replay, materialize, verify-only, frozen guard) | VERIFIED on CPU, including the partial fresh-fetch test. The full fresh-host replay is pending |
 | 17 | D4 repair arm | not implemented, by design: waits for D1 |
+| 18 | Evaluation entry for the cohorts, D1 analysis | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING: `--cases c_calibration / c_confirmation` and `report --cases d1`. Confirmation is only for the frozen plan's arms and is checked against the bound build and commitment. The A2 estimator is tested end to end on CPU |
+| 19 | D1 study plan | NOT FROZEN: the 300-family precondition is unmet (§ 3) |

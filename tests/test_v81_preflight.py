@@ -92,7 +92,8 @@ def test_a_crashing_check_counts_as_a_critical_failure_and_blocks_the_exit_code(
     for name in ("check_git", "check_seal", "check_ram", "check_packages", "check_cohorts"):
         monkeypatch.setattr(pf, name, lambda *a: pf._result("ok", {}))
     monkeypatch.setattr(pf, "check_disk", lambda *a: pf._result("ok", {}))
-    for name in ("check_config", "check_export", "check_foundation", "check_plan", "check_resume", "check_budget"):
+    for name in ("check_config", "check_export", "check_foundation", "check_plan", "check_study_plan", "check_resume",
+                 "check_budget"):
         monkeypatch.setattr(pf, name, lambda arm: pf._result("ok", {}))
     assert pf.main(["--arm", "d1_qwen_v81_control_s1234"]) == 0
     monkeypatch.setattr(pf, "check_plan", lambda arm: (_ for _ in ()).throw(RuntimeError("boom")))
@@ -125,3 +126,26 @@ def test_committed_plans_cover_every_v81_arm_at_matched_compute():
         plan = json.loads((pf.PLANS / f"{arm}.json").read_text())
         assert plan["optimizer_steps"] == 842 and plan["train_examples"] == 6736 and plan["binding"]["arm"] == arm
         assert sum(len(v) for v in plan["binding"]["dropped_overlength"].values()) == 0
+
+
+def test_d1_training_requires_the_frozen_plan(tmp_path, monkeypatch):
+    from sentinel.garden.v81 import cohort_build, cohorts as seal
+    monkeypatch.setattr(seal, "STUDY_PLAN", tmp_path / "study_plan.json")
+    result = pf.check_study_plan("d1_qwen_v81_control_s1234")
+    assert result["status"] == "fail" and "freeze the study plan" in result["detail"]
+    assert pf.check_study_plan("d2_ornith_v81_control_s1234")["status"] == "ok"  # exploratory arm, not in the plan
+    monkeypatch.setenv("GARDEN_V81_TRAIN_APPROVED", "1")
+    with pytest.raises(SystemExit, match="freeze the study plan"):
+        garden_v8.main(["train", "--config", "configs/train/qlora_qwen35_9b_garden_v81_d1_control_s1234.yaml"])
+    from sentinel.train.config import GARDEN_V81_CONFIGS, load_train_config
+    cfg = load_train_config(GARDEN_V81_CONFIGS["d1_qwen_v81_control_s1234"])
+    import hashlib
+    monkeypatch.setattr(cohort_build, "BUILD", tmp_path / "build.json")
+    (tmp_path / "build.json").write_text("{}")
+    plan = {"arms": [{"name": "d1_qwen_v81_control_s1234", "config_sha256": cfg.sha256,
+                      "export_manifest_sha256": hashlib.sha256((pf.PROJECT_ROOT / "data/garden/v81/export_manifest.json").read_bytes()).hexdigest()}],
+            "cohort_build_sha256": hashlib.sha256(b"{}").hexdigest()}
+    (tmp_path / "study_plan.json").write_text(json.dumps(plan))
+    assert pf.check_study_plan("d1_qwen_v81_control_s1234")["status"] == "ok"
+    (tmp_path / "build.json").write_text('{"changed": 1}')
+    assert "cohort build" in pf.check_study_plan("d1_qwen_v81_control_s1234")["detail"]

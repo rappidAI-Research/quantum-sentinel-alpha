@@ -127,6 +127,11 @@ def test_v81_training_needs_its_own_approval(tmp_path, monkeypatch):
         garden_v8.main(["train", "--config", str(GARDEN_V81_CONFIGS["d1_qwen_v81_control_s1234"])])
     monkeypatch.setenv("GARDEN_V81_TRAIN_APPROVED", "1")
     monkeypatch.setattr(garden_v8, "LEDGERS", tmp_path / "ledgers")
+    from sentinel.garden.v81 import cohorts
+    monkeypatch.setattr(cohorts, "STUDY_PLAN", tmp_path / "no_plan.json")
+    with pytest.raises(SystemExit, match="freeze the study plan"):  # a D1 arm never trains without the frozen plan
+        garden_v8.main(["_worker", "--config", str(GARDEN_V81_CONFIGS["d1_qwen_v81_control_s1234"]), "--seconds", "60"])
+    monkeypatch.setattr(cohorts, "require_frozen_plan", lambda arm: {"arm": arm})
     with pytest.raises(SystemExit, match="budget reservation"):
         garden_v8.main(["_worker", "--config", str(GARDEN_V81_CONFIGS["d1_qwen_v81_control_s1234"]), "--seconds", "60"])
 

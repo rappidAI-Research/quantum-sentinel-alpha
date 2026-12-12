@@ -157,22 +157,24 @@ def cwe_match(predicted: str | None, label: str | None, alternates: Iterable[str
     return {"exact": exact, "hierarchy": related}
 
 
-def cluster_bootstrap(rows_a: list[dict[str, Any]], rows_b: list[dict[str, Any]],
-                      statistic: Callable[[list[dict[str, Any]]], float | None], *, reps: int = 2000,
-                      seed: int = 20261211, strata: dict[str, str] | None = None,
-                      clusters: dict[str, str] | None = None) -> dict[str, Any]:
-    """Paired percentile bootstrap of statistic(b) - statistic(a) over original families (within strata).
+def paired_bootstrap(rows_by_arm: dict[str, list[dict[str, Any]]], combine: Callable[[dict[str, float]], float],
+                     statistic: Callable[[list[dict[str, Any]]], float | None], *, reps: int = 2000,
+                     seed: int = 20261211, strata: dict[str, str] | None = None,
+                     clusters: dict[str, str] | None = None) -> dict[str, Any]:
+    """Paired percentile bootstrap of combine({arm: statistic(rows of arm)}) over original families (within strata):
+    every replicate draws the same units for every arm, e.g. the D1 estimate (mean of two seeds minus mean of two).
 
     `clusters` maps every original family to a coarser resampling unit (e.g. its repository): whole units are drawn,
     so families that share a repository are not treated as independent. Every family needs a unit (fail closed), and
     a unit must lie in one stratum. Without `clusters` the unit is the family; identity clusters give the identical
-    result.
+    result. Only families present in every arm are used.
     """
-    index = {name: defaultdict(list) for name in ("a", "b")}
-    for name, rows in (("a", rows_a), ("b", rows_b)):
-        for r in rows:
+    arms = sorted(rows_by_arm)
+    index = {name: defaultdict(list) for name in arms}
+    for name in arms:
+        for r in rows_by_arm[name]:
             index[name][origin(r["family"])].append(r)
-    families = sorted(set(index["a"]) & set(index["b"]))
+    families = sorted(set.intersection(*(set(index[name]) for name in arms)))
     if clusters is not None and (missing := [f for f in families if f not in clusters]):
         raise ValueError(f"no resampling unit for {len(missing)} families, e.g. {missing[0]}")
     members: dict[str, list[str]] = defaultdict(list)
@@ -184,19 +186,21 @@ def cluster_bootstrap(rows_a: list[dict[str, Any]], rows_b: list[dict[str, Any]]
         if len(stratum) != 1:
             raise ValueError(f"resampling unit {unit} spans strata {sorted(stratum)}")
         groups[stratum.pop()].append(unit)
+
     def value(name, sample):
         out = []
         for k, f in enumerate(sample):
             out += [{**r, "family": f"{f}#{k}"} for r in index[name][f]]
         return statistic(out)
-    def diff(sample):
-        x, y = value("a", sample), value("b", sample)
-        return None if x is None or y is None else y - x
-    point = diff(families)
+
+    def estimate(sample):
+        values = {name: value(name, sample) for name in arms}
+        return None if any(v is None for v in values.values()) else combine(values)
+    point = estimate(families)
     rng, values = random.Random(seed), []
     for _ in range(reps):
         sample = [f for key in sorted(groups) for g in [groups[key]] for _ in g for f in members[rng.choice(g)]]
-        v = diff(sample)
+        v = estimate(sample)
         if v is not None:
             values.append(v)
     values.sort()
@@ -205,3 +209,12 @@ def cluster_bootstrap(rows_a: list[dict[str, Any]], rows_b: list[dict[str, Any]]
     return {"estimate": point, "ci95": ci, "families": len(families), "replicates": len(values),
             "resampling_unit": "family" if clusters is None else "cluster", "units": len(members),
             "strata": {k: len(v) for k, v in sorted(groups.items())}}
+
+
+def cluster_bootstrap(rows_a: list[dict[str, Any]], rows_b: list[dict[str, Any]],
+                      statistic: Callable[[list[dict[str, Any]]], float | None], *, reps: int = 2000,
+                      seed: int = 20261211, strata: dict[str, str] | None = None,
+                      clusters: dict[str, str] | None = None) -> dict[str, Any]:
+    """Paired percentile bootstrap of statistic(b) - statistic(a) (see `paired_bootstrap`)."""
+    return paired_bootstrap({"a": rows_a, "b": rows_b}, lambda v: v["b"] - v["a"], statistic, reps=reps, seed=seed,
+                            strata=strata, clusters=clusters)

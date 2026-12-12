@@ -1887,6 +1887,44 @@ GARDEN_V81_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh v81-train --arm d1_qwe
 GARDEN_V81_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh v81-train --arm d1_qwen_v81_control_s2
 ```
 
-9. Evaluate on development and calibration. The arms are `v81_<arm>` and `v81_<arm>_step200`. The confirmation cohort is unsealed once, after all D1 trainings (`GARDEN_V81_UNSEAL_APPROVED=1`).
+9. Evaluate on development and calibration. The arms are `v81_<arm>` and `v81_<arm>_step200`, plus the completed reference `qwen_v8_control`.
 
-The minimal GPU smoke test (docs/GARDEN_V81_ENGINEERING.md § 7) is not executable yet, because the trainer has no scratch mode.
+```bash
+GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval-cases --arm v81_d1_qwen_v81_control_s1234 --cases c_calibration
+```
+
+10. Unseal once, after all D1 trainings. This is the owner decision `GARDEN_V81_UNSEAL_APPROVED=1`. The confirmation items are rebuilt and written only if the whole build equals the committed one.
+
+```bash
+GARDEN_V81_UNSEAL_APPROVED=1 ESS_TOKENIZER_JSON=/path/to/tokenizer.json bash scripts/garden_v8_aws.sh v81-unseal
+```
+
+11. Evaluate confirmation (only the frozen plan's arms and the reference), then run the D1 report: A2 repository-cluster interval, success rule of § 5.
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval-cases --arm v81_d1_qwen_v81_control_s1234 --cases c_confirmation
+```
+
+```bash
+bash scripts/garden_v8_aws.sh v81-report-d1
+```
+
+**GPU smoke test** (separate approval `GARDEN_V81_SMOKE_APPROVED=1`, about 0.5 h each; docs/GARDEN_V81_ENGINEERING.md § 7). It runs 2 steps per foundation, a SIGKILL and resume, the adapter comparison, the dtype record, and the evaluation reproduction.
+
+```bash
+GARDEN_V81_SMOKE_APPROVED=1 bash scripts/garden_v8_aws.sh v81-smoke --foundation qwen
+```
+
+```bash
+GARDEN_V81_SMOKE_APPROVED=1 bash scripts/garden_v8_aws.sh v81-smoke --foundation ornith
+```
+
+```bash
+GARDEN_V81_SMOKE_APPROVED=1 .venv/bin/python -m sentinel.train.v81_smoke eval-repro
+```
+
+**C1/C2 cohorts** (CPU; only repositories with a recorded approval are fetched). The build replays the committed pool.
+
+```bash
+ESS_TOKENIZER_JSON=/path/to/tokenizer.json bash scripts/garden_v8_aws.sh v81-cohorts
+```

@@ -1,0 +1,1971 @@
+{
+ "a2": {
+  "max_families_per_repository": 12,
+  "order": "sha256('gv81-cohort-rank:' + candidate id), label-blind",
+  "per": "cohort and role"
+ },
+ "approvals_sha256": {
+  "approvals.yaml": "5943894b7ce06728da695ff51a07acc42602983cc98729c5d551f914c30a5d07",
+  "approvals_v81.yaml": "4797a832e56890801e2e7bde32ff56b8ac40adbe15dae93830821fdc1f639dc6"
+ },
+ "calibration": {
+  "by_cohort": {
+   "repo_disjoint": {
+    "cluster_sizes": [
+     1,
+     1
+    ],
+    "families": 2,
+    "languages": {
+     "go": 1,
+     "python": 1
+    },
+    "repositories": 2
+   },
+   "temporal": {
+    "cluster_sizes": [
+     6,
+     4,
+     2,
+     2,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "families": 20,
+    "languages": {
+     "go": 10,
+     "javascript": 4,
+     "python": 4,
+     "typescript": 2
+    },
+    "repositories": 10
+   }
+  },
+  "families": 22,
+  "items_by_condition": {
+   "A_isolated": 35,
+   "B_context": 55
+  },
+  "items_by_decision": {
+   "A_isolated:abstain": 11,
+   "A_isolated:finding": 12,
+   "A_isolated:no_finding": 12,
+   "B_context:abstain": 11,
+   "B_context:finding": 22,
+   "B_context:no_finding": 22
+  },
+  "manifest_sha256": "54416de1264d6123b72d32b94aaaa16166d58f155c094e1c2e475998ba754c87",
+  "quarantined": {
+   "records": 0
+  },
+  "verdicts": [
+   {
+    "candidate_id": "Go:GHSA-298f-872v-2rcx",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-2cvf-wqm6-wr9g",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-2grc-qr7q-6m36",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-3cc2-h3v6-rqpq",
+    "family_id": "gv81-co-3e5895f4885d739a",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-3vmp-whvv-5v9v",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-424h-xj87-m937",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-47w9-6r3f-938g",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-486v-q2wf-fp2r",
+    "family_id": "gv81-co-c21541a9a595d169",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-4g87-9x45-cx2h",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-4h7c-rcfg-mqmw",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-4mmr-2w8p-whcr",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-5fh7-7mw7-mmx5",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-5mr9-crcg-8wh2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-5q7h-w9jf-cx97",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-5qx9-9ffj-5r8f",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-635j-qv98-9275",
+    "family_id": "gv81-co-794ac8c1efd2862a",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-64f3-v33m-w89f",
+    "reason": "root_commit_without_parent",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-69j8-prx2-vx98",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-69mh-gvh4-8gp7",
+    "reason": "no_function_level_change_in_family_language",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-6j3h-rp73-6rvf",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-6wcg-mqvh-fcvg",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-72v2-v53v-4qmm",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-7cr3-38jm-6p45",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-7p2q-4xvg-vxc6",
+    "family_id": "gv81-co-702c7ced2636c6fb",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-7vw6-2xxx-fch6",
+    "reason": "decisive_change_outside_visible_input",
+    "stage": "build",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-887v-xh2x-47cm",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-8cfq-jgf7-8m27",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-8cg3-r6g9-fpg2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-8qq9-cqj8-82w4",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-8vf2-hxg5-crqh",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-9cqf-hhrq-7v45",
+    "reason": "no_function_level_change_in_family_language",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-9j25-mm2h-2f76",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-9p44-r552-4wp9",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-9p92-x77w-9fw2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-9qq5-422f-33c2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-c253-8hr4-r8v9",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-c9f5-j9c3-mhrg",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-cc8m-98fm-rc9g",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-f9h7-4mmq-vgcq",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-fmc8-p6q7-75cc",
+    "reason": "root_commit_without_parent",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-fr22-5377-f3p7",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-g24c-fx4v-xg9w",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-g435-phf9-7g5m",
+    "reason": "advisory_or_fix_already_has_a_family",
+    "stage": "dedup",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-g9g6-qhrc-p3qc",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-ghgh-57qv-h687",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-gj7r-p794-hhq5",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-h4r5-mxv5-8mjc",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-h4rr-f37j-4hh7",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-h564-6gc2-fcc6",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-h69g-9hx6-f3v4",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-hcvx-6gpv-2x44",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-hg5r-vq93-9fv6",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-hgrp-fgm8-56g8",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-hjqh-j6rj-gh8q",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-hq2p-f2vj-v3cm",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-jm57-r6vj-mwg9",
+    "reason": "root_commit_without_parent",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-jpf8-86f3-wp38",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-jx93-pf6x-874r",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-m5ch-ppfx-xv3v",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-m78r-2x6w-qqjp",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-mf7q-r4rv-jv94",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-mfrj-v65r-979c",
+    "reason": "decisive_change_outside_visible_input",
+    "stage": "build",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-mx8m-v8qm-xwr8",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-p74g-f95m-7fx7",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-ph22-fw5m-w2q9",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-phg3-3g28-wq9v",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-pjff-c2wc-f6jm",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-pm3w-vxp9-ccwc",
+    "family_id": "gv81-co-5368a79e664f71f0",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-pp88-jhwj-5qh5",
+    "family_id": "gv81-co-2b1a682e97dcdc7b",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-q2vg-7qgx-x5fc",
+    "family_id": "gv81-co-1cf8268458ddf206",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-q4xm-p75h-h9p3",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-q66g-q98c-q454",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-q6hh-gp44-4hcm",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-q8p2-2hwc-jw64",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-q8r2-h7c5-29vp",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-qvq9-hq6p-v378",
+    "family_id": "gv81-co-4c5e2b894fb9b881",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-qx3f-6vq3-8j8m",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-r4mx-2gr2-8277",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-r67m-mf7v-qp7j",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-r6qj-894f-5hr2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-r93j-3mmp-px57",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-rc56-rj3f-xggf",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-rhvr-6w8c-6v7w",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-rm8c-2cv8-jwf6",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-rp4v-qc77-phm4",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-rr2c-p22p-6r9r",
+    "reason": "no_function_level_change_in_family_language",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-v549-xx3c-6pc8",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-vc6p-m6vx-6cwq",
+    "family_id": "gv81-co-4514aa496b567a06",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-vq9p-w6wv-cr25",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-vx8h-4prv-g744",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-w5pg-649r-p6gg",
+    "reason": "decisive_change_outside_visible_input",
+    "stage": "build",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-w6x2-f5m4-xw82",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-wvgv-4fc3-2rcp",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-wvw2-3jh4-4c39",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-x3r8-2hmh-89f5",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "Go:GHSA-x8gv-g2g3-65fj",
+    "family_id": "gv81-co-42ff0a29a3394628",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-xp3q-r38w-vgqm",
+    "family_id": "gv81-co-0324315950383a29",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "Go:GHSA-xpg8-8xpv-948p",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-22mg-8gw7-636x",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-26p8-2jq9-3vq9",
+    "reason": "no_function_level_change_in_family_language",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-27h8-gf7j-v5hc",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-2hjf-7455-w946",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-2vj2-hwgx-6f23",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-3h95-x772-4765",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-3jp2-3mrg-2vxc",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-3xjw-9qpc-53mh",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-442q-2j6p-642g",
+    "family_id": "gv81-co-b537d432eefddd0d",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-48jh-3gj7-fg8v",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-4fh7-7jx4-8f6c",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-4v7v-gqf9-ww2g",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-53pg-5qp8-mhvr",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-563f-2439-rmq4",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-5jjj-9xc3-rm56",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-5qjq-93h5-hrgp",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-5qxg-3g64-7g62",
+    "reason": "approved_license_file_differs_at_used_revision",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-6499-jgj4-2wpf",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-654x-cwwv-5j9c",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-6655-6qjp-jx7x",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-6f4g-xm8v-pgv6",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-6w4m-2xhg-2658",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-6w8c-6jrg-qwj2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-6xhv-rxhv-pwm4",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-74h3-cxq7-vc5q",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-7972-pg2x-xr59",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-7fqg-chmv-c89g",
+    "reason": "approved_license_file_differs_at_used_revision",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-7hp6-4w63-5g45",
+    "reason": "decisive_change_outside_visible_input",
+    "stage": "build",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-7mxv-7h3q-9324",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-89vp-jrxv-24w8",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-8cgq-x343-p74c",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-8f95-v3jq-cj86",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-8q8v-28rm-qw4w",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-8wr5-jm2h-8r4f",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-9f4f-jv96-8766",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-9fpx-fr6j-2vh6",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-c59x-vh6j-3w8v",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-cc5r-64rf-75hg",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-cm35-v4vp-5xvx",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-cx2x-xp53-fq3w",
+    "reason": "approved_license_file_differs_at_used_revision",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-cx9c-3cc5-gg94",
+    "reason": "root_commit_without_parent",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-f2g6-542v-9j58",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-f42p-wjw5-97qh",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-f5mx-f697-fcp9",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-f858-585q-v7xp",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-f8rf-rcrx-h6r9",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-fmp2-7mgr-gp5h",
+    "reason": "approved_license_file_differs_at_used_revision",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-fr3h-cpq2-9496",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-fv38-chg5-6pg2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-g58v-j9g9-5gfg",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-gcwf-c25f-p9rv",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-gfm2-xm6c-37qc",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-gfv3-m769-5xm3",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-gh7p-78x6-jw6m",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-gm9r-hvc9-96gv",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-h359-45mw-f872",
+    "family_id": "gv81-co-687bc58222e3ca4f",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-h667-4jj2-cgv4",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-hh7f-fmp2-c679",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-hxh5-gp44-rc6p",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-j7qq-vr8c-xvw3",
+    "family_id": "gv81-co-45b9c699a67428fd",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-jv6m-48w5-5rpr",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-jw39-3688-r4rx",
+    "family_id": "gv81-co-84d9884d6871a0a7",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-m6fh-58r7-x697",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-m982-7q3h-r784",
+    "reason": "source_unavailable",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-mrw7-hf4f-83pf",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-p2mm-64f6-gmpp",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-p34x-fmph-9fjx",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-p4wg-p73j-c528",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-pcm8-fqjx-rvx8",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-ph72-cqr5-qpp7",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-pj7p-238h-76pv",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-pppj-hq3g-57pj",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-ppqv-h89f-6q9p",
+    "family_id": "gv81-co-b49005dee1a4396a",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-q5j8-xrw5-8mhf",
+    "reason": "approved_license_file_differs_at_used_revision",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-q7gf-2v9f-xq2p",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-q87h-c5m7-659j",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-q8gq-377p-jq3r",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-qh4c-xf7m-gxfc",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-r2qv-x3rg-p49m",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-rffm-9q57-q649",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-rrh3-cwwj-g5mg",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-v2w2-w228-c444",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-v72p-9mx4-gh3c",
+    "reason": "approved_license_file_differs_at_used_revision",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-v82g-2437-67m2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-vcph-37mh-fqrh",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-vg99-gr89-qhw9",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-vjc4-5qp5-m44j",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-vpgh-g3jg-ggx9",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-vr3p-gg26-45v9",
+    "reason": "source_unavailable",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-vw27-fwjf-5qxm",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-w7wg-6q7v-44f2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-whvh-wf3x-g77j",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-wjwr-xfp9-r66p",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-x3m8-f7g5-qhm7",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-x8q7-6c7m-52gw",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-x9x8-xcv7-5x5g",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-xfcv-m889-fmqg",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "PyPI:GHSA-xj96-63gp-2gmr",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-25qc-m4pw-2w8r",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-25v4-hrwm-qj9f",
+    "family_id": "gv81-co-19e8f14fb4f19b5c",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "npm:GHSA-2756-j7rr-9464",
+    "reason": "fix_committed_before_cutoff",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-2cjj-h43h-m6xj",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-2m57-xxmh-v696",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-2vj2-hwgx-6f23",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-34rq-ghfm-r98r",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-382c-vx95-w3p5",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-3924-r96c-gp9w",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-3mgh-93r5-r7jf",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-3p64-6gvh-82v5",
+    "reason": "no_function_level_change_in_family_language",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-447x-qqwf-m7xq",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-4cwx-7wf7-3272",
+    "reason": "no_function_level_change_in_family_language",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-4p8p-pjpq-2w7h",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-4pf9-5fpx-xmr6",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-55hx-c926-fr95",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-5f94-x226-ccpm",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-5gc8-frw3-3vqm",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-5m22-7pfq-vp65",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-5r4m-2pw8-7gvw",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-6972-9mcm-vhwj",
+    "family_id": "gv81-co-babf0b134836a7ca",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "npm:GHSA-6fxm-h49m-4fg3",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-6jpm-p5cq-9q44",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-77w5-j825-v4qm",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-78g8-vm3p-97c6",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-7jvc-9xq8-frff",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-7qx7-33qx-rqx2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-7w99-5wm4-3g79",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-8332-j7wj-wjw4",
+    "family_id": "gv81-co-bc48342fb97a3d07",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "npm:GHSA-88q3-gch3-5396",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-89mh-mm8c-mv7f",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-8g98-m4j9-qww5",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-92hr-gmr6-h8cp",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-9534-h433-2rjf",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-95p4-vv4g-jxxm",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-96x6-fvhx-49hg",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-98v3-7xjr-fg83",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-9g7p-m758-rp72",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-c4cf-2hgv-2qv6",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-c4hm-4h84-2cf3",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-cjhf-76h2-4hwg",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-cm35-v4vp-5xvx",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-cv27-6wvh-8x7j",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-cwc9-cp4j-mcvv",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-f42p-ffpq-jh5c",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-f8gf-w286-fmq2",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-ffhw-4r4q-5cwv",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-fxg7-897c-57mp",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-g7fw-3gjp-g5hf",
+    "reason": "decisive_change_outside_visible_input",
+    "stage": "build",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-gg4r-jv3p-qx3c",
+    "family_id": "gv81-co-0d9027f6912d3f17",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "npm:GHSA-h46v-rmh6-fq4f",
+    "reason": "no_function_level_change_in_family_language",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-h8wf-g76c-wjwg",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-hf59-9xwc-2g4p",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-hqgx-p3r3-2cfg",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-hrxw-jjj6-2g2j",
+    "reason": "decisive_change_outside_visible_input",
+    "stage": "build",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-jmj2-9c5q-vw73",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-m5w8-4gq2-6f8x",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-m63f-xhvm-6mv5",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-mhqm-9wj8-w7r4",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-mjj8-rxh9-q8f5",
+    "family_id": "gv81-co-f3f48160d9f850e3",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "npm:GHSA-mjrq-cffv-q4qc",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-mp2f-45pm-3cg9",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-mp7h-j8pr-w35w",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-mwwr-p57h-56pf",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-mx6p-3fg7-v6pj",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-p96f-8xj2-g85p",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-q333-f498-w2x7",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-q3fm-4wcw-g57x",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-q53c-4prm-w95q",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-q8hw-4fvp-9rwv",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-qfx6-q44v-9qqw",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-qhwx-74w5-xhxq",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-qmw3-745m-w99g",
+    "reason": "owner_blocked_repository",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-qv2w-fc3h-pm27",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-qvr7-q37g-v896",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-qwwm-vrm9-4mw8",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-qxg6-89mg-rqv8",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-qxr8-q827-836c",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-r32g-3hfv-h4jj",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-r9pm-gxmw-wv6p",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-rcmh-qjqh-p98v",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-rgjp-p5j7-w36x",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-rhh4-g77r-r9qj",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-rhr8-3pm8-cq29",
+    "reason": "no_function_level_change_in_family_language",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-rp36-8xq3-r6c4",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-rqgm-cfrp-4hx8",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-rqx4-3f6q-3x2v",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-rvfr-cqwq-rc4j",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-v56q-mh7h-f735",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-vc7v-qv4w-wrv8",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-vcc3-ghjq-m6fr",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-vcvr-r3jv-pc5j",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-vmgj-9cwm-cf3h",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-vmxh-77cw-65j7",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-vvgp-ww4w-46vf",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-vx52-2968-3vc6",
+    "reason": "no_function_level_change_in_family_language",
+    "stage": "acquire_or_localize",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-w284-33mx-6g9v",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-w2rr-34g9-rvrj",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-wc4h-jrwv-c2rx",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-wx4j-mvgx-mqwp",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-x34j-47hf-4xg7",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-x8j4-g9rr-8j87",
+    "family_id": "gv81-co-6de3033d5bdd6fe1",
+    "status": "accepted"
+   },
+   {
+    "candidate_id": "npm:GHSA-xhgj-x4mj-6c93",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-xvm9-4w4p-2x45",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   },
+   {
+    "candidate_id": "npm:GHSA-xxrh-5hgg-gj4h",
+    "reason": "repository_not_owner_approved",
+    "stage": "rights",
+    "status": "rejected"
+   }
+  ]
+ },
+ "confirmation": {
+  "by_cohort": {
+   "repo_disjoint": {
+    "cluster_sizes": [
+     1,
+     1
+    ],
+    "families": 2,
+    "languages": {
+     "javascript": 1,
+     "python": 1
+    },
+    "repositories": 2
+   },
+   "temporal": {
+    "cluster_sizes": [
+     11,
+     6,
+     6,
+     6,
+     3,
+     3,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "families": 60,
+    "languages": {
+     "go": 24,
+     "javascript": 10,
+     "python": 17,
+     "typescript": 9
+    },
+    "repositories": 24
+   }
+  },
+  "commitment_sha256": "7f6dc0536f6187cd2755666a83f4e4d63ee6b6f4b81786b9fb92e78e34257b0e",
+  "families": 62,
+  "items_by_condition": {
+   "A_isolated": 119,
+   "B_context": 157
+  },
+  "items_by_decision": {
+   "A_isolated:abstain": 33,
+   "A_isolated:finding": 43,
+   "A_isolated:no_finding": 43,
+   "B_context:abstain": 33,
+   "B_context:finding": 62,
+   "B_context:no_finding": 62
+  },
+  "quarantined": {
+   "records": 0
+  }
+ },
+ "pool_sha256": "c8d23c597e372cee548d1c8d3d0d248bd7a422527705e4fc38f18ad728f24006",
+ "seal_sha256": "a9298c388da761c6be35f51a9952882a535e42ffb800e7d7825dbe95971f6ea0",
+ "stages": {
+  "repo_disjoint": {
+   "calibration": {
+    "accepted": 2,
+    "pool": 87,
+    "rights:repository_not_owner_approved": 85
+   },
+   "confirmation": {
+    "accepted": 2,
+    "acquire_or_localize:no_function_level_change_in_family_language": 2,
+    "build:corrected_target_exceeds_150_lines": 1,
+    "build:decisive_change_outside_visible_input": 3,
+    "pool": 176,
+    "rights:approved_license_file_differs_at_used_revision": 2,
+    "rights:repository_not_owner_approved": 166
+   }
+  },
+  "temporal": {
+   "calibration": {
+    "accepted": 20,
+    "acquire_or_localize:fix_committed_before_cutoff": 18,
+    "acquire_or_localize:no_function_level_change_in_family_language": 9,
+    "acquire_or_localize:root_commit_without_parent": 4,
+    "acquire_or_localize:source_unavailable": 2,
+    "build:decisive_change_outside_visible_input": 6,
+    "dedup:advisory_or_fix_already_has_a_family": 1,
+    "pool": 214,
+    "rights:approved_license_file_differs_at_used_revision": 6,
+    "rights:owner_blocked_repository": 12,
+    "rights:repository_not_owner_approved": 136
+   },
+   "confirmation": {
+    "accepted": 60,
+    "acquire_or_localize:fix_committed_before_cutoff": 41,
+    "acquire_or_localize:no_function_level_change_in_family_language": 11,
+    "acquire_or_localize:root_commit_without_parent": 12,
+    "acquire_or_localize:source_unavailable": 3,
+    "build:corrected_target_exceeds_150_lines": 3,
+    "build:decisive_change_outside_visible_input": 22,
+    "dedup:advisory_or_fix_already_has_a_family": 3,
+    "pool": 529,
+    "rights:approved_license_file_differs_at_used_revision": 20,
+    "rights:owner_blocked_repository": 47,
+    "rights:repository_not_owner_approved": 307
+   }
+  }
+ },
+ "version": "garden-v81-cohort-build-1"
+}

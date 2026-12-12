@@ -748,9 +748,15 @@ def train(
 
         from sentinel.train.config import GARDEN_V81_CONFIGS
 
-        approval = "GARDEN_V81_TRAIN_APPROVED" if config.data.garden_v8["arm"] in GARDEN_V81_CONFIGS else "GARDEN_V8_TRAIN_APPROVED"
+        from sentinel.train import v81_smoke
+
+        smoke = bool(data is not None and (data.garden_v8 or {}).get("smoke"))
+        approval = (v81_smoke.APPROVAL if smoke else "GARDEN_V81_TRAIN_APPROVED"
+                    if config.data.garden_v8["arm"] in GARDEN_V81_CONFIGS else "GARDEN_V8_TRAIN_APPROVED")
         if os.environ.get(approval) != "1":
             raise ValueError(f"Garden v8/v8.1 training requires separate owner GPU approval ({approval}=1)")
+        if smoke != v81_smoke.is_smoke_dir(config.output_dir):  # scratch runs and real arms never share a directory
+            raise ValueError("a smoke binding trains only under runs/garden_v81/smoke/, and a real arm never there")
         if (data is None or data.garden_v8 is None or data.garden_v8.get("arm") != config.data.garden_v8["arm"]
                 or not data.readiness_sha256 or not data.encoding_digests):
             raise ValueError("Garden v8 training requires the bound export arm (sentinel.train.garden_v8.load_arm)")

@@ -234,11 +234,28 @@ def check_cuda_kernels() -> dict[str, Any]:
 
 
 def check_cohorts() -> dict[str, Any]:
-    built = PROJECT_ROOT / "data" / "garden" / "v81" / "cohorts" / "built.json"
-    if not built.is_file():
-        return _result("warn", "C1/C2 cohorts are sealed but not yet built: G2 evaluation cannot start", critical=False)
-    doc = json.loads(built.read_text())
-    return _result("ok" if doc.get("confirmation_families", 0) >= 280 else "warn", doc, critical=False)
+    """The C1/C2 build (label-free counts) against the pre-registered minimum; informative for non-D1 work."""
+    from sentinel.garden.v81 import cohort_build, cohorts
+
+    if not cohort_build.BUILD.is_file():
+        return _result("warn", "C1/C2 cohorts are sealed but not built: G2 cannot start", critical=False)
+    doc = json.loads(cohort_build.BUILD.read_text())
+    families = doc["confirmation"]["families"]
+    detail = {"confirmation_families": families, "calibration_families": doc["calibration"]["families"],
+              "minimum": cohorts.MIN_CONFIRMATION_FAMILIES}
+    return _result("ok" if families >= cohorts.MIN_CONFIRMATION_FAMILIES else "warn", detail, critical=False)
+
+
+def check_study_plan(arm: str) -> dict[str, Any]:
+    """D1 arms train only under the frozen study plan bound to their configuration, export and cohort build."""
+    from sentinel.garden.v81 import cohorts
+
+    if arm not in cohorts.D1_ARMS:
+        return _result("ok", "not a D1 arm: exploratory, outside the confirmation study plan", critical=False)
+    try:
+        return _result("ok", cohorts.require_frozen_plan(arm))
+    except SystemExit as exc:
+        return _result("fail", str(exc))
 
 
 def freeze_reference() -> dict[str, Any]:
@@ -258,7 +275,8 @@ def run(arms: list[str], gpu: bool = False) -> dict[str, Any]:
                                                        "ram": check_ram, "packages": check_packages, "cohorts": check_cohorts}
     for arm in arms:
         for name, fn in (("config", check_config), ("export", check_export), ("foundation", check_foundation),
-                         ("plan", check_plan), ("resume", check_resume), ("budget", check_budget)):
+                         ("plan", check_plan), ("study_plan", check_study_plan), ("resume", check_resume),
+                         ("budget", check_budget)):
             checks[f"{arm}:{name}"] = (lambda fn=fn, arm=arm: fn(arm))
     if gpu:
         checks["gpu"] = check_gpu

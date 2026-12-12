@@ -157,7 +157,7 @@ The first run's measured yields stay in `data/garden/v81/intake/run1_uncapped/`.
 | Rights: license file differs at the used revision | 10 |
 | Near duplicate of an existing family | 5 |
 | Repository family cap | 7 |
-| **Accepted** | **61** (Tier B 25, Tier C 36; no Tier A: Docker unavailable here) |
+| **Accepted** | **61** (Tier B 25, Tier C 36; no Tier A: the intake never executes tests. Correction 2026-12-12: Docker *is* available in this container, so the earlier remark "Docker unavailable" was wrong; see § 3d) |
 
 **Yield.** 61/143 processed = 43 %. Without the cap, about 60 % of the localized candidates are accepted.
 
@@ -267,6 +267,37 @@ Estimates use the Q1 runtime basis at 1.861 USD/h; they are not measurements.
 
 **Open defect.** The 16 abbreviated commit SHAs could be resolved to full SHAs through the GitHub API and recorded in the candidate list. That is a new intake version; it is not done.
 
+## 3d. Tier A and execution-verified negatives for the new Beta-2 families (measured, 2026-12-12)
+
+`python -m sentinel.garden.v81.tier_a run` ran the reviewed v8 regression verifier (`sentinel.garden.v8.regress`) on all 166 families new in v8.1. Isolation is unchanged from v8:
+- tests run in disposable containers without network, with all capabilities dropped, user-namespace remapping and CPU, memory, PID and file-size limits;
+- dependencies are fetched on the host without running repository code (`go mod download`, `npm --ignore-scripts`, binary wheels only).
+
+| Ecosystem | Families | Verified (Tier A) | No regression test in the fix | Incomplete | Disputed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Go | 76 | **14** | 38 | 22 | 2 |
+| npm | 36 | **2** | 5 | 28 | 1 |
+| PyPI | 54 | 0 | 21 | 31 | 2 |
+| **Total** | **166** | **16** (9.6 %) | 64 | 81 | 5 |
+
+**Verified.** 16 families: a test the fix added fails on the vulnerable tree and passes after the original fix. Their corrected twins are therefore 16 **execution-verified negatives** for their properties. The yield matches v8's verifier history (Go 23 %, npm 9 %, PyPI 3 %).
+
+**Incomplete.** 81 families, chiefly:
+- environment failures (27);
+- unsupported test runners (14);
+- wheel downloads without a binary wheel (13);
+- vulnerable-side failures that are not test-level (11);
+- dependency installs (10).
+
+None is promoted.
+
+**Use.** Evidence only; the frozen Beta-2 export is not rebuilt. Both v8.1 recipes (control, grounded) train detection records with weight 1.0 and minimal or grounded targets that do not read the tier. Folding the outcomes in would change metadata, not one training token. It is a new export version and belongs to D3. Outcomes: `data/garden/v81/tier_a.json` (identifiers, statuses and reasons; test output stays under runs/).
+
+**Scale.** Independently verified negatives grow with Tier-A families: +16 here, against 10 from about 160,000 statically mined functions. Further feasible levers, none of which weakens quality or licensing:
+- a host with Python wheels for source-only packages (13 incomplete);
+- npm projects with their own test runners (14 incomplete);
+- the 16 abbreviated commit SHAs of § 3c.
+
 ## 4. Achievable data size (B1)
 
 OSV snapshots of 2026-12-09 (Go, npm, PyPI): 20,482 advisories, 11,688 with a GitHub fix commit and a CWE. Of these, 9,155 were already Garden or ESS candidates (`data/garden/v81/cohorts/pools.json`).
@@ -304,7 +335,54 @@ OSV snapshots of 2026-12-09 (Go, npm, PyPI): 20,482 advisories, 11,688 with a Gi
 - Both cohorts lie in buckets the frozen split policy never admits to training.
 - C2 shares repositories with training and is always reported separately.
 
-**Not built yet.** Building C1/C2 items (acquire both trees, localize, verify, render A/B) reuses the label-blind Garden v8 factory on new candidates. It needs the Garden discovery step for these OSV records (G0). Families failing the frozen build gate drop out for every arm alike.
+**Built (2026-12-12, `python -m sentinel.garden.v81.cohort_build build`; amendment A2 in force).**
+
+The builder:
+- records the pool of both roles unmarked (`cohorts/pool.json`, 1,006 advisories);
+- fetches only repositories with a recorded owner approval;
+- applies the intake's acquisition with the cohort date rule;
+- runs the frozen v8 builder;
+- excludes near duplicates of every training family, of the development cohorts and of each other;
+- keeps at most 12 families per repository, cohort and role (A2).
+
+Calibration is materialized. Confirmation is counted and committed by SHA-256 only, never written (`cohorts/build.json`).
+
+| | C1 calibration | C1 confirmation | C2 calibration | C2 confirmation |
+| --- | ---: | ---: | ---: | ---: |
+| Pool advisories | 87 | 176 | 214 | 529 |
+| No owner approval for the repository (never fetched) | 85 | 166 | 136 | 307 |
+| Owner-blocked repository | 0 | 0 | 12 | 47 |
+| Fix committed before the cutoff (C2 temporal rule) | – | – | 18 | 41 |
+| **Built families** | **2** | **2** | **20** | **60** (24 repositories, largest 11) |
+
+The remaining rejections are build gates, license-file changes and deduplication; details are in `build.json` `stages`. The overall yield of processed candidates is 37 %. It is lower than the training intake's, mainly through the C2 temporal rule.
+
+**Audit finding.** Three GHSA advisories appear in the pool under two ecosystems (PyPI and npm), with different partition roles. The builder's one-family-per-advisory rule keeps exactly one family, so no advisory appears in both roles.
+
+**Power** (`cohorts power-d1` → `cohorts/power_d1.json`). The basis is the SE of the six v8 contrasts, with the design effect computed from the actual repository cluster sizes.
+
+| Confirmation cohort | Families | Repositories | MDE (ICC 0) | MDE (ICC 0.1) | Families needed for +0.03 (ICC 0.1) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Built now (approved repositories) | 62 | 26 | 0.080 | 0.093 | 598 |
+| Projected: plus the clean repositories of the cohort package | ~122 | ~70 | 0.057 | 0.064 | ~550 |
+| Projected: plus clean and copyleft | ~130 | ~75 | 0.055 | 0.062 | ~550 |
+| Projected: every repository with a license file | ~170 | ~86 | 0.048 | 0.056 | ~580 |
+
+The projections apply the measured 37 % yield and the A2 cap. They are calibrated by the first row: the projection for today's approvals is 59, and 62 were built.
+
+**Consequence.** The G2 precondition of at least 300 confirmation families is not reachable with the sealed pools under any rights decision. The pre-registered +0.03 needs about 550–600 families under realistic clustering. The study plan is therefore not frozen. The options are in docs/HANDOFF_V2_11.md.
+
+**Rights for the cohorts.** `data/garden/v81/rights/COHORT_REVIEW_PACKAGE.md` covers 247 undecided repositories with 694 advisories:
+
+| Flag | Repositories | Advisories |
+| --- | ---: | ---: |
+| Clean | 186 | 378 |
+| Copyleft | 28 | 151 |
+| License file differs between fix commits | 15 | 185 |
+| Unrecognized license | 12 | 41 |
+| No license file | 10 | 42 |
+
+A decision is recorded as `approved_for_evaluation` (`rights approve-cohorts`), which never admits training.
 
 ## 6. Open items and self-review
 

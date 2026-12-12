@@ -8,6 +8,32 @@ Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off re
 
 ## Completed
 
+### Garden v8.1 training readiness: cohorts, A2, smoke mode, Tier A (2026-12-12, CPU only, nothing trained)
+
+`docs/GARDEN_V81_DATASET.md` §§ 3d and 5, `docs/GARDEN_V81_ENGINEERING.md`; owner documents `docs/MASTERPLAN_V2_11.md`,
+`docs/ERGEBNISBERICHT_V1_8.md`, `docs/HANDOFF_V2_11.md`.
+- **A2 in force** (owner approval): at most 12 families per repository, cohort and role; the primary D1 interval is the repository-cluster bootstrap.
+- **C1/C2 builder:**
+  - rights before any fetch: a recorded approval, or the new evaluation-only approval, which never admits training;
+  - the A2 cap;
+  - deduplication against training, development and each other;
+  - calibration materialized; confirmation counted and committed by SHA-256 only;
+  - materialization only through `unseal`, on an identical rebuild.
+- **Built on the approved subset:** 62 confirmation and 22 calibration families.
+- **Power:**
+  - MDE 0.080 (ICC 0) and 0.093 (ICC 0.1);
+  - even with every licensed cohort repository approved, about 170 families (MDE about 0.05).
+  - H1 is declared underpowered, and the **study plan is not frozen**.
+- **Cohort rights package:** 247 undecided repositories, 694 advisories; no decision recorded.
+- **Smoke mode:**
+  - 2-step scratch training per foundation, with its own approval, directory and binding;
+  - a SIGKILL and resume comparison, the dtype record, and an evaluation reproduction.
+- **Evaluation entry:**
+  - `--cases c_calibration / c_confirmation`; confirmation only for the frozen plan's arms;
+  - `report --cases d1`.
+- **D1 arms** train only under a frozen plan bound to their configuration, export and cohort build.
+- **Tier A:** the sandboxed verifier ran on the 166 new families. 16 are verified (Go 14, npm 2), which gives 16 execution-verified negatives. The export is unchanged.
+
 ### Garden v8.1 Beta-2: second wave (2026-12-11, CPU only, nothing trained)
 
 `docs/GARDEN_V81_DATASET.md` § 3c; decision in `docs/TRAINING_AUTHORIZATION.md` (2026-12-11, later).

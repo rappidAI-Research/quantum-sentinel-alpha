@@ -163,6 +163,69 @@ def load_labels() -> dict[str, dict[str, Any]]:
 
 
 # --------------------------------------------------------------------------------------------
+# Garden v8.1 cohorts C1/C2 (sentinel.garden.v81.cohort_build): calibration and, after unsealing, confirmation
+# --------------------------------------------------------------------------------------------
+COHORT_CASES = {"c_calibration": "calibration", "c_confirmation": "confirmation"}
+CASES = ("v8_validation", "ess", "ess_cd") + tuple(COHORT_CASES)
+D1_REFERENCE = ("qwen_v8_control", "v81_d1_qwen_v8_control_s2")      # v8 data, seeds 1234 and 2
+D1_TREATMENT = ("v81_d1_qwen_v81_control_s1234", "v81_d1_qwen_v81_control_s2")  # v8.1 data, seeds 1234 and 2
+
+
+def cohort_manifest(role: str) -> Path:
+    from sentinel.garden.v81 import cohort_build as cb
+
+    return cb.CALIBRATION_MANIFEST if role == "calibration" else cb.RUNS / "confirmation" / "manifest.json"
+
+
+def load_cohort_inputs(role: str, condition: str) -> list[dict[str, Any]]:
+    """Cohort items, verified against their manifest; confirmation items also against the committed commitment."""
+    from sentinel.garden.v81 import cohort_build as cb
+
+    path = cohort_manifest(role)
+    if not path.is_file():
+        raise SystemExit(f"the {role} cohort is not materialized ({path})"
+                         + ("; it exists only after `cohort_build materialize-confirmation`" if role == "confirmation" else ""))
+    manifest = json.loads(path.read_text())
+    rows = [json.loads(l) for l in (cb.RUNS / role / "inputs" / f"{condition}.jsonl").read_text().splitlines() if l.strip()]
+    got = {r["item_id"]: hashlib.sha256(cb.canonical(r).encode()).hexdigest() for r in rows}
+    if got != manifest["conditions"][condition]:
+        raise ValueError(f"{role} cohort inputs ({condition}) differ from their manifest")
+    if role == "confirmation":
+        from sentinel.garden.v81 import cohorts
+
+        plan = json.loads(cohorts.STUDY_PLAN.read_text()) if cohorts.STUDY_PLAN.is_file() else {}
+        if plan.get("cohort_build_sha256") != hashlib.sha256(cb.BUILD.read_bytes()).hexdigest():
+            raise ValueError("the committed cohort build is not the one the frozen study plan binds")
+        labels = list(load_cohort_labels(role).values())
+        items = {c: [json.loads(l) for l in (cb.RUNS / role / "inputs" / f"{c}.jsonl").read_text().splitlines() if l.strip()]
+                 for c in cb.CONDITIONS}
+        if cb.commitment(items, labels) != json.loads(cb.BUILD.read_text())["confirmation"]["commitment_sha256"]:
+            raise ValueError("the confirmation items differ from the committed commitment")
+    return rows
+
+
+def load_cohort_labels(role: str) -> dict[str, dict[str, Any]]:
+    from sentinel.garden.v81 import cohort_build as cb
+
+    path = cb.RUNS / role / "labels.jsonl"
+    if hashlib.sha256(path.read_bytes()).hexdigest() != json.loads(cohort_manifest(role).read_text())["labels_sha256"]:
+        raise ValueError(f"{role} cohort labels differ from their manifest")
+    return {r["item_id"]: r for r in (json.loads(l) for l in path.read_text().splitlines() if l.strip())}
+
+
+def confirmation_arms() -> set[str]:
+    """Only the arms of the frozen study plan (final and Step 200) and the completed v8 reference are ever scored on
+    the confirmation cohort: it answers the pre-registered decision once, never another question."""
+    from sentinel.garden.v81 import cohorts
+
+    if not cohorts.STUDY_PLAN.is_file():
+        raise SystemExit("no frozen study plan: the confirmation cohort is not evaluable")
+    plan = json.loads(cohorts.STUDY_PLAN.read_text())
+    names = {a["name"] for a in plan["arms"]}
+    return {"qwen_v8_control", "qwen_v8_control_step200"} | {f"v81_{n}" for n in names} | {f"v81_{n}_step200" for n in names}
+
+
+# --------------------------------------------------------------------------------------------
 # Checkpoints and backends
 # --------------------------------------------------------------------------------------------
 def checkpoint(arm: str, step: int | str) -> tuple[Path, dict[str, Any]]:
@@ -236,6 +299,13 @@ def run(arm: str, cases: str = "v8_validation", log=print) -> Path:
             return ess1.run_arm(arm, CD_CONDITIONS, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ALL_ARMS)
         # conditions A and B only: v8 trains neither the facts condition (C) nor the oracle diagnostic (D)
         return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ALL_ARMS)
+    if cases in COHORT_CASES:
+        role = COHORT_CASES[cases]
+        if role == "confirmation" and arm not in confirmation_arms():
+            raise SystemExit(f"{arm} is not an arm of the frozen study plan; the confirmation cohort is not for it")
+        load_cohort_inputs(role, CONDITIONS[0])  # fail before loading any model
+        return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / cases, loader=lambda c: load_cohort_inputs(role, c),
+                            manifest=cohort_manifest(role), backend_factory=backend, arms=ALL_ARMS)
     return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "v8_validation", loader=load_inputs,
                         manifest=MANIFEST, backend_factory=backend, arms=ALL_ARMS)
 
@@ -259,6 +329,10 @@ def report(cases: str = "v8_validation") -> dict[str, Any]:
     if cases in ("ess", "ess_cd"):
         labels, conditions = ess1.load_labels(), CONDITIONS + (CD_CONDITIONS if cases == "ess_cd" else ())
         loader = lambda c: ess1.load_inputs(c)  # noqa: E731
+    elif cases in COHORT_CASES:
+        role = COHORT_CASES[cases]
+        labels, conditions = load_cohort_labels(role), CONDITIONS
+        loader = lambda c: load_cohort_inputs(role, c)  # noqa: E731
     else:
         labels, conditions, loader = load_labels(), CONDITIONS, load_inputs
     visible = {c: {i["item_id"]: i["code"] + "\n" + (i["context"] or "") for i in loader(c)} for c in conditions}
@@ -290,6 +364,65 @@ def report(cases: str = "v8_validation") -> dict[str, Any]:
                 result["comparisons"].setdefault(f"{candidate} - {reference}", {})[condition] = [
                     ess1.contrast(both, reference, candidate, metric) for metric in METRICS]
     return result
+
+
+def cohort_rows(cases: str, arm: str, condition: str) -> list[dict[str, Any]] | None:
+    """Scored rows of one arm on a cohort condition (complete or None), in the v8.1 scoring contract's format."""
+    role = COHORT_CASES[cases]
+    labels = load_cohort_labels(role)
+    visible = {i["item_id"] for i in load_cohort_inputs(role, condition)}
+    rows = _rows(ROOT / cases / arm, condition, labels, visible)
+    if rows is None:
+        return None
+    return [{"family": labels[r["item_id"]]["family_id"], "expected": labels[r["item_id"]]["decision"],
+             "logprob": r["logprob"], "cohort": labels[r["item_id"]]["cohort"],
+             "repository": labels[r["item_id"]]["repository_key"]} for r in rows]
+
+
+def d1_report(condition: str = "B_context", *, reps: int = 2000, rows_of=cohort_rows) -> dict[str, Any]:
+    """The pre-registered D1 analysis (pre-registration § 5 with amendment A2):
+
+    - primary: cross-pair AUC on the pooled confirmation cohort, stratified by cohort; estimate = mean of the two
+      v8.1-data seeds minus mean of the two v8-data seeds; 95 % interval from the paired **repository**-cluster
+      bootstrap (A2), the family-cluster interval reported beside it;
+    - success: estimate >= 0.03, the repository-cluster interval excludes 0, and both per-seed contrasts positive;
+    - secondary: recall and observed FPR at each arm's frozen calibration threshold (FPR 0.10), same estimator.
+    """
+    from sentinel.eval import v81_metrics as m
+
+    arms = D1_REFERENCE + D1_TREATMENT
+    confirmation = {a: rows_of("c_confirmation", a, condition) for a in arms}
+    calibration = {a: rows_of("c_calibration", a, condition) for a in arms}
+    missing = sorted(a for a in arms if confirmation[a] is None or calibration[a] is None)
+    if missing:
+        return {"status": "incomplete", "missing": missing}
+    every = [r for rows in confirmation.values() for r in rows]
+    strata = {m.origin(r["family"]): r["cohort"] for r in every}
+    clusters = {m.origin(r["family"]): f"{r['cohort']}:{r['repository']}" for r in every}
+
+    def combine(v: dict[str, float]) -> float:
+        return (v[D1_TREATMENT[0]] + v[D1_TREATMENT[1]]) / 2 - (v[D1_REFERENCE[0]] + v[D1_REFERENCE[1]]) / 2
+    common = dict(reps=reps, strata=strata)
+    primary = m.paired_bootstrap(confirmation, combine, m.cross_pair_auc, clusters=clusters, **common)
+    family = m.paired_bootstrap(confirmation, combine, m.cross_pair_auc, **common)
+    per_seed = {f"seed {s}": m.cross_pair_auc(confirmation[t]) - m.cross_pair_auc(confirmation[r])
+                for s, r, t in (("1234", D1_REFERENCE[0], D1_TREATMENT[0]), ("2", D1_REFERENCE[1], D1_TREATMENT[1]))}
+    thresholds = {a: m.calibrate(calibration[a], 0.10)["threshold"] for a in arms}
+    with_threshold = {a: [{**r, "threshold": thresholds[a]} for r in confirmation[a]] for a in arms}
+
+    def recall(rows: list[dict[str, Any]]) -> float | None:
+        return m.operating_point(rows, rows[0]["threshold"])["recall"] if rows else None
+    secondary = {"recall_at_calibration_threshold_fpr_0.10": m.paired_bootstrap(with_threshold, combine, recall,
+                                                                                 clusters=clusters, **common),
+                 "operating_points": {a: m.operating_point(confirmation[a], thresholds[a]) for a in arms},
+                 "calibration_thresholds": thresholds}
+    ci = primary["ci95"]
+    success = bool(ci and primary["estimate"] >= 0.03 and ci[0] > 0 and all(v > 0 for v in per_seed.values()))
+    return {"version": VERSION, "decision": "D1", "condition": condition, "primary_metric": "cross_pair_auc",
+            "primary": primary, "family_cluster_interval": family, "per_seed_contrasts": per_seed,
+            "secondary": secondary,
+            "criterion": "estimate >= 0.03, repository-cluster 95 % interval excluding 0, both per-seed contrasts > 0",
+            "result": "success" if success else ("inconclusive" if ci and primary["estimate"] >= 0.03 else "not met")}
 
 
 def reuse_ess1_cd(arm: str, log=print) -> list[str]:
@@ -396,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("run", "_worker"):
         r = sub.add_parser(name)
         r.add_argument("--arm", required=True, choices=ALL_ARMS)
-        r.add_argument("--cases", choices=("v8_validation", "ess", "ess_cd"), default="v8_validation")
+        r.add_argument("--cases", choices=CASES, default="v8_validation")
         r.add_argument("--max-hours", type=float, default=DEFAULT_HOURS)
         r.add_argument("--hourly-usd", type=float, default=HOURLY_USD)
         r.add_argument("--seconds", type=float)
@@ -404,7 +537,7 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="CPU, read only: resolve every arm's checkpoint and model identity")
     c.add_argument("--arm", action="append", choices=ALL_ARMS)
     p = sub.add_parser("report")
-    p.add_argument("--cases", choices=("v8_validation", "ess", "ess_cd"), default="v8_validation")
+    p.add_argument("--cases", choices=CASES + ("d1",), default="v8_validation")
     args = parser.parse_args(argv)
     if args.command == "materialize":
         print(json.dumps(materialize(write_manifest=args.write_manifest), indent=1))
@@ -433,7 +566,7 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit("the Garden v8 evaluation worker runs only under its supervisor's budget reservation")
         print(run(args.arm, args.cases))
     else:
-        text = json.dumps(report(args.cases), indent=1, sort_keys=True)
+        text = json.dumps(d1_report() if args.cases == "d1" else report(args.cases), indent=1, sort_keys=True)
         (ROOT / f"report-{args.cases}.json").parent.mkdir(parents=True, exist_ok=True)
         (ROOT / f"report-{args.cases}.json").write_text(text + "\n")
         print(text)

@@ -98,7 +98,7 @@ An aborted run is reported, not rerun with changed settings.
 - **Pairs.** Vulnerable and corrected items of different families, with resampled copies of one family never paired.
 - **Set.** The pooled confirmation cohort (C1 ∪ C2), stratified by cohort.
 - **Estimate.** The mean over the two seeds of each data arm: (v81_s1234 + v81_s2)/2 − (v8_s1234 + v8_s2)/2.
-- **Interval.** Paired family-cluster percentile bootstrap, 2,000 resamples, seed 20261211, stratified by cohort.
+- **Interval.** Paired **repository**-cluster percentile bootstrap (amendment A2, in force), 2,000 resamples, seed 20261211, stratified by cohort. The family-cluster interval is reported beside it.
 - **Success:** estimate ≥ **+0.03**, the 95 % interval excludes 0, and both per-seed contrasts (v81_sX − v8_sX) are positive.
   - A gain whose interval includes 0 is "inconclusive".
   - A single-seed gain is never reported as a general improvement.
@@ -143,19 +143,38 @@ Reporting an FPR of 12 % with ± 3 pp needs about 540 confirmation negatives; th
   - **Research advancement** requires the D1 criterion (§ 5) *and* a recall gain at the frozen calibration threshold with the observed confirmation FPR ≤ 0.12.
   - **Product qualification** additionally requires the absolute targets of § 7 on the confirmation cohort.
   - An AUC gain alone is reported as a research signal, never as a qualified security model.
-- **Proposed amendment A2 (2026-12-11, NOT in force; owner decision required before the C1/C2 build).**
+- **Amendment A2 (in force: owner approval of 2026-12-11, before any cohort item was built).**
   - **Finding.** The public calibration members show strong repository concentration:
     - C1: 87 advisories from 27 repositories, 38 of them (44 %) from `mattermost/mattermost`. The 30/70 partition is a salted hash, so the confirmation part is expected to be concentrated alike.
     - C2: 214 advisories from 118 repositories, at most 9 per repository.
   - **Consequence.** Families of one repository share code style, maintainers and vulnerability classes, so they are not independent. With an intra-repository correlation of 0.1, C1's design effect is about 2.9 (effective size ≈ 30 of 87). The family-level bootstrap of § 5 would then understate the interval, and a C1 result would largely be one repository's result.
-  - **Proposal**, applied label-blind before any item is built:
+  - **Rule**, applied label-blind before any item is built:
     - (a) the cohort build applies the training intake's per-repository cap: at most 12 built families per repository and cohort, chosen by the same deterministic salted rank;
-    - (b) the primary interval of § 5 becomes the paired **repository**-cluster bootstrap (`v81_metrics.cluster_bootstrap(..., clusters=repository)`). The family-cluster interval is reported beside it.
-  - **Effect.** Both make the test stricter, never easier. Until the owner adopts A2, § 5 applies unchanged, and the repository-cluster interval is reported as a sensitivity analysis.
+    - (b) the primary interval of § 5 becomes the paired **repository**-cluster bootstrap (`v81_metrics.paired_bootstrap(..., clusters=repository)`). The family-cluster interval is reported beside it.
+  - **Effect.** Both make the test stricter, never easier.
+  - **Implementation** (`sentinel.garden.v81.cohort_build`, `sentinel.eval.garden_v8_eval report --cases d1`):
+    - the cap applies per cohort and per partition role, in the salted label-blind order `sha256("gv81-cohort-rank:" + advisory)`;
+    - clusters are repositories within a cohort.
 - **Measured build yield (information, 2026-12-11).** The yields of § 5 were assumptions; on train-bucket advisories they are now measured (docs/GARDEN_V81_DATASET.md § 3b):
   - 54 % of reachable candidates were accepted (first run: 142 of 261);
   - 43 % of processed candidates with the diversity caps (61 of 143).
   - Applied to the 705 sealed confirmation advisories, this gives about 300–380 families, before cap (a). Validation-bucket and post-cutoff advisories may yield differently. The ≥ 300-family precondition of G2 is therefore plausible, but not assured.
+- **Measured confirmation size and power (information, 2026-12-12; § 5's power rule applied, no criterion changed).**
+  - The builder with A2, on the repositories with a recorded approval, gives 62 confirmation families: C1 2, C2 60 from 24 repositories.
+  - The MDE is 0.080 (ICC 0) and 0.093 (intra-repository correlation 0.1).
+  - Approving every C1/C2 repository with a license file would give about 170 families (MDE about 0.048–0.056). That projection uses the measured 37 % yield and is calibrated by the built cohort.
+  - The pre-registered +0.03 needs about 550–600 families under that clustering.
+  - By § 5 ("below 280 built families … declared underpowered before unsealing"), **H1 is declared underpowered**. G2's ≥ 300-family precondition is unmet, and the study plan is not frozen. Running G2 anyway, enlarging the confirmation cohort with a new versioned seal, or redefining the decision are owner decisions that need a new pre-registration entry before any D1 training.
+- **How the confirmation cohort is built before training (implementation of § 4, 2026-12-11; no criterion changes).** The ≥ 300-family precondition of G2 needs the number of built confirmation families before training. The builder therefore runs the label-blind pipeline over both roles, but for the confirmation role it writes nothing except:
+  - label-free aggregates: families, repositories, cluster sizes, languages and item counts;
+  - a SHA-256 commitment over the items and labels.
+
+  In detail:
+  - Confirmation candidates keep no acquisition cache and no source tree.
+  - No member identifier is written.
+  - Every rebuild with the materialization step (`unseal`: owner approval, completed training, single use) must reproduce the committed build exactly, or nothing is written.
+  - The pool of both roles is recorded unmarked (`data/garden/v81/cohorts/pool.json`), because the OSV snapshots cannot be downloaded again in identical form. This adds no information beyond the public salt (v1 seal: integrity, not confidentiality).
+  - Rights: cohort items come only from repositories with a recorded owner approval, as v8's evaluation families did. A training approval qualifies, and so does an evaluation-only approval (`approved_for_evaluation` in `data/garden/v81/approvals_cohorts.yaml`, which never admits training). Unapproved repositories are never fetched.
 - **Status.** Any candidate chosen on development data is "exploratory" until confirmed.
 - **No changes after unsealing.** Data, hyperparameters, thresholds or criteria are not changed after unsealing. A new hypothesis needs a new pre-registration and a new cohort.
 - **Excluded.** The protected holdout bucket is never read.

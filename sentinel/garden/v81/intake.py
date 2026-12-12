@@ -222,10 +222,18 @@ def free_bytes() -> int:
     return shutil.disk_usage(PROJECT_ROOT).free
 
 
-def acquire_candidate(c: dict[str, Any]) -> dict[str, Any]:
-    """Stages 2-3 for one candidate (first fix commit that localizes, in sorted order)."""
-    path = RUNS / "acquired" / (c["candidate_id"].replace(":", "__") + ".json")
-    if path.is_file():
+WINDOWS = ("before_cutoff", "after_cutoff", "any")
+
+
+def acquire_candidate(c: dict[str, Any], *, cache_dir: Path | None = RUNS / "acquired", window: str = "before_cutoff",
+                      prefix: str = "gv81-rt-") -> dict[str, Any]:
+    """Stages 2-3 for one candidate (first fix commit that localizes, in sorted order). `window` is the fix commit's
+    date rule relative to the temporal cutoff (training: before it; the C2 cohort: after it); `cache_dir=None` keeps
+    the result in memory only (sealed confirmation candidates)."""
+    if window not in WINDOWS:
+        raise ValueError(f"unknown date window {window}")
+    path = cache_dir / (c["candidate_id"].replace(":", "__") + ".json") if cache_dir is not None else None
+    if path is not None and path.is_file():
         return json.loads(path.read_text())
     if free_bytes() < MIN_FREE_BYTES:
         return {"candidate_id": c["candidate_id"], "stage": "acquire", "status": "deferred", "reason": "disk_space_guard"}
@@ -252,8 +260,9 @@ def acquire_candidate(c: dict[str, Any]) -> dict[str, Any]:
             attempt["merge_commit"] = len(parents) > 2
             regress.fetch(c["repository_key"], parent)
             when = regress._git(gitdir, "show", "-s", "--format=%cI", fix).stdout.decode().strip()
-            if common.parse_time(when) >= cutoff:
-                attempt["reason"] = "fix_committed_after_cutoff"
+            after = common.parse_time(when) >= cutoff
+            if (window == "before_cutoff" and after) or (window == "after_cutoff" and not after):
+                attempt["reason"] = "fix_committed_after_cutoff" if after else "fix_committed_before_cutoff"
                 out["attempts"].append(attempt)
                 continue
             changed = regress.changed(gitdir, parent, fix)
@@ -264,7 +273,7 @@ def acquire_candidate(c: dict[str, Any]) -> dict[str, Any]:
                 out["attempts"].append(attempt)
                 continue
             language = loc["targets"][0]["language"]
-            family_id = "gv81-rt-" + hashlib.sha256(f"{c['repository_key']}@{fix}".encode()).hexdigest()[:16]
+            family_id = prefix + hashlib.sha256(f"{c['repository_key']}@{fix}".encode()).hexdigest()[:16]
             acquired = acquire.acquire_family({"family_id": family_id, "repository_key": c["repository_key"],
                                                "fixed_revision": fix, "vulnerable_revision": parent, "language": language})
             if acquired.get("status") != "acquired":
@@ -283,7 +292,8 @@ def acquire_candidate(c: dict[str, Any]) -> dict[str, Any]:
     if out.get("status") != "localized":
         out.update({"status": "rejected", "stage": "acquire_or_localize",
                     "reason": out["attempts"][-1].get("reason") if out["attempts"] else "no_fix_commit"})
-    _write(path, out)
+    if path is not None:
+        _write(path, out)
     return out
 
 

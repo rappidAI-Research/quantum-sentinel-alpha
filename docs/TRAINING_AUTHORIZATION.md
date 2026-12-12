@@ -270,3 +270,17 @@ The project owner's written confirmation, given after the review package `data/g
 **Executed** under the approved G0: second-wave intake and the Garden v8.1 Beta-2 export (docs/GARDEN_V81_DATASET.md § 3c).
 
 **Unchanged:** the gates above, the sealed cohort, the historical results. G2 still requires its pre-registered preconditions, which are not met yet. The C1/C2 confirmation families are not built.
+
+## Decision of 2026-12-11, later (pre-registration amendment A2)
+
+The project owner approved amendment A2 of docs/GARDEN_V81_PREREGISTRATION.md, before any C1/C2 cohort item was built. Verbatim:
+
+> A2 is approved: maximum 12 families per repository and cohort, with repository-cluster confidence intervals.
+
+**In force:**
+- the cohort builder (`sentinel.garden.v81.cohort_build`) keeps at most 12 families per repository, per cohort and partition role, in a salted label-blind order;
+- the D1 primary interval is the paired repository-cluster bootstrap (`sentinel.eval.garden_v8_eval report --cases d1`); the family-cluster interval is reported beside it.
+
+**Not decided by this:**
+- the rights for C1/C2 repositories without a recorded approval (data/garden/v81/rights/COHORT_REVIEW_PACKAGE.md);
+- the D1 study plan, which stays unfrozen until its preconditions hold.
