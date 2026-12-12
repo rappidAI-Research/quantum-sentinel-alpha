@@ -74,6 +74,8 @@ def gate(
         pending.append("repository_not_reviewed")
     elif approval["decision"] == "blocked":
         excluded.append("repository_blocked")
+    elif approval["decision"] != "approved_for_training":  # e.g. approved_for_evaluation: never a training approval
+        excluded.append("repository_not_approved_for_training")
     else:
         recorded = {f["path"]: f["sha256"] for f in provenance["license"]["files"]}
         reviewed = {approval["license_file_sha256"], *approval.get("additional_license_file_sha256s", [])}

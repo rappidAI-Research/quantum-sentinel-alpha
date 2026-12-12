@@ -1,0 +1,252 @@
+{
+ "basis": "Independent Jeffreys beta posteriors per source. Conditional Bernoulli yields. One B_context negative per qualified pair assumed. MDE conditional on nonempty draws. Planning only. Approval selection, within-repository yield correlation and domain shift unmodelled.",
+ "cap": 12,
+ "confirmation_share": 0.7,
+ "draws": 2000,
+ "eligible_candidates": 3212,
+ "eligible_repositories": 1863,
+ "fixed_yield_override": null,
+ "pool_sha256": "af11b56b1fea4969af33343488794927983e23f319d2f7d99d3c20d43eda9aa7",
+ "scenarios": {
+  "approved_now": {
+   "calibration_negatives": 13.13,
+   "confirmation_negatives": 30.72,
+   "effective_families_icc_0.00": 30.72,
+   "effective_families_icc_0.10": 26.59,
+   "empty_draws": 0,
+   "expected_confirmation_families": 30.72,
+   "mde_80_icc_0.00": 0.11517,
+   "mde_80_icc_0.10": 0.12341,
+   "p05_p95": {
+    "calibration_negatives": [
+     7,
+     20
+    ],
+    "confirmation_families": [
+     21,
+     40
+    ],
+    "confirmation_negatives": [
+     21,
+     40
+    ],
+    "effective_families_icc_0.00": [
+     21.0,
+     40.0
+    ],
+    "effective_families_icc_0.10": [
+     18.69,
+     34.24
+    ],
+    "mde_80_icc_0.00": [
+     0.09935,
+     0.13711
+    ],
+    "mde_80_icc_0.10": [
+     0.10735,
+     0.14533
+    ],
+    "repositories": [
+     13,
+     23
+    ]
+   },
+   "repositories": 17.7
+  },
+  "plus_clean": {
+   "calibration_negatives": 169.63,
+   "confirmation_negatives": 395.6,
+   "effective_families_icc_0.00": 395.6,
+   "effective_families_icc_0.10": 378.84,
+   "empty_draws": 0,
+   "expected_confirmation_families": 395.6,
+   "mde_80_icc_0.00": 0.03176,
+   "mde_80_icc_0.10": 0.03245,
+   "p05_p95": {
+    "calibration_negatives": [
+     135,
+     208
+    ],
+    "confirmation_families": [
+     320,
+     474
+    ],
+    "confirmation_negatives": [
+     320,
+     474
+    ],
+    "effective_families_icc_0.00": [
+     320.0,
+     474.0
+    ],
+    "effective_families_icc_0.10": [
+     308.74,
+     453.22
+    ],
+    "mde_80_icc_0.00": [
+     0.02883,
+     0.03507
+    ],
+    "mde_80_icc_0.10": [
+     0.02951,
+     0.03576
+    ],
+    "repositories": [
+     280,
+     405
+    ]
+   },
+   "repositories": 341.05
+  },
+  "plus_clean_and_copyleft": {
+   "calibration_negatives": 194.99,
+   "confirmation_negatives": 454.55,
+   "effective_families_icc_0.00": 454.55,
+   "effective_families_icc_0.10": 435.54,
+   "empty_draws": 0,
+   "expected_confirmation_families": 454.55,
+   "mde_80_icc_0.00": 0.02963,
+   "mde_80_icc_0.10": 0.03026,
+   "p05_p95": {
+    "calibration_negatives": [
+     157,
+     238
+    ],
+    "confirmation_families": [
+     369,
+     546
+    ],
+    "confirmation_negatives": [
+     369,
+     546
+    ],
+    "effective_families_icc_0.00": [
+     369.0,
+     546.0
+    ],
+    "effective_families_icc_0.10": [
+     355.51,
+     521.0
+    ],
+    "mde_80_icc_0.00": [
+     0.02687,
+     0.03267
+    ],
+    "mde_80_icc_0.10": [
+     0.02753,
+     0.0333
+    ],
+    "repositories": [
+     322,
+     463
+    ]
+   },
+   "repositories": 391.31
+  },
+  "plus_every_repository_with_a_license_file": {
+   "calibration_negatives": 230.62,
+   "confirmation_negatives": 538.51,
+   "effective_families_icc_0.00": 538.51,
+   "effective_families_icc_0.10": 509.65,
+   "empty_draws": 0,
+   "expected_confirmation_families": 538.51,
+   "mde_80_icc_0.00": 0.02722,
+   "mde_80_icc_0.10": 0.02797,
+   "p05_p95": {
+    "calibration_negatives": [
+     185,
+     280
+    ],
+    "confirmation_families": [
+     439,
+     647
+    ],
+    "confirmation_negatives": [
+     439,
+     647
+    ],
+    "effective_families_icc_0.00": [
+     439.0,
+     647.0
+    ],
+    "effective_families_icc_0.10": [
+     417.13,
+     607.38
+    ],
+    "mde_80_icc_0.00": [
+     0.0247,
+     0.02999
+    ],
+    "mde_80_icc_0.10": [
+     0.02549,
+     0.03075
+    ],
+    "repositories": [
+     369,
+     525
+    ]
+   },
+   "repositories": 444.98
+  },
+  "upper_bound_every_non_blocked_repository": {
+   "calibration_negatives": 244.85,
+   "confirmation_negatives": 571.76,
+   "effective_families_icc_0.00": 571.76,
+   "effective_families_icc_0.10": 542.44,
+   "empty_draws": 0,
+   "expected_confirmation_families": 571.76,
+   "mde_80_icc_0.00": 0.02642,
+   "mde_80_icc_0.10": 0.02711,
+   "p05_p95": {
+    "calibration_negatives": [
+     197,
+     297
+    ],
+    "confirmation_families": [
+     464,
+     687
+    ],
+    "confirmation_negatives": [
+     464,
+     687
+    ],
+    "effective_families_icc_0.00": [
+     464.0,
+     687.0
+    ],
+    "effective_families_icc_0.10": [
+     444.85,
+     646.18
+    ],
+    "mde_80_icc_0.00": [
+     0.02397,
+     0.02914
+    ],
+    "mde_80_icc_0.10": [
+     0.0247,
+     0.02979
+    ],
+    "repositories": [
+     395,
+     562
+    ]
+   },
+   "repositories": 476.5
+  }
+ },
+ "seed": 20261212,
+ "source_accepted_processed": {
+  "c1_ext": [
+   5,
+   11
+  ],
+  "c2_ext": [
+   21,
+   79
+  ],
+  "c3_reserved": [
+   33,
+   136
+  ]
+ }
+}

@@ -12,12 +12,13 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from sentinel.eval import g1_contract
 from sentinel.eval.backends import GenerationSettings, ModelBackend, RuntimeSettings
 from sentinel.eval.coding_regression import CodingRegressionSuite, not_run
 from sentinel.eval.io import PROJECT_ROOT, case_set_sha256, case_set_summary, validate_cases, validate_predictions
 from sentinel.eval.metrics import SCORER_VERSION, score
-from sentinel.eval.parse import PARSER_VERSION, parse_model_output
-from sentinel.eval.prompt import PROMPT_VERSION, build_messages, prompt_sha256, system_prompt
+from sentinel.eval.parse import G0_PARSER_VERSION, PARSER_VERSION, parse_model_output, parse_region_output
+from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION, build_messages, prompt_sha256, system_prompt
 
 ARTIFACT_VERSION = "1.0"
 ARTIFACT_KIND = "quantum-sentinel-alpha.quickeval-run"
@@ -53,6 +54,13 @@ def calibration_problem(artifact: dict[str, Any]) -> str | None:
     calibration whose bias is 0.0 is valid: it is greedy decoding, recorded as calibrated."""
     bias = artifact["generation"].get("finding_logit_bias", 0.0)
     calibration = artifact.get("calibration")
+    from sentinel.eval.v7_contract import check_calibration, semantic
+    adapter = (artifact.get("model") or {}).get("adapter") or {}
+    if calibration and semantic(adapter.get("training_run")):
+        try:
+            check_calibration(calibration, adapter)
+        except ValueError as exc:
+            return str(exc)
     if not bias and not calibration:
         return None
     if not calibration or calibration.get("bias") != bias or (calibration.get("cases") or {}).get("kind") != "calibration":
@@ -137,16 +145,51 @@ def validate_run_artifact(artifact: dict[str, Any]) -> None:
     with RUN_SCHEMA_PATH.open("r", encoding="utf-8") as handle:
         schema = json.load(handle)
     Draft202012Validator(schema).validate(artifact)
+    budget = artifact["generation"].get("region_first_budget")
+    if budget:
+        settings = g1_contract.GenerationBudget(**budget)
+        if (settings.total != artifact["generation"]["max_new_tokens"]
+                or artifact["contract"]["prompt_version"] != g1_contract.PROMPT_VERSION
+                or artifact["generation"]["do_sample"] or artifact["generation"]["enable_thinking"]
+                or artifact["generation"].get("controlled_reasoning")):
+            raise ValueError("artifact generation does not match its G1 phase budget")
+    for row in artifact["predictions"]:
+        trace = row.get("region_first")
+        if trace is None:
+            if budget:
+                raise ValueError("G1 budgeted prediction lacks phase counts")
+            continue
+        region_limit = budget["region_tokens"] if budget else g1_contract.REGION_TOKEN_LIMIT
+        answer_limit = budget["answer_tokens"] if budget else g1_contract.ANSWER_TOKEN_LIMIT
+        if trace["region_tokens"] > region_limit or trace["answer_tokens"] > answer_limit:
+            raise ValueError("prediction exceeds its recorded G1 phase budget")
+        if budget and (row["prompt_tokens"] is None or row["prompt_tokens"] + settings.total > settings.context_tokens
+                       or row["generated_tokens"] != trace["region_tokens"] + trace["answer_tokens"]):
+            raise ValueError("prediction has inconsistent G1 token accounting")
 
 
 def check_adapter_prompt(backend: ModelBackend, prompt_version: str) -> None:
     """An unknown prompt or an adapter trained with another prompt fails before any model work."""
     system_prompt(prompt_version)
     adapter_prompt = (getattr(backend, "adapter_info", None) or {}).get("training_run") or {}
+    if prompt_version == g1_contract.PROMPT_VERSION:
+        if not getattr(backend, "region_first", False) or adapter_prompt.get("prompt_version") != prompt_version:
+            raise ValueError("G1 needs the dedicated region-first backend and a verified G1 adapter")
+    if prompt_version == G0_PROMPT_VERSION:
+        from sentinel.train.config import G0_LAYER
+        if (adapter_prompt.get("prompt_version") != prompt_version
+                or (adapter_prompt.get("supervision_layer") or {}).get("layer") != G0_LAYER):
+            raise ValueError("G0 needs a verified evidence-ablation adapter")
     if adapter_prompt.get("prompt_version") not in (None, prompt_version):
         raise ValueError(
             f"adapter was trained with prompt {adapter_prompt['prompt_version']!r}; evaluate it with the same prompt, not {prompt_version!r}"
         )
+
+
+def _parser_version(prompt_version: str) -> str:
+    if prompt_version == G0_PROMPT_VERSION:
+        return G0_PARSER_VERSION
+    return g1_contract.PARSER_VERSION if prompt_version == g1_contract.PROMPT_VERSION else PARSER_VERSION
 
 
 EXECUTION_PROTOCOL_VERSION = "1"
@@ -169,8 +212,10 @@ def evaluation_fingerprint(
     an existing artifact to stand for the requested run. The case file's path is not part of it (its content is)."""
     from sentinel.eval.backends import package_versions
     from sentinel.eval.checkpoint import CHECKPOINT_VERSION
+    from sentinel.train.config import SEMANTIC_LAYER
 
     adapter = getattr(backend, "adapter_info", None) or {}
+    semantic = ((adapter.get("training_run") or {}).get("supervision_layer") or {}).get("layer") == SEMANTIC_LAYER
     return {
         "execution_protocol_version": EXECUTION_PROTOCOL_VERSION,
         "checkpoint_version": CHECKPOINT_VERSION,
@@ -181,15 +226,19 @@ def evaluation_fingerprint(
             "backend": backend.name,
             "adapter_weights_sha256": adapter.get("weights_sha256"),
             "adapter_config_sha256": adapter.get("config_sha256"),
+            # Version-scoped addition: historical E2/G1 fingerprints stay exact.
+            **({"adapter_training_run_sha256": adapter["training_run_sha256"]}
+               if (semantic or prompt_version == G0_PROMPT_VERSION) and adapter.get("training_run_sha256") else {}),
         },
         "cases": {"sha256": case_set_sha256(cases), "count": len(cases)},
-        "contract": {"prompt_version": prompt_version, "prompt_sha256": prompt_sha256(prompt_version), "parser_version": PARSER_VERSION, "scorer_version": SCORER_VERSION},
+        "contract": {"prompt_version": prompt_version, "prompt_sha256": prompt_sha256(prompt_version), "parser_version": _parser_version(prompt_version), "scorer_version": SCORER_VERSION},
         "generation": generation.as_dict(),
         "runtime": runtime.as_dict(),
         "calibration": calibration,
         "coding_suite": coding_suite,
         "packages": package_versions() if backend.name == "hf" else None,
         **({"research": research} if research is not None else {}),
+        **({"g1": backend.g1_provenance} if prompt_version == g1_contract.PROMPT_VERSION else {}),
     }
 
 
@@ -269,6 +318,16 @@ def run_quickeval(
     if len(ids) != len(set(ids)):
         raise ValueError("the case set contains duplicate case_ids")
     check_adapter_prompt(backend, prompt_version)
+    from sentinel.eval.v7_contract import settings, semantic, check_calibration
+    adapter = getattr(backend, "adapter_info", None) or {}
+    is_semantic = semantic(adapter.get("training_run"))
+    g0 = prompt_version == G0_PROMPT_VERSION
+    settings(adapter.get("training_run"), generation, runtime)
+    if is_semantic:
+        if calibration is not None:
+            check_calibration(calibration, adapter)
+        elif generation.finding_logit_bias:
+            raise ValueError("semantic finding bias requires its bound validation calibration")
     if coding_suite is not None:
         coding_suite.preflight()  # fail closed before any generation when isolation is missing
     if generation.do_sample and not hasattr(backend, "reseed"):
@@ -366,21 +425,39 @@ def run_quickeval(
                 close_progress(f"stopped: {stop.reason or 'interrupted'} (the unfinished case is generated again on resume)")
                 raise EvaluationIncomplete(stop.reason or "interrupted", done, len(cases), str(checkpoint.directory) if checkpoint is not None else None)
             outcome = getattr(result, "reasoning", None)
-            parsed = (parse_model_output(result.text, case, final_only=True, generation_error=outcome["failure"])
-                      if outcome is not None else parse_model_output(result.text, case))
+            region_trace = getattr(result, "region_generation", None)
+            if prompt_version == g1_contract.PROMPT_VERSION:
+                if region_trace is None:
+                    raise RuntimeError("region-first backend did not record generation provenance")
+                parsed = parse_region_output(result.text, case, generation_error=region_trace["failure"])
+                if region_trace["logprob"] is not None:
+                    try:
+                        g1_contract.checked_regions(region_trace["ranges"], len(case["code"].splitlines()))
+                    except ValueError as exc:
+                        region_trace = {**region_trace, "logprob": None, "missing_score_reason": str(exc)}
+            elif outcome is not None:
+                parsed = parse_model_output(result.text, case, final_only=True, generation_error=outcome["failure"])
+            else:
+                parsed = parse_model_output(result.text, case, evidence_ablated=g0)
             record = {
                 "case_id": case["case_id"],
                 "expected_decision": case["expected_decision"],
                 "prediction": parsed.prediction,
                 "evidence": parsed.evidence,
-                "output": parsed.visible_output[:MAX_STORED_OUTPUT_CHARS],
+                "output": (result.text if is_semantic or g0 else parsed.visible_output if generation.region_first_budget
+                           else parsed.visible_output[:MAX_STORED_OUTPUT_CHARS]),
                 "latency_seconds": latency,
                 "generated_tokens": result.generated_tokens,
                 "prompt_tokens": result.prompt_tokens,
             }
             if outcome is not None:
                 record["reasoning"] = outcome
-            if research is not None:
+            if region_trace is not None:
+                record["region_first"] = {
+                    **region_trace,
+                    "parsed_region": g1_contract.region_objects(parsed.region) if parsed.region else None,
+                }
+            if research is not None or is_semantic or g0:
                 record["generation_status"] = {
                     "stopped": result.stopped is True,
                     "budget_exhausted": (outcome["reasoning_budget_exhausted"] or outcome["final_budget_exhausted"]
@@ -468,7 +545,7 @@ def run_quickeval(
         "contract": {
             "prompt_version": prompt_version,
             "prompt_sha256": prompt_sha256(prompt_version),
-            "parser_version": PARSER_VERSION,
+            "parser_version": _parser_version(prompt_version),
             "scorer_version": SCORER_VERSION,
         },
         "cases": {"path": cases_path, "sha256": case_set_sha256(cases), **case_set_summary(cases)},

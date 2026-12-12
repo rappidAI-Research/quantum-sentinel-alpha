@@ -1,0 +1,3359 @@
+{
+ "advisories": 694,
+ "advisories_by_flag": {
+  "CLEAN": 378,
+  "COPYLEFT": 151,
+  "DIFFERS": 185,
+  "MISSING": 42,
+  "UNRECOGNIZED": 41
+ },
+ "by_flag": {
+  "CLEAN": 186,
+  "COPYLEFT": 28,
+  "DIFFERS": 15,
+  "MISSING": 10,
+  "UNRECOGNIZED": 12
+ },
+ "purpose": "evaluation-only use (C1/C2 cohort items); no decision is recorded here",
+ "repositories": 247,
+ "rows": [
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/0xballpoint/trapster-community/blob/dfc2c43dad119578f9c7344a0077790ed7fee01b/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+   "repository_key": "0xballpoint/trapster-community"
+  },
+  {
+   "advisories": 6,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 6
+   },
+   "evidence_url": "https://github.com/acacode/swagger-typescript-api/blob/306d59acb8ffbb00f953f807b97234b21f51d9de/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "ed817e690ef62eed78b38d565374786f8460662f8988ceb0b593242f1cf65a4e",
+   "repository_key": "acacode/swagger-typescript-api"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/achiya-automation/safari-mcp/blob/23f1319defefd2c5cbd06b23189ab01876a8c5d3/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "2baa8bc42d72b28d5e102c9bc60551af86e095359366918874f242736c61f608",
+   "repository_key": "achiya-automation/safari-mcp"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/ag2ai/ag2/blob/3cd86726bb731eb11d6270f0ef9e50e42b5abb39/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "18415054d6b2011f92feb403e65f213dd82f83292d55dcb8071e7ebfdd087d12",
+   "repository_key": "ag2ai/ag2"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/agamnentzar/ag-psd/blob/2d7da68400990bae8ba248a065eb45021fa8000a/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "035430250509b801de02201d2f9bc9388a1220198f9276d38f4059df882e585c",
+   "repository_key": "agamnentzar/ag-psd"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/agenta-ai/agenta/blob/345d6d3e22bc0ece92ebefdf11d8e453c658e51c/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "efd1323753fcbf4d4fc74c82d5d469263b0641dbee4a65b4690ccb0c3d12b68b",
+   "repository_key": "agenta-ai/agenta"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/agentfront/frontmcp/blob/209cddd19a8d4db0777f725b527818da7df6f67f/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+   "repository_key": "agentfront/frontmcp"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/altair-graphql/altair/blob/53a19183ce11ca147bb990c355e14ecb1dd7cd3e/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "20c2c8e2e375b27ff08c8e7fc27893517e6cd47fa5fd965c2f9ec19708cc9202",
+   "repository_key": "altair-graphql/altair"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/altcha-org/altcha-lib-go/blob/2c4fc27a7b2d5b89f7175676445efcacc564c27c/LICENSE.txt",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "acf2b86dd7e2f5810c27d2f1c83a5bb4677d56b95249988586014fb2e818a695",
+   "repository_key": "altcha-org/altcha-lib-go"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/amiable-dev/llm-council/blob/548d5f0b70175c8e1250e35bf8e5f29693bc3536/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1",
+   "repository_key": "amiable-dev/llm-council"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/angular/angular/blob/73d8bbd27cb46495426d4132975a1355b47ad915/LICENSE",
+   "flags": [
+    "DIFFERS(1)"
+   ],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "15e77c4692114f87c2020353626c868472c23954a4ed37ecc4c1522d14be1eb7",
+   "repository_key": "angular/angular"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/anthropics/claude-agent-sdk-python/blob/347a1cb88d7652199399db1b7f914e0a459a6662/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cebdde8a8fb9ee59e5eaaed19578bf8085aa7047562259c31f38f225c26f6812",
+   "repository_key": "anthropics/claude-agent-sdk-python"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/apache/httpd/blob/d753ea76b5972a85349b68c31b59d04c60014f2d/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "47b8c2b6c3309282a99d4a3001575c790fead690cc14734628c4667d2bbffc43",
+   "repository_key": "apache/httpd"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/apireno/domshell/blob/03c1d7625e220297aff0dde37613d65cfe6f9a36/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "b865e4003a8440c8c7ce2b643d698e4bdc2d8f38a572e31a1be707ed4601c26b",
+   "repository_key": "apireno/domshell"
+  },
+  {
+   "advisories": 30,
+   "category": null,
+   "cohorts": {
+    "temporal": 30
+   },
+   "evidence_url": null,
+   "flags": [
+    "MISSING"
+   ],
+   "license": null,
+   "license_file": null,
+   "license_file_sha256": null,
+   "repository_key": "apostrophecms/apostrophe"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/appium/appium/blob/5fee01752f2782e96fbe64fd13520b433d4a7535/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "5cb791a45cafc4bdaef57f3ba49fb7691a98c756e8148467f9e241295728490f",
+   "repository_key": "appium/appium"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/aquasecurity/trivy/blob/441251e51ae46cbcf7f436547e0a5766b25328b4/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "aquasecurity/trivy"
+  },
+  {
+   "advisories": 1,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/arize-ai/phoenix/blob/e7224a685589f2ffae1fefcc68ff210bd6ad28b8/LICENSE",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE",
+   "license_file_sha256": "1c5916f5112e30e92f291002bb02cf4f4851c9d1dbdf3360f9f745b7de2d775f",
+   "repository_key": "arize-ai/phoenix"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/armurox/loggingredactor/blob/361a528e56437b9c269e69f3863de4b3e568391b/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "a41dcbcabe7908b2110a088298f4f8f1ca1701c21cb0d2caa283d059e018d26d",
+   "repository_key": "armurox/loggingredactor"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/authlib/joserfc/blob/86d00910b2b2d2d07503fee9b572906daefab7f1/LICENSE",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "19ee1fafcc9ec4217fc32b8a651d820538c789cf4041cb4e46b4b176a5f2a9c8",
+   "repository_key": "authlib/joserfc"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/avitorio/outstatic/blob/03b9147a04336986174ef0be1c300b3abbbec3e1/license.md",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "license.md",
+   "license_file_sha256": "0437a9addb1e6f01caa52832f55fa4ec819ee62c16c07e58b82c152ab8c0bea7",
+   "repository_key": "avitorio/outstatic"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/axllent/mailpit/blob/fbe5e006c3f1682b819df58b4a932d7a84920be9/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "9dade1b3ace5dd6c36ca58eef466ae7dd9afe52bfb978deffa44645f6f0a2aa9",
+   "repository_key": "axllent/mailpit"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/bep/imagemeta/blob/2289fdf83fcd238d86f72e65c588da687c998437/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "f95465480c1afeb56a3297856a9db1351f1ac326dd0577b5adb082a3a725bfbe",
+   "repository_key": "bep/imagemeta"
+  },
+  {
+   "advisories": 9,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 9
+   },
+   "evidence_url": "https://github.com/better-auth/better-auth/blob/06d68239e/LICENSE.md",
+   "flags": [
+    "DIFFERS(8)"
+   ],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "575ce26c70d6a093435900ab8b3b949f565bf9c3a00b01dbc2ab216528b63f57",
+   "repository_key": "better-auth/better-auth"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/bitcoinjs/bitcoinjs-lib/blob/009f165edfbf925cad8964b2dce478d18dd19449/LICENSE",
+   "flags": [
+    "DIFFERS(1)"
+   ],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "8ee455ba600efbd5e4a639108e4ddcee6db97adba107632e4042b02eae54147d",
+   "repository_key": "bitcoinjs/bitcoinjs-lib"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/bitcoinjs/tiny-secp256k1/blob/ba1af1fceea95967a172c6438ed9302730bb7c01/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "ae6f2b755062444d218c8de466a0c73b686f89285855353a2eae0ade5933d661",
+   "repository_key": "bitcoinjs/tiny-secp256k1"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/borgbackup/borg/blob/75854c1243b29ec5558be6fdefe365cd438abb4c/LICENSE",
+   "flags": [],
+   "license": "BSD-2-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "4bde4505c8995666d85bc6b23a404324211481329d26e97865157124b2237f73",
+   "repository_key": "borgbackup/borg"
+  },
+  {
+   "advisories": 1,
+   "category": null,
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": null,
+   "flags": [
+    "MISSING"
+   ],
+   "license": null,
+   "license_file": null,
+   "license_file_sha256": null,
+   "repository_key": "bsv-blockchain/ts-stack"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/bvisible/mcp-ssh-manager/blob/4c19b350f36f5f09f15662f8d19d2ba9cdf38bd0/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "fb794ec41db4c21b494f60f685cb4c16b9beeee3c29e432ba23d385fae021454",
+   "repository_key": "bvisible/mcp-ssh-manager"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/bytebase/dbhub/blob/872bb338f7d31f6afe517a076ac3e3edafaaaf08/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "4c4b71ccdeaea87bdde160d0fc1d4187e3f7495ca122b9bef78fa0175d9054ba",
+   "repository_key": "bytebase/dbhub"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/cbcoutinho/nextcloud-mcp-server/blob/9739058e94510433a587fdb9fa38aee2d5325e40/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+   "repository_key": "cbcoutinho/nextcloud-mcp-server"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/chainguard-dev/sdk/blob/d27997d62aaffe85f905cce4cbe8cdebbd5e24eb/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "chainguard-dev/sdk"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/chainguard-forks/kaniko/blob/08de01fe7fffaeb6bc030efa9eae723ea2dd4405/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "a4d5a89b1282be589ca452bc1e53d396f190dcb845c4e9bb81a8b07a1406b634",
+   "repository_key": "chainguard-forks/kaniko"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/chimurai/http-proxy-middleware/blob/32b56d3f22f0c77eed6828abef84104dacf202f4/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "055a5aff6eb633954d747443104ffa0652d04db950ef47aa70e17f15d2ced001",
+   "repository_key": "chimurai/http-proxy-middleware"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/ckan/ckan/blob/6eae4e9c430e163b9d6cc75a3fd2ca82e79d80f6/LICENSE.txt",
+   "flags": [
+    "COPYLEFT",
+    "DIFFERS(4)"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "8fa6de1f3c60e785d48f4c43236ec2267df09d057e24e849d3753ba9f0fdecd1",
+   "repository_key": "ckan/ckan"
+  },
+  {
+   "advisories": 1,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/ckeditor/ckeditor5/blob/4d9c5bb34f63cd956d15ccafbe584e14280c86a0/LICENSE.md",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "6226a1b6b05e07d887f516a40bc000bb7617a4fa0f36721234453ca436ba7d23",
+   "repository_key": "ckeditor/ckeditor5"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/ckotzbauer/vulnerability-operator/blob/b083ab0146e7fb301be6b5a4bc917b5e5fad6eae/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "245c48a609bba7442744370bc0a6c5a62042f9944364556764672073060417fc",
+   "repository_key": "ckotzbauer/vulnerability-operator"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/cli/cli/blob/b300f2ec7ec9dc9addc39b2ad88c54097ded7ca0/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "6da4adc42392c8485e40b4251c7e332fc3352df1947c9ffade71dd60b14a7a4f",
+   "repository_key": "cli/cli"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/clidey/whodb/blob/06d0670caeffee82bef5b1c9721ae1ccc39cbbcd/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "a9a7c5b6a412f4be3bd6ceff2ff8e78fc71861d25db3de05a0256ae2a163af2c",
+   "repository_key": "clidey/whodb"
+  },
+  {
+   "advisories": 2,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/cloudreve/cloudreve/blob/3607f79bb44c35d0be4fa8b6e24c0502b51415a9/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271",
+   "repository_key": "cloudreve/cloudreve"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/codewhale-hq/codewhale/blob/208421b9d23d81cea3311a1eeb2a2ea81d637686/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "91873e17f073f4dcddc63799a0a6fdeb44a281440b6c5e0b9d8ea2aa7f7ffd95",
+   "repository_key": "codewhale-hq/codewhale"
+  },
+  {
+   "advisories": 1,
+   "category": null,
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": null,
+   "flags": [
+    "MISSING"
+   ],
+   "license": null,
+   "license_file": null,
+   "license_file_sha256": null,
+   "repository_key": "connorbritain/mssql-mcp-core"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/crossplane/crossplane-runtime/blob/bee99c6cd6ca81878acca2940a2f0a02169fc208/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "f2f9d4a90cfafb534c4c1fe08423861179de9e62e1db6b3ecde4a6e66156c669",
+   "repository_key": "crossplane/crossplane-runtime"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/dagucloud/dagu/blob/c15c5406bb7b9551f94ab276705f9fd1cebbf2d2/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+   "repository_key": "dagucloud/dagu"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/damianvtran/local-operator/blob/29fc4c68a3ed1d238b8abf6b6a6136a3361416a5/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "4dc0ac3920247602ddf301f41bc9d77dc7f828e7010522bf6eaafbfeef96900d",
+   "repository_key": "damianvtran/local-operator"
+  },
+  {
+   "advisories": 2,
+   "category": "weak_copyleft",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/daptin/daptin/blob/a1a3c48f88ce30632a57d3fe6a971033b23bd394/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "LGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+   "repository_key": "daptin/daptin"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/datalayer/jupyter-mcp-server/blob/5db55d551f929a19b2acb6248385fc87383b419b/LICENSE",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "888ead28a5342901d93e31d09f37782edf695d2f14fbbdb08d3fcf6063f76b66",
+   "repository_key": "datalayer/jupyter-mcp-server"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/davidjurgens/potato/blob/4e6f4d8c4a2160cdea6cafe0c0ec58badc4ce18d/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+   "repository_key": "davidjurgens/potato"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/davila7/claude-code-templates/blob/bc4618b07232633c1c0aac12a43e436268d31783/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "15cc073ffa3a01bb7da145aeae2a842b473860d142c92485536ee9c91195a705",
+   "repository_key": "davila7/claude-code-templates"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/ddev/ddev/blob/7034963403c5374fecceb02070d27b335329cede/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+   "repository_key": "ddev/ddev"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/decolua/9router/blob/da667836cc7584bea0edd893de1d590c9ea279dc/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "2e51fac8d7c32794775e690e2f6af5ebe846cf7ddf6fdd8877d3e03b9656d92c",
+   "repository_key": "decolua/9router"
+  },
+  {
+   "advisories": 1,
+   "category": "weak_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/deeplook/svglib/blob/7380d3c3836940fd75f8e203fff80077b7d5a425/LICENSE.txt",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "LGPL-3.0",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "9ccf26cfe845e0eb8bb58053e47366e7ab6b697ae010f7650978d4b71b7d1fc1",
+   "repository_key": "deeplook/svglib"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/defilantech/llmkube/blob/ec2647fd4557962a971a1bc9435790b8e77ce961/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cbc19dce5907a48a9e3cb5403995dff02fdc6afd7b696dedd88909cbd9a17485",
+   "repository_key": "defilantech/llmkube"
+  },
+  {
+   "advisories": 10,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 10
+   },
+   "evidence_url": "https://github.com/deusdata/codebase-memory-mcp/blob/0baddf788737b1b0792f5af7ac63e05de87f382a/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "1f58f9911dc5e3bcb96de28bb28e7b6bb7eb323952d29569c5d7214a152146bb",
+   "repository_key": "deusdata/codebase-memory-mcp"
+  },
+  {
+   "advisories": 4,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 4
+   },
+   "evidence_url": "https://github.com/diracgrid/dirac/blob/106f6efb40eb7318473fc09fc48083f1f864460a/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "bb2af8a15ea39a351e7a95d93cf8e4251c1ae6ae4cac8ee3a89cf9b155cd6e54",
+   "repository_key": "diracgrid/dirac"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/django-cms/djangocms-moderation/blob/a044d9c98c127454b73e8a8ada6e59aaa0a8f621/LICENSE.txt",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "deba77af112d1242223fa0a9c10090b8f2d339861163aa2ec59ae91c74cf6312",
+   "repository_key": "django-cms/djangocms-moderation"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/django-cms/djangocms-versioning/blob/d8c570daa5f7805e8be51f15545fe77b24c44daf/LICENSE.txt",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "1bd3d2832ac4067a2406db48268ac981f726a1a62bb189486645ffd40aea98b5",
+   "repository_key": "django-cms/djangocms-versioning"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 2
+   },
+   "evidence_url": "https://github.com/djunekz/termux-sync/blob/3dd44a266cc9fba816c684164067616c7c0ef61d/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "b252c387d4e0f0cbec5cd254e0de13877be8340938d772ab7bec2cd2480356b3",
+   "repository_key": "djunekz/termux-sync"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/djust-org/djust/blob/04985e2f6a69faf265fc512b323d28adaa15c3ff/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "ac71b9b926e496baaa44fd4a65417fef84af109cfedc19333e0cdf2ab2c5fed8",
+   "repository_key": "djust-org/djust"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/docling-project/docling/blob/38b6fa0a465d46fdacbbec333f50fa19c4f6b342/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "edb765d1e3e60d0c7a7d5fba5f2bb2c3c29f7465cecb5c22cf1185c884954e4c",
+   "repository_key": "docling-project/docling"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/domaindrivendev/swashbuckle.aspnetcore/blob/401c7cb81e5efe835ceb8aae23e82057d57c7d29/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c87a9ab2520595bc7c31343b5250e8f3779a65c6051612118b0accd200f24d07",
+   "repository_key": "domaindrivendev/swashbuckle.aspnetcore"
+  },
+  {
+   "advisories": 2,
+   "category": null,
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": null,
+   "flags": [
+    "MISSING"
+   ],
+   "license": null,
+   "license_file": null,
+   "license_file_sha256": null,
+   "repository_key": "eclipse-theia/theia"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/electrovir/augment-vir/blob/9e1a3592903a56e500959be72276ede1708c3437/LICENSE-MIT",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE-MIT",
+   "license_file_sha256": "fc8e63b062785099cc38fe9dfa5c61b7cbc049cfc259bda14073b2a93fdbff5b",
+   "repository_key": "electrovir/augment-vir"
+  },
+  {
+   "advisories": 3,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/ericcornelissen/shescape/blob/43d70b59d09bbe5c3fd02ef08b3a123e977ed9de/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+   "repository_key": "ericcornelissen/shescape"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/ericnorris/striptags/blob/f252a6b0819499cd65403707ebaf5cc925f2faca/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "f38ef1d2566d8856cc4ce66fa659f3b145871b5d3f113ccc1c754909212ffe54",
+   "repository_key": "ericnorris/striptags"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/es617/obsidian-sync-mcp/blob/d4d2cbbb02ffadaecf1d6252902b8d08610c7018/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "7704d163ad9a20bcae0e8e29fc3bb3b180693ae90bc26c54b95965e9cad0ae6f",
+   "repository_key": "es617/obsidian-sync-mcp"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/esphome/esphome/blob/56512abb7ed62734f3a7299c6acdc45b3f5a2fde/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "1f312390122725ee382f85af00e3df84f2490cd8fa61b9ea172bc6591cc0ac63",
+   "repository_key": "esphome/esphome"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/ether/etherpad/blob/451bd9c3ebb0dded99dd0ff21811ee00e0940c29/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "9bb380ff448a820820bf4351a3dbc68355d81e2bd936187f15528ae52cf12fc3",
+   "repository_key": "ether/etherpad"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/evalstate/fast-agent/blob/ba99f89c3ec7f1ef1c8b1ebce381c12b60dfea29/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "9bec6ee76c4366d899ac2052fe606fdcf24b4144f9ddaf9bb7d70dffca1b1cd9",
+   "repository_key": "evalstate/fast-agent"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/evermind-ai/everos/blob/42629dfd4d06dc833cb662a6592aa4cb8e69828b/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "748007f17980117469390a385c37423c4bea2b0627cb6be00be315f9e64fc020",
+   "repository_key": "evermind-ai/everos"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/fabiolb/fabio/blob/f00ce1a446a4b7a3bccbefbb7bfe4a5e0e3fd817/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "1b96863084c41c1557336dad7193f7b0d4c03042481da83136b53940ea5a3083",
+   "repository_key": "fabiolb/fabio"
+  },
+  {
+   "advisories": 4,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 4
+   },
+   "evidence_url": "https://github.com/facelessuser/soupsieve/blob/52de12f157a373614ad0f486d434551c5a4378ee/LICENSE.md",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "76a0acdb98c3a63681e20b6f096699ef8cad5fb35d56eef8387e0fa71d797a9a",
+   "repository_key": "facelessuser/soupsieve"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/falcosecurity/plugins/blob/0adb9b3c7e2c8bad53f30d01c057e038b2afa5e1/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "falcosecurity/plugins"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/filecoin-project/filecoin-pin/blob/8db22b47899deb78dadf415fc477cae4bd6e82c2/LICENSE.md",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "7bf58492010759b179ff176c64d7805dc416d13019ef4f303250f90d44d1621c",
+   "repository_key": "filecoin-project/filecoin-pin"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/flex-analytics/flexviz/blob/7476be755794e30ab0b40bebf3c84d8c37ab835d/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "flex-analytics/flexviz"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/florianholzapfel/express-restify-mongoose/blob/a76fa1134b102af8306ccada617f7678e65db6ba/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "6d3f8b82e58b1000a94244791ee0ec784db825c26b6fd3b33951d97ca8679289",
+   "repository_key": "florianholzapfel/express-restify-mongoose"
+  },
+  {
+   "advisories": 4,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 4
+   },
+   "evidence_url": "https://github.com/flytohub/flyto-core/blob/bbb6f1cfec22fee1ea0e6ecf1129d7103c85e09f/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "6e408f63fe0c9521d058d8adb133eeb94219c08f13489c85e8b27746aba4025b",
+   "repository_key": "flytohub/flyto-core"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/free5gc/ausf/blob/7a5a4aa1ec6cd0e1febebf333911c3104968edf0/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "ed127da2459a21616a5b84450ed3b77a68468db5758592bdfbf5f0008f90a925",
+   "repository_key": "free5gc/ausf"
+  },
+  {
+   "advisories": 3,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "repo_disjoint": 3
+   },
+   "evidence_url": "https://github.com/geonode/geonode/blob/0803857b22eba5b55729145ef401b1bc1c23e332/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "90ef058cd188d1fbf4a2337f4e2bf4671236aa5eaf435432d7c40b498f032edf",
+   "repository_key": "geonode/geonode"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/getfider/fider/blob/ce4f44bb1055d7f6e4a948613c1cfcd5d53126c8/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "d11d906d7e29af95d28b051cd89a064bb25ae27a5c407c9994626c47e13bdc8f",
+   "repository_key": "getfider/fider"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/getkin/kin-openapi/blob/d090e36b2f1c42c898ba2a687a8f6e25f5ca727f/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "612a11e78c07e12765d9cf3866e3edc5f8212c541602721b14e465311afb3aa6",
+   "repository_key": "getkin/kin-openapi"
+  },
+  {
+   "advisories": 4,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 4
+   },
+   "evidence_url": "https://github.com/git-lfs/git-lfs/blob/091a95a796739bd0b8f59d8deeea79a452959508/LICENSE.md",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "4fae9062ab5cdd5fb15486b728534d8aded8b4ae9d84b6d66a956f5162c366b6",
+   "repository_key": "git-lfs/git-lfs"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/githubnewbie0/odf-kit/blob/fa3abc5a7a757f56c7212b2dbe99d1d2db995420/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "d486002f7bc1a25d6f6ca32811516293b2a85a50288712ffa86dbd41d989467e",
+   "repository_key": "githubnewbie0/odf-kit"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/gogs/git-module/blob/4c38315107666f61369c6bb7fd18cfbfc88e13a2/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "4b370443497d357069ca17967709239f05285df60c064b360b2647004708a48d",
+   "repository_key": "gogs/git-module"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/google/go-eventlog/blob/1991f15bc4b01cffc4e329e9e532c1ae930ae5aa/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "google/go-eventlog"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/gopacket/gopacket/blob/508044327cc2c065b3db753c010a027e7d1ca621/LICENSE",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "8025b28cd71e0a486b173d4a29a05478c003d197a907f99b61a05e181e90b92d",
+   "repository_key": "gopacket/gopacket"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/govcert-lu/eml_parser/blob/54ea6e9f54fecda3059283ccdb6a6fd99e7ce92f/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "57c8ff33c9c0cfc3ef00e650a1cc910d7ee479a8bc509f6c9209a7c2a11399d6",
+   "repository_key": "govcert-lu/eml_parser"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/grpc/grpc-go/blob/4ea465d4ab98013f72a142fe0fc89c19770b2935/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "grpc/grpc-go"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/grpc/grpc-node/blob/3fc3b0ebf7a89d64843a73679951142d33b40cb1/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+   "repository_key": "grpc/grpc-node"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/gruntwork-io/terragrunt/blob/6bc00883791026ed729c5682f88c584ffa0d6ff0/LICENSE.txt",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "a462de65463e142a430b65770650f5f028d28b60e13a830ac8092506ff2c7146",
+   "repository_key": "gruntwork-io/terragrunt"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/guard-core/guard-core/blob/c07239fa1c5aa93e3f179440e79dad652977d3e4/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "607c035a4e6a761e0f0975c19bef876e3db175852c07f2937b5e062c90469e94",
+   "repository_key": "guard-core/guard-core"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/hatchet-dev/hatchet/blob/f90464189ad642251e09412d0f99fde353036428/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "7388b34bd1ad4b9db3c72dcb73f434ea27c88e5ca8f02a24d4f970c906d79be3",
+   "repository_key": "hatchet-dev/hatchet"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/honojs/node-server/blob/3868998a805ae79216535ad3986c1e7228dee313/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "6895190430d809c4c57a7582ecc2f99acbc2ea39a5dfad20262a41d5b3e91733",
+   "repository_key": "honojs/node-server"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/httplib2/httplib2/blob/87581ad6cf752fe3da2090c59058261d2d00a427/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "589eec38f72df2be203711d3b8cbece9b908c5e7ff00bc3cab7f63bae9e366b4",
+   "repository_key": "httplib2/httplib2"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/hydra-ecosystem/hydra/blob/0dd18084589a3d3e577d1f1a8a48fb485c94a5e6/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
+   "repository_key": "hydra-ecosystem/hydra"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/immutable-js/immutable-js/blob/a1a1ee412dcaa380ab325196283d06594ffe4b84/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "784fd7232e106901065a329b285ff9ba9ad98ff08ac1932b45b53a0b954974c5",
+   "repository_key": "immutable-js/immutable-js"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/imrrd/powershell-mcp/blob/8ca5bb2d4cbd7acbb94da2a7a46cfb4078c938ff/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "956ca1144bd9dc58f9c6fa4a87f537632e2b2e6d2c425ca7c2ab8c43db65d9d2",
+   "repository_key": "imrrd/powershell-mcp"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/insomniacslk/dhcp/blob/c76316d4aa825673b208730779843d0711021e81/LICENSE",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "d034f64d0e3a12eec92e6d98ee6a0b1ee36f2a751aa96e9485fdd3a1280a6af1",
+   "repository_key": "insomniacslk/dhcp"
+  },
+  {
+   "advisories": 4,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 4
+   },
+   "evidence_url": "https://github.com/intlify/vue-i18n/blob/0218ce4a9b4d2b67633a8c53cb627a2a625a6c94/LICENSE",
+   "flags": [
+    "DIFFERS(3)"
+   ],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "eead7bb378685b76a76a6fdd342c4d44092eb78610e378f4bcaca150d47c93dc",
+   "repository_key": "intlify/vue-i18n"
+  },
+  {
+   "advisories": 4,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 4
+   },
+   "evidence_url": "https://github.com/isaacs/minimatch/blob/1c1198638b1df8fa0d688b55380bbfbe59fee908/LICENSE.md",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901",
+   "repository_key": "isaacs/minimatch"
+  },
+  {
+   "advisories": 2,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/isaacs/node-glob/blob/17cb20749bc65a64ec44d40de2736cc587564866/LICENSE.md",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09",
+   "repository_key": "isaacs/node-glob"
+  },
+  {
+   "advisories": 23,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 23
+   },
+   "evidence_url": "https://github.com/isaacs/node-tar/blob/23b368128b6cf7d4c26f2e302c0e4a82f70a6e3d/LICENSE.md",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004",
+   "repository_key": "isaacs/node-tar"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 3
+   },
+   "evidence_url": "https://github.com/iskorotkov/avro/blob/2ce4242e6095d93470ab3b37ed6082b0596f325c/LICENCE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENCE",
+   "license_file_sha256": "624cb79ad8b19d883131a90baf6ab3003e01cece97287452a438b8670963022d",
+   "repository_key": "iskorotkov/avro"
+  },
+  {
+   "advisories": 6,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 6
+   },
+   "evidence_url": "https://github.com/isomorphic-git/isomorphic-git/blob/4664c8e1147c3c7ba87c027e92093d28607ef4c0/LICENSE.md",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "b916888fb16893c3a1df138543f994b96bb6892d74b6777c3a080d9cd2520c48",
+   "repository_key": "isomorphic-git/isomorphic-git"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/j9t/html-minifier-next/blob/28417322a9b0291de8b0d1c0694e09855d925545/LICENSE.txt",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "3a64e3c052062d12e42633554b18fdde10fa430cfda745b70d3ba4110fd0631f",
+   "repository_key": "j9t/html-minifier-next"
+  },
+  {
+   "advisories": 2,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/jahlives/openssl_encrypt/blob/1c122790d6d914909514dbe026d051bc06c50844/LICENSE",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE",
+   "license_file_sha256": "d9143197111c7b678ae99ad7e637393491c2b2b8d2f26a8b0a5e792b778ac692",
+   "repository_key": "jahlives/openssl_encrypt"
+  },
+  {
+   "advisories": 1,
+   "category": "unknown",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/jedisct1/libsodium/blob/ad3004ec8731730e93fcfbbc824e67eadc1c1bae/LICENSE",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE",
+   "license_file_sha256": "508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683",
+   "repository_key": "jedisct1/libsodium"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/jetperch/pymonocypher/blob/90ff5b13b13b5673c372e188f482d8c172e6ab86/LICENSE.txt",
+   "flags": [
+    "DIFFERS(1)"
+   ],
+   "license": "BSD-2-Clause",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "682ff771339fabc09368dc2603ce36424101eed727ed03573f11dcd832175f43",
+   "repository_key": "jetperch/pymonocypher"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/johanns/sha3/blob/5f2e8118a62831911703c8753ff2435c3b5d7312/LICENSE.txt",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "977ab66ff8bc3e455829f6d00af556fc632df1ef27bb710c3954b1cc7b6c78a6",
+   "repository_key": "johanns/sha3"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/jowilf/starlette-admin/blob/af05b45cd90944b726949fd650ab9d19f1abafc3/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "a58794765f38eba8f042d404d415e64e5dd4f3a7bdc058a5ecb56ceca771c0d2",
+   "repository_key": "jowilf/starlette-admin"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 2
+   },
+   "evidence_url": "https://github.com/jsonata-js/jsonata/blob/47c0e58542202c705726663166dbee5fcae47d06/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "b8918d8758f30711632d30ab2f838b574b55b3fe3f05c54268a80683779bf6b8",
+   "repository_key": "jsonata-js/jsonata"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/jsonbored/gittensory/blob/811ef5fb9d748170011f8854d88c64627ad666a0/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+   "repository_key": "jsonbored/gittensory"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/juliangruber/brace-expansion/blob/139d015104e71433ad52a41d19467c48ecbb2c7d/LICENSE",
+   "flags": [
+    "DIFFERS(1)"
+   ],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "68f12f6e2c33688699249c01d8f9623c534da20aa71989c57b061b7bc1676d14",
+   "repository_key": "juliangruber/brace-expansion"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/junegunn/fzf/blob/cbc11e4d9591e1fa47fb9d8711b18b74d625746e/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "a296f423c0d30ce3581435e78e7e36c5fe73984a882d8720c72e713b4593588b",
+   "repository_key": "junegunn/fzf"
+  },
+  {
+   "advisories": 6,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 6
+   },
+   "evidence_url": "https://github.com/jupyterlab/jupyterlab/blob/985a3223cd77fd4f991cd90066342a90711d70f6/LICENSE",
+   "flags": [
+    "DIFFERS(4)"
+   ],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "56b2e89eae0571033d778a9790872f17ee219c723b826399052522ddb94b2853",
+   "repository_key": "jupyterlab/jupyterlab"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/kcp-dev/kcp/blob/7437cdcfec8f927d1a9bf1b2dd1e075d038e27ca/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "kcp-dev/kcp"
+  },
+  {
+   "advisories": 1,
+   "category": "weak_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/kiwitcms/kiwi/blob/65d8f7c2743d7f06a4fca77c060b9d561f02f948/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "LGPL-2.1",
+   "license_file": "LICENSE",
+   "license_file_sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+   "repository_key": "kiwitcms/kiwi"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/knadh/listmonk/blob/c0a6525009a65265230185f16e8674dcc83aa024/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "76a97c878c9c7a8321bb395c2b44d3fe2f8d81314d219b20138ed0e2dddd5182",
+   "repository_key": "knadh/listmonk"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/knowns-dev/knowns/blob/09c5a96fd5817b941dc86669278c1a17db10ed4e/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "b223a9650806afea277f90b0bc20ea05b72d8d495c1bc72f0caf48d222203dfe",
+   "repository_key": "knowns-dev/knowns"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/koxudaxi/fastapi-code-generator/blob/49301dbdb82170d7f50877419d994b05cb1fa2bc/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "0be6fc684bb67c3379613db8c9a2e11cb75300796fdcf2116eea22e4ada33f99",
+   "repository_key": "koxudaxi/fastapi-code-generator"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/kozea/radicale/blob/1109973a925970353dfd13c6df8de0e4e446d983/COPYING",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "COPYING",
+   "license_file_sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+   "repository_key": "kozea/radicale"
+  },
+  {
+   "advisories": 6,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 6
+   },
+   "evidence_url": "https://github.com/kubeflow/pipelines/blob/186dd1f3b0403af841c9b4ea7ab94f405339ef6c/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "kubeflow/pipelines"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/kubeshark/kubeshark/blob/a76a1920dc7587be700a17f1592f58a9512ad214/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "62e9e665af27a06d92f7c58e15a03408b96569cb4c5d457f39ec480b5781ed68",
+   "repository_key": "kubeshark/kubeshark"
+  },
+  {
+   "advisories": 16,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 16
+   },
+   "evidence_url": "https://github.com/lawebcapsule/d9/blob/0f20df670/license",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "license",
+   "license_file_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+   "repository_key": "lawebcapsule/d9"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 2
+   },
+   "evidence_url": "https://github.com/lf-edge/eve/blob/5fef4d92e75838cc78010edaed5247dfbdae1889/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "13ac719324e4ecb3fdb9f6f69fcdba0050d4d3ff33372425ab4513f4fde03f1b",
+   "repository_key": "lf-edge/eve"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/libp2p/js-libp2p/blob/773dd80ded24dbd6b19e675c89fd2f3b45f2d899/LICENSE-APACHE",
+   "flags": [],
+   "license": "multiple:Apache-2.0|MIT",
+   "license_file": "LICENSE-APACHE",
+   "license_file_sha256": "50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a",
+   "repository_key": "libp2p/js-libp2p"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/liquity/dev/blob/c69d0bae30b5457e89724d880851a03ba7477905/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "b313624bf48f8540074bbcca0c41e9d06ce89d29443c9e25d579f83727688dfc",
+   "repository_key": "liquity/dev"
+  },
+  {
+   "advisories": 5,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 5
+   },
+   "evidence_url": "https://github.com/mareforma/mareforma/blob/20caa4a5a9557a140a09a5d2c1c4a6a2124c0cc3/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "b3dbb1574007a435a45025e44e9bc42033442d6783fee9237669506926dc38af",
+   "repository_key": "mareforma/mareforma"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/masci/banks/blob/e443f112b80a20ac24438afe4eb8f8a746a8396d/LICENSE.txt",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "3592677bf253c0c170abf83e92afac9b83ee69e54e82ed65dcd5063a00475fe8",
+   "repository_key": "masci/banks"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/matrix-nio/matrix-nio/blob/71a1c808bc2ae6ea2a6e8effa7c11bd09796c626/LICENSE.md",
+   "flags": [],
+   "license": "ISC",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "87ada86080b62c06a3cae886c5058972688a61cc080d26acfbc46327dcbbc30a",
+   "repository_key": "matrix-nio/matrix-nio"
+  },
+  {
+   "advisories": 100,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "repo_disjoint": 100
+   },
+   "evidence_url": "https://github.com/mattermost/mattermost/blob/01b95392a450676407475596d1c041a047067329/LICENSE.txt",
+   "flags": [
+    "COPYLEFT",
+    "DIFFERS(77)"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "0a3d65b9301f91005b53db73d0ec354246e01b8d9b9b241cdf1cb4491031843f",
+   "repository_key": "mattermost/mattermost"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/mayswind/ezbookkeeping/blob/d79a5beb8037e529dc4dc64a6d22bd2d02b2e986/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "25a41a6486f551c0a506054664732d07065683ff017376adf8f5da30d95e6131",
+   "repository_key": "mayswind/ezbookkeeping"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/memtomem/memtomem-stm/blob/3d50ba61cbfafba6db261e35c18eed0c3805b390/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "8394cddf4610bb610b5391a671da316b15c8fc87ebc55b54dfd2b5204da05ac6",
+   "repository_key": "memtomem/memtomem-stm"
+  },
+  {
+   "advisories": 2,
+   "category": null,
+   "cohorts": {
+    "repo_disjoint": 2
+   },
+   "evidence_url": null,
+   "flags": [
+    "MISSING"
+   ],
+   "license": null,
+   "license_file": null,
+   "license_file_sha256": null,
+   "repository_key": "microsoft/aspire"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/mirendev/runtime/blob/e2159c8c8559da3f1c1485b463c794d656cd2fe4/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "f4f4802e7688e27fabce515cae4b372e95cdf4a87c393ba7d879113344c38030",
+   "repository_key": "mirendev/runtime"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/mockoon/mockoon/blob/c420b5a56918475b8663977b51e5f986e45b3299/LICENSE.md",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "0d844afa65525fd13f70f914222bb6f33fbf52a3fe830877a532824218ed8b13",
+   "repository_key": "mockoon/mockoon"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/moleculerjs/moleculer/blob/168ecbdc245c9a9d1dc4ef9b8a81dbae38ee3063/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "f4ab64ac98364bd56291a9c59823a003fe7325cfcf1fe2325278fe62458ead48",
+   "repository_key": "moleculerjs/moleculer"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/mongodb/node-mongodb-native/blob/19e2d3b83768d78754de6332345303c95b9f67eb/LICENSE.md",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a",
+   "repository_key": "mongodb/node-mongodb-native"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/moov-io/signedxml/blob/da2cd6126c4c53b7e59a367d287786e6f6a2d0d3/LICENSE.md",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "45bd1cfc27e04f58e55c96f10f4ef95eb0a0ed8dbe8116c3c28090439cce6b66",
+   "repository_key": "moov-io/signedxml"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/moxystudio/node-cross-spawn/blob/1b71aa519a2e4f97d1f3ee27f0e2fc24ba17cf1a/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "aaa78451b6fecd1b9c4594c796c133c0e90cad100372ff8bc6de615e9ef9adf1",
+   "repository_key": "moxystudio/node-cross-spawn"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/mtzanidakis/praktor/blob/c3731eeda01c0b3ec1dbd13cccd5a147c3182141/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "63ed0b1f4c500a52ca6fe89eca2f1544f6d17503dbc01a1c3950918e07e1547a",
+   "repository_key": "mtzanidakis/praktor"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/nasa-ammos/ait-gui/blob/beb8fc0813eded89f985d3eb9a73535dd327726d/LICENSE.txt",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "78d000afc52d8275ce0c9b20fe7b713d7a4b5b5dc4ba23ebc83871384b8c49c0",
+   "repository_key": "nasa-ammos/ait-gui"
+  },
+  {
+   "advisories": 35,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 35
+   },
+   "evidence_url": "https://github.com/nltk/nltk/blob/002bcf714ef8cb8baf94436f4be73e5516914412/LICENSE.txt",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "nltk/nltk"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/node-modules/urllib/blob/7c86c465883ebd3dea5109c87d7bbe3b00960a16/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cf905d59c7af7e18bc5b283aa3fa297b3081c47ea4e6c0b40de86cb76ba4c772",
+   "repository_key": "node-modules/urllib"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/node-opcua/node-opcua/blob/0261e873900800983c622e01120f484dc6063698/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "034b1c8dc9ca64317fce9cb33cd9bdf941584c9061b3a691b40302f07920ddb8",
+   "repository_key": "node-opcua/node-opcua"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/nodeca/js-yaml/blob/3105455b81dee69e0fd36e09ac0b2ccfdb54adc1/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "a07bc24468b9654ce76a547d47a2db282d07733b715db4c73a98bd63961f9550",
+   "repository_key": "nodeca/js-yaml"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/nodemailer/nodemailer/blob/6218b8df/LICENSE",
+   "flags": [
+    "COPYLEFT",
+    "DIFFERS(1)"
+   ],
+   "license": "GPL-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "bdf6b2238f015da2325d9cd461d0665bce9096f7c33cce88d4567394d7602058",
+   "repository_key": "nodemailer/nodemailer"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/nuxt-modules/og-image/blob/243cac2228671d3711c2bd65e300c278fcdf5a4e/LICENSE.md",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "d91cbe903d5a7b8215476f35cbe6592da8af18d72caccd311f4fe64969e04e70",
+   "repository_key": "nuxt-modules/og-image"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/nuxt/content/blob/847d523a48e76d861175b325abf0de40dc5864ed/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "b021c5bd3a72502cfafb7677ceda7f57431f7c6d75de4e60e6e2ecda062e9076",
+   "repository_key": "nuxt/content"
+  },
+  {
+   "advisories": 10,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 10
+   },
+   "evidence_url": "https://github.com/nuxt/nuxt/blob/084396b101e3b4d3545e86ff80dc313496bc87c0/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "947a111b1c5797180b92547c6498358fd812b0f133090844dae324eb3fb2efc7",
+   "repository_key": "nuxt/nuxt"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/nyaruka/phonenumbers/blob/be30c4cfc1ff5ff9b9213fadaee54e12a5e55a1c/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cc9543e50b5556860af2ecfcc065d3f2fa2552a2e3640cbd410bb6f06646e03f",
+   "repository_key": "nyaruka/phonenumbers"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/oaslananka/kicad-mcp-pro/blob/1ddb8ce1d3a8a67d4670f947a582d07c9ba29130/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+   "repository_key": "oaslananka/kicad-mcp-pro"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/oauthlib/oauthlib/blob/77a5f1c8ce00da2b0b8c5f6e9cc129920085f114/LICENSE",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "0028aa4763a8a0b09ca4c68d585263474cf9aaa6ec69ffbef3a31a9eccdd3b91",
+   "repository_key": "oauthlib/oauthlib"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/octoprint/octoprint/blob/059495787a1086868a28ba9eca8d089729242646/LICENSE.txt",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "57c8ff33c9c0cfc3ef00e650a1cc910d7ee479a8bc509f6c9209a7c2a11399d6",
+   "repository_key": "octoprint/octoprint"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/ohif/viewers/blob/db546701bd5f2be9031c835f1de5c40aacd3dc62/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "943fd7d6bde7cdcdf82d274015bc47c81d93b5f88181ab3ae3fc3e2440f8afec",
+   "repository_key": "ohif/viewers"
+  },
+  {
+   "advisories": 1,
+   "category": null,
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": null,
+   "flags": [
+    "MISSING"
+   ],
+   "license": null,
+   "license_file": null,
+   "license_file_sha256": null,
+   "repository_key": "omec-project/amf"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/open-telemetry/opentelemetry-collector/blob/24210a76696065012d05a501262c9d91ca19eb48/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "open-telemetry/opentelemetry-collector"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/open-telemetry/opentelemetry-go/blob/017b08c7f1018b619991aaf6b2299d4beb9da1d3/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40",
+   "repository_key": "open-telemetry/opentelemetry-go"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/open-telemetry/opentelemetry-js/blob/e086dec7f9304107ef6d50b5877be88895c06aa7/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "open-telemetry/opentelemetry-js"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/open-telemetry/opentelemetry-python/blob/78123a2755c907c602e02352aebed4be86aa5350/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "open-telemetry/opentelemetry-python"
+  },
+  {
+   "advisories": 38,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 38
+   },
+   "evidence_url": "https://github.com/open-webui/open-webui/blob/02238d3113e966c353fce18f1b65117380896774/LICENSE",
+   "flags": [
+    "DIFFERS(28)"
+   ],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "9b0d9f7f634f4b6cc92c66b5b95837e90279dec674c82126c003a3735f202ea0",
+   "repository_key": "open-webui/open-webui"
+  },
+  {
+   "advisories": 1,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/opencast/opencast/blob/701682c635f668228c3e8fb7b4564b3294788e40/LICENSE",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE",
+   "license_file_sha256": "76a975068930323eb49831ad2a4af8e54d2cdc3f55d3fcec839694005f1c971b",
+   "repository_key": "opencast/opencast"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/openchoreo/openchoreo/blob/047d80ddc63b4b4b9dd67044d5cffcdbd77685ce/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "openchoreo/openchoreo"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/openeudi/openid4vp/blob/a3ffd435aadd61aff1f75ec4b2e1a0f44ffabf16/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "1c84f00d35c67daf26c654fc690ba78d625751338f0ee271813d76de7331105b",
+   "repository_key": "openeudi/openid4vp"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/openwallet-foundation/sd-jwt-js/blob/3d8a72a0a279d67439db038c9c2b52621568b866/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "openwallet-foundation/sd-jwt-js"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/openzeppelin/openzeppelin-confidential-contracts/blob/93e75ceed2b9648f53f9d133f431064353456805/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "20aebc68b11c063133aa2af0ef4bb29875477c6d16d715718f0daec563938b84",
+   "repository_key": "openzeppelin/openzeppelin-confidential-contracts"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/oras-project/oras/blob/440eb65d07a0631f131944d28e7c29d562ec17f3/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "eccb04b94c71454ea03f00ecb518b997952c4f2f23aca50baab98230f5c8dc00",
+   "repository_key": "oras-project/oras"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/osac-project/osac-operator/blob/7e4222b6ab465fc00606c8cfed980b226820cb1b/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "e18d498d8a07d4abcf0979ece2608a4f38d8967aee98178ecf151ab6ca3ceaa6",
+   "repository_key": "osac-project/osac-operator"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 2
+   },
+   "evidence_url": "https://github.com/patrickjuchli/basic-ftp/blob/0495b906bdf891e68806721b07b333dba65ec88e/LICENSE.txt",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "5b417c1f5ee996875e86b4959851c94e102edbbb3c68199bd3336c7351c924f9",
+   "repository_key": "patrickjuchli/basic-ftp"
+  },
+  {
+   "advisories": 16,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 16
+   },
+   "evidence_url": "https://github.com/patriksimek/vm2/blob/119fd0aa1e4c27b08cf37946b2dafa99e2c754f0/LICENSE.md",
+   "flags": [
+    "DIFFERS(2)"
+   ],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "e325ac4bbebba34d3461267f44d85852cade58d3a53a4c21fd5880452a98f925",
+   "repository_key": "patriksimek/vm2"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/pavlo-v-chernykh/keystore-go/blob/af93effd832cf1aef7794e69c31e1b668e17b851/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "7d8c13d728bf46957c265e731e1c8e5123655823d721d8a04a6319b0593e14f5",
+   "repository_key": "pavlo-v-chernykh/keystore-go"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/pdm-project/pdm/blob/8cfea30571b0694dacbc7c5e4459527f83a4c4cc/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "9db7ebdae98d7719291030f5b26bed1e798cf9dcbd1850d498714d859908f220",
+   "repository_key": "pdm-project/pdm"
+  },
+  {
+   "advisories": 1,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/pgedge/control-plane/blob/88659f7388fc6c86125e60475aa83810171145b7/LICENSE.md",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "3fc198dc0955ae1be8dc45baae8bdf045370ad8b8c0c3593a1ccc237fd88fcae",
+   "repository_key": "pgedge/control-plane"
+  },
+  {
+   "advisories": 1,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/pgedge/pgedge-go-llm-lib/blob/7531a55d368b3a29cd173c792cc4609c4134b076/LICENSE.md",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "f6e4c1e7fefe69299f2ea5535332eea4878e4ba5db92a2ce85671e811642e11d",
+   "repository_key": "pgedge/pgedge-go-llm-lib"
+  },
+  {
+   "advisories": 3,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/pgedge/pgedge-rag-server/blob/72e0785a6d7cc9e35ad67d570bc9fddeaa4b2f61/LICENCE.md",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENCE.md",
+   "license_file_sha256": "5788a4b08f920398c891db32107621776cc690602710d9fed0ebe90a2aa92904",
+   "repository_key": "pgedge/pgedge-rag-server"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/phala-network/dcap-qvl/blob/7a4ffe5c0d135b562e8f8942b4571fe5999cd964/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "f77e71ba8380d395e78485302cc4beccab400b9a01648e2acaf26085fe65bd7f",
+   "repository_key": "phala-network/dcap-qvl"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/phires/go-guerrilla/blob/b6deed97ff70f52bf34c386d33967694e7330d33/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "494503fdccbe24dbb6cd73f5d6f7f793d103af59f27be4e7c581e7fc953c4b0a",
+   "repository_key": "phires/go-guerrilla"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/pinepaper/mcp-server/blob/162731d341ddb468f08c5f93e0ac65bb64ddd7bc/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "a7313d3dc89a0cd521e3569dee640ef897c32a05a600d092646f196930167ae5",
+   "repository_key": "pinepaper/mcp-server"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/pocket-id/pocket-id/blob/43aaccd5bfacb76283b11ce039fb3f0716196fcb/LICENSE",
+   "flags": [],
+   "license": "BSD-2-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c4822dc23fddabd9aef6cd1b1e5dfe307cbc36dc0f1d662e82d58ebc886d9d0f",
+   "repository_key": "pocket-id/pocket-id"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/podman-container-tools/podman/blob/24706290d5c974f078d8ca284026802515f28e92/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "62fb8a3a9621dc2388174caaabe9c2317b694bb9a1d46c98bcf5655b68f51be3",
+   "repository_key": "podman-container-tools/podman"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/preferredai/cornac/blob/8a50be72c11569b6747c6b96d6e31a0a1962f1a8/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "preferredai/cornac"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/pterodactyl/panel/blob/7ffcd636310bb72b54bac3280d2a15e727feded7/LICENSE.md",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "a530dab37fbc96c650cadee07d5617eb3f4a4198bd62587fc4d60a48585e6760",
+   "repository_key": "pterodactyl/panel"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/python-morgan/morgan/blob/d10c6a433df45d903f40069fe87dcadd9734f82e/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "python-morgan/morgan"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/python-semver/python-semver/blob/fbf1e8f21c050256579de9199e53b6807e49014a/LICENSE.txt",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "cc10179de9ced8655d7765bd3a8ac46438a61e663de7cf1c48d502d2baf9f3d5",
+   "repository_key": "python-semver/python-semver"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/qax-os/excelize/blob/875b959ba62fc9bf45bb0de547ae7c7f7549835c/LICENSE",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "0b8e4f8789b88fa44dee713d934e4d36f52854b33670ab4a0ce3de69e8e224cd",
+   "repository_key": "qax-os/excelize"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/qbee-io/qbee-agent/blob/0fdf8e411de5d0c142ae2590cf1c54bdfc2e529a/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "02d07d96be99eb042b01ba650079a440ce26a78c5e0e1e8060c33a8c9e200404",
+   "repository_key": "qbee-io/qbee-agent"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/qutebrowser/qutebrowser/blob/8f46ba3f6dc7b18375f7aa63c48a1fe461190430/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+   "repository_key": "qutebrowser/qutebrowser"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/rancher/rancher/blob/2800aaac25b5a2c448f800e1f46d/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+   "repository_key": "rancher/rancher"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/react/react/blob/0c9913ae87283f96e868a8f1c20a3389827632d0/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+   "repository_key": "react/react"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/reza-gholizade/k8s-mcp-server/blob/817d81005369837e0c034962785851ca4dec9a76/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "af5ff17e9d83aaf5f8e220a1b86f0cb091cc2de5d396cee81100585caf6ff349",
+   "repository_key": "reza-gholizade/k8s-mcp-server"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/rthalley/dnspython/blob/388db14ee9923288f6e73f86e482c77706e59d73/LICENSE",
+   "flags": [],
+   "license": "ISC",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c3ea3ff5654b329c19d3bc5f7481af623c3dded4a6145585499f843ad3d741cd",
+   "repository_key": "rthalley/dnspython"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/rucio/rucio/blob/4d4a58571ba853f3a55aef16ad9eb0944fce7483/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "rucio/rucio"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/ruvnet/ruflo/blob/d00a0a40cd8bdbca877ac7f675f416bdc69accd1/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "a45ba66fa502c49ad108440536d8aa91dfe9c04575a32a01287839bee336199c",
+   "repository_key": "ruvnet/ruflo"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/sammyjdev/axon/blob/398e47d5d2b1e1ba88c8d2bac90ac30811a9152b/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "15369356beb662fccc9d6cdc4b3cbd4cdd240ca0509a714e167627c38f20ee6d",
+   "repository_key": "sammyjdev/axon"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/samverschueren/decode-uri-component/blob/fa479dafeede7bedf04e5c89aa78f2a78c664005/license",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "license",
+   "license_file_sha256": "ed7a9a0f74e43951b2520efe1a4349cb9ed5f3dff0b0f268e2e51a4d38df7ea4",
+   "repository_key": "samverschueren/decode-uri-component"
+  },
+  {
+   "advisories": 2,
+   "category": null,
+   "cohorts": {
+    "repo_disjoint": 2
+   },
+   "evidence_url": null,
+   "flags": [
+    "MISSING"
+   ],
+   "license": null,
+   "license_file": null,
+   "license_file_sha256": null,
+   "repository_key": "simpleledger/slpjs"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/snowflakedb/gosnowflake/blob/52e397ecd02f741dda99994fad9d42154149ef6a/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "3376624f734322a3be32be001dab57cdfe2e414cec7a3babbb64bd7854db5f95",
+   "repository_key": "snowflakedb/gosnowflake"
+  },
+  {
+   "advisories": 6,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 6
+   },
+   "evidence_url": "https://github.com/spamscope/mail-parser/blob/037293158cb291caa96635a54449243d32cd4d96/LICENSE.txt",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "spamscope/mail-parser"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/stackloklabs/sqlite-mcp/blob/1da5a6582a4f9d90c778db5687ddcd0c39d2c1ec/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "269187c8b1d9569c2a3a381eeb428150f96b2a2c93e168be7ce45e1247853168",
+   "repository_key": "stackloklabs/sqlite-mcp"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/stanfordnlp/stanza/blob/b21e1c9b47b4fccff21d3b0a6c0687a19410c2f0/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "9e65adb49698e6f81223d81bae0ee00ac4ddf3cb8d429b85ef85e38b95ea8a50",
+   "repository_key": "stanfordnlp/stanza"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/svg/svgo/blob/0557385564a5c6c11d76cd934a6cff94451e532c/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "d2b5640808aeec9c243152ae733cf9cca3a86189ad7817bf50335290dbb31012",
+   "repository_key": "svg/svgo"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/sylphxai/anymd/blob/4c35f72862d729301e3912ab8c8317d2828cf4c2/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "a071eff7c41553d61f56b1917763b78aad9afdb9672fd51e9c247cace9057cb3",
+   "repository_key": "sylphxai/anymd"
+  },
+  {
+   "advisories": 1,
+   "category": null,
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": null,
+   "flags": [
+    "MISSING"
+   ],
+   "license": null,
+   "license_file": null,
+   "license_file_sha256": null,
+   "repository_key": "tailot/taylored"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/techarohq/anubis/blob/276b537776b281b1c4e01421435bc03ade3d8fc4/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c6972ceff523e3269737c9da49c92b00729eea31808ce685f9b6150caa5fc944",
+   "repository_key": "techarohq/anubis"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/telepresenceio/telepresence/blob/04ec3464fe8878fdc96420cdc8036edefa0dc9ae/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+   "repository_key": "telepresenceio/telepresence"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/tempoxyz/pympp/blob/57a750d0d980b8e6c3bea62a40b7621f176ff1f0/LICENSE-APACHE",
+   "flags": [],
+   "license": "multiple:Apache-2.0|MIT",
+   "license_file": "LICENSE-APACHE",
+   "license_file_sha256": "788e09301bd30200f3d6739ad2ac09d4a03b7985b82e9890e16a1d4b510b2e79",
+   "repository_key": "tempoxyz/pympp"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/tensorchord/envd/blob/9d575b354ce17a02ef9698b6ff0d5d14296c5734/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "7b24c1664d32c67fd59cde5c1a7f7ed272425ed302b9b6768854190843835b19",
+   "repository_key": "tensorchord/envd"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/terser/terser/blob/a63e814e816405e1d9cad106b1aeaa29c5c12bdc/LICENSE",
+   "flags": [
+    "DIFFERS(1)"
+   ],
+   "license": "BSD-2-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "68335488ef8f917c0feb901ace385f8c919bc81b0b60448a92928a3769fcec8f",
+   "repository_key": "terser/terser"
+  },
+  {
+   "advisories": 1,
+   "category": null,
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": null,
+   "flags": [
+    "MISSING"
+   ],
+   "license": null,
+   "license_file": null,
+   "license_file_sha256": null,
+   "repository_key": "thoda-dev/nuxt-ollama"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/tinacms/tinacms/blob/b57dbf4b56201aef15cd92caa49fd12ab96bbecf/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "e0c01e71eb67453430e43947b628a40d2cca58ed7154bc33339fc3b0f3189671",
+   "repository_key": "tinacms/tinacms"
+  },
+  {
+   "advisories": 10,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 10
+   },
+   "evidence_url": "https://github.com/tmatens/compose-lint/blob/31ec460399e06e98aa0d1cc578368a1960a8a0b3/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "2a909c4b4f30034517ec08320a86886d9badc9de72c1eed0b4dafee637586157",
+   "repository_key": "tmatens/compose-lint"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/todoist/todoist-mcp/blob/245bf29cf5dbd8272e2aa896ad38557f91f8a16a/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "4484e3e6a93f87d1bd6d9376323c4ec17b7a30a4b1985b185d958ce17904b4d0",
+   "repository_key": "todoist/todoist-mcp"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/tony/django-docutils/blob/274caaf14c2368fafeb45f178094a34ba538f067/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "5afebcc7eb68a3363069397b7697a3fc5cf5907ba5a92bdf4ed17532cf77a6ae",
+   "repository_key": "tony/django-docutils"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/tornadoweb/tornado/blob/c503241622c0efe7c40110d89834ce8b7fead1e4/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "tornadoweb/tornado"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/traefik/traefik/blob/02b9251f806c47d5df5e3b9c52e008faf8d25d2f/LICENSE.md",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "c33e29340498ccde22ba0ab9537d6eb0aa3a2eae0dda61bb6df31df6a032fa5b",
+   "repository_key": "traefik/traefik"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/triggerdotdev/trigger.dev/blob/5ba8557a51533be05f04245b03e1ca975cd57eff/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "9e9e22db5ae77f7ce1119294d0386cbbab2791cc77fb68d97c90627d7d96c5e1",
+   "repository_key": "triggerdotdev/trigger.dev"
+  },
+  {
+   "advisories": 3,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 3
+   },
+   "evidence_url": "https://github.com/tsparticles/tsparticles/blob/25fb70e7f527a91568adaef576570289083f243b/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c5c18dbc27f490f2ef90e0b574b8c40f534e495d2cb8a6f1c4bb1183a9c381a4",
+   "repository_key": "tsparticles/tsparticles"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/twbs/bootstrap/blob/0710e4096c854c3be6a4a7a2bba404f93d449993/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "bc0cd18d94c028f1c0b62ec9fdaddcb9921c1e07c29cf52dc7df8cca9daf2488",
+   "repository_key": "twbs/bootstrap"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/uhop/install-artifact-from-github/blob/1d2d8637556a03f6235e50fe0c238c6dce291633/LICENSE",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "acef859fc5d582c0f16e511b92dfbe6eb6d6857e697802b69444efe5f93ef1ba",
+   "repository_key": "uhop/install-artifact-from-github"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/ultrajson/ultrajson/blob/486bd4553dc471a1de11613bc7347a6b318e37ea/LICENSE.txt",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "36866344f0a486541bd9800f1a407a056c0c214a82c658f059694daf3dc394d2",
+   "repository_key": "ultrajson/ultrajson"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/ultravioletrs/cocos/blob/80bf813c48300f02259b338b91f844c71be582ea/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "9fcc9084dd19a7ebd1892d81703ef681ea7ab120cb34daa5d9dc3b6bcf68dffe",
+   "repository_key": "ultravioletrs/cocos"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/unleash/unleash/blob/2100db76af3473f13e6fb40096cf17a9c2b741a1/LICENSE",
+   "flags": [
+    "COPYLEFT",
+    "DIFFERS(2)"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+   "repository_key": "unleash/unleash"
+  },
+  {
+   "advisories": 1,
+   "category": "weak_copyleft",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/urwid/urwid/blob/b79d9a96843a6f5950bb2bfab5d059bdc61c538b/COPYING",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "LGPL-2.1",
+   "license_file": "COPYING",
+   "license_file_sha256": "36b6d3fa47916943fd5fec313c584784946047ec1337a78b440e5992cb595f89",
+   "repository_key": "urwid/urwid"
+  },
+  {
+   "advisories": 1,
+   "category": "unknown",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/vatesfr/xen-orchestra/blob/50166fe3a49c02069d35ba9046ca4a1f77f4e11d/LICENSE.md",
+   "flags": [
+    "UNRECOGNIZED"
+   ],
+   "license": "unknown",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "a708b53b2a2d84ef3af43a246f1c9daf8c6034a6e83e63813e66170a7c979d4c",
+   "repository_key": "vatesfr/xen-orchestra"
+  },
+  {
+   "advisories": 1,
+   "category": "strong_copyleft",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/velocidex/velociraptor/blob/d7de958e846d3742a7a3a8538fd463e4f12fc528/LICENSE",
+   "flags": [
+    "COPYLEFT"
+   ],
+   "license": "AGPL-3.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "7ac06516da1fa48aeafa72ea7b6266e11adc7f9df90b2dbbcee4e33ce5c5bcd8",
+   "repository_key": "velocidex/velociraptor"
+  },
+  {
+   "advisories": 12,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 12
+   },
+   "evidence_url": "https://github.com/vercel/next.js/blob/18eeffb5fabd91911852d44cf56948b3f2cbee04/license.md",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "license.md",
+   "license_file_sha256": "ee765244e2d59f5234d474f62e0766fa0c8b99af967fdd4c0cb8dcb0c76ea224",
+   "repository_key": "vercel/next.js"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/versity/versitygw/blob/67aaa80d999f225724c90f8f9f562e4163075580/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "versity/versitygw"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/vitali87/code-graph-rag/blob/2648c95aa550ce2d9361a8e75ed669d5f4b451b8/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "b0c4bc8ac9df66d9d0a9d204af48b5cba2e7d469c2ff6ab51512de5e31319963",
+   "repository_key": "vitali87/code-graph-rag"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/vitessio/vitess/blob/3140c1846cd120db34f33b2083139b4ab638aed2/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+   "repository_key": "vitessio/vitess"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 2
+   },
+   "evidence_url": "https://github.com/vitest-dev/vitest/blob/15cc006aa9f8683dc5f7e895d011fa7dc751ce35/LICENSE",
+   "flags": [
+    "DIFFERS(1)"
+   ],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "04575fc5bfae19a9b63100f8691f901a2e15a399011ac02db435a9ef27295551",
+   "repository_key": "vitest-dev/vitest"
+  },
+  {
+   "advisories": 30,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 30
+   },
+   "evidence_url": "https://github.com/vllm-project/vllm/blob/00bd08edeee5dd4d4c13277c0114a464011acf72/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "repository_key": "vllm-project/vllm"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/voidzero-dev/vite-plus/blob/92edd550cf8d801d040fa3559aae906e8fa42dab/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "816b34abdf1f23bba3cd399eca015687513f502261cc1157539de434732b56fb",
+   "repository_key": "voidzero-dev/vite-plus"
+  },
+  {
+   "advisories": 1,
+   "category": null,
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": null,
+   "flags": [
+    "MISSING"
+   ],
+   "license": null,
+   "license_file": null,
+   "license_file_sha256": null,
+   "repository_key": "wangyihang/githacker"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/webflorist/storyblok-backup/blob/f4e4bb1979832abd7e4eb1666e2b3cfc767f587a/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "68ded105f67f498f03fc356f1a1a9c2244ac0b87bcf38c524a7ae8dc154e9e9c",
+   "repository_key": "webflorist/storyblok-backup"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/weblyzard/inscriptis/blob/dc122894cd671a0227f8fdad60464acddaf40fc8/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "59c40a8e428ced7312c404324cf4e54892890b56e6a94f82fe1d863987b40945",
+   "repository_key": "weblyzard/inscriptis"
+  },
+  {
+   "advisories": 6,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 6
+   },
+   "evidence_url": "https://github.com/withastro/astro/blob/290b196ddb48de11783ff128e2b7272c61490a20/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "4aa72be797aad0e5e21827eaae6a1df9e122d7a401f07d2c308a6b9a5f0e1278",
+   "repository_key": "withastro/astro"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/xcritical-software/utilitify/blob/88d6e27009823338bf319ffb768fe6b08e8ad2d1/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "79c0b3a2819d01925f7ed54442ba4bc6b1d8079911f0929b0ed8aeb147a8d3a2",
+   "repository_key": "xcritical-software/utilitify"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/xhmikosr/decompress/blob/281cefa/license",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "license",
+   "license_file_sha256": "69dee148a2cc470554dfa7142e830662062394d0fe67cddd379aba90dc60d6b3",
+   "repository_key": "xhmikosr/decompress"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/xmldom/xmldom/blob/cba1321218b069182695813fa7565653708e172e/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "4da724fc305d81606b245b324d4d2586916b9d248b23d82183df753ace0fdf71",
+   "repository_key": "xmldom/xmldom"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/xyproto/algernon/blob/a94f4e37831073fe9872e6f4510d5ac16f4aa7da/LICENSE",
+   "flags": [],
+   "license": "BSD-3-Clause",
+   "license_file": "LICENSE",
+   "license_file_sha256": "063c654ab0d082a864581ae04b21076418c97dcdad978502f3f3f10c3fbc7d58",
+   "repository_key": "xyproto/algernon"
+  },
+  {
+   "advisories": 2,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 2
+   },
+   "evidence_url": "https://github.com/yakifo/amqtt/blob/2755fd801a6f95e9b73e11116948b57a95348466/LICENSE.md",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "00e31c5d479a1623b098a9ebd5d4e3719899f10286a931a69a544a776ba792a0",
+   "repository_key": "yakifo/amqtt"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "repo_disjoint": 1
+   },
+   "evidence_url": "https://github.com/zalando/skipper/blob/0b52894570773b29e2f3c571b94b4211ef8fa714/LICENSE",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE",
+   "license_file_sha256": "6ad14b26699220952f4c27c27912999214c514004ca50f98924287bd924cf4f3",
+   "repository_key": "zalando/skipper"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/zereight/gitlab-mcp/blob/9faa3beab973cae147d57f125b79e2b25d30520e/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "dc2699756d30f77ead57207a78c615361c50685c616bd0e8ea7edacb846e1fe6",
+   "repository_key": "zereight/gitlab-mcp"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/zizmorcore/zizmor/blob/0731e01706af273be860d3d221e4d122e6741b6f/LICENSE",
+   "flags": [],
+   "license": "MIT",
+   "license_file": "LICENSE",
+   "license_file_sha256": "a6fd1bd18da7cec8284639d5b0d351b90934317be1b9f9ea94a077621c6f35af",
+   "repository_key": "zizmorcore/zizmor"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/zopefoundation/accesscontrol/blob/f980450eea416718be62847f34dfd51822938e43/LICENSE.txt",
+   "flags": [],
+   "license": "BSD-2-Clause",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "3e671db11df687516cc1db5b3d65e4aa383eaca3c20cea3faf53a0f7335d0a3c",
+   "repository_key": "zopefoundation/accesscontrol"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/zopefoundation/restrictedpython/blob/3b47440070b91f8807c2b2998aca99e94783639a/LICENSE.txt",
+   "flags": [],
+   "license": "BSD-2-Clause",
+   "license_file": "LICENSE.txt",
+   "license_file_sha256": "3e671db11df687516cc1db5b3d65e4aa383eaca3c20cea3faf53a0f7335d0a3c",
+   "repository_key": "zopefoundation/restrictedpython"
+  },
+  {
+   "advisories": 1,
+   "category": "permissive",
+   "cohorts": {
+    "temporal": 1
+   },
+   "evidence_url": "https://github.com/zzet/gortex/blob/5ba2f066dd6dcd726c4e61b74851862dc596d994/LICENSE.md",
+   "flags": [],
+   "license": "Apache-2.0",
+   "license_file": "LICENSE.md",
+   "license_file_sha256": "aaede525f28a7ac5d76de963443c0b3bd08d1ba8f8b215d57cd2ca81ddacfce4",
+   "repository_key": "zzet/gortex"
+  }
+ ],
+ "version": "sentinel-garden-v81-rights-1"
+}

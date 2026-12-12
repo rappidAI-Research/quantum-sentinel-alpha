@@ -67,6 +67,20 @@ def test_config_validation(tmp_path: Path) -> None:
             load_train_config(path)
 
 
+@pytest.mark.parametrize("arm", ["control", "candidate"])
+def test_semantic_config_refuses_changed_objective_with_unchanged_protocol(tmp_path: Path, arm: str) -> None:
+    original = PROJECT_ROOT / f"configs/train/qlora_ornith15_9b_v7_semantic_{arm}.yaml"
+    assert load_train_config(original).objective.decision_group_share == 0.2
+    document = yaml.safe_load(original.read_text())
+    protocol_sha = document["data"]["semantic_protocol_sha256"]
+    document["objective"]["decision_group_share"] = 0.3
+    path = tmp_path / "changed-objective.yaml"
+    path.write_text(yaml.safe_dump(document))
+    assert document["data"]["semantic_protocol_sha256"] == protocol_sha
+    with pytest.raises(ConfigError, match="frozen decision_group_share 0.2"):
+        load_train_config(path)
+
+
 # --- governance-gated data ------------------------------------------------------------------------
 
 

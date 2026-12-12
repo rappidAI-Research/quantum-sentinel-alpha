@@ -22,19 +22,22 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from sentinel.eval import g1_contract
 from sentinel.eval.patch import PATCH_PROMPT_VERSION
-from sentinel.eval.prompt import PROMPT_VERSION
+from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION
 from sentinel.hf_revision import reset_cuda_peak_memory
-from sentinel.train.config import PROJECT_ROOT, ObjectiveSettings, TrainConfig, matching_modules
+from sentinel.train.config import E2PLUS_OBJECTIVE, G0_LAYER, NORMALIZED_OBJECTIVE, SEMANTIC_LAYER, PROJECT_ROOT, Q1_RUN_NAME, ObjectiveSettings, TrainConfig, matching_modules, supervision_layer_version
 from sentinel.train.data import (
     IGNORE_INDEX,
     EncodedExample,
     TrainingData,
     batches,
     encode_all,
+    encoding_sha256,
     example_windows,
     pad_batch,
     pair_batches,
+    region_weight_report,
     with_pairs,
 )
 
@@ -106,7 +109,9 @@ def load_foundation_model(config: TrainConfig) -> tuple[Any, Any]:
             bnb_4bit_compute_dtype=dtype,
         )
         kwargs["device_map"] = {"": torch.cuda.current_device()}
-    tokenizer = AutoTokenizer.from_pretrained(config.model_id, revision=config.revision)
+    cache_only = {"local_files_only": True} if config.data.supervision_layer == G0_LAYER else {}
+    tokenizer = AutoTokenizer.from_pretrained(config.model_id, revision=config.revision, **cache_only)
+    kwargs.update(cache_only)
     model, info = AutoModelForCausalLM.from_pretrained(config.model_id, output_loading_info=True, **kwargs)
     missing = list(info.get("missing_keys") or [])
     if missing:
@@ -199,6 +204,13 @@ def accumulation_window(index: int, micro_batches: int, accumulation_steps: int)
     return min(accumulation_steps, micro_batches - start)
 
 
+def normalized_microbatch_scale(micro_batches: list[list[EncodedExample]], index: int, accumulation_steps: int) -> float:
+    """New objective only: an optimizer step averages examples, including partial windows."""
+    start = index // accumulation_steps * accumulation_steps
+    count = sum(len(batch) for batch in micro_batches[start:start + accumulation_steps])
+    return len(micro_batches[index]) / count
+
+
 def checkpoint_provenance(config: TrainConfig, data: TrainingData, init_adapter: dict[str, Any] | None = None) -> dict[str, Any]:
     """What a checkpoint was trained on. Resuming is only allowed with exactly the same inputs."""
     provenance = {
@@ -208,6 +220,31 @@ def checkpoint_provenance(config: TrainConfig, data: TrainingData, init_adapter:
         "data_sha256": data.sha256,
         "record_ids_sha256": hashlib.sha256("\n".join(data.record_ids).encode("utf-8")).hexdigest(),
     }
+    if data.supervision_layer is not None:
+        provenance["supervision_layer"] = data.supervision_layer
+    if config.data.supervision_layer == SEMANTIC_LAYER:
+        from sentinel.eval.v7_contract import training_contract
+        provenance["semantic_evaluation"] = training_contract(config, data)
+    if config.objective is not None and config.objective.normalization == NORMALIZED_OBJECTIVE:
+        provenance["objective"] = config.objective.as_dict()
+        provenance["encoding_digests"] = data.encoding_digests
+        provenance["activation_sha256"] = data.activation_sha256
+        provenance["readiness_sha256"] = data.readiness_sha256
+    if data.cohort is not None:
+        provenance["cohort"] = data.cohort
+        provenance["readiness_sha256"] = data.readiness_sha256
+    if config.data.supervision_layer == G0_LAYER:
+        provenance.update(readiness_sha256=data.readiness_sha256, encoding_digests=data.encoding_digests,
+                          objective=config.objective.as_dict())
+    if config.e2plus_arm is not None:
+        provenance.update(e2plus=data.e2plus, readiness_sha256=data.readiness_sha256,
+                          encoding_digests=data.encoding_digests, objective=config.objective.as_dict())
+    if data.q1 is not None:
+        provenance.update(q1=data.q1, readiness_sha256=data.readiness_sha256,
+                          encoding_digests=data.encoding_digests, objective=config.objective.as_dict())
+    if data.garden_v8 is not None:
+        provenance.update(garden_v8=data.garden_v8, readiness_sha256=data.readiness_sha256,
+                          encoding_digests=data.encoding_digests, objective=config.objective.as_dict())
     if init_adapter is not None:  # a continued run: its checkpoints descend from this adapter
         provenance["init_adapter_weights_sha256"] = init_adapter["weights_sha256"]
     return provenance
@@ -217,11 +254,12 @@ CHECKSUMS = "checksums.json"
 
 
 def _file_digests(directory: Path) -> dict[str, str]:
-    return {
-        str(path.relative_to(directory)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in sorted(directory.rglob("*"))
-        if path.is_file() and path.name != CHECKSUMS
-    }
+    result = {}
+    for path in sorted(directory.rglob("*")):
+        if path.is_file() and path.name != CHECKSUMS:
+            with path.open("rb") as stream:
+                result[str(path.relative_to(directory))] = hashlib.file_digest(stream, "sha256").hexdigest()
+    return result
 
 
 def verify_checkpoint_files(path: Path) -> None:
@@ -328,10 +366,30 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
     import torch
 
     path = output_dir / "checkpoints" / f"step-{state.step:06d}"
+    bound = any(key in provenance for key in ("supervision_layer", "cohort", "e2plus", "q1", "garden_v8"))
+    if bound and path.exists():
+        verify_checkpoint_files(path)
+        check_resume_provenance(path, provenance)
+        return path
     tmp = path.with_name(path.name + ".tmp")
     if tmp.exists():
         shutil.rmtree(tmp)
     save_adapter(model, tmp / "adapter")
+    if bound:
+        (tmp / "adapter" / "training_run.json").write_text(json.dumps({
+            "base_model": provenance["base_model"], "base_revision": provenance["base_revision"],
+            "data_sha256": provenance["data_sha256"],
+            "prompt_version": supervision_prompt_version(provenance.get("supervision_layer")),
+            "patch_prompt_version": PATCH_PROMPT_VERSION,
+            **({"checkpoint_step": state.step} if ("semantic_evaluation" in provenance or "e2plus" in provenance
+                or "q1" in provenance or "garden_v8" in provenance
+                or (provenance.get("supervision_layer") or {}).get("layer") == G0_LAYER) else {}),
+            **({"config_sha256": provenance["config_sha256"], "e2plus": provenance["e2plus"]} if "e2plus" in provenance else {}),
+            **({"config_sha256": provenance["config_sha256"], "q1": provenance["q1"]} if "q1" in provenance else {}),
+            **({"config_sha256": provenance["config_sha256"], "garden_v8": provenance["garden_v8"]}
+               if "garden_v8" in provenance else {}),
+            **{key: provenance[key] for key in ("supervision_layer", "cohort", "readiness_sha256", "objective", "encoding_digests", "activation_sha256", "semantic_evaluation", "decision_token_ids") if key in provenance},
+        }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     torch.save(
         {
             "optimizer": optimizer.state_dict(),
@@ -390,7 +448,19 @@ def decision_token_ids(examples: list[EncodedExample]) -> dict[str, int]:
     return ids
 
 
-def example_losses(logits: Any, labels: Any, batch: list[EncodedExample], decision_token_weight: float = 1.0) -> list[tuple[Any, int]]:
+def semantic_decision_token_ids(tokenizer: Any, examples: list[EncodedExample]) -> dict[str, int]:
+    """The full decision space stays present even in a class-incomplete reviewed subset."""
+    from sentinel.eval.decision_scores import decision_token_ids as tokenizer_decision_ids
+
+    complete = tokenizer_decision_ids(tokenizer)
+    observed = decision_token_ids(examples)
+    if any(complete.get(label) != token for label, token in observed.items()):
+        raise ValueError("training decision tokens differ from the complete E2 tokenizer contract")
+    return complete
+
+
+def example_losses(logits: Any, labels: Any, batch: list[EncodedExample], decision_token_weight: float = 1.0,
+                   *, decision_share: float | None = None) -> list[tuple[Any, int]]:
     """(mean token loss, supervised tokens) of every example of a micro-batch. The decisive decision token
     of a detection example counts `decision_token_weight` times; 1.0 gives the plain mean token loss."""
     import torch
@@ -402,7 +472,16 @@ def example_losses(logits: Any, labels: Any, batch: list[EncodedExample], decisi
         positions = (shifted != IGNORE_INDEX).nonzero(as_tuple=True)[0]
         ce = F.cross_entropy(logits[row, :-1][positions].float(), shifted[positions], reduction="none")
         weights = torch.ones_like(ce)
-        if decision_token_weight != 1.0 and example.decision_index is not None:
+        if decision_share is not None and example.task == "detection":
+            i = example.decision_index
+            n = int(positions.numel())
+            if (n < 2 or i is None or not 1 <= i < len(example.labels) or example.labels[i] == IGNORE_INDEX
+                    or not bool((positions == i - 1).any())):
+                raise ValueError("fixed decision share requires a supervised decision and other response tokens")
+            # Keep all other E2 tokens equally weighted and patch loss on the
+            # exact legacy path. The shift is from label i to logit i-1.
+            weights[positions == i - 1] = (n - 1) * decision_share / (1.0 - decision_share)
+        elif decision_share is None and decision_token_weight != 1.0 and example.decision_index is not None:
             # the token at input position i is predicted by the logits at i - 1
             weights[positions == example.decision_index - 1] = decision_token_weight
         out.append(((weights * ce).sum() / weights.sum(), int(positions.numel())))
@@ -414,11 +493,26 @@ def objective_loss(model: Any, inputs: dict[str, Any], batch: list[EncodedExampl
     model's own mean token loss, exactly as before Training Optimization v1."""
     import torch
 
-    if objective is None or objective.is_default():
+    weighted_examples = any(e.weight != 1.0 for e in batch)
+    if (objective is None or objective.is_default()) and not weighted_examples:
         return model(**inputs).loss
     logits = model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"]).logits
-    losses = example_losses(logits, inputs["labels"], batch, objective.decision_token_weight)
-    weighted = [loss * (objective.patch_task_weight if e.task == "patch" else 1.0) for (loss, _), e in zip(losses, batch)]
+    if objective is None:
+        losses = example_losses(logits, inputs["labels"], batch)
+        return torch.stack([loss * e.weight for (loss, _), e in zip(losses, batch)]).mean()
+    if objective.normalization == NORMALIZED_OBJECTIVE:
+        from sentinel.train.field_objective import field_losses
+
+        losses = field_losses(logits, inputs["labels"], batch, objective.decision_group_share)
+        return torch.stack([loss * (objective.patch_task_weight if e.task == "patch" else 1.0)
+                            for loss, e in zip(losses, batch)]).mean()
+    if objective.normalization == E2PLUS_OBJECTIVE:
+        losses = example_losses(logits, inputs["labels"], batch, decision_share=objective.decision_group_share)
+    else:
+        losses = example_losses(logits, inputs["labels"], batch, objective.decision_token_weight)
+    # Garden v8 exposure weights multiply each example's normalized loss (all 1.0 before v8)
+    weighted = [loss * (objective.patch_task_weight if e.task == "patch" else 1.0) * e.weight
+                for (loss, _), e in zip(losses, batch)]
     return torch.stack(weighted).mean()
 
 
@@ -442,12 +536,18 @@ def pair_rank_loss(logits: Any, batch: list[EncodedExample], decision_ids: dict[
 def pair_objective_loss(model: Any, inputs: dict[str, Any], batch: list[EncodedExample], objective: ObjectiveSettings, decision_ids: dict[str, int]) -> Any:
     """Training Optimization v2: the SUM over the micro-batch's examples of their objective loss (decision
     and patch weights as in `objective_loss`), plus pair_rank_weight x the pairwise ranking loss when the
-    micro-batch is a vulnerable/fixed pair. The trainer divides by the number of examples in the step."""
+    micro-batch is a vulnerable/fixed pair. The trainer divides by the number of examples in the step.
+
+    The ranking term carries the pair's own exposure weight (the mean of its two examples' weights), so an
+    advisory-only Tier C pair does not rank with the strength of an executable Tier A pair. Before Garden v8
+    every weight is 1.0 and the term is unchanged."""
     logits = model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"]).logits
     losses = example_losses(logits, inputs["labels"], batch, objective.decision_token_weight)
-    total = sum(loss * (objective.patch_task_weight if e.task == "patch" else 1.0) for (loss, _), e in zip(losses, batch))
+    total = sum(loss * (objective.patch_task_weight if e.task == "patch" else 1.0) * e.weight
+                for (loss, _), e in zip(losses, batch))
     if len(batch) == 2:
-        total = total + objective.pair_rank_weight * pair_rank_loss(logits, batch, decision_ids)
+        pair_weight = (batch[0].weight + batch[1].weight) / 2
+        total = total + objective.pair_rank_weight * pair_weight * pair_rank_loss(logits, batch, decision_ids)
     return total
 
 
@@ -479,7 +579,9 @@ def decision_summary(rows: list[tuple[str, str, float]]) -> dict[str, Any]:
     }
 
 
-def evaluate_validation(model: Any, examples: list[EncodedExample], micro_batch_size: int, pad_id: int, decision_ids: dict[str, int] | None = None) -> dict[str, Any]:
+def evaluate_validation(model: Any, examples: list[EncodedExample], micro_batch_size: int, pad_id: int,
+                        decision_ids: dict[str, int] | None = None, *, oracle_regions: bool = False,
+                        objective: ObjectiveSettings | None = None) -> dict[str, Any]:
     """Validation loss (token-weighted over all tasks, as before) plus what it hides: the loss of each task
     and the teacher-forced decisions of the detection examples (argmax of the decision tokens)."""
     import torch
@@ -491,11 +593,19 @@ def evaluate_validation(model: Any, examples: list[EncodedExample], micro_batch_
     by_task: dict[str, list[float]] = {}
     decisions: list[tuple[str, str, float]] = []
     pair_margins: dict[str, dict[str, float]] = {}
+    normalized_total, normalized_count = 0.0, 0
     with torch.no_grad():
         for batch in batches(examples, micro_batch_size, epoch=0, seed=0):
             inputs = _to_tensors(batch, pad_id, model.device)
             count = int((inputs["labels"][:, 1:] != -100).sum())
             out = model(**inputs)
+            if objective is not None and objective.normalization == NORMALIZED_OBJECTIVE:
+                from sentinel.train.field_objective import field_losses
+
+                losses = field_losses(out.logits, inputs["labels"], batch, objective.decision_group_share)
+                normalized_total += sum(float(loss) * (objective.patch_task_weight if e.task == "patch" else 1.0)
+                                        for loss, e in zip(losses, batch))
+                normalized_count += len(batch)
             total += float(out.loss) * count
             tokens += count
             for (loss, n), example in zip(example_losses(out.logits, inputs["labels"], batch), batch):
@@ -517,9 +627,11 @@ def evaluate_validation(model: Any, examples: list[EncodedExample], micro_batch_
         "validation": {"loss_by_task": {task: round(s / n, 5) for task, (s, n) in sorted(by_task.items()) if n}},
     }
     if decisions:
-        result["validation"]["decision"] = decision_summary(decisions)
+        result["validation"]["oracle_region_decision" if oracle_regions else "decision"] = decision_summary(decisions)
+    if normalized_count:
+        result["validation"]["normalized_objective_mean_per_example"] = normalized_total / normalized_count
     if pair_margins:
-        result["validation"]["pair_ranking"] = pair_ranking(pair_margins)
+        result["validation"]["oracle_region_pair_ranking" if oracle_regions else "pair_ranking"] = pair_ranking(pair_margins)
     return result
 
 
@@ -555,7 +667,114 @@ def _versions() -> dict[str, Any]:
     return versions
 
 
+def supervision_prompt_version(layer: dict[str, Any] | None) -> str:
+    if layer is None:
+        return PROMPT_VERSION
+    version = supervision_layer_version(layer)
+    if version == g1_contract.SUPERVISION_LAYER:
+        return g1_contract.PROMPT_VERSION
+    if version == SEMANTIC_LAYER:
+        return PROMPT_VERSION
+    if version == G0_LAYER:
+        return G0_PROMPT_VERSION
+    raise ValueError(f"unknown checkpoint supervision contract: {version}")
+
+
 def train(
+    config: TrainConfig,
+    data: TrainingData | None,
+    *,
+    resume: bool = False,
+    model_loader: Callable[[TrainConfig], tuple[Any, Any]] = load_foundation_model,
+    revision_verifier: Callable[[TrainConfig], dict[str, Any]] | None = None,
+    project_root: Path | None = None,
+    log: Callable[[str], None] = print,
+    semantic_approval: Path | None = None,
+    semantic_approval_sha256: str | None = None,
+    semantic_preflight: Path | None = None,
+    semantic_preflight_sha256: str | None = None,
+    e2plus_readiness: Path | None = None,
+    e2plus_readiness_sha256: str | None = None,
+    stop_at_step: int | None = None,
+) -> dict[str, Any]:
+    """G0 and semantic runs are gated and single-writer, including direct Python callers."""
+    from contextlib import nullcontext
+
+    guard = nullcontext()
+    if config.data.supervision_layer == SEMANTIC_LAYER:
+        from sentinel.train.semantic import exclusive_semantic_run, require_activation, verify_readiness
+
+        data = verify_readiness(config, data, semantic_preflight, semantic_preflight_sha256, project_root)
+        require_activation(config, data, semantic_approval, semantic_approval_sha256)
+        guard = exclusive_semantic_run(config, resume=resume)
+    if config.data.supervision_layer == G0_LAYER:
+        from sentinel.eval.dso2 import guard_tree
+        from sentinel.train.g0 import readiness, require_gpu_approval
+        from sentinel.train.g1 import exclusive_training_run
+
+        require_gpu_approval()
+        data, _ = readiness(config, data)
+        guard_tree(config.output_dir)
+        guard = exclusive_training_run(config, resume=resume, experiment="G0 pilot")
+    if config.e2plus_arm is not None:
+        from sentinel.eval.dso2 import guard_tree
+        from sentinel.train.e2plus import load_arm
+        from sentinel.train.g1 import exclusive_training_run
+
+        if os.environ.get("E2PLUS_GPU_APPROVED") != "1":
+            raise ValueError("E2+ training requires separate owner GPU approval")
+        if config.e2plus_arm == "objective" and os.environ.get("E2PLUS_OBJECTIVE_APPROVED") != "1":
+            raise ValueError("E2+ objective is a separate experiment requiring its own approval")
+        data = load_arm(config, e2plus_readiness, e2plus_readiness_sha256)
+        if config.e2plus_arm == "objective":
+            from sentinel.eval.e2plus import require_primary_advancement
+
+            require_primary_advancement(data.readiness_sha256)
+        guard_tree(config.output_dir)
+        guard = exclusive_training_run(config, resume=resume, experiment="E2+ arm")
+    if config.run_name == Q1_RUN_NAME:
+        from sentinel.eval.dso2 import guard_tree
+        from sentinel.train.g1 import exclusive_training_run
+
+        if os.environ.get("Q1_TRAIN_APPROVED") != "1":
+            raise ValueError("Q1 training requires separate owner GPU approval (Q1_TRAIN_APPROVED=1)")
+        if data is None or data.q1 is None or not data.readiness_sha256 or not data.encoding_digests:
+            raise ValueError("Q1 training requires the bound CPU readiness (sentinel.train.q1)")
+        guard_tree(config.output_dir)
+        guard = exclusive_training_run(config, resume=resume, experiment="Q1 run")
+    if config.data.garden_v8 is not None:
+        from sentinel.eval.dso2 import guard_tree
+        from sentinel.train.g1 import exclusive_training_run
+
+        from sentinel.train.config import GARDEN_V81_CONFIGS
+
+        from sentinel.train import v81_smoke
+
+        smoke = bool(data is not None and (data.garden_v8 or {}).get("smoke"))
+        approval = (v81_smoke.APPROVAL if smoke else "GARDEN_V81_TRAIN_APPROVED"
+                    if config.data.garden_v8["arm"] in GARDEN_V81_CONFIGS else "GARDEN_V8_TRAIN_APPROVED")
+        if os.environ.get(approval) != "1":
+            raise ValueError(f"Garden v8/v8.1 training requires separate owner GPU approval ({approval}=1)")
+        if smoke != v81_smoke.is_smoke_dir(config.output_dir):  # scratch runs and real arms never share a directory
+            raise ValueError("a smoke binding trains only under runs/garden_v81/smoke/, and a real arm never there")
+        if (data is None or data.garden_v8 is None or data.garden_v8.get("arm") != config.data.garden_v8["arm"]
+                or not data.readiness_sha256 or not data.encoding_digests):
+            raise ValueError("Garden v8 training requires the bound export arm (sentinel.train.garden_v8.load_arm)")
+        guard_tree(config.output_dir)
+        guard = exclusive_training_run(config, resume=resume, experiment="Garden v8 arm")
+    if data is None:
+        raise ValueError("verified training data is required")
+    with guard:
+        if (config.data.supervision_layer == G0_LAYER or config.e2plus_arm is not None
+                or config.run_name == Q1_RUN_NAME or config.data.garden_v8 is not None) and not resume:
+            if any(path.name != "training.lock" for path in config.output_dir.iterdir()):
+                raise ValueError("this experiment requires a fresh run directory; existing artifacts are preserved")
+        return _train(config, data, resume=resume, model_loader=model_loader, revision_verifier=revision_verifier,
+                      project_root=project_root, log=log, semantic_approval=semantic_approval,
+                      semantic_approval_sha256=semantic_approval_sha256, stop_at_step=stop_at_step)
+
+
+def _train(
     config: TrainConfig,
     data: TrainingData,
     *,
@@ -564,11 +783,73 @@ def train(
     revision_verifier: Callable[[TrainConfig], dict[str, Any]] | None = None,
     project_root: Path | None = None,
     log: Callable[[str], None] = print,
+    semantic_approval: Path | None = None,
+    semantic_approval_sha256: str | None = None,
+    stop_at_step: int | None = None,
 ) -> dict[str, Any]:
     """Run QLoRA training. Writes run.json in every outcome and returns it."""
+    region_first = config.data.supervision_layer == g1_contract.SUPERVISION_LAYER
+    semantic = config.data.supervision_layer == SEMANTIC_LAYER
+    g0 = config.data.supervision_layer == G0_LAYER
+    e2plus = config.e2plus_arm is not None
+    q1 = data.q1 is not None
+    if q1 != (config.run_name == Q1_RUN_NAME):
+        raise ValueError("Q1 training requires the Q1 configuration and its bound readiness")
+    v8 = data.garden_v8 is not None
+    if v8 != (config.data.garden_v8 is not None) or (v8 and data.garden_v8.get("arm") != config.data.garden_v8["arm"]):
+        raise ValueError("Garden v8 training requires the v8 configuration and its bound export arm")
+    if stop_at_step is not None:
+        from sentinel.train.e2plus import FINAL_STEP, PRIMARY_STEP
+
+        if stop_at_step != PRIMARY_STEP or not ((e2plus and config.training.max_steps == FINAL_STEP) or q1):
+            raise ValueError("the Step-200 endpoint requires the frozen 346-step E2+ or Q1 schedule")
+    if e2plus != (data.e2plus is not None) or (e2plus and (
+            data.e2plus.get("arm") != config.e2plus_arm or not data.readiness_sha256 or not data.encoding_digests)):
+        raise ValueError("E2+ training requires the bound matched arm and CPU readiness")
+    if config.data.supervision_layer != supervision_layer_version(data.supervision_layer):
+        raise ValueError("configuration and training data disagree on the supervision contract")
+    supervision_prompt_version(data.supervision_layer)
+    activation = None
+    if semantic:
+        from sentinel.train.semantic import require_activation
+
+        activation = require_activation(config, data, semantic_approval, semantic_approval_sha256)
+        from dataclasses import replace
+
+        data = replace(data, activation_sha256=activation)
+        # Refuse an accidental E2/historical destination before loading any weights
+        # or writing run.json. Resumption is additionally rebound to live tokens below.
+        if not resume and config.output_dir.exists() and any(config.output_dir.iterdir()):
+            raise ValueError("semantic training requires a fresh empty output directory")
+        if resume:
+            checkpoints = _checkpoints(config.output_dir)
+            if not checkpoints:
+                raise ValueError("semantic resume requires an existing bound checkpoint")
+            early_provenance = checkpoint_provenance(config, data)
+            early_provenance.pop("encoding_digests", None)
+            verify_checkpoint_files(checkpoints[-1])
+            check_resume_provenance(checkpoints[-1], early_provenance)
     import torch
     from transformers import get_cosine_schedule_with_warmup
 
+    normalized = config.objective is not None and config.objective.normalization == NORMALIZED_OBJECTIVE
+    if config.data.cohort != (data.cohort or {}).get("version"):
+        raise ValueError("configuration and training data disagree on the cohort")
+    if data.cohort and (not data.readiness_sha256 or not data.region_budget or not data.encoding_digests):
+        raise ValueError("the matched run requires the frozen CPU readiness receipt")
+    if g0 or e2plus or q1 or v8:
+        if not data.readiness_sha256 or not data.encoding_digests:
+            raise ValueError("this controlled training run requires the frozen CPU readiness receipt")
+        # Reject a corrupt or incompatible resume before loading the foundation.
+        if resume:
+            checkpoints = _checkpoints(config.output_dir)
+            if not checkpoints:
+                raise ValueError("this controlled training run has no resumable optimizer checkpoint")
+            verify_checkpoint_files(checkpoints[-1])
+            check_resume_provenance(checkpoints[-1], checkpoint_provenance(config, data))
+            if stop_at_step is not None and int(checkpoints[-1].name.removeprefix("step-")) > stop_at_step:
+                raise ValueError("the latest checkpoint is past the requested endpoint; resume the full schedule")
+    controlled = region_first or semantic or g0 or e2plus or q1 or v8 or data.cohort is not None
     output_dir = config.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     run_path = output_dir / "run.json"
@@ -589,6 +870,16 @@ def train(
             "repositories": data.repositories,
             "record_ids_sha256": hashlib.sha256("\n".join(data.record_ids).encode()).hexdigest(),
             **({"train_fraction": data.train_fraction, "subset_seed": data.subset_seed} if data.train_fraction < 1.0 else {}),
+            **({"supervision_layer": data.supervision_layer} if data.supervision_layer is not None else {}),
+            **({"activation_sha256": activation} if semantic else {}),
+            **({"cohort": data.cohort, "readiness_sha256": data.readiness_sha256} if data.cohort else {}),
+            **({"readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests} if g0 else {}),
+            **({"e2plus": data.e2plus, "readiness_sha256": data.readiness_sha256,
+                "encoding_digests": data.encoding_digests} if e2plus else {}),
+            **({"q1": data.q1, "readiness_sha256": data.readiness_sha256,
+                "encoding_digests": data.encoding_digests} if q1 else {}),
+            **({"garden_v8": data.garden_v8, "readiness_sha256": data.readiness_sha256,
+                "encoding_digests": data.encoding_digests} if v8 else {}),
         },
         "foundation": {"model_id": config.model_id, "requested_revision": config.revision, "loaded_revision": None},
         "versions": _versions(),
@@ -598,10 +889,17 @@ def train(
     def write_run() -> None:
         run["elapsed_seconds"] = round(time.monotonic() - started, 3)
         run["peak_vram_gib"] = _peak_vram_gib()
-        run_path.write_text(json.dumps(run, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
+        body = json.dumps(run, indent=2, sort_keys=True, default=str) + "\n"
+        if controlled:
+            from sentinel.eval.checkpoint import atomic_write_text
+
+            atomic_write_text(run_path, body)
+        else:
+            run_path.write_text(body, encoding="utf-8")
 
     model = optimizer = scheduler = None
     state = RunState()
+    at_optimizer_boundary = False
     try:
         seed_everything(config.training.seed)
         reset_cuda_peak_memory()  # initializes CUDA and each device's allocator before resetting
@@ -613,10 +911,25 @@ def train(
         run["foundation"]["loaded_revision"] = verification["revision"]
         if verification["revision"] != config.revision:
             raise FoundationMismatch(f"loaded revision {verification['revision']}, expected pinned {config.revision}")
+        if q1 or v8:
+            # Qwen ships text_config.use_cache=true; E2 trained with Ornith's false (no cache during training).
+            base.config.use_cache = False
+            run["foundation"]["training_use_cache"] = False
+        if g0 or e2plus or q1 or v8:
+            from sentinel.eval.preflight import kernels_optimized, placement
+            from sentinel.eval.cache_validation import selected_kernels
+
+            devices, kernels = placement(base), selected_kernels(base)
+            if devices["offloading"] or set(devices["parameters_by_device"]) != {"cuda"}:
+                raise RuntimeError("controlled NF4 training requires full GPU placement")
+            if len(kernels or {}) != 4 or kernels_optimized(kernels) is not True:
+                raise RuntimeError("controlled NF4 training requires the verified optimized Gated DeltaNet kernels")
         run["model_load_seconds"] = round(time.monotonic() - load_started, 3)
 
-        train_examples, dropped_train = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn)
-        validation_examples, dropped_validation = encode_all(tokenizer, data.validation, config.data.max_seq_len, config.data.end_of_turn)
+        train_examples, dropped_train = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn,
+                                                  region_budget=data.region_budget, normalized=normalized)
+        validation_examples, dropped_validation = encode_all(tokenizer, data.validation, config.data.max_seq_len, config.data.end_of_turn,
+                                                            region_budget=data.region_budget, normalized=normalized)
         run["data"].update(
             train_encoded=len(train_examples),
             train_dropped_overlength=dropped_train,
@@ -625,6 +938,30 @@ def train(
             train_tokens=sum(len(e.input_ids) for e in train_examples),
             train_supervised_tokens=sum(sum(1 for t in e.labels if t != -100) for e in train_examples),
         )
+        if controlled and (dropped_train or dropped_validation):
+            raise ValueError("controlled training refuses to drop overlength examples; run the pinned CPU token check")
+        if (data.cohort or g0 or e2plus or q1 or v8) and data.encoding_digests != {
+            "train": encoding_sha256(train_examples), "validation": encoding_sha256(validation_examples),
+        }:
+            raise ValueError("live training tokenization differs from the frozen CPU audit")
+        if region_first:
+            run["data"]["region_decision_weight"] = {
+                "train": region_weight_report(train_examples, 10.0),
+                "validation": region_weight_report(validation_examples, 10.0),
+            }
+        if normalized:
+            from sentinel.train.field_objective import audit
+
+            run["data"]["normalized_objective_audit"] = {
+                "train": audit(train_examples, config.objective.decision_group_share),
+                "validation": audit(validation_examples, config.objective.decision_group_share),
+            }
+            from dataclasses import replace
+
+            live_digests = {"train": encoding_sha256(train_examples), "validation": encoding_sha256(validation_examples)}
+            if semantic and data.encoding_digests != live_digests:
+                raise ValueError("live semantic tokenization differs from the approved CPU readiness masks")
+            data = replace(data, encoding_digests=live_digests)
         if not train_examples:
             raise RuntimeError("no training example fits max_seq_len")
         train_examples, validation_examples = with_pairs(train_examples, data.pairs), with_pairs(validation_examples, data.pairs)
@@ -633,6 +970,8 @@ def train(
             "validation": len({e.pair_id for e in validation_examples if e.pair_id}),
         }
         decision_ids = decision_token_ids(train_examples)
+        if semantic:
+            decision_ids = semantic_decision_token_ids(tokenizer, train_examples)
         run["data"]["decision_token_ids"] = decision_ids
         pair_mode = config.objective is not None and config.objective.pair_rank_weight > 0
         if config.objective is not None:
@@ -641,6 +980,8 @@ def train(
                 "patch_task_weight": config.objective.patch_task_weight,
                 "pair_rank_weight": config.objective.pair_rank_weight,
             }
+            if normalized or (e2plus and config.objective.normalization == E2PLUS_OBJECTIVE):
+                run["objective"] = config.objective.as_dict()
         if pair_mode and not ({"finding", "no_finding"} <= set(decision_ids) and run["data"]["pairs"]["train"]):
             raise RuntimeError("objective.pair_rank_weight needs vulnerable/fixed pairs in the training data")
         pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
@@ -675,7 +1016,25 @@ def train(
             total_steps = steps_per_epoch * config.training.num_epochs
         if config.training.max_steps is not None:
             total_steps = min(total_steps, config.training.max_steps)
+        if v8:
+            # both arms run exactly the primary arm's optimizer steps (sentinel.train.garden_v8.matched_steps)
+            if total_steps < data.garden_v8["total_steps"]:
+                raise ValueError("live Garden v8 schedule is shorter than the matched optimizer steps")
+            total_steps = data.garden_v8["total_steps"]
+        if stop_at_step is not None and total_steps != (346 if q1 else config.training.max_steps):
+            raise ValueError("live training cannot reproduce the frozen 346-step E2+ or Q1 schedule")
+        endpoint = total_steps if stop_at_step is None else stop_at_step
         run["schedule"] = {"steps_per_epoch": steps_per_epoch, "total_steps": total_steps}
+        if data.cohort:
+            from sentinel.train.reduced import SCHEDULE
+
+            if run["schedule"] != SCHEDULE:
+                raise ValueError("optimizer schedule differs from the frozen reduced cohort")
+        if g0 or q1:
+            from sentinel.train.g0 import SCHEDULE as G0_SCHEDULE
+
+            if run["schedule"] != G0_SCHEDULE:
+                raise ValueError("optimizer schedule differs from the frozen full E2 cohort")
 
         optimizer = torch.optim.AdamW(
             [p for p in model.parameters() if p.requires_grad], lr=config.training.learning_rate, weight_decay=config.training.weight_decay
@@ -683,6 +1042,8 @@ def train(
         scheduler = get_cosine_schedule_with_warmup(optimizer, int(total_steps * config.training.warmup_ratio), total_steps)
 
         provenance = checkpoint_provenance(config, data, init_adapter)
+        if semantic:
+            provenance["decision_token_ids"] = decision_ids
         if resume:
             checkpoints = _checkpoints(output_dir)
             if not checkpoints:
@@ -698,7 +1059,7 @@ def train(
         window_loss = 0.0  # mean loss of the current optimizer step (sum of loss / window)
         window_tokens, window_started = 0, time.monotonic()
         optimizer.zero_grad(set_to_none=True)
-        while state.step < total_steps and state.epoch < config.training.num_epochs:
+        while state.step < endpoint and state.epoch < config.training.num_epochs:
             epoch_batches, windows = epoch_plan(state.epoch)
             examples_in_step: dict[int, int] = {}
             step_ends: set[int] = set()
@@ -707,10 +1068,14 @@ def train(
                     examples_in_step[i] = sum(len(b) for b in epoch_batches[start:end])
                 step_ends.add(end - 1)
             for index in range(state.batch_in_epoch, len(epoch_batches)):
+                at_optimizer_boundary = False
                 inputs = _to_tensors(epoch_batches[index], pad_id, device)
                 if windows is None:
                     window = accumulation_window(index, len(epoch_batches), config.training.gradient_accumulation_steps)
-                    loss = objective_loss(model, inputs, epoch_batches[index], config.objective) / window
+                    if normalized:
+                        loss = objective_loss(model, inputs, epoch_batches[index], config.objective) * normalized_microbatch_scale(epoch_batches, index, accumulation)
+                    else:
+                        loss = objective_loss(model, inputs, epoch_batches[index], config.objective) / window
                 else:
                     loss = pair_objective_loss(model, inputs, epoch_batches[index], config.objective, decision_ids) / examples_in_step[index]
                 if not math.isfinite(float(loss.detach())):
@@ -733,6 +1098,7 @@ def train(
                 state.step += 1
                 # only advanced at an optimizer step, so an interrupt checkpoint never skips unapplied gradients
                 state.batch_in_epoch = index + 1
+                at_optimizer_boundary = True
                 if state.step % config.training.logging_every_steps == 0:
                     elapsed = time.monotonic() - window_started
                     entry = {
@@ -748,18 +1114,26 @@ def train(
                     log(json.dumps(entry))
                     window_tokens, window_started = 0, time.monotonic()
                 if state.step % config.training.eval_every_steps == 0:
-                    evaluation = {"step": state.step, **evaluate_validation(model, validation_examples, config.training.micro_batch_size, pad_id, decision_ids)}
+                    evaluation = {"step": state.step, **evaluate_validation(model, validation_examples, config.training.micro_batch_size, pad_id, decision_ids, oracle_regions=region_first, objective=config.objective)}
                     state.evaluations.append(evaluation)
                     log(json.dumps(evaluation))
                 if state.step % config.training.save_every_steps == 0:
                     save_checkpoint(model, optimizer, scheduler, state, output_dir, config.training.keep_last_checkpoints, provenance)
-                if state.step >= total_steps:
+                if state.step >= endpoint:
                     break
             if state.batch_in_epoch >= len(epoch_batches):
                 state.epoch += 1
                 state.batch_in_epoch = 0
 
-        evaluation = {"step": state.step, **evaluate_validation(model, validation_examples, config.training.micro_batch_size, pad_id, decision_ids)}
+        if stop_at_step is not None:
+            if state.step != stop_at_step or not state.evaluations or state.evaluations[-1]["step"] != stop_at_step:
+                raise RuntimeError("controlled endpoint did not reach the scheduled Step-200 validation")
+            checkpoint = save_checkpoint(model, optimizer, scheduler, state, output_dir,
+                                         config.training.keep_last_checkpoints, provenance)
+            run.update(status="paused", stop_at_step=stop_at_step, endpoint_checkpoint=str(checkpoint))
+            return run
+
+        evaluation = {"step": state.step, **evaluate_validation(model, validation_examples, config.training.micro_batch_size, pad_id, decision_ids, oracle_regions=region_first, objective=config.objective)}
         state.evaluations.append(evaluation)
         log(json.dumps(evaluation))
         save_checkpoint(model, optimizer, scheduler, state, output_dir, config.training.keep_last_checkpoints, provenance)
@@ -773,7 +1147,24 @@ def train(
                     "data_sha256": data.sha256,
                     "tasks": list(data.tasks),
                     # evaluate this adapter with the prompt it was trained on (checked by the eval runner)
-                    "prompt_version": PROMPT_VERSION,
+                    "prompt_version": supervision_prompt_version(data.supervision_layer),
+                    **({"supervision_layer": data.supervision_layer} if data.supervision_layer is not None else {}),
+                    **({"objective": config.objective.as_dict(), "encoding_digests": data.encoding_digests, "activation_sha256": activation,
+                        "readiness_sha256": data.readiness_sha256} if normalized else {}),
+                    **({"cohort": data.cohort, "readiness_sha256": data.readiness_sha256} if data.cohort else {}),
+                    **({"readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
+                        "objective": config.objective.as_dict(), "checkpoint_step": state.step} if g0 else {}),
+                    **({"e2plus": data.e2plus, "config_sha256": config.sha256,
+                        "readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
+                        "objective": config.objective.as_dict(), "checkpoint_step": state.step} if e2plus else {}),
+                    **({"q1": data.q1, "config_sha256": config.sha256,
+                        "readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
+                        "objective": config.objective.as_dict(), "checkpoint_step": state.step} if q1 else {}),
+                    **({"garden_v8": data.garden_v8, "config_sha256": config.sha256,
+                        "readiness_sha256": data.readiness_sha256, "encoding_digests": data.encoding_digests,
+                        "objective": config.objective.as_dict(), "checkpoint_step": state.step} if v8 else {}),
+                    **({"semantic_evaluation": provenance["semantic_evaluation"], "checkpoint_step": state.step,
+                        "decision_token_ids": decision_ids} if semantic else {}),
                     "patch_prompt_version": PATCH_PROMPT_VERSION if "patch" in data.tasks else None,
                 },
                 indent=2,
@@ -781,19 +1172,27 @@ def train(
             + "\n",
             encoding="utf-8",
         )
+        if semantic:
+            (output_dir / "adapter" / CHECKSUMS).write_text(
+                json.dumps(_file_digests(output_dir / "adapter"), indent=2, sort_keys=True) + "\n", encoding="utf-8")
         run.update(status="completed", adapter={"path": str(output_dir / "adapter"), "tensors": len(adapter_keys)})
         return run
     except KeyboardInterrupt:
         run["status"] = "interrupted"
-        if model is not None and optimizer is not None and state.step > 0:
+        if g0 or (controlled and not at_optimizer_boundary):
+            checkpoints = _checkpoints(output_dir)
+            if checkpoints:
+                run["interrupt_checkpoint"] = str(checkpoints[-1])
+        elif model is not None and optimizer is not None and state.step > 0:
             run["interrupt_checkpoint"] = str(save_checkpoint(model, optimizer, scheduler, state, output_dir, config.training.keep_last_checkpoints, provenance))
         raise
     except torch.cuda.OutOfMemoryError as exc:
         run.update(
             status="failed_oom",
             error=str(exc).splitlines()[0],
-            hint="reduce training.micro_batch_size (and raise gradient_accumulation_steps) or data.max_seq_len; "
-            "keep gradient_checkpointing on; resume from the last checkpoint with --resume",
+            hint=("free VRAM and verify the original GPU environment before resuming the frozen run" if g0 or e2plus or q1
+                  else "reduce training.micro_batch_size (and raise gradient_accumulation_steps) or data.max_seq_len; "
+                       "keep gradient_checkpointing on; resume from the last checkpoint with --resume"),
         )
         raise
     except Exception as exc:

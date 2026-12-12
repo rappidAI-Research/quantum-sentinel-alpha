@@ -194,3 +194,93 @@ Decided by Jonas Cikemgil (project owner): "Danach auf morgen und alles. Ich geb
 - **Evaluation-only use of records that are excluded from training for licence reasons** (a confirmation-set option). It needs its own assessment.
 - **Publication of adapter weights.**
 - **Any use of the final test or holdout outside the single final evaluation.**
+
+## Garden v7 authorization boundary — 2026-12-03
+
+The owner authorizes CPU-only research reconstruction, semantic candidate sidecars,
+local isolated source-fact extraction, review preparation, diagnostics and disabled
+trainer integration. This does **not** extend earlier DSO1 authorization to v7
+training, GPU inference, paid teachers, new data/source acquisition, rights approval,
+protected evaluation, label changes or publication. G0, G2, G1 seed 2 and original
+DSO2-P2 remain suspended. Preserve original E2 step 200 calibrated.
+
+V7 requires independently reviewed semantic targets, a frozen pair-closed cohort,
+matched control/candidate objective and protocol, successful provenance-bound CPU
+readiness, and a separate explicit owner activation/GPU decision. Empty review forms
+and schema-valid explanations grant no approval. Existing 147 historical review
+packages remain unresolved. See [v7 architecture](GARDEN_V7.md) and
+[prospective protocol](GARDEN_V7_PROTOCOL.md). No training is authorized by this PR.
+
+## DSO3 G0 scope — 2026-12-05
+
+The owner now requests the [G0 evidence-ablation pilot](DSO3_G0_PROTOCOL.md) ahead of
+further V7 annotation. It derives evidence-free detection replies from the already
+authorized, complete Garden v6 cohort. This does not authorize new source, labels,
+V7 semantic targets, protected splits, public weights, G2, or a further seed.
+Provision the CPU and GPU stages separately; neither implementation nor CPU
+preflight starts a GPU job. Only the operator starts each GPU stage explicitly.
+
+## Decision of 2026-12-11 (Garden v8.1)
+
+The project owner's written decision of 2026-12-11. The owner reviewed all repositories of the Garden v8.1 expansion scope, has all licenses and rights, and agreed to every decision proposed in docs/GARDEN_V81_PREREGISTRATION.md.
+
+**Rights.**
+- Scope: 188 train-bucket repositories with 758 new advisories (computed by `sentinel.garden.v81.rights`).
+- **179 repositories (748 advisories) are approved for training.**
+  - Each entry is bound to the SHA-256 of its root license file at the fix commit.
+  - Entries are in `data/garden/v81/approvals_v81.yaml`, read by the v8.1 pipeline only. `data/garden/approvals.yaml`, and with it the frozen v8 export, is unchanged.
+  - Detected licenses: 142 permissive, 5 weak copyleft, 25 strong copyleft (23 AGPL-3.0, 1 GPL-2.0, 1 GPL-3.0), 7 unrecognized. The owner approved them all.
+  - In 10 repositories the license file differs between fix commits. Families at a commit whose file differs stay `rights_pending`, as the v8 rule does.
+- **9 repositories (10 advisories) have no entry.** No root license file was found at any of their fix commits, so no file could be bound.
+  - This contradicts the statement that every license is present (the license may only be declared in package metadata).
+  - These stay `rights_pending` until the owner names the license file or document.
+- Record: `data/garden/v81/rights/owner_decision_2026-12-11.json`.
+
+**Gates.**
+
+| Gate | Decision |
+| --- | --- |
+| G0 (CPU: case export, C1/C2 build, data expansion) | approved |
+| G1 (ESS C/D diagnostic, ≤ about 2 GPU h, ≤ about 4 USD) | approved; runs on the AWS host (`eval-cases --cases ess_cd`) |
+| Order G0 before G2 | confirmed |
+| G2 (D1, about 23 USD) | approved subject to its pre-registered preconditions: G0 complete, v8.1-β export frozen, trainer integration reviewed |
+| G3/G4 | not part of this decision; only if D1/D2 justify them |
+
+**Unchanged by this decision.**
+- The historical results and the v8 criterion: not met.
+- The status of the AI-assisted reviews: not human review.
+- The sealed confirmation cohort.
+
+## Decision of 2026-12-11, later (Garden v8.1 second wave)
+
+The project owner's written confirmation, given after the review package `data/garden/v81/rights/REVIEW_PACKAGE.md` was presented. Verbatim:
+
+> Ich bestätige die zweite Welle wieder komplett. Ich habe alles geprüft. Wir machen es wie vorher. Trag alles ein. Mach es. Die 7 mit nicht erkannter Lizenz lässt du raus. Und die 10 anderen, wo die Lizenzdatei sich ändert, lässt du auch raus.
+
+**Applied** by `python -m sentinel.garden.v81.rights confirm-second-wave`. Both groups are derived from the recorded first decision. The step refuses if the approvals changed in between, and it applies once.
+- **163 repositories (233 advisories) stay `approved_for_training`:** 135 permissive, 23 strong copyleft, 5 weak copyleft. The owner confirmed the copyleft repositories explicitly.
+- **16 repositories (515 advisories) are `blocked`** (schema default-deny):
+  - the 7 with an unrecognized license text;
+  - the 10 whose license file differs between fix commits.
+
+  `python-pillow/pillow` is in both groups. The 515 advisories include 374 of `tensorflow/tensorflow` and 63 of `apache/airflow`.
+- **9 repositories without a root license file** keep no entry, as before.
+- Record: `data/garden/v81/rights/owner_confirmation_second_wave_2026-12-11.json`, with the statement and the approvals digests before and after.
+
+**Executed** under the approved G0: second-wave intake and the Garden v8.1 Beta-2 export (docs/GARDEN_V81_DATASET.md § 3c).
+
+**Unchanged:** the gates above, the sealed cohort, the historical results. G2 still requires its pre-registered preconditions, which are not met yet. The C1/C2 confirmation families are not built.
+
+## Decision of 2026-12-11, later (pre-registration amendment A2)
+
+The project owner approved amendment A2 of docs/GARDEN_V81_PREREGISTRATION.md, before any C1/C2 cohort item was built. Verbatim:
+
+> A2 is approved: maximum 12 families per repository and cohort, with repository-cluster confidence intervals.
+
+**In force:**
+- the cohort builder (`sentinel.garden.v81.cohort_build`) keeps at most 12 families per repository, per cohort and partition role, in a salted label-blind order;
+- the D1 primary interval is the paired repository-cluster bootstrap (`sentinel.eval.garden_v8_eval report --cases d1`); the family-cluster interval is reported beside it.
+
+**Not decided by this:**
+- the rights for C1/C2 repositories without a recorded approval (data/garden/v81/rights/COHORT_REVIEW_PACKAGE.md);
+- the D1 study plan, which stays unfrozen until its preconditions hold.

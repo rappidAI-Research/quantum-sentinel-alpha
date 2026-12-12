@@ -278,3 +278,119 @@ def test_continued_run_starts_from_the_selected_checkpoint_with_a_new_optimizer(
     assert json.loads((root / "x" / "run.json").read_text())["status"] == "failed"
     with pytest.raises(InitAdapterMismatch):
         trainer.check_init_adapter(dataclasses.replace(continued, lora=dataclasses.replace(config.lora, rank=8)), root)
+
+
+def test_region_first_training_replays_unsaved_window_with_the_same_weights(setup, monkeypatch):
+    from sentinel.eval import g1_contract as contract
+
+    config, data = setup
+    config = dataclasses.replace(
+        config,
+        data=dataclasses.replace(config.data, supervision_layer=contract.SUPERVISION_LAYER),
+        training=dataclasses.replace(config.training, logging_every_steps=1),
+        objective=load_train_config(Path("configs/train/qlora_ornith15_9b_v7_dso1_g1_seed1234.yaml")).objective,
+    )
+
+    def with_region(example):
+        *prompt, reply = example["messages"]
+        content = {"region": [{"start_line": 1, "end_line": 1}], **json.loads(reply["content"])}
+        return {**example, "prompt_version": contract.PROMPT_VERSION,
+                "messages": [*prompt, {**reply, "content": json.dumps(content)}]}
+
+    layer = {"version": contract.SUPERVISION_LAYER, "test": "synthetic"}
+    data = dataclasses.replace(data, train=list(map(with_region, data.train)),
+                               validation=list(map(with_region, data.validation)), supervision_layer=layer)
+    last_step = 0
+
+    def log(line):
+        nonlocal last_step
+        if line.startswith("{"):
+            last_step = json.loads(line)["step"]
+
+    real_loss = trainer.objective_loss
+
+    def interrupt(*args):
+        if last_step == 3:
+            raise KeyboardInterrupt
+        return real_loss(*args)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(trainer, "objective_loss", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            train(config, data, model_loader=loader, log=log)
+
+    output = config.output_dir
+    run = json.loads((output / "run.json").read_text())
+    assert run["status"] == "interrupted" and run["state"]["step"] == 3
+    assert run["interrupt_checkpoint"].endswith("step-000002")
+    assert not (output / "checkpoints/step-000003").exists()
+    checkpoint = Path(run["interrupt_checkpoint"])
+    adapter = json.loads((checkpoint / "adapter/training_run.json").read_text())
+    assert adapter["prompt_version"] == contract.PROMPT_VERSION and adapter["supervision_layer"] == layer
+
+    resumed = train(config, data, resume=True, model_loader=loader, log=lambda _: None)
+    clean_config = dataclasses.replace(config, output_dir=output.with_name("uninterrupted"))
+    train(clean_config, data, model_loader=loader, log=lambda _: None)
+    assert resumed["status"] == "completed" and resumed["state"]["step"] == 4
+    assert resumed["resumed_from"] == str(checkpoint)
+    assert "oracle_region_decision" in resumed["state"]["evaluations"][-1]["validation"]
+    assert resumed["data"]["region_decision_weight"]["train"]["finding"]["median_added_supervised_tokens"] > 0
+    resumed_weights = load_file(str(output / "adapter/adapter_model.safetensors"))
+    clean_weights = load_file(str(clean_config.output_dir / "adapter/adapter_model.safetensors"))
+    assert set(resumed_weights) == set(clean_weights)
+    assert all(torch.equal(tensor, clean_weights[key]) for key, tensor in resumed_weights.items())
+
+
+def test_g0_trainer_legacy_loss_checkpoint_and_resume(setup, monkeypatch):
+    """Tiny synthetic CPU model; AWS placement and readiness are separately checked."""
+    from sentinel.eval import cache_validation, preflight
+    from sentinel.eval.prompt import G0_PROMPT_VERSION, system_prompt
+    from sentinel.train import g0
+    from sentinel.train.config import E2_CONFIG, G0_LAYER
+    from sentinel.train.data import encode_all, encoding_sha256
+
+    cfg, data = setup
+    cfg = dataclasses.replace(cfg, data=dataclasses.replace(cfg.data, supervision_layer=G0_LAYER),
+                              objective=load_train_config(E2_CONFIG).objective)
+    def ablate(row):
+        system, user, reply = row["messages"]
+        payload = json.loads(reply["content"])
+        del payload["evidence"]
+        return {**row, "prompt_version": G0_PROMPT_VERSION, "messages": [
+            {**system, "content": system_prompt(G0_PROMPT_VERSION)}, user,
+            {**reply, "content": json.dumps(payload)}]}
+    data = dataclasses.replace(data, train=list(map(ablate, data.train)), validation=list(map(ablate, data.validation)),
+                               supervision_layer={"layer": G0_LAYER, "prompt_version": G0_PROMPT_VERSION},
+                               readiness_sha256="b" * 64)
+    digests = {name: encoding_sha256(encode_all(CharTokenizer(), getattr(data, name), 4096, "<|im_end|>")[0])
+               for name in ("train", "validation")}
+    data = dataclasses.replace(data, encoding_digests=digests)
+    monkeypatch.setenv("G0_GPU_APPROVED", "1")
+    monkeypatch.setattr(g0, "SCHEDULE", {"steps_per_epoch": 2, "total_steps": 4})
+    monkeypatch.setattr(g0, "readiness", lambda config, data: (data, {}))
+    monkeypatch.setattr(preflight, "placement", lambda _: {"parameters_by_device": {"cuda": 100}, "offloading": False})
+    monkeypatch.setattr(cache_validation, "selected_kernels", lambda _: dict.fromkeys("abcd", "synthetic.optimized"))
+
+    save = trainer.save_checkpoint
+    def stop_after_saving(*args, **kwargs):
+        save(*args, **kwargs)
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(trainer, "save_checkpoint", stop_after_saving)
+        with pytest.raises(KeyboardInterrupt):
+            train(cfg, data, model_loader=loader, log=lambda _: None)
+    checkpoint = cfg.output_dir / "checkpoints/step-000002"
+    # A random tiny model has its own vocabulary, so do not name it after the
+    # Hub foundation: PEFT would see resized embeddings and try to save them.
+    # tests/test_g0.py checks the full adapter identity at evaluation.
+    trainer.verify_checkpoint_files(checkpoint)
+    identity = json.loads((checkpoint / "adapter" / "training_run.json").read_text())
+    assert identity["base_model"] == cfg.model_id and identity["base_revision"] == cfg.revision
+    assert identity["prompt_version"] == G0_PROMPT_VERSION and identity["checkpoint_step"] == 2
+    assert identity["objective"] == {"decision_token_weight": 10.0, "patch_task_weight": 1.0}
+    assert identity["encoding_digests"] == digests
+    result = train(cfg, data, resume=True, model_loader=loader, log=lambda _: None)
+    assert result["status"] == "completed" and result["state"]["step"] == 4
+    assert result["resumed_from"] == str(checkpoint)
+    assert result["data"]["train_dropped_overlength"] == []

@@ -1,0 +1,2699 @@
+# Garden v8.1 expansion approvals (owner decision 2026-12-11), bound to the license files at the
+# fix commits by sentinel.garden.v81.rights. Read by the v8.1 pipeline only; v8 reads approvals.yaml.
+approvals_version: '1.0'
+repositories:
+- repository_key: 1panel-dev/1panel
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/1panel-dev/1panel/blob/ac43f00273be745f8d04b90b6e2b9c1a40ef7bca/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: absolunet/kafe
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: license
+  license_file_sha256: 2efee352e30adc7eabeb9030054fef6dbc4ac088705ee701623f7fdf80eca355
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/absolunet/kafe/blob/c644c798bfcdc1b0bbb1f0ca59e2e2664ff3fdd0/license
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: actualbudget/actual
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE.txt
+  license_file_sha256: 71e4b3053e4622e1f5fc5d8aa5336350de32ead39247924c596d659b89b47b6f
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/actualbudget/actual/blob/97482a082d502887ef22514b93e35e4c67f4f30f/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: adguardteam/dnsproxy
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: e2668ac346b320bf49452c23c9a59915bd9ebb3e6123f02fe83604dc18cafccf
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/adguardteam/dnsproxy/blob/f00d992ce9567a50f596853978ad6500acfdcf1d/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: alchemyplatform/aa-sdk
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 66489a15fbe463452a4c5c14de15afcc193b0952a692d4aa8cb2c71c3973f578
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/alchemyplatform/aa-sdk/blob/b343437a9e4a833c25fed7bc8785a815cbbae0ee/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: alexcrichton/openssl-src-rs
+  decision: approved_for_training
+  license_spdx: multiple:Apache-2.0|MIT
+  license_file: LICENSE-APACHE
+  license_file_sha256: a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/alexcrichton/openssl-src-rs/blob/add20f73b6b42be7451af2e1044d4e0e778992b2/LICENSE-APACHE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: altcha-org/altcha-lib
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE.txt
+  license_file_sha256: acf2b86dd7e2f5810c27d2f1c83a5bb4677d56b95249988586014fb2e818a695
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/altcha-org/altcha-lib/blob/cb95d83a8d08e273b6be15e48988e7eaf60d5c08/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: ansible/ansible
+  decision: blocked
+  license_spdx: AGPL-3.0
+  license_file: COPYING
+  license_file_sha256: 0ae0485a5bd37a63e63603596417e4eb0e653334fa6c7f932ca3a0e85d4af227
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/ansible/ansible/blob/04ba05e003b268b83df6c106ba5c0f08548b1380/COPYING
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft;
+    the file differs at 1 other fix commit(s), whose families stay rights_pending. Owner confirmation 2026-12-11 (second review,
+    based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before, except this repository: excluded
+    by the owner because the license file differs between the fix commits.'
+- repository_key: anthropic-experimental/sandbox-runtime
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 1210bc93eb85dd786c33192d5bcb7153a93922fa99fbc1512af6a7199cb41080
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/anthropic-experimental/sandbox-runtime/blob/bea2930cc1db9c73a1b15acf6dc19c5261aec1f3/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: apache/airflow
+  decision: blocked
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 1456f88ddd805e738e7fb5cb3f4e29416ea36dd846e3d4f194663a7c5a425756
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/apache/airflow/blob/03e01e76d2203d37aa645096df195b4328665f6d/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; the file differs at
+    105 other fix commit(s), whose families stay rights_pending. Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md):
+    the second wave is confirmed as before, except this repository: excluded by the owner because the license file differs
+    between the fix commits.'
+- repository_key: apache/doris-mcp-server
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.txt
+  license_file_sha256: 43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/apache/doris-mcp-server/blob/5923cc1c8973069a6d54eca1948a10488cbf409e/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: apache/spark
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 0455b3c9527b3c83585776556af2d519861201e2e04c25487a40d2e38eabe048
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/apache/spark/blob/909da96e1471886a01a9e1def93630c4fd40e74a/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: arnika-project/arnika
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: a266632514efc3aa8fa12698f8603e7b58daaa4793a644226ccaa8ff87a4ff7c
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/arnika-project/arnika/blob/efbd980d8b636cb59f60f2d6ece1b80a9cf36535/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: authlib/authlib
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE
+  license_file_sha256: 8e1b48518de9c6cd00cb48c7fe5b8023fd90d5552ca12ebe7362a0df30ddbe45
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/authlib/authlib/blob/867e3f87b072347a1ae9cf6983cc8bbf88447e5e/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: aws/aws-iot-device-sdk-java-v2
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: f3073600a5b06bb4b53594a1941035c4af6b78455692181cb24f512c6c5bbba1
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/aws/aws-iot-device-sdk-java-v2/blob/46375e9b1bfb34109b9ff3b1eff9c770f9daa186/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: aws/aws-sdk-go
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.txt
+  license_file_sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/aws/aws-sdk-go/blob/1e84382fa1c0086362b5a4b68e068d4f8518d40e/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: aws/aws-sdk-js-v3
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: edea91454b811f127fbdea3d86f378f6719bd372ed440abf82b232f6fca06c3d
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/aws/aws-sdk-js-v3/blob/a209082dff913939672bb069964b33aa4c5409a9/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: aws/sagemaker-python-sdk
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.txt
+  license_file_sha256: 0a59cb8aba5b4eff1678121b5c3620904e454fb4c375643c0dd2ae1d5b80a408
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/aws/sagemaker-python-sdk/blob/708c7b2f4135ecaec55973d098f3dbe98b657933/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: azure/go-ntlmssp
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 7b7c80bf1253f5dabfe692633bd7908b6a44d1caba1ab2a776911b224e93f0fd
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/azure/go-ntlmssp/blob/bd8579c18d41bf5d91a5f74b1117c958f635b866/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: b-step62/mlflow
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.txt
+  license_file_sha256: 6395355de6f391afff35996a30fb41b189b4991a4cb54993ace35ab69a0bfa28
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/b-step62/mlflow/blob/2e02bc7bb70df243e6eb792689d9b8eba0013161/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: backstage/backstage
+  decision: blocked
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: e3620220d6f8a43cb5c968720f86d4e7c6e97847ee61a9c7694039896efb869b
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/backstage/backstage/blob/17038abf2dfdb4abc08a59b1c95af39851de0e07/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; the file differs at
+    1 other fix commit(s), whose families stay rights_pending. Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md):
+    the second wave is confirmed as before, except this repository: excluded by the owner because the license file differs
+    between the fix commits.'
+- repository_key: basekick-labs/arc
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/basekick-labs/arc/blob/32a4091fb949f9cf060cdd804a07f6450dc426a8/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: bitnami-labs/sealed-secrets
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/bitnami-labs/sealed-secrets/blob/d57ee4a8357d250e602b995399b525496ab688c1/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: blacklanternsecurity/bbot
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/blacklanternsecurity/bbot/blob/16d9c42b6/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: bnb-chain/tss-lib
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 7a77921a2f0bce150e08f4e0ee99059fbda168c22b909656516b5f075ec0df09
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/bnb-chain/tss-lib/blob/bb6fb30bd3ebd35c755109836aa1a5ee6126c8a0/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: brix/crypto-js
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: f729d14b7e1bf8adca0dcc38b93b929d14d53fcd5db56c3d1c9b2daa7aa69396
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/brix/crypto-js/blob/421dd538b2d34e7c24a5b72cc64dc2b9167db40a/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: brockpetrie/vue-moment
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 9a1620012ba8580a3ba79eb77d8df541f20c7a910c510c735060eb22e8f6447a
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/brockpetrie/vue-moment/blob/a265e54660a7181a6795a12a97cebac5b305746e/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: budibase/budibase
+  decision: blocked
+  license_spdx: unrecognized
+  license_file: LICENSE
+  license_file_sha256: 2e600b17d8bca070d2d352f0140264eb4e3eabc2212e7b4d98332f4462c27f56
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/budibase/budibase/blob/348659810cf930dda5f669e782706594c547115d/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category unknown.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before, except this repository: excluded by the owner because the license text was not recognized.'
+- repository_key: bugsink/bugsink
+  decision: blocked
+  license_spdx: unrecognized
+  license_file: LICENSE
+  license_file_sha256: 378262e8a44f6dfc2b54d2e0cce7ffe7104ac2e43da8fd607e2a5a6bfd63dec8
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/bugsink/bugsink/blob/3f65544aab3ad5303d97009136640de97b0676a5/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category unknown.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before, except this repository: excluded by the owner because the license text was not recognized.'
+- repository_key: casework/case-utilities-python
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/casework/case-utilities-python/blob/00864cd12de7c50d882dd1a74915d32e939c25f9/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: cheqd/cheqd-node
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: f97ea1314cf728f3c7b5284bc2635ad473b8fc2ae9627b35fed4e4bdfe1dcf48
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/cheqd/cheqd-node/blob/5a58b08dfb8dfc24631fb85b641cb75e9178d07f/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: cilium/cilium
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: f096c31ac0fb2e66df5b7ec20049741ae15accd50c8cd4d100b4db6c9353f6aa
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/cilium/cilium/blob/a385856b59c8289cc7273fa3a3062bbf0ef96c97/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: clastix/kamaji
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: df67fe9501d49b28f497a1cd6d1f24f345baf088ce9d155fa840bf530aea7b39
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/clastix/kamaji/blob/1731e8c2ed5148b125ecfbdf091ee177bd44f3db/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: cloudnativelabs/kube-router
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/cloudnativelabs/kube-router/blob/a1f0b2eea3ee0f66b9a5b5c49dcb714619ccd456/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: coder/coder
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/coder/coder/blob/06cbb2890f453cd522bb2158a6549afa3419c276/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: cometbft/cometbft
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/cometbft/cometbft/blob/0ee80cd609c7ae9fe856bdd1c6d38553fdae90ce/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: containerd/containerd
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 4bbe3b885e8cd1907ab4cf9a41e862e74e24b5422297a4f2fe524e6a30ada2b4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/containerd/containerd/blob/0c0918fa8fb4d997f889a3d811603995a3a2b68a/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: containous/traefik
+  decision: blocked
+  license_spdx: MIT
+  license_file: LICENSE.md
+  license_file_sha256: f235b644b0172e8ca5d4abf4681585cb1be6bb314e7f1e7a58a89389d5f9f937
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/containous/traefik/blob/cfa04c300c5db95ae8a52c31a9d973b6dd9c2254/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; the file differs at
+    1 other fix commit(s), whose families stay rights_pending. Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md):
+    the second wave is confirmed as before, except this repository: excluded by the owner because the license file differs
+    between the fix commits.'
+- repository_key: ctfer-io/chall-manager
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: e58dc552536fdab9482a78e386ff0eed2e990f47848f31fee3dd324af3af41a2
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/ctfer-io/chall-manager/blob/dc5ef27dfed2befef7f506ab8ca14d062b0d79c5/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: ctfer-io/fullchain
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 4fdc84e5f36c6eb08e27132fc37cd002b7473172130c20e889fd87f5716aa921
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/ctfer-io/fullchain/blob/dbcb90178bcb07a3f5a1efa4c6350f3a6ce34f51/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: ctfer-io/monitoring
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: a58d6624a8eb8b359eee9561d6dcf5dba421680a2f23da47aab0ed34f07fb23a
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/ctfer-io/monitoring/blob/5404a11863b32b14ee5c62d1215352ab519d4edb/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: ctfer-io/romeo
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: e58dc552536fdab9482a78e386ff0eed2e990f47848f31fee3dd324af3af41a2
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/ctfer-io/romeo/blob/3bb5e9d9ce1199dfbb90fef8ad79ebdeb0bc5e78/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: cure53/dompurify
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/cure53/dompurify/blob/011bc3b2fcc4be17aa76f9030e8668207717acb9/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: cvxopt/cvxopt
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: b2e8b98e2135547d49d6205c84571173f5bf51019979f5c08d11780b429228a5
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/cvxopt/cvxopt/blob/d5a21cf1da62e4269176384b1ff62edac5579f94/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: datanoisetv/tinyice
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 0f0abf92cdb8c1f41aac8de0943c8ff845ed2203009f7aecab413a3579480b49
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/datanoisetv/tinyice/blob/8067d6b/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: davidstutz/bootstrap-multiselect
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.md
+  license_file_sha256: 7248e81db85d983554e0d70afaec832f4e7863d841dc7296c4df8884e2ccc306
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/davidstutz/bootstrap-multiselect/blob/7da45ded9c82837a8eae9cb9dd3bd32a3dd1dc45/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: dbt-labs/dbt-core
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: License.md
+  license_file_sha256: 61df8c320dd014fc99ffce5c4a9920fdf24cbb50cace4bc710a43385b88b0eed
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/dbt-labs/dbt-core/blob/3c82a0296d227cb1be295356df314c11716f4ff6/License.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: designcomputer/mysql_mcp_server
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 8479460043205eb29d0b658a698dd94750f910b12460eacd6ea6d30c62a0ec3a
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/designcomputer/mysql_mcp_server/blob/a96549f4a4d65443fd6e9c7f2324fba9a5c80a82/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: devfile/registry-support
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/devfile/registry-support/blob/0e44b9ca6d03fac4fc3f77d37656d56dc5defe0d/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: digitalbazaar/forge
+  decision: approved_for_training
+  license_spdx: LGPL-2.1
+  license_file: LICENSE
+  license_file_sha256: f63ff0e4e239244aa79280da2dd4811a0469e5e201caf5cbc0d97c3a1dff8e82
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/digitalbazaar/forge/blob/3f0b49a0573ef1bb7af7f5673c0cfebf00424df1/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category weak_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: django-cms/django-filer
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE
+  license_file_sha256: 60243b3fd2b2a2904c194bb976d6b1a293716706aae4737e69b3bc3f460aab56
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/django-cms/django-filer/blob/f8209a6507680661bd134cd30878993b79ef3344/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: dragonflyoss/dragonfly
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/dragonflyoss/dragonfly/blob/684469a31bd27d38c715c507bca9f6d2c21f9007/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: dwisiswant0/cwa-filter-rules
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: c7ff4c5039ecf87e87e5b5f991f0ea52947cfe214e7ef787fcd1136957d4b76a
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/dwisiswant0/cwa-filter-rules/blob/d818d1645832d1a02cd210c7680e692d2bf4313b/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: dynaconf/dynaconf
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 5571dfd391f3eeec1374b910105cb8b3b2f871bde627a25ceb2be844f0a0eb97
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/dynaconf/dynaconf/blob/2fbb45ee36b8c0caa5b924fe19f3c1a5e8603fa7/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: eflexsystems/node-samba-client
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 6f9c78064e2c5ad01526b8504ae1892ec4acfa8ea0add284e17be9e06d8e247a
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/eflexsystems/node-samba-client/blob/5bc3bbad9b8d02243bc861a11ec73f788fbb1235/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: electerm/electerm
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: a9b7ccf11bec7796b217a7575d3324c16613a46bfc899e72ec2c11da28d0991e
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/electerm/electerm/blob/0599e67069b00e376a2e962649aaad6096e63507/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: elysiajs/elysia
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 139c2b5b5370aaf2bc08f0ef98bd90984c01ecec9448a6f93297f8ee28d2c938
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/elysiajs/elysia/blob/26935bf76ebc43b4a43d48b173fc853de43bb51e/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: entronad/crypto-es
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 1c027ae30d1f747c3e860406cc93eff8bc9ce0882c6c1567eb5d3f5a0eb88a73
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/entronad/crypto-es/blob/d506677fae3d03a454b37ad126e0c119d416b757/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: ethereum/go-ethereum
+  decision: blocked
+  license_spdx: AGPL-3.0
+  license_file: COPYING
+  license_file_sha256: 48e234e35cf83b4f2543b0fbafcf7d33843378cc1a829654d5fc23f4e1b1e581
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/ethereum/go-ethereum/blob/295693759e5ded05fec0b2fb39359965b60da785/COPYING
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft;
+    the file differs at 1 other fix commit(s), whose families stay rights_pending. Owner confirmation 2026-12-11 (second review,
+    based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before, except this repository: excluded
+    by the owner because the license file differs between the fix commits.'
+- repository_key: filosottile/nistec
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE
+  license_file_sha256: 2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/filosottile/nistec/blob/c58aa1223ccf3943513e1e661cebce95af137244/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: finos/git-proxy
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 3f14ee49c4850e806a138882eec8d365c5e06f20e23036aac8d68bbc74de4169
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/finos/git-proxy/blob/a620a2f33c39c78e01783a274580bf822af3cc3a/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: fission/fission
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/fission/fission/blob/8fa799417c77ce8a0189d9858bfe11ece29b84a6/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: fkie-cad/yapscan
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/fkie-cad/yapscan/blob/a75a20b50be673b96b1d42187b97f8cfe60728df/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: fredrik-johansson/mpmath
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE
+  license_file_sha256: 08c13263d09e0b1ece511291aa97287a4ba5fabd01c2c516d30d7e0b7d979395
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/fredrik-johansson/mpmath/blob/46d44c3c8f3244017fe1eb102d564eb4ab8ef750/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: free5gc/openapi
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.txt
+  license_file_sha256: ed127da2459a21616a5b84450ed3b77a68468db5758592bdfbf5f0008f90a925
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/free5gc/openapi/blob/d50c83e8fe7ebf9a62d9de99517e21a17f627b52/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: furqansoftware/node-whois
+  decision: approved_for_training
+  license_spdx: BSD-2-Clause
+  license_file: LICENSE
+  license_file_sha256: f229a9817b6d516f5781ed09bba21a175f5e4bcbd54ffcd70a9d3a559d56fc95
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/furqansoftware/node-whois/blob/46ccc2aee8d063c7b6b4dee2c2834113b7286076/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: getsentry/sentry
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: c7d03594c1338502fae2c20d27b1da4e03d48f1598acb68b5338daa381793eab
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/getsentry/sentry/blob/fad12c1150d1135edf9666ea72ca11bc110c1083/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: go-vikunja/vikunja
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/go-vikunja/vikunja/blob/a42b4f37bde58596a3b69482cd5a67641a94f62d/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: gofiber/utils
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: de62450ca3993ef7dd2c8ea9302b93f4198ca059599f486f68053243f1836371
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/gofiber/utils/blob/6c6cf047032b9c8dff43d29f990b4b10e9b02d47/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: google/brotli
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/google/brotli/blob/67d78bc41db1a0d03f2e763497748f2f69946627/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: googlechromelabs/critters
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 740725f7252e750af735d0028cc534970772f513331e9f68150fede8fb3ce00f
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/googlechromelabs/critters/blob/7757902c9e0b3285d516359b3cb602cd9d50d80e/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: grpc/grpc
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 590198e3f305f2c347fde64d637c65492bbef554db6c8364e149cd375e3797ee
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/grpc/grpc/blob/29d8beee0ac2555773b2a2dda5601c74a95d6c10/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: haiwen/seadoc-editor
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.txt
+  license_file_sha256: 42398488f4c5244cb054a4a97c65259c2bc29d5f2a8b8bb84254af10041fa34c
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/haiwen/seadoc-editor/blob/8fa988aaede072b2ae073d1b2edcb2fc691423b2/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: hapijs/crumb
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE
+  license_file_sha256: 2be9d8019b4dec5eab0d63ff4e7eb1d2e0ab3195b936393c57fcceca75893070
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/hapijs/crumb/blob/5e6d4f5c81677fe9e362837ffd4a02394303db3c/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: hapijs/wreck
+  decision: approved_for_training
+  license_spdx: BSD-2-Clause
+  license_file: LICENSE.md
+  license_file_sha256: e43ddebdd85648e445c73d430824130f3d4377aa6e26e6051656e5188096569e
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/hapijs/wreck/blob/b93323b63ad3adb14d2b4019d77219182211641e/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: haxtheweb/haxcms-nodejs
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.md
+  license_file_sha256: e7a5e146ee1e9a2d9615dee6b506ee545e0d81c59e498e039f0b2c6ec11db120
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/haxtheweb/haxcms-nodejs/blob/5826e9b7f3d8c7c7635411768b86b199fad36969/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: huggingface/transformers
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/huggingface/transformers/blob/0720e206c6ba28887e4d60ef60a6a089f6c1cc76/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: indico/flask-multipass
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE
+  license_file_sha256: cc936d48062a7f15bd8ab3b6a275d280b768d8fbcada69cbb1dae35bf4fbd7e1
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/indico/flask-multipass/blob/0bdcf656d469e5f675cb56fd644d82fea3a97c2a/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: ipython/ipython
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: COPYING.txt
+  license_file_sha256: 964edf8eded69c2272b3a6814c6a26ff5ffc86e242f62723e6666695d1a7584c
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/ipython/ipython/blob/e5b669ce4750d628dba383fd637dbde918ea15f5/COPYING.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: jaredforth/webp
+  decision: approved_for_training
+  license_spdx: multiple:Apache-2.0|MIT
+  license_file: LICENSE-APACHE
+  license_file_sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/jaredforth/webp/blob/9d4c56e63abecc777df71c702503c3eaabd7dcbc/LICENSE-APACHE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: jelmer/dulwich
+  decision: approved_for_training
+  license_spdx: LGPL-2.1
+  license_file: COPYING
+  license_file_sha256: e17db6e0f06d3a70a9a6a6e4e1b85c6dfaa2c7d0154147c798435e333f4b366d
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/jelmer/dulwich/blob/c2446e51b/COPYING
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category weak_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: jhipster/generator-jhipster
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.txt
+  license_file_sha256: 54fcb8c3f906657e07676276d049381dc870064fc95d43047c718ccfec4835bd
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/jhipster/generator-jhipster/blob/88448b85fd3e8e49df103f0061359037c2c68ea7/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: jorenbroekema/expr-eval
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE.txt
+  license_file_sha256: f92e5a2b278444467b78e29f612719292a218a4cc824857eb1b05a906776b474
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/jorenbroekema/expr-eval/blob/6c475a118643ae0efe012de283e932fb8b74324b/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: jsgiven/jsgiven
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 0fb5e372f010674236f45cbaec32bb376427e71644da1828d18fb5b7c98d2141
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/jsgiven/jsgiven/blob/92f750739c7b9b6e704e562ad34e2ad148acad64/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: jstnmcbrd/dectalk-tts
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 9622fc3fcb73335e4a6036e3bdd56c9edad1f72f80a83634368e9776ecea6d5b
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/jstnmcbrd/dectalk-tts/blob/3600d8ac156f27da553ac4ead46d16989a350105/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: juju/juju
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENCE
+  license_file_sha256: 41506aa7ca1f60e6c424c2761d936b0b0a44723c128ac0e55be217f4471d080d
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/juju/juju/blob/22cdcf6b54c2f371822e1c203d4f341be6c9589e/LICENCE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: jupyterhub/firstuseauthenticator
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE
+  license_file_sha256: f269010b0a53c1ecc4afdd45e6fcc650d37bdb20f7744f9c26fd4afc1d7653e1
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/jupyterhub/firstuseauthenticator/blob/953418e2450dbc2d854e332350849533b0ebc7ba/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: kiali/kiali
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/kiali/kiali/blob/93f5cd0b6698e8fe8772afb8f35816f6c086aef1/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: klever-io/klever-go
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/klever-io/klever-go/blob/333f6ec910906e227705fc5767dc897d8fbfc862/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: koajs/router
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: d1e136b1098b898ada788ca8ccc620a365037aa8cc18a9f74ce90881be4f523e
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/koajs/router/blob/d53e17f284557b1f417946f9807ee52290c3c759/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: kuadrant/mcp-gateway
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/kuadrant/mcp-gateway/blob/6052079283472aff99727058c92618178f86b2d7/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: kubernetes-sigs/secrets-store-csi-driver
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/kubernetes-sigs/secrets-store-csi-driver/blob/c2cbb19e2eef16638fa0523383788a4bc22231fd/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: lepture/mistune
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE
+  license_file_sha256: 539013fd8e19f744f8bf0e27a532bbff54cd689ecef7a800f56ae5dc824be870
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/lepture/mistune/blob/04880a0/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: libjpeg-turbo/libjpeg-turbo
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE.md
+  license_file_sha256: 5c08657eda60b7946a913ee22ac73603335a468a6aa95204506a1586a8d677ee
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/libjpeg-turbo/libjpeg-turbo/blob/da2a27ef056a0179cbd80f9146e58b89403d9933/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: lobehub/lobe-chat
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: b42f6e28987b22e606f7017c77513af9bebed6f4f6cc86b83db54926b6568f34
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/lobehub/lobe-chat/blob/2184167f09ab68e4efa051ee984ea0c4e7c48fbd/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: lobehub/lobehub
+  decision: blocked
+  license_spdx: unrecognized
+  license_file: LICENSE
+  license_file_sha256: 790a8c42f10beb4f5e9122e05a8e65d5522de49f89ac69cd31063c0f2be93ea4
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/lobehub/lobehub/blob/3327b293d66c013f076cbc16cdbd05a61a3d0428/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category unknown.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before, except this repository: excluded by the owner because the license text was not recognized.'
+- repository_key: lukeed/sirv
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: license
+  license_file_sha256: ba573393f24555ac0528612ad39665fab5bdcc80330a61096024bbf5f736526d
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/lukeed/sirv/blob/f0113f3f8266328d804ee808f763a3c11f8997eb/license
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: m1k1o/neko
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 6138b1a3b2c5dc1695cd7c969c13741dc0169c866bc2b03d0716ba659df0f65e
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/m1k1o/neko/blob/6b561feb9016badea99ae7305091c0ff55e1d114/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: mattermost/desktop
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.txt
+  license_file_sha256: 4d93ac3d52a176c37a82bd8366410c42e4af3e8ebd3f7386fb08c1cfbd926cb1
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/mattermost/desktop/blob/1c9fc719dc2b74495a05f7ebc90e92e7daa03e6d/LICENSE.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: mesop-dev/mesop
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/mesop-dev/mesop/blob/760a2079b5c609038c826d24dfbcf9b0be98d987/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: microsoft/onefuzz
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/microsoft/onefuzz/blob/2fcb4998887959b4fa11894a068d689189742cb1/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: microsoft/playwright
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/microsoft/playwright/blob/1313fbd/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: misp/misp-maltego
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 57c8ff33c9c0cfc3ef00e650a1cc910d7ee479a8bc509f6c9209a7c2a11399d6
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/misp/misp-maltego/blob/3ccde66dab4096ab5663e69f352992cc73e1160b/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: misskey-dev/summaly
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: ab342204b4f4b7c4bf2bd2ae3c88cf34a06003e28c8fbddea8f2dbc14369fc9f
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/misskey-dev/summaly/blob/45153b4f08a772c395a13f7a25399dd87ed022ed/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: modelcontextprotocol/go-sdk
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: af679003d933f045393a6a029f43da113f9ae364eac651d9ae268392985580f5
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/modelcontextprotocol/go-sdk/blob/724dd47aa3431b9d4cf9ac2eebbf7b38a629afca/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: modelcontextprotocol/inspector
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 5e13dbbc1d120fc2a03cecde7c91424ae2d7de11b63d58ded2f4431e261ee50d
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/modelcontextprotocol/inspector/blob/650f3090d26344a672026b737d81586595bb1f60/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: monetr/monetr
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE.md
+  license_file_sha256: a275b61445d7173e2f9f354d20c0c08ba67fd84321be28996bc3d94229d3e48c
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/monetr/monetr/blob/c260caa3c573a4a396ec2d264c7641a5d958385b/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: mongodb/mongo-php-driver
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 8c6db340475136df3c1201d458fa5755698eace76e510471ecc9d857d6083dac
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/mongodb/mongo-php-driver/blob/4495de8313c0d313e4dde906fc7aedf998ee3748/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: morgan-phoenix/enrocrypt
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 6de8283b823cf58cab54fd0c9f4910c4673c90533e88d47045a2c3b50b2800c6
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/morgan-phoenix/enrocrypt/blob/e652d56ac60eadfc26489ab83927af13a9b9d8ce/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: n8n-io/n8n
+  decision: blocked
+  license_spdx: unrecognized
+  license_file: LICENSE.md
+  license_file_sha256: d2f621f59aa4c10eab79b6333e59d9d3d5b53307dcfd16dbd75e40e679e84965
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/n8n-io/n8n/blob/062644ef786b6af480afe4a0f12bc6d70040534a/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category unknown.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before, except this repository: excluded by the owner because the license text was not recognized.'
+- repository_key: nearform/fast-jwt
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE.md
+  license_file_sha256: 9592377807fad09c3c1d7210d2e36db54c55e1e4cf2077497063c78e0b9a218b
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/nearform/fast-jwt/blob/de121056c6415b58770c60640881eaec67ac4ceb/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: netflix/lemur
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 91842f0b54d7df66485b772da86a962b28a37139e79130579ee91f9fb7c62464
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/netflix/lemur/blob/872f6e282542352f2bf3f6e2bcc504ab81e1843d/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: nhost/nhost
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 06cf1fa4d60b447e5b441516999bd1f4e88196b8f10d5ceb49f5704fbfe1fd1d
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/nhost/nhost/blob/c4bd53f042d7f568e567e18e2665af81660fce85/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: nicolargo/glances
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: COPYING
+  license_file_sha256: 996af0513df21f7496288951c41428a03c174e9e4a9d63665c57d670f845ccb1
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/nicolargo/glances/blob/fdfb977b1d91b5e410bc06c4e19f8bedb0005ce9/COPYING
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: nocodb/nocodb
+  decision: blocked
+  license_spdx: unrecognized
+  license_file: LICENSE.md
+  license_file_sha256: cbad8f8d8eb636b3b19cce7131b1fe930cef68f9fbaeeb28ec90543319acf9d6
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/nocodb/nocodb/blob/2476df4aed4ae8f6da61612ffe34177364631760/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category unknown.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before, except this repository: excluded by the owner because the license text was not recognized.'
+- repository_key: node-saml/xml-crypto
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 6c88dc3e449c25d72a66ef1f9c3eafdbcfdd13679fe2bce589cb5f777caf8bad
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/node-saml/xml-crypto/blob/28f92218ecbb8dcbd238afa4efbbd50302aa9aed/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: nodejs/undici
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/nodejs/undici/blob/2b39440bd9ded841c93dd72138f3b1763ae26055/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: nolabs-ai/nono-py
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 365353b3cc1ba27b7ee685795a512468ca970fb56313597fd83a24abe555c5c4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/nolabs-ai/nono-py/blob/3e67dfa11cbe9514f315fdd36473680c318816d7/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: nousresearch/hermes-agent
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 821556e6336796450ab852d375117b48a4887e71d255794fd6318d99982a5ab6
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/nousresearch/hermes-agent/blob/09f85f2cf79362a2f7963754b49a44cb3d234176/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: npm/npm
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: d0761f28a03203c3a2c3f0b2f7053563ddd909a4e21bb79b399553aadbf7ee1c
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/npm/npm/blob/f4d31693/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: nuxt/devtools
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 093ed239e02c92f31b88894fe7cd0a67df1c86c5e685416eed99ab3d465d9231
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/nuxt/devtools/blob/7cadbbe9/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: nvidia/nemo
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/nvidia/nemo/blob/f7e4ed7e4f7f2fa43765a38c2fafa1b6d1ebd7c0/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: olivetin/olivetin
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/olivetin/olivetin/blob/f044d90d5525c4c8e3f421b32ed7eff771c22d36/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: onnx/onnx
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/onnx/onnx/blob/e30c6935d67cc3eca2fa284e37248e7c0036c46b/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: open-policy-agent/opa
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/open-policy-agent/opa/blob/064f6168a8dfebdeb2ea147f7882bb9f5d2b7f67/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: openbabel/openbabel
+  decision: approved_for_training
+  license_spdx: LGPL-2.1
+  license_file: COPYING
+  license_file_sha256: 81688a796b2f7a4f9a2416182982baa4d9cd585364934c531a8b525208305f37
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/openbabel/openbabel/blob/b34cd604/COPYING
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category weak_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: openbao/openbao
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: d6b1a865f1c8c697d343bd4e0ce61025f91898486a1f00d727f32e8644af77d3
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/openbao/openbao/blob/af576af5322c6552a017ad10fd76aa4f40fd021e/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: openfga/openfga
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 1c46d7b2bed94d457d745f28cabeb31f8d6c81dd9035bc5d24039989ee1e1bff
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/openfga/openfga/blob/049b50ccd2cc7e163bd897f3d17a7b859ad146f8/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: openstack/octavia
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 5df2a0d87d6c562f0ea11c688ac52532aa28d744cabc7994ff0537f64b3b3320
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/openstack/octavia/blob/d7d062a47ab54a540d81f13a0e5f3085ebfaa0d2/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: opentofu/opentofu
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 142b957651baf401646dd7f3d855cb7c4f6f0921d645faa27e7cb540bc33cf4c
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/opentofu/opentofu/blob/f5d5cdf16615ea3c298e058b062951adb02805f3/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: openzeppelin/openzeppelin-contracts
+  decision: blocked
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 8c21a3d62814a86c6e6db50768e5a885a1f586873628e9be79a93f4eb6c18820
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/openzeppelin/openzeppelin-contracts/blob/167bf67ed3907f4a674043496019fa346cee7705/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; the file differs at
+    4 other fix commit(s), whose families stay rights_pending. Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md):
+    the second wave is confirmed as before, except this repository: excluded by the owner because the license file differs
+    between the fix commits.'
+- repository_key: oscal-compass/compliance-trestle
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: c98ecc8ef79e7a1a14a0767e3321b681dd25f9307625724f2b299f5e75e99520
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/oscal-compass/compliance-trestle/blob/247fcce289f60103f3d8e28d8ec51a6986b94fb6/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: pallets/quart
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 42d5758541a881a14b1638025dc4053a714fc5390b51cc18e37549e835c92928
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/pallets/quart/blob/5e78c4169b8eb66b91ead3e62d44721b9e1644ee/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: parisneo/lollms
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/parisneo/lollms/blob/36a5b513dfefe9c2913bf9b618457b4fea603e3b/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: patrickhener/goshs
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 2c381a97c110628433e8b176664990e52d908f37ab9dc840ad52cb6f1ef08974
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/patrickhener/goshs/blob/00765a7b559dfaa018f54c521d576828ed698ec8/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: payloadcms/payload
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE.md
+  license_file_sha256: f5622f480e4419ef6be7691d4b04521a5f18365ddedb9a160e92a4b365e94ecd
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/payloadcms/payload/blob/1041bb6/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: pgadmin-org/pgadmin4
+  decision: blocked
+  license_spdx: unrecognized
+  license_file: LICENSE
+  license_file_sha256: 9362b3b64b44ed62ee8a1bc8f6a3b9d3b34abb36a2995f71d52ba91b54d762c8
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/pgadmin-org/pgadmin4/blob/13badc62c/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category unknown.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before, except this repository: excluded by the owner because the license text was not recognized.'
+- repository_key: php/frankenphp
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 96e04afcae74c52f02e43e693c97b5ba0c64694ba44c1c642d7f242cfe21d18c
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/php/frankenphp/blob/24d6c991a7761b638190eb081deae258143e9735/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: plone/products.cmfplone
+  decision: approved_for_training
+  license_spdx: LGPL-2.1
+  license_file: LICENSE
+  license_file_sha256: 8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/plone/products.cmfplone/blob/236b62b756ff46a92783b3897e717dfb15eb07d8/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category weak_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: poezio/slixmpp
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 5deaf8a56d1831a5dc05cdc66f84bfde436fc4117d3c595f852652d306e5f361
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/poezio/slixmpp/blob/7cd73b594e8122dddf847953fcfc85ab4d316416/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: portainer/portainer
+  decision: approved_for_training
+  license_spdx: Zlib
+  license_file: LICENSE
+  license_file_sha256: c83f08165206f8a2831009fa4a469d41e452f6e086945246fe928a94a5420722
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/portainer/portainer/blob/123afd94620c37c45de76822564e41975ac8ec7f/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: prettier/eslint-config-prettier
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 607754a0e9fd71662876ce4f41b9a2519b4fd83c7524f60834405ed74f390fce
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/prettier/eslint-config-prettier/blob/9b0b0a47ec28a7a83cf65e8436a8776910379385/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: psd-tools/psd-tools
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 79f7e019a30b97542cce6f6482a75ba26771b4204c374fec305dc8cf558d137f
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/psd-tools/psd-tools/blob/6c0a78f195b5942757886a1863793fd5946c1fb1/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: pterodactyl/wings
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 7ff5f8602a5b40efca33cf5773cad5df6af32fc2fc4aac561db28bc1bde90013
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/pterodactyl/wings/blob/d1c0ca526007113a0f74f56eba99511b4e989287/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: py-pdf/pypdf
+  decision: approved_for_training
+  license_spdx: BSD-2-Clause
+  license_file: LICENSE
+  license_file_sha256: a97ac230e5f33ef10a5367a850eb01f91f1a0b064e34742c7794d2294557f524
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/py-pdf/pypdf/blob/3c550b3196adeba1506a26e57c09c09fac75e9aa/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: python-pillow/pillow
+  decision: blocked
+  license_spdx: unrecognized
+  license_file: LICENSE
+  license_file_sha256: 37de42abe33a247e8f03d2313657a0f174a239a198f526add6544ff3e2643b81
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/python-pillow/pillow/blob/00c6dd72d9ed0124cec81040b4bab0979a200fe2/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category unknown;
+    the file differs at 33 other fix commit(s), whose families stay rights_pending. Owner confirmation 2026-12-11 (second
+    review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before, except this repository:
+    excluded by the owner because the license text was not recognized and the license file differs between the fix commits.'
+- repository_key: python/cpython
+  decision: approved_for_training
+  license_spdx: PSF-2.0
+  license_file: LICENSE
+  license_file_sha256: d4a223f033419313218c9b8444167e91e87a5bebdb43fb8490df441df5220a8b
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/python/cpython/blob/432117cd1f59c76d97da2eaff55a7d758301dbc7/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: pytorch/pytorch
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE
+  license_file_sha256: a8a2c6b67cf8a597ffaa5c82380a6bd1b82629c0417e00673d8013d662eb500a
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/pytorch/pytorch/blob/01f226bfb8f2c343f5c614a6bbf685d91160f3af/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: rclone/rclone
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: COPYING
+  license_file_sha256: 8cd2e9e750b90a04b7d82dbbca3930c696ae0309d7c10464f90a44f45754cd04
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/rclone/rclone/blob/48da1774f4999d1d46543308b9a7fe75585dbfc4/COPYING
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: reactive-firewall/multicast
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: b4b94a9b99c97c3fe1ad351471e5ae34ce2c61b240d27ea163bddaa6e5c47e10
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/reactive-firewall/multicast/blob/c5c7c7de272421d944beca8452871bca6bfd151f/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: remix-run/react-router
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE.md
+  license_file_sha256: 77c9ee6a9c5d5782fb0c50b50d101189116314c14f7df0a1b0d385fc96a7ba49
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/remix-run/react-router/blob/d77f6b1/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: roundup-tracker/roundup
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: COPYING.txt
+  license_file_sha256: dbcbc48b1e992d741352e00785ba414c03363fb10e4a3541389d073ab4b710a8
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/roundup-tracker/roundup/blob/c00b7e5801f8baa246fa76b4aad5287882310189/COPYING.txt
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: sagernet/sing
+  decision: approved_for_training
+  license_spdx: GPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 2f02b7486bcfa90d115c71a20437f3906b6fd5bef81c5dc0efd341399e89d0fd
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/sagernet/sing/blob/5b05b5c147d9650e8accb4441e216c72a61f4859/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: senchalabs/connect
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 900e162e910aa3c51b81a40b8753bc3ba8e5dda48e49ce5b1e05dd1ae0754fd9
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/senchalabs/connect/blob/126187c4e12162e231b87350740045e5bb06e93a/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: sentriz/gonic
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/sentriz/gonic/blob/6dd71e6/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: sepinetam/stata-mcp
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 43a04ef2ac3c34130783264e4ed93b6765d401964dd6c21bdcb9d5d42fd0683d
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/sepinetam/stata-mcp/blob/52413ce/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: siteboon/claudecodeui
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 867f00bc11d3ae962391e33ddb19737308077120033230029bf7f1bd03664522
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/siteboon/claudecodeui/blob/12e7f074d9563b3264caf9cec6e1b701c301af26/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: siyuan-note/siyuan
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 4df3c306dddaaf4baffdff5ca820cc679ac8cd6dc263c6a74517783e42fa7a3b
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/siyuan-note/siyuan/blob/1048a2bc38d0024f88da1ba97b2d037d43042575/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: slack-go/slack
+  decision: approved_for_training
+  license_spdx: BSD-2-Clause
+  license_file: LICENSE
+  license_file_sha256: f9b2a94e137999705233a0f9ba90d747be6a18a1fa0b2526d53a1f754a8f9707
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/slack-go/slack/blob/34ad5c052e446f58505ae8d81a2a72821de107cc/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: snyk/cli
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: e5be3529681de6f68e7778ff486c3fea6390a4067b31ea53785a07990475d1c3
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/snyk/cli/blob/38322f377da7e5f1391e1f641710be50989fa4df/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: spacemeshos/api
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 2b5b0c5dede90963d4da387057ca970d6e7f6d190495669b02903b0cecfe298d
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/spacemeshos/api/blob/1d5bd972bbe225d024c3e0ae5214ddb6b481716e/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: sslmate/go-pkcs12
+  decision: approved_for_training
+  license_spdx: BSD-3-Clause
+  license_file: LICENSE
+  license_file_sha256: 05c9cf1167d0584c9192f73a550a2089547e8366114da257f51279ec6a3fc568
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/sslmate/go-pkcs12/blob/03c441f6b0267f695ca02464133c0b373bf4dd55/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: stevenweathers/thunderdome-planning-poker
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/stevenweathers/thunderdome-planning-poker/blob/f1524d01e8a0f2d6c3db5461c742456c692dd8c1/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: storybookjs/storybook
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: bc90586179d44dcb313a9a289d687a2f26226303b2066bd21dbefd2378e894e5
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/storybookjs/storybook/blob/0affdf928bd6fafbadfb1dfe22ce6104805e10e8/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: tensorflow/tensorflow
+  decision: blocked
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 71c6915d04265772a0339bed47276942c678b45cc01534210ebe6984fd1aec65
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/tensorflow/tensorflow/blob/002408c3696b173863228223d535f9de72a101a9/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; the file differs at
+    288 other fix commit(s), whose families stay rights_pending. Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md):
+    the second wave is confirmed as before, except this repository: excluded by the owner because the license file differs
+    between the fix commits.'
+- repository_key: tethik/flask-session-captcha
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: cd28e76a0d76851d91a420d0515288a076ea3a040d81e81db34e0d170d0c1b4e
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/tethik/flask-session-captcha/blob/2811ae23a38d33b620fb7a07de8837c6d65c13e4/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: tinymce/tinymce
+  decision: approved_for_training
+  license_spdx: GPL-2.0
+  license_file: LICENSE.md
+  license_file_sha256: 2fcd38ecec1bedcf12c8fc7b6d874537028ae36a03ce9d4e9a243ea8371fe7ea
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/tinymce/tinymce/blob/a9fb858509f86dacfa8b01cfd34653b408983ac0/LICENSE.md
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: tox-dev/filelock
+  decision: approved_for_training
+  license_spdx: Unlicense
+  license_file: LICENSE
+  license_file_sha256: 88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/tox-dev/filelock/blob/255ed068bc85d1ef406e50a135e1459170dd1bf0/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: trailofbits/fickling
+  decision: approved_for_training
+  license_spdx: LGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/trailofbits/fickling/blob/8c24c6edabceab156cfd41f4d70b650e1cdad1f7/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category weak_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: treeverse/lakefs
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/treeverse/lakefs/blob/f2117281cadb14fdf9ac7fe287f84d5c10308b88/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: tryghost/ghost
+  decision: blocked
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: a065c2fb3149421ffb783ae9ce4df051381de5055a54266b312834d822db237e
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/tryghost/ghost/blob/14b3431de12e674a0bd562e9230e2891b6903ae2/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; the file differs at
+    1 other fix commit(s), whose families stay rights_pending. Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md):
+    the second wave is confirmed as before, except this repository: excluded by the owner because the license file differs
+    between the fix commits.'
+- repository_key: twisted/treq
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 7cc1b65e1937b1cc07052bb864ec96d8e5fd413400c0842e5b89a8201a600293
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/twisted/treq/blob/1da6022cc880bbcff59321abe02bf8498b89efb2/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: unclecode/crawl4ai
+  decision: approved_for_training
+  license_spdx: Apache-2.0
+  license_file: LICENSE
+  license_file_sha256: 193fe32704bee15cd74f5153e569cdf830e26445e19798a55daee32da40758aa
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/unclecode/crawl4ai/blob/60886d1a0c52682e4c83a7cef9dfac417fff6bd2/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: weaveworks/tf-controller
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/weaveworks/tf-controller/blob/28282bc644054e157c3b9a3d38f1f9551ce09074/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: weblateorg/weblate
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 91426ca32752da845045a6b642613dea8172948023604f350c4b9997f05fb45c
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/weblateorg/weblate/blob/4e06b12cd05d087db68384e09d5f70fe883f2b70/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'
+- repository_key: webpack/webpack-dev-server
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 9068a8782d2fb4c6e432cfa25334efa56f722822180570802bf86e71b6003b1e
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/webpack/webpack-dev-server/blob/5c9378bb01276357d7af208a0856ca2163db188e/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: websockets/ws
+  decision: blocked
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 3de284c8e6fa7e8437eff6f53695471e0332129a5b42a79361e17b7637de94b3
+  terms_status: blocked
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/websockets/ws/blob/86d3e8a5fb0246ed373860c5fbb0de88824a27f7/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; the file differs at
+    1 other fix commit(s), whose families stay rights_pending. Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md):
+    the second wave is confirmed as before, except this repository: excluded by the owner because the license file differs
+    between the fix commits.'
+- repository_key: whiskeysockets/baileys
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 0d814b3b15ae28401c32d3d0042c9537f1216be765850fdb36ad507a3cc90aa4
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/whiskeysockets/baileys/blob/3beb08eecfcb4e65722e674034bd84fb11a9de35/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit. Owner confirmation
+    2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed as before;
+    this repository stays approved.'
+- repository_key: zitadel/zitadel
+  decision: approved_for_training
+  license_spdx: AGPL-3.0
+  license_file: LICENSE
+  license_file_sha256: 4df3c306dddaaf4baffdff5ca820cc679ac8cd6dc263c6a74517783e42fa7a3b
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas Cikemgil
+  reviewed_at: '2026-12-11'
+  evidence_urls:
+  - https://github.com/zitadel/zitadel/blob/4925fab849d39a88674485d937b79e54318b48a8/LICENSE
+  notes: 'Owner decision 2026-12-11: all repositories of the Garden v8.1 expansion scope were reviewed by the owner; all licenses
+    and rights are present; approved for training. License file bound automatically at the fix commit; detected category strong_copyleft.
+    Owner confirmation 2026-12-11 (second review, based on data/garden/v81/rights/REVIEW_PACKAGE.md): the second wave is confirmed
+    as before; this repository stays approved.'

@@ -32,6 +32,10 @@ import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FOUNDATION_CONFIG = PROJECT_ROOT / "configs" / "model" / "foundation.yaml"
+QWEN_FOUNDATION_CONFIG = PROJECT_ROOT / "configs" / "model" / "foundation_qwen35_9b.yaml"
+# Committed pins, each for exactly one (model_id, revision): the selected foundation and the experimental
+# Q0/Q1 foundation. Offline AWS runs verify against these; the Hub API is never needed for them.
+PINNED_FOUNDATIONS = (FOUNDATION_CONFIG, QWEN_FOUNDATION_CONFIG)
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 # Tokenizer files that AutoTokenizer may read; each one present in the snapshot is verified.
 TOKENIZER_FILES = (
@@ -64,13 +68,16 @@ class Expected:
     size: int | None = None
 
 
-def pinned_digests(model_id: str, revision: str, path: Path = FOUNDATION_CONFIG) -> dict[str, Expected] | None:
-    """The selected foundation's committed digests, if (model_id, revision) is the pinned foundation."""
-    document = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if document.get("model_id") != model_id or document.get("revision") != revision:
-        return None
-    files = document.get("files_sha256") or {}
-    return {name: Expected(sha256=str(digest)) for name, digest in files.items()} or None
+def pinned_digests(model_id: str, revision: str, path: Path | None = None) -> dict[str, Expected] | None:
+    """A committed foundation pin's digests, if (model_id, revision) is pinned (`path` restricts to one file)."""
+    for candidate in (path,) if path is not None else PINNED_FOUNDATIONS:
+        document = yaml.safe_load(candidate.read_text(encoding="utf-8"))
+        if document.get("model_id") != model_id or document.get("revision") != revision:
+            continue
+        files = document.get("files_sha256") or {}
+        sizes = document.get("files_size") or {}
+        return {name: Expected(sha256=str(digest), size=sizes.get(name)) for name, digest in files.items()} or None
+    return None
 
 
 def hub_digests(model_id: str, revision: str) -> dict[str, Expected] | None:

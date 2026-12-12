@@ -1,0 +1,2701 @@
+{
+  "binding_sha256": "8bc11119fb4c78a9ecc267f018af0fb07f06b80db252a73f109a7231f1a80e93",
+  "result": {
+    "arms": {
+      "ornith_e2_step200": {
+        "calibration": {
+          "bias": -0.1249,
+          "cap": 0.15,
+          "validation_choice": {
+            "abstention_recall": 0.8889,
+            "bias": -0.1249,
+            "decision_accuracy": 0.6164,
+            "false_positive_rate": 0.1379,
+            "precision": 0.7714,
+            "recall": 0.3857
+          }
+        },
+        "coding": {
+          "contract_sha256": "18d69c03083bb466b6765fec1830b314431d6e8c295c9179dedb1e35ac2c5f8a",
+          "pass_rate": 0.625,
+          "passed": 10,
+          "suite_sha256": "9e395401cac63991be656aec4ea3f990e9f870a466852d665f5edb2a34b1fbdf",
+          "tasks": 16
+        },
+        "generated_development": {
+          "by_language": {
+            "go": {
+              "cases": 48,
+              "correct": 29
+            },
+            "javascript": {
+              "cases": 82,
+              "correct": 51
+            },
+            "python": {
+              "cases": 69,
+              "correct": 41
+            },
+            "typescript": {
+              "cases": 40,
+              "correct": 23
+            }
+          },
+          "cwe_accuracy": 0.46808510638297873,
+          "decision_accuracy": 0.602510460251046,
+          "explicit_abstention_recall": 0.7037037037037037,
+          "f1": 0.5371428571428571,
+          "false_positive_rate": 0.15151515151515152,
+          "findings_by_cwe_family": {
+            "authn_authz": {
+              "cases": 12,
+              "decision_accuracy": 0.1667,
+              "false_positive_rate": null,
+              "recall": 0.1667
+            },
+            "code_injection": {
+              "cases": 5,
+              "decision_accuracy": 0.2,
+              "false_positive_rate": null,
+              "recall": 0.2
+            },
+            "command_injection": {
+              "cases": 3,
+              "decision_accuracy": 1.0,
+              "false_positive_rate": null,
+              "recall": 1.0
+            },
+            "crypto_tls_integrity": {
+              "cases": 2,
+              "decision_accuracy": 0.5,
+              "false_positive_rate": null,
+              "recall": 0.5
+            },
+            "deserialization_input_validation": {
+              "cases": 7,
+              "decision_accuracy": 0.4286,
+              "false_positive_rate": null,
+              "recall": 0.4286
+            },
+            "information_exposure": {
+              "cases": 4,
+              "decision_accuracy": 0.5,
+              "false_positive_rate": null,
+              "recall": 0.5
+            },
+            "other": {
+              "cases": 12,
+              "decision_accuracy": 0.3333,
+              "false_positive_rate": null,
+              "recall": 0.3333
+            },
+            "path_traversal": {
+              "cases": 9,
+              "decision_accuracy": 0.5556,
+              "false_positive_rate": null,
+              "recall": 0.5556
+            },
+            "prototype_pollution": {
+              "cases": 4,
+              "decision_accuracy": 0.75,
+              "false_positive_rate": null,
+              "recall": 0.75
+            },
+            "redirect_ssrf": {
+              "cases": 8,
+              "decision_accuracy": 0.375,
+              "false_positive_rate": null,
+              "recall": 0.375
+            },
+            "resource_limits_redos": {
+              "cases": 12,
+              "decision_accuracy": 0.1667,
+              "false_positive_rate": null,
+              "recall": 0.1667
+            },
+            "sql_injection": {
+              "cases": 1,
+              "decision_accuracy": 1.0,
+              "false_positive_rate": null,
+              "recall": 1.0
+            },
+            "xss_output_encoding": {
+              "cases": 34,
+              "decision_accuracy": 0.5,
+              "false_positive_rate": null,
+              "recall": 0.5
+            }
+          },
+          "hard_negative_accuracy": 0.7878787878787878,
+          "invalid_rate": 0.0,
+          "localization_mean_overlap": 0.4600135089496791,
+          "localization_top1": 0.6808510638297872,
+          "over_abstention_rate": 0.08018867924528301,
+          "pair_accuracy": 0.31521739130434784,
+          "precision": 0.7580645161290323,
+          "recall": 0.415929203539823,
+          "strict_pair_accuracy": 0.10869565217391304,
+          "strict_recall": 0.1415929203539823,
+          "thinking_output_rate": 0.0
+        },
+        "note": "scores are teacher-forced decision probabilities at the validation threshold; generated metrics are parsed replies",
+        "patch": {
+          "applies_rate": 0.5869565217391305,
+          "cases": 92,
+          "exact_match_rate": 0.043478260869565216,
+          "median_changed_lines_ratio": 1.0,
+          "normalized_match_rate": 0.043478260869565216,
+          "not_measured": [
+            "functional tests",
+            "security tests",
+            "regression tests (no isolated per-case test harness yet)"
+          ],
+          "reference_syntax_ok_rate": 0.9782608695652174,
+          "security_verified": false,
+          "syntax_ok_rate": 0.5760869565217391,
+          "touches_span_rate": 0.6195652173913043,
+          "well_formed_rate": 0.6195652173913043
+        },
+        "scores": {
+          "development": {
+            "abstention_recall": 0.7037,
+            "accuracy": 0.6025,
+            "by_language": {
+              "go": {
+                "cases": 48,
+                "false_positive_rate": 0.1429,
+                "recall": 0.3636,
+                "roc_auc": 0.7013
+              },
+              "javascript": {
+                "cases": 82,
+                "false_positive_rate": 0.2432,
+                "recall": 0.5,
+                "roc_auc": 0.7574
+              },
+              "python": {
+                "cases": 69,
+                "false_positive_rate": 0.0667,
+                "recall": 0.3548,
+                "roc_auc": 0.6978
+              },
+              "typescript": {
+                "cases": 40,
+                "false_positive_rate": 0.1111,
+                "recall": 0.4,
+                "roc_auc": 0.7139
+              }
+            },
+            "by_source": {
+              "ghsa-osv-fix-commits": {
+                "cases": 152,
+                "decision_accuracy": 0.5724,
+                "false_positive_rate": 0.1228,
+                "recall": 0.3699
+              },
+              "morefixes-cve-fix-commits": {
+                "cases": 87,
+                "decision_accuracy": 0.6552,
+                "false_positive_rate": 0.1905,
+                "recall": 0.5
+              }
+            },
+            "cross_pair_auc": 0.728,
+            "f1": 0.5371,
+            "false_positive_rate": 0.1515,
+            "finding_bias": -0.1249,
+            "findings_by_cwe_family": {
+              "authn_authz": {
+                "cases": 12,
+                "decision_accuracy": 0.1667,
+                "false_positive_rate": null,
+                "recall": 0.1667
+              },
+              "code_injection": {
+                "cases": 5,
+                "decision_accuracy": 0.2,
+                "false_positive_rate": null,
+                "recall": 0.2
+              },
+              "command_injection": {
+                "cases": 3,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "crypto_tls_integrity": {
+                "cases": 2,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "deserialization_input_validation": {
+                "cases": 7,
+                "decision_accuracy": 0.4286,
+                "false_positive_rate": null,
+                "recall": 0.4286
+              },
+              "information_exposure": {
+                "cases": 4,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "other": {
+                "cases": 12,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "path_traversal": {
+                "cases": 9,
+                "decision_accuracy": 0.5556,
+                "false_positive_rate": null,
+                "recall": 0.5556
+              },
+              "prototype_pollution": {
+                "cases": 4,
+                "decision_accuracy": 0.75,
+                "false_positive_rate": null,
+                "recall": 0.75
+              },
+              "redirect_ssrf": {
+                "cases": 8,
+                "decision_accuracy": 0.375,
+                "false_positive_rate": null,
+                "recall": 0.375
+              },
+              "resource_limits_redos": {
+                "cases": 12,
+                "decision_accuracy": 0.1667,
+                "false_positive_rate": null,
+                "recall": 0.1667
+              },
+              "sql_injection": {
+                "cases": 1,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "xss_output_encoding": {
+                "cases": 34,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              }
+            },
+            "matched_pair_auc": 0.8424,
+            "pr_auc": 0.7318,
+            "precision": 0.7581,
+            "predicted": {
+              "abstain": 36,
+              "finding": 63,
+              "no_finding": 140
+            },
+            "recall": 0.4159,
+            "recall_at_fpr": {
+              "0.05": 0.1854,
+              "0.10": 0.2726,
+              "0.15": 0.4133
+            },
+            "roc_auc": 0.729,
+            "strict_ordering": 0.7934782608695652,
+            "threshold_selected_on": "validation"
+          },
+          "validation": {
+            "abstention_recall": 0.8889,
+            "accuracy": 0.6164,
+            "by_language": {
+              "go": {
+                "cases": 48,
+                "false_positive_rate": 0.0556,
+                "recall": 0.2609,
+                "roc_auc": 0.7379
+              },
+              "javascript": {
+                "cases": 45,
+                "false_positive_rate": 0.2105,
+                "recall": 0.3913,
+                "roc_auc": 0.6259
+              },
+              "python": {
+                "cases": 38,
+                "false_positive_rate": 0.0667,
+                "recall": 0.5294,
+                "roc_auc": 0.8765
+              },
+              "typescript": {
+                "cases": 15,
+                "false_positive_rate": 0.3333,
+                "recall": 0.4286,
+                "roc_auc": 0.6905
+              }
+            },
+            "by_source": {
+              "ghsa-osv-fix-commits": {
+                "cases": 138,
+                "decision_accuracy": 0.6232,
+                "false_positive_rate": 0.1455,
+                "recall": 0.3939
+              },
+              "morefixes-cve-fix-commits": {
+                "cases": 8,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": 0.0,
+                "recall": 0.25
+              }
+            },
+            "cross_pair_auc": 0.7194,
+            "f1": 0.5143,
+            "false_positive_rate": 0.1379,
+            "finding_bias": -0.1249,
+            "findings_by_cwe_family": {
+              "authn_authz": {
+                "cases": 13,
+                "decision_accuracy": 0.2308,
+                "false_positive_rate": null,
+                "recall": 0.2308
+              },
+              "code_injection": {
+                "cases": 3,
+                "decision_accuracy": 0.6667,
+                "false_positive_rate": null,
+                "recall": 0.6667
+              },
+              "command_injection": {
+                "cases": 4,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "crypto_tls_integrity": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "deserialization_input_validation": {
+                "cases": 7,
+                "decision_accuracy": 0.5714,
+                "false_positive_rate": null,
+                "recall": 0.5714
+              },
+              "information_exposure": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "other": {
+                "cases": 2,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "path_traversal": {
+                "cases": 11,
+                "decision_accuracy": 0.4545,
+                "false_positive_rate": null,
+                "recall": 0.4545
+              },
+              "prototype_pollution": {
+                "cases": 3,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "redirect_ssrf": {
+                "cases": 1,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "resource_limits_redos": {
+                "cases": 8,
+                "decision_accuracy": 0.125,
+                "false_positive_rate": null,
+                "recall": 0.125
+              },
+              "sql_injection": {
+                "cases": 1,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "xss_output_encoding": {
+                "cases": 9,
+                "decision_accuracy": 0.4444,
+                "false_positive_rate": null,
+                "recall": 0.4444
+              }
+            },
+            "matched_pair_auc": 0.7672,
+            "pr_auc": 0.7502,
+            "precision": 0.7714,
+            "predicted": {
+              "abstain": 25,
+              "finding": 37,
+              "no_finding": 84
+            },
+            "recall": 0.3857,
+            "recall_at_fpr": {
+              "0.05": 0.1986,
+              "0.10": 0.2629,
+              "0.15": 0.4157
+            },
+            "roc_auc": 0.7201,
+            "strict_ordering": 0.7241379310344828,
+            "threshold_selected_on": "validation"
+          }
+        }
+      },
+      "qwen_q1_step200": {
+        "calibration": {
+          "bias": -0.7499,
+          "cap": 0.15,
+          "validation_choice": {
+            "abstention_recall": 1.0,
+            "bias": -0.7499,
+            "decision_accuracy": 0.5479,
+            "false_positive_rate": 0.0862,
+            "precision": 0.7727,
+            "recall": 0.2429
+          }
+        },
+        "coding": {
+          "contract_sha256": "18d69c03083bb466b6765fec1830b314431d6e8c295c9179dedb1e35ac2c5f8a",
+          "pass_rate": 0.6875,
+          "passed": 11,
+          "suite_sha256": "9e395401cac63991be656aec4ea3f990e9f870a466852d665f5edb2a34b1fbdf",
+          "tasks": 16
+        },
+        "generated_development": {
+          "by_language": {
+            "go": {
+              "cases": 48,
+              "correct": 29
+            },
+            "javascript": {
+              "cases": 82,
+              "correct": 47
+            },
+            "python": {
+              "cases": 69,
+              "correct": 37
+            },
+            "typescript": {
+              "cases": 40,
+              "correct": 16
+            }
+          },
+          "cwe_accuracy": 0.5,
+          "decision_accuracy": 0.5397489539748954,
+          "explicit_abstention_recall": 0.8518518518518519,
+          "f1": 0.35135135135135137,
+          "false_positive_rate": 0.09090909090909091,
+          "findings_by_cwe_family": {
+            "authn_authz": {
+              "cases": 12,
+              "decision_accuracy": 0.1667,
+              "false_positive_rate": null,
+              "recall": 0.1667
+            },
+            "code_injection": {
+              "cases": 5,
+              "decision_accuracy": 0.2,
+              "false_positive_rate": null,
+              "recall": 0.2
+            },
+            "command_injection": {
+              "cases": 3,
+              "decision_accuracy": 1.0,
+              "false_positive_rate": null,
+              "recall": 1.0
+            },
+            "crypto_tls_integrity": {
+              "cases": 2,
+              "decision_accuracy": 0.0,
+              "false_positive_rate": null,
+              "recall": 0.0
+            },
+            "deserialization_input_validation": {
+              "cases": 7,
+              "decision_accuracy": 0.4286,
+              "false_positive_rate": null,
+              "recall": 0.4286
+            },
+            "information_exposure": {
+              "cases": 4,
+              "decision_accuracy": 0.5,
+              "false_positive_rate": null,
+              "recall": 0.5
+            },
+            "other": {
+              "cases": 12,
+              "decision_accuracy": 0.1667,
+              "false_positive_rate": null,
+              "recall": 0.1667
+            },
+            "path_traversal": {
+              "cases": 9,
+              "decision_accuracy": 0.3333,
+              "false_positive_rate": null,
+              "recall": 0.3333
+            },
+            "prototype_pollution": {
+              "cases": 4,
+              "decision_accuracy": 0.5,
+              "false_positive_rate": null,
+              "recall": 0.5
+            },
+            "redirect_ssrf": {
+              "cases": 8,
+              "decision_accuracy": 0.0,
+              "false_positive_rate": null,
+              "recall": 0.0
+            },
+            "resource_limits_redos": {
+              "cases": 12,
+              "decision_accuracy": 0.0833,
+              "false_positive_rate": null,
+              "recall": 0.0833
+            },
+            "sql_injection": {
+              "cases": 1,
+              "decision_accuracy": 0.0,
+              "false_positive_rate": null,
+              "recall": 0.0
+            },
+            "xss_output_encoding": {
+              "cases": 34,
+              "decision_accuracy": 0.2059,
+              "false_positive_rate": null,
+              "recall": 0.2059
+            }
+          },
+          "hard_negative_accuracy": 0.8080808080808081,
+          "invalid_rate": 0.0,
+          "localization_mean_overlap": 0.5302808302808303,
+          "localization_top1": 0.8076923076923077,
+          "over_abstention_rate": 0.14622641509433962,
+          "pair_accuracy": 0.18478260869565216,
+          "precision": 0.7428571428571429,
+          "recall": 0.23008849557522124,
+          "strict_pair_accuracy": 0.07608695652173914,
+          "strict_recall": 0.08849557522123894,
+          "thinking_output_rate": 0.0
+        },
+        "note": "scores are teacher-forced decision probabilities at the validation threshold; generated metrics are parsed replies",
+        "patch": {
+          "applies_rate": 0.6739130434782609,
+          "cases": 92,
+          "exact_match_rate": 0.043478260869565216,
+          "median_changed_lines_ratio": 1.0,
+          "normalized_match_rate": 0.043478260869565216,
+          "not_measured": [
+            "functional tests",
+            "security tests",
+            "regression tests (no isolated per-case test harness yet)"
+          ],
+          "reference_syntax_ok_rate": 0.9782608695652174,
+          "security_verified": false,
+          "syntax_ok_rate": 0.6521739130434783,
+          "touches_span_rate": 0.7282608695652174,
+          "well_formed_rate": 0.7282608695652174
+        },
+        "scores": {
+          "development": {
+            "abstention_recall": 0.8519,
+            "accuracy": 0.5397,
+            "by_language": {
+              "go": {
+                "cases": 48,
+                "false_positive_rate": 0.0714,
+                "recall": 0.3182,
+                "roc_auc": 0.7062
+              },
+              "javascript": {
+                "cases": 82,
+                "false_positive_rate": 0.1081,
+                "recall": 0.25,
+                "roc_auc": 0.7446
+              },
+              "python": {
+                "cases": 69,
+                "false_positive_rate": 0.0667,
+                "recall": 0.1935,
+                "roc_auc": 0.7333
+              },
+              "typescript": {
+                "cases": 40,
+                "false_positive_rate": 0.1111,
+                "recall": 0.15,
+                "roc_auc": 0.6889
+              }
+            },
+            "by_source": {
+              "ghsa-osv-fix-commits": {
+                "cases": 152,
+                "decision_accuracy": 0.5132,
+                "false_positive_rate": 0.0877,
+                "recall": 0.2192
+              },
+              "morefixes-cve-fix-commits": {
+                "cases": 87,
+                "decision_accuracy": 0.5862,
+                "false_positive_rate": 0.0952,
+                "recall": 0.25
+              }
+            },
+            "cross_pair_auc": 0.7266,
+            "f1": 0.3514,
+            "false_positive_rate": 0.0909,
+            "finding_bias": -0.7499,
+            "findings_by_cwe_family": {
+              "authn_authz": {
+                "cases": 12,
+                "decision_accuracy": 0.1667,
+                "false_positive_rate": null,
+                "recall": 0.1667
+              },
+              "code_injection": {
+                "cases": 5,
+                "decision_accuracy": 0.2,
+                "false_positive_rate": null,
+                "recall": 0.2
+              },
+              "command_injection": {
+                "cases": 3,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "crypto_tls_integrity": {
+                "cases": 2,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "deserialization_input_validation": {
+                "cases": 7,
+                "decision_accuracy": 0.4286,
+                "false_positive_rate": null,
+                "recall": 0.4286
+              },
+              "information_exposure": {
+                "cases": 4,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "other": {
+                "cases": 12,
+                "decision_accuracy": 0.1667,
+                "false_positive_rate": null,
+                "recall": 0.1667
+              },
+              "path_traversal": {
+                "cases": 9,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "prototype_pollution": {
+                "cases": 4,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "redirect_ssrf": {
+                "cases": 8,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "resource_limits_redos": {
+                "cases": 12,
+                "decision_accuracy": 0.0833,
+                "false_positive_rate": null,
+                "recall": 0.0833
+              },
+              "sql_injection": {
+                "cases": 1,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "xss_output_encoding": {
+                "cases": 34,
+                "decision_accuracy": 0.2059,
+                "false_positive_rate": null,
+                "recall": 0.2059
+              }
+            },
+            "matched_pair_auc": 0.788,
+            "pr_auc": 0.718,
+            "precision": 0.7429,
+            "predicted": {
+              "abstain": 54,
+              "finding": 36,
+              "no_finding": 149
+            },
+            "recall": 0.2301,
+            "recall_at_fpr": {
+              "0.05": 0.1403,
+              "0.10": 0.246,
+              "0.15": 0.3752
+            },
+            "roc_auc": 0.7271,
+            "strict_ordering": 0.7391304347826086,
+            "threshold_selected_on": "validation"
+          },
+          "validation": {
+            "abstention_recall": 1.0,
+            "accuracy": 0.5479,
+            "by_language": {
+              "go": {
+                "cases": 48,
+                "false_positive_rate": 0.0556,
+                "recall": 0.1739,
+                "roc_auc": 0.7609
+              },
+              "javascript": {
+                "cases": 45,
+                "false_positive_rate": 0.2105,
+                "recall": 0.2609,
+                "roc_auc": 0.6133
+              },
+              "python": {
+                "cases": 38,
+                "false_positive_rate": 0.0,
+                "recall": 0.2941,
+                "roc_auc": 0.8275
+              },
+              "typescript": {
+                "cases": 15,
+                "false_positive_rate": 0.0,
+                "recall": 0.2857,
+                "roc_auc": 0.7381
+              }
+            },
+            "by_source": {
+              "ghsa-osv-fix-commits": {
+                "cases": 138,
+                "decision_accuracy": 0.5507,
+                "false_positive_rate": 0.0909,
+                "recall": 0.2424
+              },
+              "morefixes-cve-fix-commits": {
+                "cases": 8,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": 0.0,
+                "recall": 0.25
+              }
+            },
+            "cross_pair_auc": 0.7186,
+            "f1": 0.3696,
+            "false_positive_rate": 0.0862,
+            "finding_bias": -0.7499,
+            "findings_by_cwe_family": {
+              "authn_authz": {
+                "cases": 13,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "code_injection": {
+                "cases": 3,
+                "decision_accuracy": 0.6667,
+                "false_positive_rate": null,
+                "recall": 0.6667
+              },
+              "command_injection": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "crypto_tls_integrity": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "deserialization_input_validation": {
+                "cases": 7,
+                "decision_accuracy": 0.5714,
+                "false_positive_rate": null,
+                "recall": 0.5714
+              },
+              "information_exposure": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "other": {
+                "cases": 2,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "path_traversal": {
+                "cases": 11,
+                "decision_accuracy": 0.4545,
+                "false_positive_rate": null,
+                "recall": 0.4545
+              },
+              "prototype_pollution": {
+                "cases": 3,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "redirect_ssrf": {
+                "cases": 1,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "resource_limits_redos": {
+                "cases": 8,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "sql_injection": {
+                "cases": 1,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "xss_output_encoding": {
+                "cases": 9,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              }
+            },
+            "matched_pair_auc": 0.6983,
+            "pr_auc": 0.7401,
+            "precision": 0.7727,
+            "predicted": {
+              "abstain": 38,
+              "finding": 22,
+              "no_finding": 86
+            },
+            "recall": 0.2429,
+            "recall_at_fpr": {
+              "0.05": 0.1714,
+              "0.10": 0.2686,
+              "0.15": 0.31
+            },
+            "roc_auc": 0.7183,
+            "strict_ordering": 0.6206896551724138,
+            "threshold_selected_on": "validation"
+          }
+        }
+      },
+      "qwen_q1_step346": {
+        "calibration": {
+          "bias": -0.2499,
+          "cap": 0.15,
+          "validation_choice": {
+            "abstention_recall": 0.8889,
+            "bias": -0.2499,
+            "decision_accuracy": 0.5959,
+            "false_positive_rate": 0.1379,
+            "precision": 0.7576,
+            "recall": 0.3571
+          }
+        },
+        "coding": {
+          "contract_sha256": "18d69c03083bb466b6765fec1830b314431d6e8c295c9179dedb1e35ac2c5f8a",
+          "pass_rate": 0.6875,
+          "passed": 11,
+          "suite_sha256": "9e395401cac63991be656aec4ea3f990e9f870a466852d665f5edb2a34b1fbdf",
+          "tasks": 16
+        },
+        "generated_development": {
+          "by_language": {
+            "go": {
+              "cases": 48,
+              "correct": 28
+            },
+            "javascript": {
+              "cases": 82,
+              "correct": 48
+            },
+            "python": {
+              "cases": 69,
+              "correct": 39
+            },
+            "typescript": {
+              "cases": 40,
+              "correct": 20
+            }
+          },
+          "cwe_accuracy": 0.38461538461538464,
+          "decision_accuracy": 0.5648535564853556,
+          "explicit_abstention_recall": 0.6296296296296297,
+          "f1": 0.4698795180722891,
+          "false_positive_rate": 0.1414141414141414,
+          "findings_by_cwe_family": {
+            "authn_authz": {
+              "cases": 12,
+              "decision_accuracy": 0.1667,
+              "false_positive_rate": null,
+              "recall": 0.1667
+            },
+            "code_injection": {
+              "cases": 5,
+              "decision_accuracy": 0.4,
+              "false_positive_rate": null,
+              "recall": 0.4
+            },
+            "command_injection": {
+              "cases": 3,
+              "decision_accuracy": 1.0,
+              "false_positive_rate": null,
+              "recall": 1.0
+            },
+            "crypto_tls_integrity": {
+              "cases": 2,
+              "decision_accuracy": 0.0,
+              "false_positive_rate": null,
+              "recall": 0.0
+            },
+            "deserialization_input_validation": {
+              "cases": 7,
+              "decision_accuracy": 0.2857,
+              "false_positive_rate": null,
+              "recall": 0.2857
+            },
+            "information_exposure": {
+              "cases": 4,
+              "decision_accuracy": 0.5,
+              "false_positive_rate": null,
+              "recall": 0.5
+            },
+            "other": {
+              "cases": 12,
+              "decision_accuracy": 0.3333,
+              "false_positive_rate": null,
+              "recall": 0.3333
+            },
+            "path_traversal": {
+              "cases": 9,
+              "decision_accuracy": 0.4444,
+              "false_positive_rate": null,
+              "recall": 0.4444
+            },
+            "prototype_pollution": {
+              "cases": 4,
+              "decision_accuracy": 0.75,
+              "false_positive_rate": null,
+              "recall": 0.75
+            },
+            "redirect_ssrf": {
+              "cases": 8,
+              "decision_accuracy": 0.375,
+              "false_positive_rate": null,
+              "recall": 0.375
+            },
+            "resource_limits_redos": {
+              "cases": 12,
+              "decision_accuracy": 0.25,
+              "false_positive_rate": null,
+              "recall": 0.25
+            },
+            "sql_injection": {
+              "cases": 1,
+              "decision_accuracy": 1.0,
+              "false_positive_rate": null,
+              "recall": 1.0
+            },
+            "xss_output_encoding": {
+              "cases": 34,
+              "decision_accuracy": 0.2941,
+              "false_positive_rate": null,
+              "recall": 0.2941
+            }
+          },
+          "hard_negative_accuracy": 0.797979797979798,
+          "invalid_rate": 0.0,
+          "localization_mean_overlap": 0.5175324675324675,
+          "localization_top1": 0.7948717948717948,
+          "over_abstention_rate": 0.07547169811320754,
+          "pair_accuracy": 0.22826086956521738,
+          "precision": 0.7358490566037735,
+          "recall": 0.34513274336283184,
+          "strict_pair_accuracy": 0.09782608695652174,
+          "strict_recall": 0.11504424778761062,
+          "thinking_output_rate": 0.0
+        },
+        "note": "scores are teacher-forced decision probabilities at the validation threshold; generated metrics are parsed replies",
+        "patch": {
+          "applies_rate": 0.7065217391304348,
+          "cases": 92,
+          "exact_match_rate": 0.043478260869565216,
+          "median_changed_lines_ratio": 1.0,
+          "normalized_match_rate": 0.043478260869565216,
+          "not_measured": [
+            "functional tests",
+            "security tests",
+            "regression tests (no isolated per-case test harness yet)"
+          ],
+          "reference_syntax_ok_rate": 0.9782608695652174,
+          "security_verified": false,
+          "syntax_ok_rate": 0.6956521739130435,
+          "touches_span_rate": 0.75,
+          "well_formed_rate": 0.75
+        },
+        "scores": {
+          "development": {
+            "abstention_recall": 0.6296,
+            "accuracy": 0.5649,
+            "by_language": {
+              "go": {
+                "cases": 48,
+                "false_positive_rate": 0.1429,
+                "recall": 0.3636,
+                "roc_auc": 0.7224
+              },
+              "javascript": {
+                "cases": 82,
+                "false_positive_rate": 0.1892,
+                "recall": 0.4,
+                "roc_auc": 0.7557
+              },
+              "python": {
+                "cases": 69,
+                "false_positive_rate": 0.1,
+                "recall": 0.2903,
+                "roc_auc": 0.7425
+              },
+              "typescript": {
+                "cases": 40,
+                "false_positive_rate": 0.1111,
+                "recall": 0.3,
+                "roc_auc": 0.6764
+              }
+            },
+            "by_source": {
+              "ghsa-osv-fix-commits": {
+                "cases": 152,
+                "decision_accuracy": 0.5461,
+                "false_positive_rate": 0.1579,
+                "recall": 0.3562
+              },
+              "morefixes-cve-fix-commits": {
+                "cases": 87,
+                "decision_accuracy": 0.5977,
+                "false_positive_rate": 0.119,
+                "recall": 0.325
+              }
+            },
+            "cross_pair_auc": 0.7321,
+            "f1": 0.4698,
+            "false_positive_rate": 0.1414,
+            "finding_bias": -0.2499,
+            "findings_by_cwe_family": {
+              "authn_authz": {
+                "cases": 12,
+                "decision_accuracy": 0.1667,
+                "false_positive_rate": null,
+                "recall": 0.1667
+              },
+              "code_injection": {
+                "cases": 5,
+                "decision_accuracy": 0.4,
+                "false_positive_rate": null,
+                "recall": 0.4
+              },
+              "command_injection": {
+                "cases": 3,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "crypto_tls_integrity": {
+                "cases": 2,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "deserialization_input_validation": {
+                "cases": 7,
+                "decision_accuracy": 0.2857,
+                "false_positive_rate": null,
+                "recall": 0.2857
+              },
+              "information_exposure": {
+                "cases": 4,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "other": {
+                "cases": 12,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "path_traversal": {
+                "cases": 9,
+                "decision_accuracy": 0.4444,
+                "false_positive_rate": null,
+                "recall": 0.4444
+              },
+              "prototype_pollution": {
+                "cases": 4,
+                "decision_accuracy": 0.75,
+                "false_positive_rate": null,
+                "recall": 0.75
+              },
+              "redirect_ssrf": {
+                "cases": 8,
+                "decision_accuracy": 0.375,
+                "false_positive_rate": null,
+                "recall": 0.375
+              },
+              "resource_limits_redos": {
+                "cases": 12,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "sql_injection": {
+                "cases": 1,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "xss_output_encoding": {
+                "cases": 34,
+                "decision_accuracy": 0.2941,
+                "false_positive_rate": null,
+                "recall": 0.2941
+              }
+            },
+            "matched_pair_auc": 0.8207,
+            "pr_auc": 0.7215,
+            "precision": 0.7358,
+            "predicted": {
+              "abstain": 33,
+              "finding": 55,
+              "no_finding": 151
+            },
+            "recall": 0.3451,
+            "recall_at_fpr": {
+              "0.05": 0.1235,
+              "0.10": 0.2637,
+              "0.15": 0.3602
+            },
+            "roc_auc": 0.7329,
+            "strict_ordering": 0.7934782608695652,
+            "threshold_selected_on": "validation"
+          },
+          "validation": {
+            "abstention_recall": 0.8889,
+            "accuracy": 0.5959,
+            "by_language": {
+              "go": {
+                "cases": 48,
+                "false_positive_rate": 0.0556,
+                "recall": 0.2609,
+                "roc_auc": 0.721
+              },
+              "javascript": {
+                "cases": 45,
+                "false_positive_rate": 0.1579,
+                "recall": 0.3478,
+                "roc_auc": 0.6201
+              },
+              "python": {
+                "cases": 38,
+                "false_positive_rate": 0.2667,
+                "recall": 0.5294,
+                "roc_auc": 0.8569
+              },
+              "typescript": {
+                "cases": 15,
+                "false_positive_rate": 0.0,
+                "recall": 0.2857,
+                "roc_auc": 0.75
+              }
+            },
+            "by_source": {
+              "ghsa-osv-fix-commits": {
+                "cases": 138,
+                "decision_accuracy": 0.5942,
+                "false_positive_rate": 0.1455,
+                "recall": 0.3636
+              },
+              "morefixes-cve-fix-commits": {
+                "cases": 8,
+                "decision_accuracy": 0.625,
+                "false_positive_rate": 0.0,
+                "recall": 0.25
+              }
+            },
+            "cross_pair_auc": 0.7125,
+            "f1": 0.4854,
+            "false_positive_rate": 0.1379,
+            "finding_bias": -0.2499,
+            "findings_by_cwe_family": {
+              "authn_authz": {
+                "cases": 13,
+                "decision_accuracy": 0.1538,
+                "false_positive_rate": null,
+                "recall": 0.1538
+              },
+              "code_injection": {
+                "cases": 3,
+                "decision_accuracy": 0.6667,
+                "false_positive_rate": null,
+                "recall": 0.6667
+              },
+              "command_injection": {
+                "cases": 4,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "crypto_tls_integrity": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "deserialization_input_validation": {
+                "cases": 7,
+                "decision_accuracy": 0.5714,
+                "false_positive_rate": null,
+                "recall": 0.5714
+              },
+              "information_exposure": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "other": {
+                "cases": 2,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "path_traversal": {
+                "cases": 11,
+                "decision_accuracy": 0.5455,
+                "false_positive_rate": null,
+                "recall": 0.5455
+              },
+              "prototype_pollution": {
+                "cases": 3,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "redirect_ssrf": {
+                "cases": 1,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "resource_limits_redos": {
+                "cases": 8,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "sql_injection": {
+                "cases": 1,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "xss_output_encoding": {
+                "cases": 9,
+                "decision_accuracy": 0.1111,
+                "false_positive_rate": null,
+                "recall": 0.1111
+              }
+            },
+            "matched_pair_auc": 0.7759,
+            "pr_auc": 0.7491,
+            "precision": 0.7576,
+            "predicted": {
+              "abstain": 28,
+              "finding": 35,
+              "no_finding": 83
+            },
+            "recall": 0.3571,
+            "recall_at_fpr": {
+              "0.05": 0.1557,
+              "0.10": 0.3114,
+              "0.15": 0.3671
+            },
+            "roc_auc": 0.7134,
+            "strict_ordering": 0.7241379310344828,
+            "threshold_selected_on": "validation"
+          }
+        }
+      },
+      "qwen_v8_control": {
+        "calibration": {
+          "bias": -0.7499,
+          "cap": 0.15,
+          "validation_choice": {
+            "abstention_recall": 0.7778,
+            "bias": -0.7499,
+            "decision_accuracy": 0.5685,
+            "false_positive_rate": 0.1379,
+            "precision": 0.75,
+            "recall": 0.3429
+          }
+        },
+        "coding": {
+          "contract_sha256": "18d69c03083bb466b6765fec1830b314431d6e8c295c9179dedb1e35ac2c5f8a",
+          "pass_rate": 0.625,
+          "passed": 10,
+          "suite_sha256": "9e395401cac63991be656aec4ea3f990e9f870a466852d665f5edb2a34b1fbdf",
+          "tasks": 16
+        },
+        "generated_development": {
+          "by_language": {
+            "go": {
+              "cases": 48,
+              "correct": 26
+            },
+            "javascript": {
+              "cases": 82,
+              "correct": 41
+            },
+            "python": {
+              "cases": 69,
+              "correct": 35
+            },
+            "typescript": {
+              "cases": 40,
+              "correct": 22
+            }
+          },
+          "cwe_accuracy": 0.42857142857142855,
+          "decision_accuracy": 0.5188284518828452,
+          "explicit_abstention_recall": 0.6666666666666666,
+          "f1": 0.37333333333333335,
+          "false_positive_rate": 0.09090909090909091,
+          "findings_by_cwe_family": {
+            "authn_authz": {
+              "cases": 12,
+              "decision_accuracy": 0.1667,
+              "false_positive_rate": null,
+              "recall": 0.1667
+            },
+            "code_injection": {
+              "cases": 5,
+              "decision_accuracy": 0.2,
+              "false_positive_rate": null,
+              "recall": 0.2
+            },
+            "command_injection": {
+              "cases": 3,
+              "decision_accuracy": 0.3333,
+              "false_positive_rate": null,
+              "recall": 0.3333
+            },
+            "crypto_tls_integrity": {
+              "cases": 2,
+              "decision_accuracy": 0.0,
+              "false_positive_rate": null,
+              "recall": 0.0
+            },
+            "deserialization_input_validation": {
+              "cases": 7,
+              "decision_accuracy": 0.5714,
+              "false_positive_rate": null,
+              "recall": 0.5714
+            },
+            "information_exposure": {
+              "cases": 4,
+              "decision_accuracy": 0.0,
+              "false_positive_rate": null,
+              "recall": 0.0
+            },
+            "other": {
+              "cases": 12,
+              "decision_accuracy": 0.3333,
+              "false_positive_rate": null,
+              "recall": 0.3333
+            },
+            "path_traversal": {
+              "cases": 9,
+              "decision_accuracy": 0.5556,
+              "false_positive_rate": null,
+              "recall": 0.5556
+            },
+            "prototype_pollution": {
+              "cases": 4,
+              "decision_accuracy": 0.5,
+              "false_positive_rate": null,
+              "recall": 0.5
+            },
+            "redirect_ssrf": {
+              "cases": 8,
+              "decision_accuracy": 0.125,
+              "false_positive_rate": null,
+              "recall": 0.125
+            },
+            "resource_limits_redos": {
+              "cases": 12,
+              "decision_accuracy": 0.0833,
+              "false_positive_rate": null,
+              "recall": 0.0833
+            },
+            "sql_injection": {
+              "cases": 1,
+              "decision_accuracy": 0.0,
+              "false_positive_rate": null,
+              "recall": 0.0
+            },
+            "xss_output_encoding": {
+              "cases": 34,
+              "decision_accuracy": 0.2059,
+              "false_positive_rate": null,
+              "recall": 0.2059
+            }
+          },
+          "hard_negative_accuracy": 0.7878787878787878,
+          "invalid_rate": 0.0,
+          "localization_mean_overlap": 0.40591115233972375,
+          "localization_top1": 0.7142857142857143,
+          "over_abstention_rate": 0.16981132075471697,
+          "pair_accuracy": 0.1956521739130435,
+          "precision": 0.7567567567567568,
+          "recall": 0.24778761061946902,
+          "strict_pair_accuracy": 0.09782608695652174,
+          "strict_recall": 0.08849557522123894,
+          "thinking_output_rate": 0.0
+        },
+        "note": "scores are teacher-forced decision probabilities at the validation threshold; generated metrics are parsed replies",
+        "patch": {
+          "applies_rate": 0.3695652173913043,
+          "cases": 92,
+          "exact_match_rate": 0.03260869565217391,
+          "median_changed_lines_ratio": 0.7083333333333333,
+          "normalized_match_rate": 0.03260869565217391,
+          "not_measured": [
+            "functional tests",
+            "security tests",
+            "regression tests (no isolated per-case test harness yet)"
+          ],
+          "reference_syntax_ok_rate": 0.9782608695652174,
+          "security_verified": false,
+          "syntax_ok_rate": 0.3695652173913043,
+          "touches_span_rate": 0.4782608695652174,
+          "well_formed_rate": 0.532608695652174
+        },
+        "scores": {
+          "development": {
+            "abstention_recall": 0.6667,
+            "accuracy": 0.5188,
+            "by_language": {
+              "go": {
+                "cases": 48,
+                "false_positive_rate": 0.0714,
+                "recall": 0.2727,
+                "roc_auc": 0.8571
+              },
+              "javascript": {
+                "cases": 82,
+                "false_positive_rate": 0.0811,
+                "recall": 0.175,
+                "roc_auc": 0.7446
+              },
+              "python": {
+                "cases": 69,
+                "false_positive_rate": 0.1333,
+                "recall": 0.2581,
+                "roc_auc": 0.7301
+              },
+              "typescript": {
+                "cases": 40,
+                "false_positive_rate": 0.0556,
+                "recall": 0.35,
+                "roc_auc": 0.7236
+              }
+            },
+            "by_source": {
+              "ghsa-osv-fix-commits": {
+                "cases": 152,
+                "decision_accuracy": 0.5132,
+                "false_positive_rate": 0.1053,
+                "recall": 0.2877
+              },
+              "morefixes-cve-fix-commits": {
+                "cases": 87,
+                "decision_accuracy": 0.5287,
+                "false_positive_rate": 0.0714,
+                "recall": 0.175
+              }
+            },
+            "cross_pair_auc": 0.7557,
+            "f1": 0.3734,
+            "false_positive_rate": 0.0909,
+            "finding_bias": -0.7499,
+            "findings_by_cwe_family": {
+              "authn_authz": {
+                "cases": 12,
+                "decision_accuracy": 0.1667,
+                "false_positive_rate": null,
+                "recall": 0.1667
+              },
+              "code_injection": {
+                "cases": 5,
+                "decision_accuracy": 0.2,
+                "false_positive_rate": null,
+                "recall": 0.2
+              },
+              "command_injection": {
+                "cases": 3,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "crypto_tls_integrity": {
+                "cases": 2,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "deserialization_input_validation": {
+                "cases": 7,
+                "decision_accuracy": 0.5714,
+                "false_positive_rate": null,
+                "recall": 0.5714
+              },
+              "information_exposure": {
+                "cases": 4,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "other": {
+                "cases": 12,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "path_traversal": {
+                "cases": 9,
+                "decision_accuracy": 0.5556,
+                "false_positive_rate": null,
+                "recall": 0.5556
+              },
+              "prototype_pollution": {
+                "cases": 4,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "redirect_ssrf": {
+                "cases": 8,
+                "decision_accuracy": 0.125,
+                "false_positive_rate": null,
+                "recall": 0.125
+              },
+              "resource_limits_redos": {
+                "cases": 12,
+                "decision_accuracy": 0.0833,
+                "false_positive_rate": null,
+                "recall": 0.0833
+              },
+              "sql_injection": {
+                "cases": 1,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "xss_output_encoding": {
+                "cases": 34,
+                "decision_accuracy": 0.2059,
+                "false_positive_rate": null,
+                "recall": 0.2059
+              }
+            },
+            "matched_pair_auc": 0.7609,
+            "pr_auc": 0.765,
+            "precision": 0.7568,
+            "predicted": {
+              "abstain": 54,
+              "finding": 40,
+              "no_finding": 145
+            },
+            "recall": 0.2478,
+            "recall_at_fpr": {
+              "0.05": 0.2077,
+              "0.10": 0.2655,
+              "0.15": 0.3805
+            },
+            "roc_auc": 0.7557,
+            "strict_ordering": 0.7391304347826086,
+            "threshold_selected_on": "validation"
+          },
+          "validation": {
+            "abstention_recall": 0.7778,
+            "accuracy": 0.5685,
+            "by_language": {
+              "go": {
+                "cases": 48,
+                "false_positive_rate": 0.1111,
+                "recall": 0.2609,
+                "roc_auc": 0.744
+              },
+              "javascript": {
+                "cases": 45,
+                "false_positive_rate": 0.2105,
+                "recall": 0.4348,
+                "roc_auc": 0.6236
+              },
+              "python": {
+                "cases": 38,
+                "false_positive_rate": 0.1333,
+                "recall": 0.3529,
+                "roc_auc": 0.8549
+              },
+              "typescript": {
+                "cases": 15,
+                "false_positive_rate": 0.0,
+                "recall": 0.2857,
+                "roc_auc": 0.6429
+              }
+            },
+            "by_source": {
+              "ghsa-osv-fix-commits": {
+                "cases": 138,
+                "decision_accuracy": 0.5652,
+                "false_positive_rate": 0.1455,
+                "recall": 0.3485
+              },
+              "morefixes-cve-fix-commits": {
+                "cases": 8,
+                "decision_accuracy": 0.625,
+                "false_positive_rate": 0.0,
+                "recall": 0.25
+              }
+            },
+            "cross_pair_auc": 0.7224,
+            "f1": 0.4706,
+            "false_positive_rate": 0.1379,
+            "finding_bias": -0.7499,
+            "findings_by_cwe_family": {
+              "authn_authz": {
+                "cases": 13,
+                "decision_accuracy": 0.1538,
+                "false_positive_rate": null,
+                "recall": 0.1538
+              },
+              "code_injection": {
+                "cases": 3,
+                "decision_accuracy": 0.6667,
+                "false_positive_rate": null,
+                "recall": 0.6667
+              },
+              "command_injection": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "crypto_tls_integrity": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "deserialization_input_validation": {
+                "cases": 7,
+                "decision_accuracy": 0.5714,
+                "false_positive_rate": null,
+                "recall": 0.5714
+              },
+              "information_exposure": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "other": {
+                "cases": 2,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "path_traversal": {
+                "cases": 11,
+                "decision_accuracy": 0.4545,
+                "false_positive_rate": null,
+                "recall": 0.4545
+              },
+              "prototype_pollution": {
+                "cases": 3,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "redirect_ssrf": {
+                "cases": 1,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "resource_limits_redos": {
+                "cases": 8,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "sql_injection": {
+                "cases": 1,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "xss_output_encoding": {
+                "cases": 9,
+                "decision_accuracy": 0.2222,
+                "false_positive_rate": null,
+                "recall": 0.2222
+              }
+            },
+            "matched_pair_auc": 0.7759,
+            "pr_auc": 0.765,
+            "precision": 0.75,
+            "predicted": {
+              "abstain": 37,
+              "finding": 34,
+              "no_finding": 75
+            },
+            "recall": 0.3429,
+            "recall_at_fpr": {
+              "0.05": 0.2271,
+              "0.10": 0.2714,
+              "0.15": 0.3529
+            },
+            "roc_auc": 0.7232,
+            "strict_ordering": 0.7586206896551724,
+            "threshold_selected_on": "validation"
+          }
+        }
+      },
+      "qwen_v8_primary": {
+        "calibration": {
+          "bias": -0.8749,
+          "cap": 0.15,
+          "validation_choice": {
+            "abstention_recall": 0.7778,
+            "bias": -0.8749,
+            "decision_accuracy": 0.5822,
+            "false_positive_rate": 0.1207,
+            "precision": 0.7879,
+            "recall": 0.3714
+          }
+        },
+        "coding": {
+          "contract_sha256": "18d69c03083bb466b6765fec1830b314431d6e8c295c9179dedb1e35ac2c5f8a",
+          "pass_rate": 0.625,
+          "passed": 10,
+          "suite_sha256": "9e395401cac63991be656aec4ea3f990e9f870a466852d665f5edb2a34b1fbdf",
+          "tasks": 16
+        },
+        "generated_development": {
+          "by_language": {
+            "go": {
+              "cases": 48,
+              "correct": 28
+            },
+            "javascript": {
+              "cases": 82,
+              "correct": 49
+            },
+            "python": {
+              "cases": 69,
+              "correct": 36
+            },
+            "typescript": {
+              "cases": 40,
+              "correct": 22
+            }
+          },
+          "cwe_accuracy": 0.5238095238095238,
+          "decision_accuracy": 0.5648535564853556,
+          "explicit_abstention_recall": 0.6666666666666666,
+          "f1": 0.5090909090909091,
+          "false_positive_rate": 0.10101010101010101,
+          "findings_by_cwe_family": {
+            "authn_authz": {
+              "cases": 12,
+              "decision_accuracy": 0.25,
+              "false_positive_rate": null,
+              "recall": 0.25
+            },
+            "code_injection": {
+              "cases": 5,
+              "decision_accuracy": 0.2,
+              "false_positive_rate": null,
+              "recall": 0.2
+            },
+            "command_injection": {
+              "cases": 3,
+              "decision_accuracy": 0.6667,
+              "false_positive_rate": null,
+              "recall": 0.6667
+            },
+            "crypto_tls_integrity": {
+              "cases": 2,
+              "decision_accuracy": 0.0,
+              "false_positive_rate": null,
+              "recall": 0.0
+            },
+            "deserialization_input_validation": {
+              "cases": 7,
+              "decision_accuracy": 0.7143,
+              "false_positive_rate": null,
+              "recall": 0.7143
+            },
+            "information_exposure": {
+              "cases": 4,
+              "decision_accuracy": 0.25,
+              "false_positive_rate": null,
+              "recall": 0.25
+            },
+            "other": {
+              "cases": 12,
+              "decision_accuracy": 0.3333,
+              "false_positive_rate": null,
+              "recall": 0.3333
+            },
+            "path_traversal": {
+              "cases": 9,
+              "decision_accuracy": 0.5556,
+              "false_positive_rate": null,
+              "recall": 0.5556
+            },
+            "prototype_pollution": {
+              "cases": 4,
+              "decision_accuracy": 0.75,
+              "false_positive_rate": null,
+              "recall": 0.75
+            },
+            "redirect_ssrf": {
+              "cases": 8,
+              "decision_accuracy": 0.125,
+              "false_positive_rate": null,
+              "recall": 0.125
+            },
+            "resource_limits_redos": {
+              "cases": 12,
+              "decision_accuracy": 0.25,
+              "false_positive_rate": null,
+              "recall": 0.25
+            },
+            "sql_injection": {
+              "cases": 1,
+              "decision_accuracy": 1.0,
+              "false_positive_rate": null,
+              "recall": 1.0
+            },
+            "xss_output_encoding": {
+              "cases": 34,
+              "decision_accuracy": 0.3824,
+              "false_positive_rate": null,
+              "recall": 0.3824
+            }
+          },
+          "hard_negative_accuracy": 0.7575757575757576,
+          "invalid_rate": 0.0,
+          "localization_mean_overlap": 0.4504552325980898,
+          "localization_top1": 0.7380952380952381,
+          "over_abstention_rate": 0.18867924528301888,
+          "pair_accuracy": 0.29347826086956524,
+          "precision": 0.8076923076923077,
+          "recall": 0.37168141592920356,
+          "strict_pair_accuracy": 0.13043478260869565,
+          "strict_recall": 0.1415929203539823,
+          "thinking_output_rate": 0.0
+        },
+        "note": "scores are teacher-forced decision probabilities at the validation threshold; generated metrics are parsed replies",
+        "patch": {
+          "applies_rate": 0.34782608695652173,
+          "cases": 92,
+          "exact_match_rate": 0.010869565217391304,
+          "median_changed_lines_ratio": 0.5357142857142857,
+          "normalized_match_rate": 0.010869565217391304,
+          "not_measured": [
+            "functional tests",
+            "security tests",
+            "regression tests (no isolated per-case test harness yet)"
+          ],
+          "reference_syntax_ok_rate": 0.9782608695652174,
+          "security_verified": false,
+          "syntax_ok_rate": 0.34782608695652173,
+          "touches_span_rate": 0.3695652173913043,
+          "well_formed_rate": 0.4891304347826087
+        },
+        "scores": {
+          "development": {
+            "abstention_recall": 0.6667,
+            "accuracy": 0.5649,
+            "by_language": {
+              "go": {
+                "cases": 48,
+                "false_positive_rate": 0.1429,
+                "recall": 0.3636,
+                "roc_auc": 0.7614
+              },
+              "javascript": {
+                "cases": 82,
+                "false_positive_rate": 0.0811,
+                "recall": 0.375,
+                "roc_auc": 0.7483
+              },
+              "python": {
+                "cases": 69,
+                "false_positive_rate": 0.1667,
+                "recall": 0.4194,
+                "roc_auc": 0.7124
+              },
+              "typescript": {
+                "cases": 40,
+                "false_positive_rate": 0.0,
+                "recall": 0.3,
+                "roc_auc": 0.7181
+              }
+            },
+            "by_source": {
+              "ghsa-osv-fix-commits": {
+                "cases": 152,
+                "decision_accuracy": 0.5461,
+                "false_positive_rate": 0.1053,
+                "recall": 0.3836
+              },
+              "morefixes-cve-fix-commits": {
+                "cases": 87,
+                "decision_accuracy": 0.5977,
+                "false_positive_rate": 0.0952,
+                "recall": 0.35
+              }
+            },
+            "cross_pair_auc": 0.7375,
+            "f1": 0.5091,
+            "false_positive_rate": 0.101,
+            "finding_bias": -0.8749,
+            "findings_by_cwe_family": {
+              "authn_authz": {
+                "cases": 12,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "code_injection": {
+                "cases": 5,
+                "decision_accuracy": 0.2,
+                "false_positive_rate": null,
+                "recall": 0.2
+              },
+              "command_injection": {
+                "cases": 3,
+                "decision_accuracy": 0.6667,
+                "false_positive_rate": null,
+                "recall": 0.6667
+              },
+              "crypto_tls_integrity": {
+                "cases": 2,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "deserialization_input_validation": {
+                "cases": 7,
+                "decision_accuracy": 0.7143,
+                "false_positive_rate": null,
+                "recall": 0.7143
+              },
+              "information_exposure": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "other": {
+                "cases": 12,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "path_traversal": {
+                "cases": 9,
+                "decision_accuracy": 0.5556,
+                "false_positive_rate": null,
+                "recall": 0.5556
+              },
+              "prototype_pollution": {
+                "cases": 4,
+                "decision_accuracy": 0.75,
+                "false_positive_rate": null,
+                "recall": 0.75
+              },
+              "redirect_ssrf": {
+                "cases": 8,
+                "decision_accuracy": 0.125,
+                "false_positive_rate": null,
+                "recall": 0.125
+              },
+              "resource_limits_redos": {
+                "cases": 12,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "sql_injection": {
+                "cases": 1,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "xss_output_encoding": {
+                "cases": 34,
+                "decision_accuracy": 0.3824,
+                "false_positive_rate": null,
+                "recall": 0.3824
+              }
+            },
+            "matched_pair_auc": 0.8315,
+            "pr_auc": 0.7625,
+            "precision": 0.8077,
+            "predicted": {
+              "abstain": 58,
+              "finding": 55,
+              "no_finding": 126
+            },
+            "recall": 0.3717,
+            "recall_at_fpr": {
+              "0.05": 0.2124,
+              "0.10": 0.3619,
+              "0.15": 0.4071
+            },
+            "roc_auc": 0.7383,
+            "strict_ordering": 0.782608695652174,
+            "threshold_selected_on": "validation"
+          },
+          "validation": {
+            "abstention_recall": 0.7778,
+            "accuracy": 0.5822,
+            "by_language": {
+              "go": {
+                "cases": 48,
+                "false_positive_rate": 0.1111,
+                "recall": 0.2609,
+                "roc_auc": 0.7126
+              },
+              "javascript": {
+                "cases": 45,
+                "false_positive_rate": 0.1579,
+                "recall": 0.3913,
+                "roc_auc": 0.6465
+              },
+              "python": {
+                "cases": 38,
+                "false_positive_rate": 0.1333,
+                "recall": 0.5882,
+                "roc_auc": 0.8451
+              },
+              "typescript": {
+                "cases": 15,
+                "false_positive_rate": 0.0,
+                "recall": 0.1429,
+                "roc_auc": 0.7619
+              }
+            },
+            "by_source": {
+              "ghsa-osv-fix-commits": {
+                "cases": 138,
+                "decision_accuracy": 0.5797,
+                "false_positive_rate": 0.1273,
+                "recall": 0.3788
+              },
+              "morefixes-cve-fix-commits": {
+                "cases": 8,
+                "decision_accuracy": 0.625,
+                "false_positive_rate": 0.0,
+                "recall": 0.25
+              }
+            },
+            "cross_pair_auc": 0.7175,
+            "f1": 0.5048,
+            "false_positive_rate": 0.1207,
+            "finding_bias": -0.8749,
+            "findings_by_cwe_family": {
+              "authn_authz": {
+                "cases": 13,
+                "decision_accuracy": 0.2308,
+                "false_positive_rate": null,
+                "recall": 0.2308
+              },
+              "code_injection": {
+                "cases": 3,
+                "decision_accuracy": 0.6667,
+                "false_positive_rate": null,
+                "recall": 0.6667
+              },
+              "command_injection": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "crypto_tls_integrity": {
+                "cases": 4,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "deserialization_input_validation": {
+                "cases": 7,
+                "decision_accuracy": 0.5714,
+                "false_positive_rate": null,
+                "recall": 0.5714
+              },
+              "information_exposure": {
+                "cases": 4,
+                "decision_accuracy": 0.25,
+                "false_positive_rate": null,
+                "recall": 0.25
+              },
+              "other": {
+                "cases": 2,
+                "decision_accuracy": 0.5,
+                "false_positive_rate": null,
+                "recall": 0.5
+              },
+              "path_traversal": {
+                "cases": 11,
+                "decision_accuracy": 0.5455,
+                "false_positive_rate": null,
+                "recall": 0.5455
+              },
+              "prototype_pollution": {
+                "cases": 3,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              },
+              "redirect_ssrf": {
+                "cases": 1,
+                "decision_accuracy": 1.0,
+                "false_positive_rate": null,
+                "recall": 1.0
+              },
+              "resource_limits_redos": {
+                "cases": 8,
+                "decision_accuracy": 0.125,
+                "false_positive_rate": null,
+                "recall": 0.125
+              },
+              "sql_injection": {
+                "cases": 1,
+                "decision_accuracy": 0.0,
+                "false_positive_rate": null,
+                "recall": 0.0
+              },
+              "xss_output_encoding": {
+                "cases": 9,
+                "decision_accuracy": 0.3333,
+                "false_positive_rate": null,
+                "recall": 0.3333
+              }
+            },
+            "matched_pair_auc": 0.7845,
+            "pr_auc": 0.7457,
+            "precision": 0.7879,
+            "predicted": {
+              "abstain": 37,
+              "finding": 35,
+              "no_finding": 74
+            },
+            "recall": 0.3714,
+            "recall_at_fpr": {
+              "0.05": 0.1429,
+              "0.10": 0.2686,
+              "0.15": 0.3836
+            },
+            "roc_auc": 0.7185,
+            "strict_ordering": 0.7413793103448276,
+            "threshold_selected_on": "validation"
+          }
+        }
+      }
+    },
+    "development_is_exploratory": true,
+    "environment": {
+      "matched_across_arms": true,
+      "models": {
+        "ornith_e2_step200": {
+          "adapter_verified": true,
+          "verified_revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53"
+        },
+        "qwen_q1_step200": {
+          "adapter_verified": true,
+          "verified_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+        },
+        "qwen_q1_step346": {
+          "adapter_verified": true,
+          "verified_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+        },
+        "qwen_v8_control": {
+          "adapter_verified": true,
+          "verified_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+        },
+        "qwen_v8_primary": {
+          "adapter_verified": true,
+          "verified_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+        }
+      },
+      "shared": {
+        "cache_implementation": null,
+        "cuda_version": "13.2",
+        "gpu_name": "NVIDIA L40S",
+        "inference_cache_enabled": true,
+        "kernel_implementations": {
+          "causal_conv1d_fn": "causal_conv1d.causal_conv1d_interface.causal_conv1d_fn",
+          "causal_conv1d_update": "causal_conv1d.causal_conv1d_interface.causal_conv1d_update",
+          "torch_chunk_gated_delta_rule": "fla.ops.gated_delta_rule.chunk.chunk_gated_delta_rule",
+          "torch_recurrent_gated_delta_rule": "fla.ops.gated_delta_rule.fused_recurrent.fused_recurrent_gated_delta_rule"
+        },
+        "loaded_dtype": "bfloat16"
+      }
+    },
+    "garden_v8": {
+      "qwen_v8_control_minus_qwen_q1_step346": {
+        "generated_development": {
+          "accuracy": {
+            "delta": -0.04602510460251046,
+            "paired_95": [
+              -0.1087866108786611,
+              0.012552301255230125
+            ],
+            "rows": 239
+          },
+          "fpr": {
+            "delta": -0.050505050505050504,
+            "paired_95": [
+              -0.12121212121212122,
+              0.010101010101010102
+            ],
+            "rows": 99
+          },
+          "recall": {
+            "delta": -0.09734513274336283,
+            "paired_95": [
+              -0.17699115044247787,
+              -0.017699115044247787
+            ],
+            "rows": 113
+          },
+          "strict_recall": {
+            "delta": -0.02654867256637168,
+            "paired_95": [
+              -0.08849557522123894,
+              0.035398230088495575
+            ],
+            "rows": 113
+          }
+        },
+        "scores": {
+          "development": {
+            "cross_pair_auc": {
+              "ci95": [
+                -0.0228,
+                0.0713
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0235,
+              "replicates": 2000
+            },
+            "recall_at_fpr_0.15": {
+              "ci95": [
+                -0.165,
+                0.1771
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0204,
+              "replicates": 2000
+            },
+            "roc_auc": {
+              "ci95": [
+                -0.0239,
+                0.0701
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0228,
+              "replicates": 2000
+            }
+          },
+          "validation": {
+            "cross_pair_auc": {
+              "ci95": [
+                -0.0474,
+                0.069
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0099,
+              "replicates": 2000
+            },
+            "recall_at_fpr_0.15": {
+              "ci95": [
+                -0.1614,
+                0.15
+              ],
+              "ci_excludes_zero": false,
+              "delta": -0.0143,
+              "replicates": 2000
+            },
+            "roc_auc": {
+              "ci95": [
+                -0.0493,
+                0.0702
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0097,
+              "replicates": 2000
+            }
+          }
+        }
+      },
+      "qwen_v8_primary_minus_ornith_e2_step200": {
+        "generated_development": {
+          "accuracy": {
+            "delta": -0.03765690376569038,
+            "paired_95": [
+              -0.09623430962343096,
+              0.02510460251046025
+            ],
+            "rows": 239
+          },
+          "fpr": {
+            "delta": -0.050505050505050504,
+            "paired_95": [
+              -0.1111111111111111,
+              0.010101010101010102
+            ],
+            "rows": 99
+          },
+          "recall": {
+            "delta": -0.04424778761061947,
+            "paired_95": [
+              -0.13274336283185842,
+              0.04424778761061947
+            ],
+            "rows": 113
+          },
+          "strict_recall": {
+            "delta": 0.0,
+            "paired_95": [
+              -0.05309734513274336,
+              0.05309734513274336
+            ],
+            "rows": 113
+          }
+        },
+        "scores": {
+          "development": {
+            "cross_pair_auc": {
+              "ci95": [
+                -0.0281,
+                0.0451
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0095,
+              "replicates": 2000
+            },
+            "recall_at_fpr_0.15": {
+              "ci95": [
+                -0.082,
+                0.1564
+              ],
+              "ci_excludes_zero": false,
+              "delta": -0.0062,
+              "replicates": 2000
+            },
+            "roc_auc": {
+              "ci95": [
+                -0.029,
+                0.0452
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0093,
+              "replicates": 2000
+            }
+          },
+          "validation": {
+            "cross_pair_auc": {
+              "ci95": [
+                -0.0501,
+                0.0459
+              ],
+              "ci_excludes_zero": false,
+              "delta": -0.0019,
+              "replicates": 2000
+            },
+            "recall_at_fpr_0.15": {
+              "ci95": [
+                -0.175,
+                0.1598
+              ],
+              "ci_excludes_zero": false,
+              "delta": -0.0321,
+              "replicates": 2000
+            },
+            "roc_auc": {
+              "ci95": [
+                -0.0501,
+                0.0478
+              ],
+              "ci_excludes_zero": false,
+              "delta": -0.0016,
+              "replicates": 2000
+            }
+          }
+        }
+      },
+      "qwen_v8_primary_minus_qwen_q1_step200": {
+        "generated_development": {
+          "accuracy": {
+            "delta": 0.02510460251046025,
+            "paired_95": [
+              -0.03765690376569038,
+              0.08786610878661087
+            ],
+            "rows": 239
+          },
+          "fpr": {
+            "delta": 0.010101010101010102,
+            "paired_95": [
+              -0.04040404040404041,
+              0.06060606060606061
+            ],
+            "rows": 99
+          },
+          "recall": {
+            "delta": 0.1415929203539823,
+            "paired_95": [
+              0.05309734513274336,
+              0.23008849557522124
+            ],
+            "rows": 113
+          },
+          "strict_recall": {
+            "delta": 0.05309734513274336,
+            "paired_95": [
+              0.0,
+              0.10619469026548672
+            ],
+            "rows": 113
+          }
+        },
+        "scores": {
+          "development": {
+            "cross_pair_auc": {
+              "ci95": [
+                -0.03,
+                0.0511
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0109,
+              "replicates": 2000
+            },
+            "recall_at_fpr_0.15": {
+              "ci95": [
+                -0.0885,
+                0.1944
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0319,
+              "replicates": 2000
+            },
+            "roc_auc": {
+              "ci95": [
+                -0.0299,
+                0.052
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0111,
+              "replicates": 2000
+            }
+          },
+          "validation": {
+            "cross_pair_auc": {
+              "ci95": [
+                -0.0484,
+                0.044
+              ],
+              "ci_excludes_zero": false,
+              "delta": -0.0011,
+              "replicates": 2000
+            },
+            "recall_at_fpr_0.15": {
+              "ci95": [
+                -0.1229,
+                0.169
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0736,
+              "replicates": 2000
+            },
+            "roc_auc": {
+              "ci95": [
+                -0.045,
+                0.0478
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0001,
+              "replicates": 2000
+            }
+          }
+        }
+      },
+      "qwen_v8_primary_minus_qwen_v8_control": {
+        "generated_development": {
+          "accuracy": {
+            "delta": 0.04602510460251046,
+            "paired_95": [
+              -0.012552301255230125,
+              0.100418410041841
+            ],
+            "rows": 239
+          },
+          "fpr": {
+            "delta": 0.010101010101010102,
+            "paired_95": [
+              -0.050505050505050504,
+              0.0707070707070707
+            ],
+            "rows": 99
+          },
+          "recall": {
+            "delta": 0.12389380530973451,
+            "paired_95": [
+              0.04424778761061947,
+              0.20353982300884957
+            ],
+            "rows": 113
+          },
+          "strict_recall": {
+            "delta": 0.05309734513274336,
+            "paired_95": [
+              0.008849557522123894,
+              0.10619469026548672
+            ],
+            "rows": 113
+          }
+        },
+        "scores": {
+          "development": {
+            "cross_pair_auc": {
+              "ci95": [
+                -0.0604,
+                0.0234
+              ],
+              "ci_excludes_zero": false,
+              "delta": -0.0182,
+              "replicates": 2000
+            },
+            "recall_at_fpr_0.15": {
+              "ci95": [
+                -0.1502,
+                0.1545
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0265,
+              "replicates": 2000
+            },
+            "roc_auc": {
+              "ci95": [
+                -0.0581,
+                0.025
+              ],
+              "ci_excludes_zero": false,
+              "delta": -0.0174,
+              "replicates": 2000
+            }
+          },
+          "validation": {
+            "cross_pair_auc": {
+              "ci95": [
+                -0.051,
+                0.0428
+              ],
+              "ci_excludes_zero": false,
+              "delta": -0.0049,
+              "replicates": 2000
+            },
+            "recall_at_fpr_0.15": {
+              "ci95": [
+                -0.1143,
+                0.1514
+              ],
+              "ci_excludes_zero": false,
+              "delta": 0.0307,
+              "replicates": 2000
+            },
+            "roc_auc": {
+              "ci95": [
+                -0.0514,
+                0.044
+              ],
+              "ci_excludes_zero": false,
+              "delta": -0.0047,
+              "replicates": 2000
+            }
+          }
+        }
+      }
+    },
+    "garden_v8_note": "governed Garden v6 cohorts; development is reused data and exploratory. The frozen v8 validation families and the ESS corpus are reported by sentinel.eval.garden_v8_eval.",
+    "git": "4c7bc163e9e5eef02d1e013d4d6ce9955228893b",
+    "plan_sha256": "8bc11119fb4c78a9ecc267f018af0fb07f06b80db252a73f109a7231f1a80e93",
+    "preregistration": {
+      "generated_decisions": "secondary; a calibrated-threshold difference alone never establishes superiority",
+      "hyperparameters": "the frozen E2 configuration; never changed after seeing Development",
+      "material_improvement": {
+        "cross_pair_auc": 0.03,
+        "recall_at_fpr_0.15": 0.08,
+        "rule": "both point gains on validation; paired 95% cluster intervals reported"
+      },
+      "primary_comparison": "qwen_q1_step200 minus ornith_e2_step200, both evaluated by this pipeline",
+      "primary_endpoint": "Q1 Step 200 (fixed in advance; no checkpoint selection)",
+      "primary_metric_source": "teacher-forced decision scores (threshold-free, independent of calibration)",
+      "primary_metrics": [
+        "cross_pair_auc",
+        "recall_at_fpr_0.15"
+      ],
+      "primary_split": "validation; development is exploratory because it has been used repeatedly",
+      "q1_research_targets": {
+        "cross_pair_auc": ">= 0.78",
+        "decision_accuracy": ">= 0.7",
+        "false_positive_rate": "<= 0.12",
+        "precision": ">= 0.85",
+        "recall": ">= 0.55",
+        "strict_recall": ">= 0.25"
+      },
+      "secondary_endpoint": "Q1 Step 346, reported separately; it never replaces the primary endpoint",
+      "thresholds": "each arm's own validation-only calibration (maximum recall at FPR <= 0.15, |bias| <= 20)"
+    },
+    "protocol": "q0-q1-foundation-transfer-v1",
+    "stage": "v8",
+    "status": "completed"
+  },
+  "result_sha256": "b5ca496ef7501b3409878b3f42b6dd331298a9561f86a108cfea69feb242259f"
+}

@@ -1,0 +1,68 @@
+{
+ "ecosystems": {
+  "Go": {
+   "advisories": 5336,
+   "already_used_by_garden_or_ess": 2487,
+   "evaluation_new_post_cutoff": 5,
+   "evaluation_new_post_cutoff:repository_seen_before": 4,
+   "evaluation_new_pre_cutoff": 108,
+   "evaluation_new_pre_cutoff:repository_seen_before": 105,
+   "holdout_bucket_excluded": 48,
+   "train_new": 151,
+   "train_new:repository_seen_before": 123,
+   "train_repo_post_cutoff_quarantine": 191,
+   "train_repo_post_cutoff_quarantine:repository_seen_before": 158,
+   "with_github_fix_and_cwe": 2990
+  },
+  "PyPI": {
+   "advisories": 7274,
+   "already_used_by_garden_or_ess": 3222,
+   "evaluation_new_post_cutoff": 53,
+   "evaluation_new_post_cutoff:repository_seen_before": 47,
+   "evaluation_new_pre_cutoff": 40,
+   "evaluation_new_pre_cutoff:repository_seen_before": 37,
+   "holdout_bucket_excluded": 147,
+   "train_new": 605,
+   "train_new:repository_seen_before": 577,
+   "train_repo_post_cutoff_quarantine": 266,
+   "train_repo_post_cutoff_quarantine:repository_seen_before": 194,
+   "with_github_fix_and_cwe": 4333
+  },
+  "npm": {
+   "advisories": 7872,
+   "already_used_by_garden_or_ess": 3446,
+   "evaluation_new_post_cutoff": 31,
+   "evaluation_new_post_cutoff:repository_seen_before": 27,
+   "evaluation_new_pre_cutoff": 26,
+   "evaluation_new_pre_cutoff:repository_seen_before": 22,
+   "holdout_bucket_excluded": 58,
+   "train_new": 518,
+   "train_new:repository_seen_before": 485,
+   "train_repo_post_cutoff_quarantine": 286,
+   "train_repo_post_cutoff_quarantine:repository_seen_before": 210,
+   "with_github_fix_and_cwe": 4365
+  }
+ },
+ "note": "published date is the cutoff proxy; the build re-checks the fix commit date. Advisory counts are upper bounds before function localization, rights and the quality gate; the build yield of these pools is not measured (planning assumes 30-60 %)",
+ "osv_snapshots_sha256": {
+  "Go": "74a940798a7ad1621372767cdddb9617dfca308afd6c85fd87da3a3b34777404",
+  "PyPI": "8231f097a55da1ff43da2110f7f07c45c4cf8844d2dcdddd9673ddecb22d3ec0",
+  "npm": "1d7dd64c29d09dfffbffd0d3e232a9463afa3d6fe2032c9027a2e2d9cd5d6c13"
+ },
+ "temporal_cutoff": "2026-07-01T00:00:00Z",
+ "total": {
+  "advisories": 20482,
+  "already_used_by_garden_or_ess": 9155,
+  "evaluation_new_post_cutoff": 89,
+  "evaluation_new_post_cutoff:repository_seen_before": 78,
+  "evaluation_new_pre_cutoff": 174,
+  "evaluation_new_pre_cutoff:repository_seen_before": 164,
+  "holdout_bucket_excluded": 253,
+  "train_new": 1274,
+  "train_new:repository_seen_before": 1185,
+  "train_repo_post_cutoff_quarantine": 743,
+  "train_repo_post_cutoff_quarantine:repository_seen_before": 562,
+  "with_github_fix_and_cwe": 11688
+ },
+ "version": "sentinel-garden-v81-cohorts-1"
+}
