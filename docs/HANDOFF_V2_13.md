@@ -29,6 +29,8 @@ Auf einem bereits materialisierten Host genügt bei unverändertem Stand `v81-ve
 
 ## 2. Nur mit separater Smoke-Freigabe
 
+Wenn Qwen bestanden hat und Ornith nur beim Optimizer-Vergleich durchgefallen ist, nutze die [gezielte Ornith-Resume-Prüfung](GARDEN_V81_ORNITH_RESUME_CHECK.md). Die bisherigen Reports und das gemeinsame Budget-Ledger bleiben erhalten.
+
 Der Owner setzt `GARDEN_V81_SMOKE_APPROVED=1` erst nach seiner Entscheidung. Nur beim ersten erfolgreichen GPU-Preflight die Referenz einfrieren. Keine bestehende Referenz oder Budgetdatei löschen. Der isolierte Smoke-Pfad kann keine D1-Bestätigung freischalten.
 
 ```bash

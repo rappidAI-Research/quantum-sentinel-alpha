@@ -696,10 +696,16 @@ def train(
     e2plus_readiness: Path | None = None,
     e2plus_readiness_sha256: str | None = None,
     stop_at_step: int | None = None,
+    smoke_observer: Callable[..., None] | None = None,
 ) -> dict[str, Any]:
     """G0 and semantic runs are gated and single-writer, including direct Python callers."""
     from contextlib import nullcontext
 
+    if smoke_observer is not None and not (
+        resume and config.data.garden_v8 is not None and data is not None
+        and (data.garden_v8 or {}).get("smoke") is True
+    ):
+        raise ValueError("the resume observer requires a scratch smoke checkpoint")
     guard = nullcontext()
     if config.data.supervision_layer == SEMANTIC_LAYER:
         from sentinel.train.semantic import exclusive_semantic_run, require_activation, verify_readiness
@@ -771,7 +777,7 @@ def train(
                 raise ValueError("this experiment requires a fresh run directory; existing artifacts are preserved")
         return _train(config, data, resume=resume, model_loader=model_loader, revision_verifier=revision_verifier,
                       project_root=project_root, log=log, semantic_approval=semantic_approval,
-                      semantic_approval_sha256=semantic_approval_sha256, stop_at_step=stop_at_step)
+                      semantic_approval_sha256=semantic_approval_sha256, stop_at_step=stop_at_step, smoke_observer=smoke_observer)
 
 
 def _train(
@@ -786,6 +792,7 @@ def _train(
     semantic_approval: Path | None = None,
     semantic_approval_sha256: str | None = None,
     stop_at_step: int | None = None,
+    smoke_observer: Callable[..., None] | None = None,
 ) -> dict[str, Any]:
     """Run QLoRA training. Writes run.json in every outcome and returns it."""
     region_first = config.data.supervision_layer == g1_contract.SUPERVISION_LAYER
@@ -1068,6 +1075,11 @@ def _train(
                     examples_in_step[i] = sum(len(b) for b in epoch_batches[start:end])
                 step_ends.add(end - 1)
             for index in range(state.batch_in_epoch, len(epoch_batches)):
+                if smoke_observer is not None and accumulated == 0:
+                    window_start = index
+                    window_end = (min(index + accumulation, len(epoch_batches)) if windows is None
+                                  else next(end for start, end in windows if start == index))
+                    smoke_observer("before", model, optimizer, scheduler, state, epoch_batches[index:window_end])
                 at_optimizer_boundary = False
                 inputs = _to_tensors(epoch_batches[index], pad_id, device)
                 if windows is None:
@@ -1099,6 +1111,8 @@ def _train(
                 # only advanced at an optimizer step, so an interrupt checkpoint never skips unapplied gradients
                 state.batch_in_epoch = index + 1
                 at_optimizer_boundary = True
+                if smoke_observer is not None:
+                    smoke_observer("after", model, optimizer, scheduler, state, epoch_batches[window_start:index + 1])
                 if state.step % config.training.logging_every_steps == 0:
                     elapsed = time.monotonic() - window_started
                     entry = {

@@ -91,4 +91,4 @@ jobs:
       - run: python -m pytest -q tests/test_e3.py tests/test_e3_cd.py tests/test_e3d2.py
       - run: python -m pytest -q tests/test_q.py
       - run: python -m pytest -q tests/test_e2plus_authored_training.py
-      - run: python -m pytest -q tests/test_garden_v8_objective.py
+      - run: python -m pytest -q tests/test_garden_v8_objective.py tests/test_v81_smoke.py tests/test_v81_resume.py
