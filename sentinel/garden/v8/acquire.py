@@ -68,7 +68,12 @@ def cached_family(family: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def acquire_family(family: dict[str, Any]) -> dict[str, Any]:
-    """Validate complete caches, preserve stale/failed attempts, then retry only this pinned pair."""
+    """Keep the repository cache leased until all archive reads are complete."""
+    with regress.repository_lock(family["repository_key"]):
+        return _acquire_family_locked(family)
+
+
+def _acquire_family_locked(family: dict[str, Any]) -> dict[str, Any]:
     fix = family["fixed_revision"]
     if not __import__("re").fullmatch(r"[0-9a-f]{40}", fix):
         raise ValueError("full fix SHA required")
@@ -121,7 +126,7 @@ def _acquire_family(family: dict[str, Any]) -> dict[str, Any]:
         result["status"] = "acquired"
     except Exception as exc:  # noqa: BLE001
         result["status"] = "failed"
-        result["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        result["error"] = f"{type(exc).__name__}: {exc}"
     result["seconds"] = round(time.monotonic() - started, 1)
     common.write_json(record_path, result)
     return result
@@ -143,9 +148,8 @@ def run(ecosystems: tuple[str, ...], workers: int = 4, log=print) -> dict[str, A
                 if sum(done.values()) % 25 == 0:
                     log(f"[v8-acquire] {dict(done)}")
         # the Go/npm regression stages keep their own caches; acquired trees no longer need this one
-        cache = regress.GIT_CACHE / key.replace("/", "__")
         if all((regress.outcome_path(f)).is_file() or f["ecosystem"] == "PyPI" for f in by_repo[key]):
-            shutil.rmtree(cache, ignore_errors=True)
+            regress.drop_repository_cache(key)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(repo_job, sorted(by_repo)))

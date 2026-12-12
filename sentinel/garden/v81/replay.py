@@ -101,6 +101,8 @@ def _reconstruct(log=print):
                 raise ValueError(f"rights or evaluation reservation blocks {candidate['candidate_id']}")
             a = intake.acquire_candidate(candidate, cache_dir=intake.RUNS / "acquired")
             if a.get("status") != "localized" or a["family_id"] != verdict["family_id"]:
+                report["acquisition_failure"] = {"candidate_id": candidate["candidate_id"],
+                                                 "attempts": a.get("attempts", [])}
                 raise ValueError(f"pinned acquisition failed for {candidate['candidate_id']}: {a.get('reason')}")
             spec = intake.spec_for(candidate, a)
             family = {**factory.build_one(spec, names), "candidate_id": candidate["candidate_id"]}

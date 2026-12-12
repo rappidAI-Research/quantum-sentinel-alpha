@@ -34,7 +34,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
 import threading
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -200,7 +199,7 @@ def measure(approved_only: bool = True, workers: int = 4, log=print) -> dict[str
                               "repository_key": c["repository_key"]})
                 if len(built) % 25 == 0:
                     log(f"[v81-cohorts-v2] measured {len(built)}/{sum(len(v) for v in todo.values())}")
-        shutil.rmtree(regress.GIT_CACHE / repo.replace("/", "__"), ignore_errors=True)
+        regress.drop_repository_cache(repo)
 
     with ThreadPoolExecutor(max_workers=workers) as pool_:
         list(pool_.map(job, sorted(todo)))

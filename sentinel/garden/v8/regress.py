@@ -21,13 +21,16 @@ import re
 import secrets
 import shlex
 import shutil
+import signal
 import subprocess
+import sys
 import tarfile
+import tempfile
 import threading
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -44,6 +47,14 @@ GO_IMAGE = "golang@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b
 GIT = ["git", "--no-replace-objects", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "protocol.file.allow=never",
        "-c", "protocol.ext.allow=never", "-c", "credential.helper=", "-c", "advice.detachedHead=false"]
 MAX_REPO_BYTES = 1_500_000_000
+MAX_GIT_CACHE_BYTES = 12_000_000_000
+MAX_FALLBACK_BYTES = 512_000_000
+MIN_GIT_FREE_BYTES = 6_000_000_000
+TRANSFER_TIMEOUT = 600
+FALLBACK_TIMEOUT = 180
+MAX_ARCHIVE_BYTES = 2_500_000_000
+MIN_ARCHIVE_FREE_BYTES = 512_000_000
+_HELD_LOCKS = threading.local()
 POLICY = {**{k: v for k, v in verify.POLICY.items() if k not in ("capabilities", "host_mounts")},
           "version": "garden-v8-regress-isolation-v1", "capabilities": "drop ALL",
           "host_mounts": "two read-only bind mounts: the tree and the pre-fetched module cache",
@@ -96,22 +107,62 @@ def families(ecosystems: tuple[str, ...] = ("Go",)) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------------------------
 # Git acquisition (content-addressed cache, no checkout hooks or filters)
 # ---------------------------------------------------------------------------------------------
-def _git(gitdir: Path, *args: str, timeout: int = 900, check: bool = True) -> subprocess.CompletedProcess:
+def _git_env() -> dict[str, str]:
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "/bin/false", "GIT_CONFIG_NOSYSTEM": "1"}
-    done = subprocess.run([*GIT, "-C", str(gitdir), *args], capture_output=True, timeout=timeout, env=env)
+    for key in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                "GIT_SHALLOW_FILE", "GIT_INDEX_FILE", "GIT_QUARANTINE_PATH"):
+        env.pop(key, None)
+    return env
+
+
+class GitOperationError(RuntimeError):
+    def __init__(self, command: list[str], returncode: int, stderr: bytes):
+        self.command = command
+        self.returncode = returncode
+        self.stderr = stderr.decode(errors="replace").strip()
+        super().__init__(f"{shlex.join(command)} exited {returncode}: {self.stderr[-2000:]}")
+
+
+def _git(gitdir: Path, *args: str, timeout: int = 900, check: bool = True) -> subprocess.CompletedProcess:
+    command = [*GIT, "-C", str(gitdir), *args]
+    done = subprocess.run(command, capture_output=True, timeout=timeout, env=_git_env(), check=False)
     if check and done.returncode != 0:
-        raise RuntimeError(f"git {args[0]} failed: {done.stderr.decode(errors='replace')[-300:]}")
+        raise GitOperationError(command, done.returncode, done.stderr)
     return done
+
+
+def _cache_path(repository_key: str) -> Path:
+    return GIT_CACHE / repository_key.lower().replace("/", "__")
 
 
 @contextmanager
 def repository_lock(repository_key: str):
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository_key) or ".." in repository_key.split("/"):
+    key = repository_key.lower()
+    if not re.fullmatch(r"[a-z0-9_.-]+/[a-z0-9_.-]+", key) or any(p in (".", "..") for p in key.split("/")):
         raise ValueError("invalid repository key")
+    path = _cache_path(key)
     GIT_CACHE.mkdir(parents=True, exist_ok=True)
-    with _LOCKS[repository_key], (GIT_CACHE / (repository_key.replace("/", "__") + ".lock")).open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    # Use the same key for the lock and path, including case aliases. Nested callers on this thread
+    # already own the file lock. The lock file lives outside the cache directory it protects.
+    held = getattr(_HELD_LOCKS, "paths", set())
+    if path in held:
         yield
+        return
+    locks = GIT_CACHE / ".locks"
+    locks.mkdir(exist_ok=True)
+    with _LOCKS[str(path)], (locks / (path.name + ".lock")).open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _HELD_LOCKS.paths = held | {path}
+        try:
+            yield
+        finally:
+            _HELD_LOCKS.paths = held
+
+
+def drop_repository_cache(repository_key: str) -> None:
+    with repository_lock(repository_key), (GIT_CACHE / ".transfer.lock").open("a") as transfer_lock:
+        fcntl.flock(transfer_lock, fcntl.LOCK_EX)
+        shutil.rmtree(_cache_path(repository_key), ignore_errors=True)
 
 
 def repository_url(repository_key: str) -> str:
@@ -134,78 +185,195 @@ def commit_metadata(gitdir: Path, revision: str) -> dict[str, Any]:
     return {"revision": revision, "tree": trees[0], "parents": parents}
 
 
+def _require_commit(gitdir: Path, revision: str) -> dict[str, Any]:
+    meta = commit_metadata(gitdir, revision)
+    objects = _git(gitdir, "rev-list", "--objects", "--no-object-names", "--missing=print", meta["tree"])
+    if any(line.startswith(b"?") for line in objects.stdout.splitlines()):
+        raise ValueError(f"incomplete tree for {revision}")
+    return meta
+
+
 def _complete_commit(gitdir: Path, revision: str) -> bool:
     try:
-        meta = commit_metadata(gitdir, revision)
-        objects = _git(gitdir, "rev-list", "--objects", "--missing=print", meta["tree"])
-        return not any(line.startswith(b"?") for line in objects.stdout.splitlines())
+        _require_commit(gitdir, revision)
+        return True
     except (RuntimeError, ValueError):
         return False
 
 
+def _cache_size(path: Path) -> int:
+    size = 0
+    for file in path.rglob("*"):
+        with suppress(FileNotFoundError):  # index-pack may atomically rename a temporary file
+            if file.is_file():
+                size += file.stat().st_size
+    return size
+
+
+class AcquisitionLimit(RuntimeError):
+    pass
+
+
+def _transfer(stage: Path, pins: list[str], *, shallow: bool, max_bytes: int, lease_fd: int) -> None:
+    timeout = TRANSFER_TIMEOUT if shallow else FALLBACK_TIMEOUT
+    options = ["--depth=2"] if shallow else []
+    command = [*GIT, "-C", str(stage), "-c", "fetch.fsckObjects=true", "-c", "fetch.unpackLimit=1",
+               "fetch", "--quiet", "--no-auto-maintenance", "--no-tags", "--no-write-fetch-head",
+               *options, "origin", *pins]
+    # The file limit is inherited by index-pack. The monitor also limits total staging size and
+    # minimum free space. Serialize transfers so a parallel fetch cannot consume the same budget.
+    limited = ["timeout", "--signal=KILL", f"{timeout}s", "prlimit", f"--fsize={max_bytes}", "--", *command]
+    deadline = time.monotonic() + timeout
+    with tempfile.TemporaryFile(dir=stage) as stderr, subprocess.Popen(
+            limited, stdout=subprocess.DEVNULL, stderr=stderr, start_new_session=True, env=_git_env(), pass_fds=(lease_fd,)) as proc:
+        try:
+            while proc.poll() is None:
+                if shutil.disk_usage(stage).free < MIN_GIT_FREE_BYTES or _cache_size(stage) >= max_bytes:
+                    raise AcquisitionLimit(f"Git transfer disk limit ({max_bytes} bytes): {shlex.join(command)}")
+                if time.monotonic() >= deadline:
+                    raise GitOperationError(command, 124, b"transfer timed out")
+                time.sleep(0.1)
+        finally:
+            if proc.poll() is None:
+                with suppress(ProcessLookupError):
+                    os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+        stderr.seek(0, os.SEEK_END)
+        stderr.seek(max(0, stderr.tell() - 4096))
+        error = stderr.read()
+    if _cache_size(stage) > max_bytes or shutil.disk_usage(stage).free < MIN_GIT_FREE_BYTES:
+        raise AcquisitionLimit(f"Git transfer disk limit ({max_bytes} bytes): {shlex.join(command)}")
+    if proc.returncode:
+        if proc.returncode in (124, 137):
+            error = b"transfer timed out or its process group was killed: " + error
+        raise GitOperationError(command, proc.returncode, error)
+
+
+def _download(gitdir: Path, pins: list[str], *, shallow: bool) -> None:
+    with (GIT_CACHE / ".transfer.lock").open("a") as transfer_lock:
+        fcntl.flock(transfer_lock, fcntl.LOCK_EX)
+        # A terminated process may leave one uncommitted stage. No Git transport may reuse it.
+        stage = GIT_CACHE / ".transfer"
+        if stage.exists():
+            shutil.rmtree(stage)
+        budget = min(MAX_REPO_BYTES - _cache_size(gitdir), MAX_GIT_CACHE_BYTES - _cache_size(GIT_CACHE),
+                     shutil.disk_usage(GIT_CACHE).free - MIN_GIT_FREE_BYTES)
+        if not shallow:
+            budget = min(budget, MAX_FALLBACK_BYTES)
+        if budget <= 0:
+            raise AcquisitionLimit(f"Git cache budget exhausted for {gitdir.name}; required pins: {', '.join(pins)}")
+        try:
+            stage.mkdir(mode=0o700)
+            _git(stage, "init", "-q", "--bare", "--template=")
+            url = _git(gitdir, "config", "--get", "remote.origin.url").stdout.decode().strip()
+            _git(stage, "remote", "add", "origin", url)
+            _transfer(stage, pins, shallow=shallow, max_bytes=budget, lease_fd=transfer_lock.fileno())
+            for pin in pins:
+                _require_commit(stage, pin)
+            if not shallow and (stage / "shallow").exists():
+                raise RuntimeError("non-shallow fallback received shallow history")
+            src = stage / "objects" / "pack"
+            packs = sorted(src.glob("pack-*.pack"))
+            if not packs:
+                raise RuntimeError("verified Git transfer produced no pack")
+            target = gitdir / "objects" / "pack"
+            for pack in packs:
+                index = pack.with_suffix(".idx")
+                if not index.is_file():
+                    raise RuntimeError(f"Git pack has no index: {pack.name}")
+                # Both directories are on the same filesystem; no pack data is copied. The pack was
+                # checked by index-pack's strict fetch mode, and is verified again at the requested pins.
+                pack.replace(target / pack.name)
+                index.replace(target / index.name)
+        finally:
+            shutil.rmtree(stage, ignore_errors=True)
+
+
+def _fetch_missing(gitdir: Path, pins: list[str]) -> None:
+    if not pins:
+        return
+    try:
+        try:
+            _download(gitdir, pins, shallow=True)
+        except GitOperationError as first:
+            if not any(reason in first.stderr.lower() for reason in
+                       ("timed out", "connection reset", "could not resolve", "early eof", "http 502", "http 503", "http 504")):
+                raise
+            _download(gitdir, pins, shallow=True)
+    except GitOperationError as exc:
+        # A single isolated full fetch is only for a demonstrable shallow-state failure.
+        if not any(reason in exc.stderr.lower() for reason in
+                   ("shallow file has changed since we read it", "shallow.lock", "shallow update not allowed")):
+            raise
+        note = gitdir.with_name(gitdir.name + ".fetch-failure.txt")
+        note.write_text(str(exc) + "\n")
+        try:
+            _download(gitdir, pins, shallow=False)
+        except (RuntimeError, ValueError, OSError) as fallback:
+            raise RuntimeError(f"isolated non-shallow fallback failed: {fallback}; primary failure: {exc}") from fallback
+
+
 def fetch(repository_key: str, *revisions: str) -> Path:
-    """Acquire full pinned commit trees and their direct parents, independent of shallow boundaries."""
+    """Acquire explicit snapshots and the primary pin's direct parents. Hold repository_lock while using the result."""
     if not revisions or any(not re.fullmatch(r"[0-9a-f]{40}", rev) for rev in revisions):
         raise ValueError("acquisition requires full commit SHAs")
-    gitdir = GIT_CACHE / repository_key.replace("/", "__")
+    gitdir = _cache_path(repository_key)
     with repository_lock(repository_key):
         if not (gitdir / "HEAD").exists():
             gitdir.mkdir(parents=True, exist_ok=True)
-            _git(gitdir, "init", "-q", "--bare")
+            _git(gitdir, "init", "-q", "--bare", "--template=")
         url = repository_url(repository_key)
-        origin = _git(gitdir, "remote", "get-url", "origin", check=False)
-        if origin.returncode:
+        origin = _git(gitdir, "config", "--get", "remote.origin.url", check=False)
+        if origin.returncode == 1:
             _git(gitdir, "remote", "add", "origin", url)
-        elif origin.stdout.decode().strip() != url:
+        elif origin.returncode or origin.stdout.decode().strip() != url:
             raise ValueError("Git cache origin differs from the requested repository")
-
-        def ensure(rev):
-            if not _complete_commit(gitdir, rev):
-                # Refetch repairs a cached commit whose tree objects were lost during interruption.
-                for attempt in range(2):
-                    try:
-                        _git(gitdir, "-c", "fetch.fsckObjects=true", "fetch", "-q", "--refetch", "--depth=2",
-                             "--no-tags", "origin", rev, timeout=1800)
-                        break
-                    except (RuntimeError, subprocess.TimeoutExpired) as exc:
-                        transient = isinstance(exc, subprocess.TimeoutExpired) or any(t in str(exc).lower() for t in
-                            ("timed out", "connection reset", "could not resolve", "early eof", "http 502", "http 503", "http 504"))
-                        if attempt or not transient:
-                            raise
-            if not _complete_commit(gitdir, rev):
-                raise RuntimeError(f"incomplete acquired commit tree {rev}")
-
-        for rev in revisions:
-            ensure(rev)
-            for parent in commit_metadata(gitdir, rev)["parents"]:
-                ensure(parent)
-        size = sum(p.stat().st_size for p in gitdir.rglob("*") if p.is_file())
-        if size > MAX_REPO_BYTES:
-            raise RuntimeError(f"repository cache {size / 1e9:.1f} GB exceeds the limit")
+        pins = list(dict.fromkeys(revisions))
+        _fetch_missing(gitdir, [pin for pin in pins if not _complete_commit(gitdir, pin)])
+        parents = _require_commit(gitdir, pins[0])["parents"]
+        _fetch_missing(gitdir, [parent for parent in parents if not _complete_commit(gitdir, parent)])
+        for pin in dict.fromkeys([*pins, *parents]):
+            _require_commit(gitdir, pin)
     return gitdir
 
 
 def archive(gitdir: Path, revision: str, dest: Path) -> int:
-    """Extract a revision's regular files (no links, no paths outside dest)."""
+    """Extract regular files with bounded temporary disk use and no archive-controlled links."""
     dest.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.Popen([*GIT, "-C", str(gitdir), "archive", "--format=tar", revision], stdout=subprocess.PIPE)
-    count = 0
-    with tarfile.open(fileobj=proc.stdout, mode="r|") as tar:
-        for member in tar:
-            if not member.isreg():
-                continue
-            path = PurePosixPath(member.name)
-            if path.is_absolute() or ".." in path.parts:
-                continue
-            target = dest / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(tar.extractfile(member).read())
-            target.chmod(0o644)
-            count += 1
-    if proc.wait(timeout=900) != 0:
-        raise RuntimeError("git archive failed")
-    for d in [dest, *[p for p in dest.rglob("*") if p.is_dir()]]:
-        d.chmod(0o755)
+    command = [*GIT, "-C", str(gitdir), "archive", "--format=tar", revision]
+    count = size = 0
+    with tempfile.TemporaryFile(dir=dest.parent) as stderr, subprocess.Popen(
+            ["timeout", "--signal=KILL", "900s", *command], stdout=subprocess.PIPE,
+            stderr=stderr, start_new_session=True, env=_git_env()) as proc:
+        try:
+            with tarfile.open(fileobj=proc.stdout, mode="r|") as tar:
+                for member in tar:
+                    if not member.isreg():
+                        continue
+                    path = PurePosixPath(member.name)
+                    if path.is_absolute() or ".." in path.parts:
+                        continue
+                    size += member.size
+                    if size > MAX_ARCHIVE_BYTES or shutil.disk_usage(dest).free - member.size < MIN_ARCHIVE_FREE_BYTES:
+                        raise AcquisitionLimit(f"Git archive disk limit: {shlex.join(command)} ({dest})")
+                    target = dest / path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with tar.extractfile(member) as source, target.open("wb") as file:
+                        shutil.copyfileobj(source, file, length=1_048_576)
+                    target.chmod(0o644)
+                    count += 1
+        finally:
+            # On an extraction exception close the pipe and stop the process group before returning.
+            proc.stdout.close()
+            if sys.exc_info()[0] is not None and proc.poll() is None:
+                with suppress(ProcessLookupError):
+                    os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+        if proc.wait() != 0:
+            stderr.seek(0)
+            raise GitOperationError(command, proc.returncode, stderr.read())
+    for directory in [dest, *[p for p in dest.rglob("*") if p.is_dir()]]:
+        directory.chmod(0o755)
     return count
 
 
@@ -748,6 +916,11 @@ def outcome_path(family: dict[str, Any]) -> Path:
 
 
 def verify_family(family: dict[str, Any], log=print) -> dict[str, Any]:
+    with repository_lock(family["repository_key"]):
+        return _verify_family(family, log)
+
+
+def _verify_family(family: dict[str, Any], log) -> dict[str, Any]:
     fix, parent = family["fixed_revision"], family["vulnerable_revision"]
     work = ROOT / "trees" / fix
     out: dict[str, Any] = {"family_id": family["family_id"], "repository_key": family["repository_key"],
@@ -858,7 +1031,7 @@ def run(ecosystem: str = "Go", workers: int = 1, limit: int | None = None, log=p
         with lock:  # disk hygiene: a repository's git cache is dropped once its last pending family is done
             pending[family["repository_key"]] -= 1
             if pending[family["repository_key"]] == 0:
-                shutil.rmtree(GIT_CACHE / family["repository_key"].replace("/", "__"), ignore_errors=True)
+                drop_repository_cache(family["repository_key"])
             for cache in (GOMODCACHE, NPM_CACHE, WHEELS):
                 if cache.is_dir() and _size_gb(cache) > CACHE_LIMIT_GB:
                     subprocess.run(["chmod", "-R", "u+w", str(cache)], capture_output=True)

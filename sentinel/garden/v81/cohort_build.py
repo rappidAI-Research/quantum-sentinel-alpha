@@ -414,7 +414,7 @@ def build(osv_dir: Path | None = None, *, replay: bool = False, workers: int = 4
                               "repository_key": c["repository_key"]})
                 if len(built) % 25 == 0:
                     log(f"[v81-cohorts] built {len(built)}/{sum(len(v) for v in by_repo.values())}")
-        shutil.rmtree(regress.GIT_CACHE / repo.replace("/", "__"), ignore_errors=True)
+        regress.drop_repository_cache(repo)
 
     with ThreadPoolExecutor(max_workers=workers) as pool_:
         list(pool_.map(repo_job, sorted(by_repo)))

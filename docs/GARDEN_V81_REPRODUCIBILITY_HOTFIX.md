@@ -1,5 +1,7 @@
 # Beta-2 reproducibility hotfix
 
+For AWS recovery after the Git 2.43.0 shallow-file error, use the [Git acquisition hotfix instructions](GARDEN_V81_GIT_ACQUISITION_HOTFIX.md#aws-recovery).
+
 12 December 2026. Starting commit `b7fc71fd0cbf9c2856182d319eaa2fa1c7e83a33`. PR #27 stays open.
 
 ## Cause and evidence

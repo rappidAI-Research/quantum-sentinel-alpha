@@ -233,6 +233,12 @@ WINDOWS = ("before_cutoff", "after_cutoff", "any")
 
 def acquire_candidate(c: dict[str, Any], *, cache_dir: Path | None = RUNS / "acquired", window: str = "before_cutoff",
                       prefix: str = "gv81-rt-") -> dict[str, Any]:
+    """Hold the repository lease through localization and archive reads."""
+    with regress.repository_lock(c["repository_key"]):
+        return _acquire_candidate(c, cache_dir=cache_dir, window=window, prefix=prefix)
+
+
+def _acquire_candidate(c: dict[str, Any], *, cache_dir: Path | None, window: str, prefix: str) -> dict[str, Any]:
     """Stages 2-3 for one candidate (first fix commit that localizes, in sorted order). `window` is the fix commit's
     date rule relative to the temporal cutoff (training: before it; the C2 cohort: after it); `cache_dir=None` keeps
     the result in memory only (sealed confirmation candidates)."""
@@ -277,7 +283,6 @@ def acquire_candidate(c: dict[str, Any], *, cache_dir: Path | None = RUNS / "acq
                 continue
             parent = parents[0]  # first parent: for a merge commit, the merged change as a whole
             attempt["merge_commit"] = len(parents) > 1
-            regress.fetch(c["repository_key"], parent)
             when = regress._git(gitdir, "show", "-s", "--format=%cI", fix).stdout.decode().strip()
             after = common.parse_time(when) >= cutoff
             if (window == "before_cutoff" and after) or (window == "after_cutoff" and not after):
@@ -296,7 +301,8 @@ def acquire_candidate(c: dict[str, Any], *, cache_dir: Path | None = RUNS / "acq
             acquired = acquire.acquire_family({"family_id": family_id, "repository_key": c["repository_key"],
                                                "fixed_revision": fix, "vulnerable_revision": parent, "language": language})
             if acquired.get("status") != "acquired":
-                attempt["reason"] = "tree_extraction_failed:" + str(acquired.get("error", ""))[:80]
+                attempt["reason"] = "tree_extraction_failed"
+                attempt["error"] = acquired.get("error")
                 out["attempts"].append(attempt)
                 continue
             out.update({"status": "localized", "family_id": family_id, "fix": fix, "parent": parent,
@@ -306,7 +312,7 @@ def acquire_candidate(c: dict[str, Any], *, cache_dir: Path | None = RUNS / "acq
             break
         except Exception as exc:  # noqa: BLE001 - network/source failures are recorded per attempt
             attempt["reason"] = f"source_unavailable:{type(exc).__name__}"
-            attempt["error"] = str(exc)[-200:]
+            attempt["error"] = str(exc)
             out["attempts"].append(attempt)
     if out.get("status") != "localized":
         out.update({"status": "rejected", "stage": "acquire_or_localize",

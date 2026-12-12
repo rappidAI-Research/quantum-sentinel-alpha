@@ -42,6 +42,7 @@ def history(tmp_path, monkeypatch):
     monkeypatch.setattr(regress, "GIT", [*regress.GIT, "-c", "protocol.file.allow=always"])
     monkeypatch.setattr(acquire, "TREES", tmp_path / "trees")
     monkeypatch.setattr(intake, "MIN_FREE_BYTES", 0)
+    monkeypatch.setattr(regress, "MIN_GIT_FREE_BYTES", 0)
     return remote, commits
 
 
@@ -216,25 +217,26 @@ def test_commit_metadata_rejects_replaced_bytes(history, monkeypatch):
 
 def test_fetch_retries_transient_transport_once_but_never_authorization_errors(history, monkeypatch):
     _, commits = history
-    original = regress._git
+    original = regress._transfer
     calls = []
-    def fail_once(path, *args, **kwargs):
-        if "fetch" in args:
-            calls.append(args)
-            if len(calls) == 1:
-                raise RuntimeError("git fetch failed: connection reset")
-        return original(path, *args, **kwargs)
-    monkeypatch.setattr(regress, "_git", fail_once)
+
+    def fail_once(stage, pins, **kwargs):
+        calls.append(pins)
+        if len(calls) == 1:
+            raise regress.GitOperationError(["git", "fetch"], 128, b"connection reset")
+        return original(stage, pins, **kwargs)
+
+    monkeypatch.setattr(regress, "_transfer", fail_once)
     regress.fetch("fixture/calculator", commits[2])
     assert len(calls) == 2
 
-    def denied(path, *args, **kwargs):
-        if "fetch" in args:
-            raise RuntimeError("git fetch failed: authentication required")
-        return original(path, *args, **kwargs)
-    monkeypatch.setattr(regress, "_git", denied)
-    with pytest.raises(RuntimeError, match="authentication"):
+    def denied(stage, pins, **kwargs):
+        raise regress.GitOperationError(["git", "fetch"], 128, b"authentication required")
+
+    monkeypatch.setattr(regress, "_transfer", denied)
+    with pytest.raises(regress.GitOperationError, match="authentication"):
         regress.fetch("fixture/calculator", commits[4])
+
 
 
 def test_frozen_selection_pins_only_original_accepted_fixes():
@@ -337,3 +339,212 @@ def test_real_source_factory_and_exact_frozen_manifest(history, tmp_path, monkey
             assert report["status"] == "verified" and report["reconstructed"] == 1
             assert build.manifest_difference(frozen, build.beta_manifest(build.beta_records(log=lambda _: None))[0]) is None
     assert {p: p.read_bytes() for p in meta.iterdir()} == before
+
+
+def test_real_shallow_state_failure_uses_one_isolated_non_shallow_fetch(history, tmp_path, monkeypatch):
+    _, commits = history
+    # Act as a concurrent writer only after the client has sent the pinned want.
+    upload = tmp_path / "upload"
+    upload.write_text("""#!/usr/bin/env python3
+import os
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+proc = subprocess.Popen(["git", "upload-pack", *sys.argv[1:]], stdin=subprocess.PIPE)
+def relay():
+    seen = b""
+    while chunk := os.read(0, 65536):
+        if seen is not None:
+            seen += chunk
+            if (b"want " + os.environ["TEST_FETCH_WANT"].encode()) in seen:
+                Path(os.environ["TEST_FETCH_SHALLOW"]).write_text(os.environ["TEST_FETCH_PARENT"] + "\\n")
+                seen = None
+        proc.stdin.write(chunk)
+        proc.stdin.flush()
+    proc.stdin.close()
+
+threading.Thread(target=relay, daemon=True).start()
+sys.exit(proc.wait())
+""")
+    upload.chmod(0o700)
+    original = regress._transfer
+    calls = []
+
+    def raced(stage, pins, **options):
+        calls.append((stage, pins, options["shallow"]))
+        assert not (stage / "shallow").exists()
+        if not options["shallow"]:
+            return original(stage, pins, **options)
+        with monkeypatch.context() as scoped:
+            scoped.setenv("TEST_FETCH_WANT", commits[3])
+            scoped.setenv("TEST_FETCH_PARENT", commits[2])
+            scoped.setenv("TEST_FETCH_SHALLOW", str(stage / "shallow"))
+            scoped.setattr(regress, "GIT", [*regress.GIT, "-c", f"remote.origin.uploadpack={upload}"])
+            return original(stage, pins, **options)
+
+    monkeypatch.setattr(regress, "_transfer", raced)
+    a = intake.acquire_candidate(candidate(commits[3]), cache_dir=None)
+    assert a["status"] == "localized" and a["parent"] == commits[2]
+    assert [mode for _, _, mode in calls] == [True, False]
+    assert all(pins == [commits[3]] for _, pins, _ in calls)
+    cache = regress._cache_path("fixture/calculator")
+    evidence = cache.with_suffix(".fetch-failure.txt").read_text()
+    assert "shallow file has changed since we read it" in evidence
+    assert "--depth=2" in evidence and commits[3] in evidence
+    assert not (cache / "shallow").exists() and not calls[0][0].exists()
+
+
+def test_no_grandparent_transfers_or_cache_shallow_updates(history, monkeypatch):
+    _, commits = history
+    transfer = regress._transfer
+    transfers = []
+
+    def record(stage, pins, **options):
+        transfers.append(pins)
+        transfer(stage, pins, **options)
+
+    monkeypatch.setattr(regress, "_transfer", record)
+    c = candidate(commits[3])
+    a = intake.acquire_candidate(c, cache_dir=None)
+    b = intake.acquire_candidate(c, cache_dir=None)
+    assert a == b
+    assert transfers == [[commits[3]]]
+    cache = regress._cache_path("fixture/calculator")
+    assert not (cache / "shallow").exists()
+    assert not regress._complete_commit(cache, commits[1])
+
+
+def test_interrupted_transfer_staging_is_never_reused(history, monkeypatch):
+    _, commits = history
+    stage = regress.GIT_CACHE / ".transfer"
+    stage.mkdir(parents=True)
+    (stage / "shallow.lock").write_text("interrupted")
+    transfer = regress._transfer
+
+    def check_clean(path, pins, **kwargs):
+        assert not (path / "shallow.lock").exists()
+        assert not (path / "shallow").exists()
+        return transfer(path, pins, **kwargs)
+
+    monkeypatch.setattr(regress, "_transfer", check_clean)
+    assert intake.acquire_candidate(candidate(commits[2]), cache_dir=None)["status"] == "localized"
+    assert not stage.exists()
+
+
+@pytest.mark.parametrize("limit", ["repository", "aggregate", "fallback", "archive", "reserve"])
+def test_resource_limits_do_not_publish_out_of_budget_history(history, monkeypatch, tmp_path, limit):
+    _, commits = history
+    key = "fixture/calculator"
+    if limit == "archive":
+        cache = regress.fetch(key, commits[2])
+        monkeypatch.setattr(regress, "MAX_ARCHIVE_BYTES", 1)
+        with pytest.raises(regress.AcquisitionLimit, match="Git archive disk limit"):
+            regress.archive(cache, commits[2], tmp_path / "limited")
+        return
+    if limit == "reserve":
+        monkeypatch.setattr(regress, "MIN_GIT_FREE_BYTES", 2**64)
+    elif limit == "fallback":
+        real = regress._transfer
+
+        def fail_shallow(stage, pins, **options):
+            if options["shallow"]:
+                raise regress.GitOperationError(["git", "fetch"], 128, b"shallow file has changed since we read it")
+            assert options["max_bytes"] == 256
+            real(stage, pins, **options)
+
+        monkeypatch.setattr(regress, "MAX_FALLBACK_BYTES", 256)
+        monkeypatch.setattr(regress, "_transfer", fail_shallow)
+    else:
+        monkeypatch.setattr(regress, "MAX_REPO_BYTES" if limit == "repository" else "MAX_GIT_CACHE_BYTES", 256)
+    with pytest.raises(RuntimeError, match="budget exhausted|disk limit|fallback failed"):
+        regress.fetch(key, commits[2])
+    assert not regress._complete_commit(regress._cache_path(key), commits[2])
+    assert not (regress.GIT_CACHE / ".transfer").exists()
+
+
+def test_independent_process_cleanup_waits_for_repository_read_lease(history):
+    import multiprocessing
+
+    _, commits = history
+    key = "fixture/calculator"
+    cache = regress.fetch(key, commits[2])
+    ctx = multiprocessing.get_context("fork")
+    started, cleaned = ctx.Event(), ctx.Event()
+    release = ctx.Event()
+
+    def cleanup():
+        assert release.wait(5)
+        started.set()
+        regress.drop_repository_cache(key.upper())
+        cleaned.set()
+
+    worker = ctx.Process(target=cleanup)
+    worker.start()
+    try:
+        with regress.repository_lock(key):
+            release.set()
+            assert started.wait(5)
+            assert not cleaned.wait(0.25)
+            assert regress.commit_metadata(cache, commits[2])["parents"] == [commits[1]]
+        assert cleaned.wait(5)
+        assert not cache.exists()
+    finally:
+        worker.join(timeout=5)
+        if worker.is_alive():
+            worker.kill()
+            worker.join()
+    assert worker.exitcode == 0
+
+
+def test_killed_supervisor_keeps_stage_leased_until_transport_exits(history, tmp_path):
+    import fcntl
+    import multiprocessing
+    import time
+
+    _, commits = history
+    ready = tmp_path / "transport-ready"
+    release = tmp_path / "release-transport"
+    upload = tmp_path / "blocked-upload"
+    upload.write_text(f"""#!/usr/bin/env python3
+import os
+import time
+from pathlib import Path
+Path({str(ready)!r}).touch()
+deadline = time.monotonic() + 10
+while not Path({str(release)!r}).exists():
+    if time.monotonic() > deadline:
+        raise SystemExit(1)
+    time.sleep(0.01)
+os.execvp("git", ["git", "upload-pack", *os.sys.argv[1:]])
+""")
+    upload.chmod(0o700)
+
+    def transfer():
+        regress.GIT.extend(["-c", f"remote.origin.uploadpack={upload}"])
+        regress.fetch("fixture/calculator", commits[3])
+
+    worker = multiprocessing.get_context("fork").Process(target=transfer)
+    worker.start()
+    try:
+        until = time.monotonic() + 8
+        while not ready.exists() and time.monotonic() < until:
+            time.sleep(0.01)
+        assert ready.exists()
+        worker.kill()
+        worker.join(timeout=5)
+        assert worker.exitcode == -9
+        with (regress.GIT_CACHE / ".transfer.lock").open("a") as lease:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert (regress.GIT_CACHE / ".transfer" / "HEAD").exists()
+        release.touch()
+        a = intake.acquire_candidate(candidate(commits[3]), cache_dir=None)
+        assert a["status"] == "localized" and a["parent"] == commits[2]
+        assert not (regress.GIT_CACHE / ".transfer").exists()
+    finally:
+        release.touch()
+        if worker.is_alive():
+            worker.kill()
+            worker.join()
