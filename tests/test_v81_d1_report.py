@@ -96,3 +96,29 @@ def test_cohort_inputs_fail_closed_before_materialization_and_on_tampering(tmp_p
     path.write_text(path.read_text().replace('"code": "x"', '"code": "y"'))
     with pytest.raises(ValueError, match="differ from their manifest"):
         g.load_cohort_inputs("calibration", "B_context")
+
+
+def test_screening_pools_non_confirmation_sets_and_applies_the_go_rule():
+    def rows_of(shift_candidate):
+        def f(cases, arm, condition):
+            return _rows(shift_candidate if arm == "cand" else 0.0, hash((cases, arm)) % 97 + 1, families=40)
+        return f
+    go = g.screening_report("cand", "ref", reps=200, rows_of=rows_of(3.0))
+    assert go["decision"] == "advance to a confirmatory study" and set(go["per_set"]) == set(g.SCREENING_SETS)
+    assert go["lower_90"] > 0 and go["kind"].startswith("exploratory")
+    stop = g.screening_report("cand", "ref", reps=200, rows_of=rows_of(0.0))
+    assert stop["decision"] == "do not advance"
+
+
+def test_screening_never_reads_a_confirmation_cohort():
+    with pytest.raises(ValueError, match="never reads a confirmation"):
+        g.screening_rows("c_confirmation", "a", "B_context")
+    with pytest.raises(ValueError, match="never reads a confirmation"):
+        g.screening_rows("v2_confirmation", "a", "B_context")
+
+
+def test_screening_reports_missing_sets():
+    def rows_of(cases, arm, condition):
+        return None if cases == "ess" else _rows(0.0, 3, families=30)
+    out = g.screening_report("cand", "ref", reps=50, rows_of=rows_of)
+    assert out["missing_sets"] == ["ess"] and set(out["per_set"]) == {"v8_validation", "c_calibration"}

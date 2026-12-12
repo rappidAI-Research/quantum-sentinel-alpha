@@ -165,6 +165,31 @@ Reporting an FPR of 12 % with ± 3 pp needs about 540 confirmation negatives; th
   - Approving every C1/C2 repository with a license file would give about 170 families (MDE about 0.048–0.056). That projection uses the measured 37 % yield and is calibrated by the built cohort.
   - The pre-registered +0.03 needs about 550–600 families under that clustering.
   - By § 5 ("below 280 built families … declared underpowered before unsealing"), **H1 is declared underpowered**. G2's ≥ 300-family precondition is unmet, and the study plan is not frozen. Running G2 anyway, enlarging the confirmation cohort with a new versioned seal, or redefining the decision are owner decisions that need a new pre-registration entry before any D1 training.
+- **Freeze gates (2026-12-12; preconditions, stricter than before, no criterion changed).** `cohorts freeze-plan` now also requires the statistical gates of `cohorts.power_gates`, evaluated on the build's label-free aggregates:
+  - MDE ≤ 0.03 at an intra-repository correlation of 0.10 (effective sample size);
+  - largest repository ≤ 5 % of the confirmation families, design effect ≤ 1.5, at least 150 repositories;
+  - at least 200 calibration and 300 confirmation negatives (B_context);
+  - at least 3 languages with ≥ 10 % each.
+
+  The ≥ 300-family minimum stays. The D1 success criterion (§ 5) is unchanged.
+- **Proposed amendment A3 (NOT in force; owner decision): a separately versioned, keyed confirmation cohort v2.**
+  - **Why.** The sealed v1 pools reach at most about 230–260 families under every rights decision. Waiting for new OSV advisories is not the only remedy.
+  - **Source** (`sentinel.garden.v81.cohorts_v2`). Garden v6 discovered 10,299 fix-linked advisories. Most never became a Garden record, and none of the following was trained on by a D1 arm:
+    - c3_reserved: train-bucket repositories without any v8 or Beta-2 training family, repository-disjoint like C1;
+    - c2_ext: such repositories after the cutoff;
+    - c1_ext: validation-bucket repositories.
+
+    The pool has 3,554 advisories in 1,916 repositories. The protected holdout, repositories with training families, and advisories used for training or model selection are excluded.
+  - **Partition.** An HMAC with an owner-held key, which gives real confidentiality: the committed pool alone does not reveal roles. Calibration items and identifiers stay on the evaluation host.
+  - **Reservation.** Once adopted (`cohorts_v2 reserve`), the training intakes refuse every v2 pool advisory and reserved repository.
+  - **Use.** Any confirmatory D1 uses v2 instead of v1, with identical analysis (§ 5 with A2) and gates. v1 stays sealed and unused.
+  - **Measured before the seal.** The yield on the already-approved part is measured role-free and label-free (`cohorts_v2 measure`). The projections are in docs/GARDEN_V81_DATASET.md § 5b.
+- **Exploratory screening protocol (2026-12-12; consumes no confirmation cohort).** `garden_v8_eval screening --candidate A --reference B` pools the frozen v8 validation families, ESS and the C1/C2 calibration role, stratified by set, with a family-cluster bootstrap. The rule is fixed in advance (`SCREENING_RULE`): advance to a confirmatory study only if:
+  - the pooled cross-pair AUC difference is ≥ +0.03;
+  - its 90 % lower bound is > −0.01;
+  - no set is below −0.03.
+
+  A screen is a go/no-go for GPU investment and is never reported as an improvement.
 - **How the confirmation cohort is built before training (implementation of § 4, 2026-12-11; no criterion changes).** The ≥ 300-family precondition of G2 needs the number of built confirmation families before training. The builder therefore runs the label-blind pipeline over both roles, but for the confirmation role it writes nothing except:
   - label-free aggregates: families, repositories, cluster sizes, languages and item counts;
   - a SHA-256 commitment over the items and labels.

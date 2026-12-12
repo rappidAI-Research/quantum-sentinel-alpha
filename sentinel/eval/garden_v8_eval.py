@@ -165,28 +165,43 @@ def load_labels() -> dict[str, dict[str, Any]]:
 # --------------------------------------------------------------------------------------------
 # Garden v8.1 cohorts C1/C2 (sentinel.garden.v81.cohort_build): calibration and, after unsealing, confirmation
 # --------------------------------------------------------------------------------------------
-COHORT_CASES = {"c_calibration": "calibration", "c_confirmation": "confirmation"}
+COHORT_CASES = {"c_calibration": ("v1", "calibration"), "c_confirmation": ("v1", "confirmation"),
+                "v2_calibration": ("v2", "calibration"), "v2_confirmation": ("v2", "confirmation")}
 CASES = ("v8_validation", "ess", "ess_cd") + tuple(COHORT_CASES)
 D1_REFERENCE = ("qwen_v8_control", "v81_d1_qwen_v8_control_s2")      # v8 data, seeds 1234 and 2
 D1_TREATMENT = ("v81_d1_qwen_v81_control_s1234", "v81_d1_qwen_v81_control_s2")  # v8.1 data, seeds 1234 and 2
 
 
-def cohort_manifest(role: str) -> Path:
+def _cohort_paths(version: str) -> tuple[Path, Path]:
+    """(runs directory, committed build) of a cohort version."""
+    from sentinel.garden.v81 import cohort_build as cb, cohorts_v2
+
+    return (cb.RUNS, cb.BUILD) if version == "v1" else (cohorts_v2.RUNS, cohorts_v2.BUILD)
+
+
+def cohort_manifest(role: str, version: str = "v1") -> Path:
     from sentinel.garden.v81 import cohort_build as cb
 
-    return cb.CALIBRATION_MANIFEST if role == "calibration" else cb.RUNS / "confirmation" / "manifest.json"
+    runs, _ = _cohort_paths(version)
+    if role == "calibration" and version == "v1":
+        return cb.CALIBRATION_MANIFEST
+    return runs / role / "manifest.json"  # v2: kept on the evaluation host, bound by the committed build's digest
 
 
-def load_cohort_inputs(role: str, condition: str) -> list[dict[str, Any]]:
+def load_cohort_inputs(role: str, condition: str, version: str = "v1") -> list[dict[str, Any]]:
     """Cohort items, verified against their manifest; confirmation items also against the committed commitment."""
     from sentinel.garden.v81 import cohort_build as cb
 
-    path = cohort_manifest(role)
+    runs, build = _cohort_paths(version)
+    path = cohort_manifest(role, version)
     if not path.is_file():
-        raise SystemExit(f"the {role} cohort is not materialized ({path})"
-                         + ("; it exists only after `cohort_build materialize-confirmation`" if role == "confirmation" else ""))
+        raise SystemExit(f"the {version} {role} cohort is not materialized ({path})"
+                         + ("; it exists only after unsealing" if role == "confirmation" else ""))
+    if version == "v2" and role == "calibration" and \
+            hashlib.sha256(path.read_bytes()).hexdigest() != json.loads(build.read_text())["calibration"]["manifest_sha256"]:
+        raise ValueError("the v2 calibration manifest is not the one the committed build binds")
     manifest = json.loads(path.read_text())
-    rows = [json.loads(l) for l in (cb.RUNS / role / "inputs" / f"{condition}.jsonl").read_text().splitlines() if l.strip()]
+    rows = [json.loads(l) for l in (runs / role / "inputs" / f"{condition}.jsonl").read_text().splitlines() if l.strip()]
     got = {r["item_id"]: hashlib.sha256(cb.canonical(r).encode()).hexdigest() for r in rows}
     if got != manifest["conditions"][condition]:
         raise ValueError(f"{role} cohort inputs ({condition}) differ from their manifest")
@@ -194,21 +209,20 @@ def load_cohort_inputs(role: str, condition: str) -> list[dict[str, Any]]:
         from sentinel.garden.v81 import cohorts
 
         plan = json.loads(cohorts.STUDY_PLAN.read_text()) if cohorts.STUDY_PLAN.is_file() else {}
-        if plan.get("cohort_build_sha256") != hashlib.sha256(cb.BUILD.read_bytes()).hexdigest():
+        if plan.get("cohort_build_sha256") != hashlib.sha256(build.read_bytes()).hexdigest():
             raise ValueError("the committed cohort build is not the one the frozen study plan binds")
-        labels = list(load_cohort_labels(role).values())
-        items = {c: [json.loads(l) for l in (cb.RUNS / role / "inputs" / f"{c}.jsonl").read_text().splitlines() if l.strip()]
+        labels = list(load_cohort_labels(role, version).values())
+        items = {c: [json.loads(l) for l in (runs / role / "inputs" / f"{c}.jsonl").read_text().splitlines() if l.strip()]
                  for c in cb.CONDITIONS}
-        if cb.commitment(items, labels) != json.loads(cb.BUILD.read_text())["confirmation"]["commitment_sha256"]:
+        if cb.commitment(items, labels) != json.loads(build.read_text())["confirmation"]["commitment_sha256"]:
             raise ValueError("the confirmation items differ from the committed commitment")
     return rows
 
 
-def load_cohort_labels(role: str) -> dict[str, dict[str, Any]]:
-    from sentinel.garden.v81 import cohort_build as cb
-
-    path = cb.RUNS / role / "labels.jsonl"
-    if hashlib.sha256(path.read_bytes()).hexdigest() != json.loads(cohort_manifest(role).read_text())["labels_sha256"]:
+def load_cohort_labels(role: str, version: str = "v1") -> dict[str, dict[str, Any]]:
+    runs, _ = _cohort_paths(version)
+    path = runs / role / "labels.jsonl"
+    if hashlib.sha256(path.read_bytes()).hexdigest() != json.loads(cohort_manifest(role, version).read_text())["labels_sha256"]:
         raise ValueError(f"{role} cohort labels differ from their manifest")
     return {r["item_id"]: r for r in (json.loads(l) for l in path.read_text().splitlines() if l.strip())}
 
@@ -300,12 +314,13 @@ def run(arm: str, cases: str = "v8_validation", log=print) -> Path:
         # conditions A and B only: v8 trains neither the facts condition (C) nor the oracle diagnostic (D)
         return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "ess", backend_factory=backend, arms=ALL_ARMS)
     if cases in COHORT_CASES:
-        role = COHORT_CASES[cases]
+        version, role = COHORT_CASES[cases]
         if role == "confirmation" and arm not in confirmation_arms():
             raise SystemExit(f"{arm} is not an arm of the frozen study plan; the confirmation cohort is not for it")
-        load_cohort_inputs(role, CONDITIONS[0])  # fail before loading any model
-        return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / cases, loader=lambda c: load_cohort_inputs(role, c),
-                            manifest=cohort_manifest(role), backend_factory=backend, arms=ALL_ARMS)
+        load_cohort_inputs(role, CONDITIONS[0], version)  # fail before loading any model
+        return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / cases,
+                            loader=lambda c: load_cohort_inputs(role, c, version),
+                            manifest=cohort_manifest(role, version), backend_factory=backend, arms=ALL_ARMS)
     return ess1.run_arm(arm, CONDITIONS, log=log, out_root=ROOT / "v8_validation", loader=load_inputs,
                         manifest=MANIFEST, backend_factory=backend, arms=ALL_ARMS)
 
@@ -330,9 +345,9 @@ def report(cases: str = "v8_validation") -> dict[str, Any]:
         labels, conditions = ess1.load_labels(), CONDITIONS + (CD_CONDITIONS if cases == "ess_cd" else ())
         loader = lambda c: ess1.load_inputs(c)  # noqa: E731
     elif cases in COHORT_CASES:
-        role = COHORT_CASES[cases]
-        labels, conditions = load_cohort_labels(role), CONDITIONS
-        loader = lambda c: load_cohort_inputs(role, c)  # noqa: E731
+        version, role = COHORT_CASES[cases]
+        labels, conditions = load_cohort_labels(role, version), CONDITIONS
+        loader = lambda c: load_cohort_inputs(role, c, version)  # noqa: E731
     else:
         labels, conditions, loader = load_labels(), CONDITIONS, load_inputs
     visible = {c: {i["item_id"]: i["code"] + "\n" + (i["context"] or "") for i in loader(c)} for c in conditions}
@@ -368,9 +383,9 @@ def report(cases: str = "v8_validation") -> dict[str, Any]:
 
 def cohort_rows(cases: str, arm: str, condition: str) -> list[dict[str, Any]] | None:
     """Scored rows of one arm on a cohort condition (complete or None), in the v8.1 scoring contract's format."""
-    role = COHORT_CASES[cases]
-    labels = load_cohort_labels(role)
-    visible = {i["item_id"] for i in load_cohort_inputs(role, condition)}
+    version, role = COHORT_CASES[cases]
+    labels = load_cohort_labels(role, version)
+    visible = {i["item_id"] for i in load_cohort_inputs(role, condition, version)}
     rows = _rows(ROOT / cases / arm, condition, labels, visible)
     if rows is None:
         return None
@@ -379,7 +394,7 @@ def cohort_rows(cases: str, arm: str, condition: str) -> list[dict[str, Any]] | 
              "repository": labels[r["item_id"]]["repository_key"]} for r in rows]
 
 
-def d1_report(condition: str = "B_context", *, reps: int = 2000, rows_of=cohort_rows) -> dict[str, Any]:
+def d1_report(condition: str = "B_context", *, reps: int = 2000, rows_of=cohort_rows, version: str = "v1") -> dict[str, Any]:
     """The pre-registered D1 analysis (pre-registration § 5 with amendment A2):
 
     - primary: cross-pair AUC on the pooled confirmation cohort, stratified by cohort; estimate = mean of the two
@@ -391,8 +406,9 @@ def d1_report(condition: str = "B_context", *, reps: int = 2000, rows_of=cohort_
     from sentinel.eval import v81_metrics as m
 
     arms = D1_REFERENCE + D1_TREATMENT
-    confirmation = {a: rows_of("c_confirmation", a, condition) for a in arms}
-    calibration = {a: rows_of("c_calibration", a, condition) for a in arms}
+    prefix = "c" if version == "v1" else "v2"
+    confirmation = {a: rows_of(f"{prefix}_confirmation", a, condition) for a in arms}
+    calibration = {a: rows_of(f"{prefix}_calibration", a, condition) for a in arms}
     missing = sorted(a for a in arms if confirmation[a] is None or calibration[a] is None)
     if missing:
         return {"status": "incomplete", "missing": missing}
@@ -423,6 +439,96 @@ def d1_report(condition: str = "B_context", *, reps: int = 2000, rows_of=cohort_
             "secondary": secondary,
             "criterion": "estimate >= 0.03, repository-cluster 95 % interval excluding 0, both per-seed contrasts > 0",
             "result": "success" if success else ("inconclusive" if ci and primary["estimate"] >= 0.03 else "not met")}
+
+
+# --------------------------------------------------------------------------------------------
+# Exploratory screening (no confirmation cohort is consumed)
+# --------------------------------------------------------------------------------------------
+SCREENING_SETS = ("v8_validation", "ess", "c_calibration")
+SCREENING_RULE = {"advance_if": "pooled cross-pair AUC difference >= +0.03, the lower bound of its 90 % family-cluster "
+                                "interval > -0.01, and no set below -0.03",
+                  "meaning": "a go/no-go for investing GPU time in a confirmatory study; never a claim of improvement"}
+
+
+def screening_rows(cases: str, arm: str, condition: str) -> list[dict[str, Any]] | None:
+    """Scored rows of a non-confirmation set (complete or None)."""
+    from sentinel.ess import ess1
+
+    if cases in COHORT_CASES:
+        if COHORT_CASES[cases][1] == "confirmation":
+            raise ValueError("screening never reads a confirmation cohort")
+        return cohort_rows(cases, arm, condition)
+    labels = ess1.load_labels() if cases == "ess" else load_labels()
+    loader = (lambda c: ess1.load_inputs(c)) if cases == "ess" else load_inputs
+    out = ROOT / cases / arm
+    rows = _rows(out, condition, labels, {i["item_id"] for i in loader(condition)})
+    if rows is None:
+        return None
+    return [{"family": labels[r["item_id"]]["family_id"], "expected": labels[r["item_id"]]["decision"],
+             "logprob": r["logprob"]} for r in rows]
+
+
+def screening_report(candidate: str, reference: str, condition: str = "B_context", *, reps: int = 2000,
+                     sets: tuple[str, ...] = SCREENING_SETS, rows_of=screening_rows) -> dict[str, Any]:
+    """Exploratory candidate-minus-reference comparison pooled over the non-confirmation sets (stratified by set,
+    family-cluster bootstrap), with the pre-specified go/no-go rule. Sets missing for either arm are skipped and
+    reported; development and historical sets were used before, so nothing here is confirmatory."""
+    from sentinel.eval import v81_metrics as m
+
+    pooled: dict[str, list[dict[str, Any]]] = {candidate: [], reference: []}
+    strata: dict[str, str] = {}
+    per_set, missing = {}, []
+    for name in sets:
+        rows = {arm: rows_of(name, arm, condition) for arm in (candidate, reference)}
+        if any(v is None for v in rows.values()):
+            missing.append(name)
+            continue
+        renamed = {arm: [{**r, "family": f"{name}/{r['family']}"} for r in v] for arm, v in rows.items()}
+        for arm, v in renamed.items():
+            pooled[arm] += v
+        strata.update({m.origin(r["family"]): name for r in renamed[reference]})
+        per_set[name] = m.cross_pair_auc(renamed[candidate]) - m.cross_pair_auc(renamed[reference])
+    if not per_set:
+        return {"status": "incomplete", "missing": missing}
+    result = m.paired_bootstrap(pooled, lambda v: v[candidate] - v[reference], m.cross_pair_auc, reps=reps, strata=strata)
+    lower_90 = _lower_bound(pooled, candidate, reference, strata, reps)
+    advance = (result["estimate"] >= 0.03 and lower_90 is not None and lower_90 > -0.01
+               and all(v >= -0.03 for v in per_set.values()))
+    return {"version": VERSION, "kind": "exploratory screening (no confirmation cohort)", "candidate": candidate,
+            "reference": reference, "condition": condition, "pooled": result, "lower_90": lower_90,
+            "per_set": per_set, "missing_sets": missing, "rule": SCREENING_RULE,
+            "decision": "advance to a confirmatory study" if advance else "do not advance"}
+
+
+def _lower_bound(pooled: dict[str, list[dict[str, Any]]], candidate: str, reference: str, strata: dict[str, str],
+                 reps: int) -> float | None:
+    """The 5th percentile of the paired family-cluster bootstrap (the lower bound of a two-sided 90 % interval)."""
+    import math
+    import random
+
+    from sentinel.eval import v81_metrics as m
+
+    families = sorted({m.origin(r["family"]) for r in pooled[reference]} & {m.origin(r["family"]) for r in pooled[candidate]})
+    index = {arm: {} for arm in pooled}
+    for arm, rows in pooled.items():
+        for r in rows:
+            index[arm].setdefault(m.origin(r["family"]), []).append(r)
+    groups: dict[str, list[str]] = {}
+    for f in families:
+        groups.setdefault(strata.get(f, "all"), []).append(f)
+    rng, values = random.Random(20261212), []
+    for _ in range(reps):
+        sample = [rng.choice(g) for key in sorted(groups) for g in [groups[key]] for _ in g]
+        stat = {}
+        for arm in pooled:
+            rows = [{**r, "family": f"{f}#{k}"} for k, f in enumerate(sample) for r in index[arm][f]]
+            stat[arm] = m.cross_pair_auc(rows)
+        if None not in stat.values():
+            values.append(stat[candidate] - stat[reference])
+    if len(values) < 0.9 * reps:
+        return None
+    values.sort()
+    return values[int(math.floor(0.05 * len(values)))]
 
 
 def reuse_ess1_cd(arm: str, log=print) -> list[str]:
@@ -537,7 +643,10 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="CPU, read only: resolve every arm's checkpoint and model identity")
     c.add_argument("--arm", action="append", choices=ALL_ARMS)
     p = sub.add_parser("report")
-    p.add_argument("--cases", choices=CASES + ("d1",), default="v8_validation")
+    p.add_argument("--cases", choices=CASES + ("d1", "d1_v2"), default="v8_validation")
+    sc = sub.add_parser("screening", help="exploratory candidate-minus-reference screen (no confirmation cohort)")
+    sc.add_argument("--candidate", required=True, choices=ALL_ARMS)
+    sc.add_argument("--reference", required=True, choices=ALL_ARMS)
     args = parser.parse_args(argv)
     if args.command == "materialize":
         print(json.dumps(materialize(write_manifest=args.write_manifest), indent=1))
@@ -565,8 +674,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.seconds is None or active.get("name") != name or active.get("limit_seconds") != args.seconds:
             raise SystemExit("the Garden v8 evaluation worker runs only under its supervisor's budget reservation")
         print(run(args.arm, args.cases))
+    elif args.command == "screening":
+        text = json.dumps(screening_report(args.candidate, args.reference), indent=1, sort_keys=True)
+        (ROOT / f"screening-{args.candidate}-vs-{args.reference}.json").write_text(text + "\n")
+        print(text)
     else:
-        text = json.dumps(d1_report() if args.cases == "d1" else report(args.cases), indent=1, sort_keys=True)
+        text = json.dumps(d1_report() if args.cases == "d1" else d1_report(version="v2") if args.cases == "d1_v2"
+                          else report(args.cases), indent=1, sort_keys=True)
         (ROOT / f"report-{args.cases}.json").parent.mkdir(parents=True, exist_ok=True)
         (ROOT / f"report-{args.cases}.json").write_text(text + "\n")
         print(text)

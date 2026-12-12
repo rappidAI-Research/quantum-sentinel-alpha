@@ -133,9 +133,12 @@ def with_v81_rights(family: dict[str, Any], tree: Path, approvals: dict[str, dic
 def discover(osv_dir: Path, second_wave: bool = False) -> list[dict[str, Any]]:
     from sentinel.garden.v81 import cohorts
 
+    from sentinel.garden.v81 import cohorts_v2
+
     used = cohorts.used_identifiers()
     approved = approved_repositories(second_wave)
     excluded = owner_excluded_repositories(second_wave)
+    reserved_repos, reserved_ids = cohorts_v2.reserved()  # evaluation-reserved (owner decision): never training
     cutoff = common.split_settings().temporal_cutoff[:10]
     out = []
     for eco in ("Go", "npm", "PyPI"):
@@ -145,6 +148,8 @@ def discover(osv_dir: Path, second_wave: bool = False) -> list[dict[str, Any]]:
             if a["aliases"] & used["ids"] or any(sha[:12] in used["commits"] for _, sha in a["commits"]):
                 continue
             repo = sorted(r for r, _ in a["commits"])[0]
+            if repo in reserved_repos or a["aliases"] & reserved_ids:
+                continue
             if common.bucket(repo) != "train" or (a["published"] or "")[:10] >= cutoff or repo not in approved | excluded:
                 continue
             row = {"candidate_id": f"{eco}:{key}", "ecosystem": eco, "advisory": key,

@@ -27,7 +27,7 @@ def pipeline(tmp_path, monkeypatch):
     monkeypatch.setattr(cb, "pool", lambda osv_dir=None, replay=False: pool)
     monkeypatch.setattr(cb, "approvals", lambda: ({f"o/r{i}": {} for i in range(6)}, set()))
     ids = {c["candidate_id"]: i for i, c in enumerate(pool, 1)}
-    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]]))
+    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n, *rest: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]]))
     cb.build(replay=True)
     plan = {"arms": [{"name": n} for n in ("d1_qwen_v8_control_s2", "d1_qwen_v81_control_s1234", "d1_qwen_v81_control_s2")],
             "cohort_build_sha256": hashlib.sha256(cb.BUILD.read_bytes()).hexdigest()}
@@ -57,7 +57,9 @@ def test_build_unseal_evaluate_report(pipeline):
     assert "materialized" in out["confirmation"]
     shifts = {"qwen_v8_control": 0.0, "v81_d1_qwen_v8_control_s2": 0.0,
               "v81_d1_qwen_v81_control_s1234": 3.0, "v81_d1_qwen_v81_control_s2": 3.0}
-    for cases, role in g.COHORT_CASES.items():
+    for cases, (version, role) in g.COHORT_CASES.items():
+        if version != "v1":
+            continue
         labels = g.load_cohort_labels(role)
         items = {c: g.load_cohort_inputs(role, c) for c in g.CONDITIONS}
         for arm, shift in shifts.items():

@@ -134,6 +134,18 @@ case "$stage" in
     # CPU: the pre-registered D1 analysis (A2: repository-cluster interval) from the cohort evaluation artifacts
     exec "$py" -B -m sentinel.eval.garden_v8_eval report --cases d1
     ;;
+  v81-screening)
+    # CPU: exploratory candidate-minus-reference screen over the non-confirmation sets (pass --candidate A --reference B)
+    exec "$py" -B -m sentinel.eval.garden_v8_eval screening "${args[@]}"
+    ;;
+  v81-cohorts-v2)
+    # Evaluation host only, with the owner's key (GARDEN_V81_COHORT_KEY_FILE): seal, build, or unseal the keyed v2
+    # cohort; pass seal | build | unseal (unseal: GARDEN_V81_UNSEAL_APPROVED=1, after the frozen plan's training)
+    exec "$py" -B -m sentinel.garden.v81.cohorts_v2 "${args[@]}"
+    ;;
+  v81-report-d1-v2)
+    exec "$py" -B -m sentinel.eval.garden_v8_eval report --cases d1_v2
+    ;;
   v81-tier-a)
     # CPU + Docker sandbox (no network in the container): upstream regression tests of the new Beta-2 families
     exec "$py" -B -m sentinel.garden.v81.tier_a run "${args[@]}"
@@ -145,9 +157,10 @@ case "$stage" in
   *)
     echo "Usage: $0 [materialize | plan --arm primary|control | compare | train --arm primary|control [--max-hours H]" >&2
     echo "          | eval --stage v8|v8-step200 | eval-check [--arm ARM] | eval-cases --arm ARM --cases v8_validation|ess" >&2
-    echo "          | eval-cases --arm ARM --cases ess_cd|c_calibration|c_confirmation | report" >&2
+    echo "          | eval-cases --arm ARM --cases ess_cd|c_calibration|c_confirmation|v2_calibration|v2_confirmation | report" >&2
     echo "          | v81-cases | v81-report-cd | v81-build | v81-verify | v81-cohorts | v81-unseal" >&2
-    echo "          | v81-smoke --foundation qwen|ornith | v81-report-d1 | v81-tier-a" >&2
+    echo "          | v81-smoke --foundation qwen|ornith | v81-report-d1 | v81-report-d1-v2 | v81-tier-a" >&2
+    echo "          | v81-screening --candidate A --reference B | v81-cohorts-v2 seal|build|unseal" >&2
     echo "          | v81-preflight [--arm A] [--gpu] | v81-plan --arm A | v81-train --arm A]" >&2
     exit 2
     ;;

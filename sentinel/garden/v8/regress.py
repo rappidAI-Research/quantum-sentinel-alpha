@@ -46,6 +46,10 @@ POLICY = {**{k: v for k, v in verify.POLICY.items() if k not in ("capabilities",
           "host_mounts": "two read-only bind mounts: the tree and the pre-fetched module cache",
           "memory_mib": 6144, "tmpfs_tmp_mib": 4096}
 _LOCKS: dict[str, threading.Lock] = defaultdict(threading.Lock)
+# Runner fixes (2026-12-12, Garden v8.1 Tier-A follow-up), isolation unchanged: vendored Go modules build with
+# -mod=vendor (the module cache is deliberately not prefetched for them); an npm install that fails only on peer-
+# dependency resolution (ERESOLVE) is retried with --legacy-peer-deps, still with --ignore-scripts.
+RUNNER_REVISION = "garden-v8-regress-runners-2"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -264,10 +268,13 @@ def run_go_tests(tree: Path, modroot: str, packages: dict[str, list[str]]) -> di
     pkgs = " ".join("./" + str(PurePosixPath(d).relative_to(modroot)) if d != modroot else "." for d in sorted(packages))
     script = f"cp -r /src /tmp/w && cd /tmp/w/{modroot} && go test -count=1 -run '{regex}' {pkgs}"
     name = f"gv8-run-{secrets.token_hex(6)}"
+    args = container_args(name, tree)
+    if (tree / modroot / "vendor" / "modules.txt").is_file():
+        args = [a.replace("GOFLAGS=-mod=mod", "GOFLAGS=-mod=vendor") for a in args]
     started = time.monotonic()
     timed_out = False
     try:
-        done = subprocess.run(container_args(name, tree) + ["timeout", "-k", "10", "600", "bash", "-c", script],
+        done = subprocess.run(args + ["timeout", "-k", "10", "600", "bash", "-c", script],
                               capture_output=True, timeout=800, stdin=subprocess.DEVNULL)
         code, out = done.returncode, done.stdout + b"\n" + done.stderr
     except subprocess.TimeoutExpired as exc:
@@ -330,6 +337,9 @@ def install_js(tree: Path, install_dir: str) -> dict[str, Any]:
     if done.returncode != 0 and lock:  # an outdated lock file: fall back to a plain install
         done = subprocess.run(command[:1] + ["install"] + command[2:] + ["--no-save"], cwd=tree / install_dir,
                               capture_output=True, timeout=1800, env=env)
+    if done.returncode != 0 and b"ERESOLVE" in done.stderr:  # peer-dependency conflict only: no script runs either way
+        retry = command[:1] + ["install"] + command[2:] + ([] if "--no-save" in command else ["--no-save"]) + ["--legacy-peer-deps"]
+        done = subprocess.run(retry, cwd=tree / install_dir, capture_output=True, timeout=1800, env=env)
     return {"ok": done.returncode == 0, "seconds": round(time.monotonic() - started, 1),
             "error": done.stderr.decode(errors="replace")[-400:] if done.returncode else None}
 
@@ -630,6 +640,7 @@ def verify_family(family: dict[str, Any], log=print) -> dict[str, Any]:
     work = ROOT / "trees" / fix
     out: dict[str, Any] = {"family_id": family["family_id"], "repository_key": family["repository_key"],
                            "fixed_revision": fix, "vulnerable_revision": parent, "policy": POLICY["version"],
+                           "runner_revision": RUNNER_REVISION,
                            "image": GO_IMAGE, "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     try:
         gitdir = fetch(family["repository_key"], fix, parent)

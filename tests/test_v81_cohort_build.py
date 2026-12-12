@@ -58,7 +58,7 @@ def test_unapproved_and_blocked_repositories_are_never_fetched(sandbox, monkeypa
     monkeypatch.setattr(cb, "approvals", lambda: ({"o/r0": {}}, {"o/r1"}))
     fetched = []
 
-    def fake(c, role, entries, names):
+    def fake(c, role, entries, names, *rest):
         fetched.append(c["repository_key"])
         return _family(c["candidate_id"], c["repository_key"], len(fetched))
     monkeypatch.setattr(cb, "build_candidate", fake)
@@ -82,7 +82,7 @@ def test_a2_caps_each_repository_per_cohort_and_role_in_a_label_blind_order(sand
     monkeypatch.setattr(cb, "pool", lambda osv_dir=None, replay=False: pool)
     monkeypatch.setattr(cb, "approvals", lambda: ({"o/r0": {}, "o/r1": {}}, set()))
     counter = iter(range(1, 10_000))
-    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n: _family(c["candidate_id"], c["repository_key"], next(counter)))
+    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n, *rest: _family(c["candidate_id"], c["repository_key"], next(counter)))
     out = cb.build(replay=True)
     for role in ("calibration", "confirmation"):
         sizes = out[role]["by_cohort"]["temporal"]["cluster_sizes"]
@@ -100,7 +100,7 @@ def test_confirmation_items_are_never_written_but_committed(sandbox, monkeypatch
     monkeypatch.setattr(cb, "pool", lambda osv_dir=None, replay=False: pool)
     monkeypatch.setattr(cb, "approvals", lambda: ({"o/r0": {}, "o/r1": {}}, set()))
     ids = {c["candidate_id"]: i for i, c in enumerate(pool, 1)}
-    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]]))
+    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n, *rest: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]]))
     out = cb.build(replay=True)
     written = {p.relative_to(sandbox).as_posix() for p in sandbox.rglob("*") if p.is_file()}
     assert not any("confirmation" in w for w in written)
@@ -121,11 +121,11 @@ def test_materialization_refuses_a_different_rebuild(sandbox, monkeypatch):
     monkeypatch.setattr(cb, "pool", lambda osv_dir=None, replay=False: pool)
     monkeypatch.setattr(cb, "approvals", lambda: ({"o/r0": {}}, set()))
     ids = {c["candidate_id"]: i for i, c in enumerate(pool, 1)}
-    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]]))
+    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n, *rest: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]]))
     cb.build(replay=True)
     assert "materialized" in cb.build(replay=True, confirmation=True)["confirmation"]
     assert (sandbox / "runs" / "confirmation" / "manifest.json").is_file()
-    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]] + 100))
+    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n, *rest: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]] + 100))
     with pytest.raises(SystemExit, match="differ from the committed commitment"):
         cb.build(replay=True, confirmation=True)
 
@@ -223,13 +223,13 @@ def test_a_frozen_plan_pins_the_cohort_build(sandbox, monkeypatch):
     monkeypatch.setattr(cb, "pool", lambda osv_dir=None, replay=False: pool)
     monkeypatch.setattr(cb, "approvals", lambda: ({"o/r0": {}}, set()))
     ids = {c["candidate_id"]: i for i, c in enumerate(pool, 1)}
-    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]]))
+    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n, *rest: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]]))
     cb.build(replay=True)
     import hashlib
     (sandbox / "study_plan.json").write_text(json.dumps({"cohort_build_sha256": hashlib.sha256(cb.BUILD.read_bytes()).hexdigest()}))
     cb.build(replay=True)  # an identical rebuild is allowed
     before = (cb.BUILD.read_bytes(), cb.CALIBRATION_MANIFEST.read_bytes())
-    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]] + 50))
+    monkeypatch.setattr(cb, "build_candidate", lambda c, role, e, n, *rest: _family(c["candidate_id"], c["repository_key"], ids[c["candidate_id"]] + 50))
     with pytest.raises(SystemExit, match="binds another cohort build"):
         cb.build(replay=True)
     assert (cb.BUILD.read_bytes(), cb.CALIBRATION_MANIFEST.read_bytes()) == before  # nothing committed was touched

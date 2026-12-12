@@ -1,0 +1,42 @@
+{
+ "confirmation_share": 0.7,
+ "license_capture": true,
+ "scenarios": {
+  "approved_now": {
+   "effective_families_icc_0.10": 40.8,
+   "expected_confirmation_families": 41,
+   "mde_80_icc_0.00": 0.0978,
+   "mde_80_icc_0.10": 0.0983,
+   "repositories": 75
+  },
+  "plus_clean": {
+   "effective_families_icc_0.10": 424.5,
+   "expected_confirmation_families": 408,
+   "mde_80_icc_0.00": 0.0311,
+   "mde_80_icc_0.10": 0.0305,
+   "repositories": 1496
+  },
+  "plus_clean_and_copyleft": {
+   "effective_families_icc_0.10": 493.6,
+   "expected_confirmation_families": 476,
+   "mde_80_icc_0.00": 0.0288,
+   "mde_80_icc_0.10": 0.0283,
+   "repositories": 1709
+  },
+  "plus_every_repository_with_a_license_file": {
+   "effective_families_icc_0.10": 591.6,
+   "expected_confirmation_families": 579,
+   "mde_80_icc_0.00": 0.0261,
+   "mde_80_icc_0.10": 0.0258,
+   "repositories": 1870
+  },
+  "upper_bound_every_non_blocked_repository": {
+   "effective_families_icc_0.10": 627.4,
+   "expected_confirmation_families": 612,
+   "mde_80_icc_0.00": 0.0254,
+   "mde_80_icc_0.10": 0.0251,
+   "repositories": 2021
+  }
+ },
+ "yield_rate": 0.2611
+}

@@ -119,3 +119,78 @@ def test_eval_reproduction_verdict_and_gating(monkeypatch):
     monkeypatch.setenv(v81_smoke.APPROVAL, "1")
     with pytest.raises(SystemExit, match="budget reservation"):
         v81_smoke.main(["_repro", "--seconds", "10"])
+
+
+def test_all_smoke_stages_share_one_combined_budget(tmp_path, monkeypatch):
+    from sentinel.eval.research_budget import BudgetExhausted
+    monkeypatch.setattr(v81_smoke, "LEDGER", tmp_path / "combined")
+    (tmp_path / "combined").mkdir()
+    spent = v81_smoke.COMBINED_HOURS * 3600
+    (tmp_path / "combined" / "budget.json").write_text(json.dumps({
+        "version": 1, "hourly_usd": v81_smoke.HOURLY_USD, "active": None,
+        "attempts": [{"stage": "smoke", "name": "qwen", "seconds": spent * 0.6, "outcome": "exit 0"},
+                     {"stage": "smoke", "name": "ornith", "seconds": spent * 0.4, "outcome": "exit 0"}]}))
+    with v81_smoke.combined_budget(v81_smoke.HOURLY_USD) as ledger:
+        with pytest.raises(BudgetExhausted):
+            ledger.run(["true"], "smoke", "eval-repro")  # whatever stage: the combined cap is spent
+
+
+def test_the_sequence_stops_at_the_first_failure(tmp_path, monkeypatch):
+    import contextlib
+    monkeypatch.setenv(v81_smoke.APPROVAL, "1")
+    monkeypatch.setattr(v81_smoke, "ROOT", tmp_path)
+    calls = []
+
+    class Ledger:
+        def run(self, command, stage, name):
+            calls.append(command)
+            return 1
+    monkeypatch.setattr(v81_smoke, "combined_budget", lambda hourly: contextlib.nullcontext(Ledger()))
+    with pytest.raises(SystemExit, match="run A failed"):
+        v81_smoke.supervise("qwen", 1.0, 1.861)
+    assert len(calls) == 1  # neither the crash nor the resume stage started
+
+
+def _checkpoint(directory, value, moment=0.0):
+    torch = pytest.importorskip("torch")
+    from safetensors.torch import save_file
+    directory.mkdir(parents=True)
+    (directory / "adapter").mkdir()
+    save_file({"x.lora_A.weight": torch.full((2, 2), value)}, str(directory / "adapter" / "adapter_model.safetensors"))
+    torch.save({"optimizer": {"state": {0: {"exp_avg": torch.full((2, 2), moment)}}}}, directory / "trainer_state.pt")
+
+
+def _runs(tmp_path, monkeypatch, *, resumed_final=0.5, revision=None):
+    pytest.importorskip("torch")
+    monkeypatch.setattr(v81_smoke, "ROOT", tmp_path)
+    arm = v81_smoke.ARMS["qwen"]
+    pinned = load_train_config(GARDEN_V81_CONFIGS[arm]).revision
+    for name, final in (("uninterrupted", 0.5), ("resumed", resumed_final)):
+        d = tmp_path / arm / name
+        _checkpoint(d / "checkpoints" / "step-000001", 0.1)
+        _checkpoint(d / "checkpoints" / "step-000002", final, moment=final)
+        (d / "adapter").mkdir()
+        (tmp_path / arm / name / "adapter" / "adapter_model.safetensors").write_bytes(
+            (d / "checkpoints" / "step-000002" / "adapter" / "adapter_model.safetensors").read_bytes())
+        run = {"status": "completed", "foundation": {"loaded_revision": revision or pinned}, "versions": {},
+               "state": {"history": [{"step": 2, "loss": 1.0}]}}
+        if name == "resumed":
+            run["resumed_from"] = str(d / "checkpoints" / "step-000001")
+        (d / "run.json").write_text(json.dumps(run))
+
+
+def test_the_report_checks_meaningful_states(tmp_path, monkeypatch):
+    _runs(tmp_path, monkeypatch)
+    good = v81_smoke.report("qwen")
+    assert good["passed"], good["checks"]
+    assert good["training_moved_weights"]["max_abs_diff"] > 0
+
+
+def test_the_report_fails_on_a_divergent_resume_or_another_revision(tmp_path, monkeypatch):
+    _runs(tmp_path / "a", monkeypatch, resumed_final=0.9)
+    bad = v81_smoke.report("qwen")
+    assert not bad["passed"] and not bad["checks"]["resumed_adapter_matches"]
+    assert not bad["checks"]["optimizer_state_matches"]
+    _runs(tmp_path / "b", monkeypatch, revision="0" * 40)
+    other = v81_smoke.report("qwen")
+    assert not other["passed"] and not other["checks"]["pinned_revision"]

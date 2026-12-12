@@ -70,12 +70,24 @@ def scope(osv_dir: Path) -> dict[str, dict[str, Any]]:
     return {r: {"advisories": sorted(v["advisories"]), "commits": sorted(v["commits"])} for r, v in sorted(out.items())}
 
 
-def _get(url: str) -> bytes | None:
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "garden-v81-rights"}), timeout=30) as r:
-            return r.read() if r.status == 200 else None
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError):
-        return None
+def _get(url: str, attempts: int = 3) -> bytes | None:
+    """The file, or None when it does not exist. Transient network failures are retried; a persistent one raises,
+    so a missing answer is never recorded as a missing license file."""
+    import http.client
+    import time
+
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "garden-v81-rights"}), timeout=30) as r:
+                return r.read() if r.status == 200 else None
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return None
+            error = exc
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
+            error = exc
+        time.sleep(2 ** attempt)
+    raise RuntimeError(f"{url}: no answer after {attempts} attempts ({type(error).__name__})")
 
 
 def capture(repo: str, commits: list[str], fetch=_get) -> dict[str, Any]:
@@ -83,6 +95,11 @@ def capture(repo: str, commits: list[str], fetch=_get) -> dict[str, Any]:
     found: dict[str, dict[str, str]] = {}
     names: list[str] | None = None
     for commit in commits:
+        done = CACHE / repo.replace("/", "__") / commit / ".captured.json"
+        if done.is_file():  # an earlier capture of this commit (complete, including "no license file")
+            found[commit] = json.loads(done.read_text())
+            names = names or sorted(found[commit]) or None
+            continue
         files = {}
         for name in names or CANDIDATES:
             raw = fetch(f"https://raw.githubusercontent.com/{repo}/{commit}/{name}")
@@ -92,9 +109,10 @@ def capture(repo: str, commits: list[str], fetch=_get) -> dict[str, Any]:
             names = names or sorted(files)
         found[commit] = {n: hashlib.sha256(b).hexdigest() for n, b in files.items()}
         cache = CACHE / repo.replace("/", "__") / commit
+        cache.mkdir(parents=True, exist_ok=True)
         for n, b in files.items():
-            cache.mkdir(parents=True, exist_ok=True)
             (cache / n).write_bytes(b)
+        (cache / ".captured.json").write_text(json.dumps(found[commit], sort_keys=True))
     return found
 
 
@@ -248,7 +266,8 @@ def repository_decisions() -> dict[str, str]:
     """Every recorded decision: data/garden/approvals.yaml, approvals_v81.yaml and, once the owner decided,
     approvals_cohorts.yaml (approved_for_evaluation never admits training)."""
     out: dict[str, str] = {}
-    for path in (PROJECT_ROOT / "data" / "garden" / "approvals.yaml", APPROVALS, COHORT_APPROVALS):
+    for path in (PROJECT_ROOT / "data" / "garden" / "approvals.yaml", APPROVALS, COHORT_APPROVALS,
+                 DATA / "approvals_cohorts_v2.yaml"):
         if path.is_file():
             for e in yaml.safe_load(path.read_text())["repositories"]:
                 out.setdefault(e["repository_key"].lower(), e["decision"])
@@ -278,10 +297,28 @@ def cohort_scope(osv_dir: Path) -> dict[str, dict[str, Any]]:
             for r, v in sorted(out.items())}
 
 
-def cohort_package(osv_dir: Path, workers: int = 8) -> dict[str, Any]:
-    """Capture the root license files of the undecided C1/C2 repositories at their fix commits and write the review
+def cohort_scope_v2() -> dict[str, dict[str, Any]]:
+    """Repositories of the version-2 evaluation pool (sentinel.garden.v81.cohorts_v2) without any recorded decision."""
+    from sentinel.garden.v81 import cohorts_v2
+
+    decided = repository_decisions()
+    out: dict[str, dict[str, Any]] = {}
+    for c in json.loads(cohorts_v2.POOL.read_text())["candidates"]:
+        if c["repository_key"] in decided:
+            continue
+        entry = out.setdefault(c["repository_key"], {"cohorts": Counter(), "commits": set()})
+        entry["cohorts"][c["cohort"]] += 1
+        entry["commits"] |= set(c["commits"])
+    return {r: {"cohorts": dict(v["cohorts"]), "advisories": sum(v["cohorts"].values()), "commits": sorted(v["commits"])}
+            for r, v in sorted(out.items())}
+
+
+def cohort_package(osv_dir: Path | None, workers: int = 8, scope: str = "v1") -> dict[str, Any]:
+    """Capture the root license files of the undecided cohort repositories at their fix commits and write the review
     package. Only license files are read; no source file of a cohort item is fetched before the owner decides."""
-    repos = cohort_scope(osv_dir)
+    capture_path = COHORT_CAPTURE if scope == "v1" else DATA / "rights" / "cohort_license_capture_v2.json"
+    package_path = COHORT_PACKAGE if scope == "v1" else DATA / "rights" / "COHORT_REVIEW_PACKAGE_V2.md"
+    repos = cohort_scope(osv_dir) if scope == "v1" else cohort_scope_v2()
     with ThreadPoolExecutor(workers) as pool:
         captured = dict(zip(repos, pool.map(lambda r: capture(r, repos[r]["commits"]), repos)))
     rows = []
@@ -309,8 +346,8 @@ def cohort_package(osv_dir: Path, workers: int = 8) -> dict[str, Any]:
            "advisories_by_flag": dict(sum((Counter({f.split("(")[0]: r["advisories"] for f in r["flags"] or ["CLEAN"]})
                                            for r in rows), Counter())),
            "rows": rows}
-    COHORT_CAPTURE.parent.mkdir(parents=True, exist_ok=True)
-    COHORT_CAPTURE.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    capture_path.parent.mkdir(parents=True, exist_ok=True)
+    capture_path.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
     lines = ["# Garden v8.1 evaluation cohorts C1/C2: rights review package", "",
              "Generated by `python -m sentinel.garden.v81.rights cohort-package` from the root license files at each "
              "repository's fix commits. It covers the C1/C2 pool repositories without any recorded decision (both "
@@ -319,14 +356,15 @@ def cohort_package(osv_dir: Path, workers: int = 8) -> dict[str, Any]:
              "**Flags.** `COPYLEFT` (copyleft obligations), `UNRECOGNIZED` (license text not matched), `DIFFERS` (the "
              "license file changes between fix commits), `MISSING` (no root license file: no entry possible).", "",
              f"Repositories: {doc['repositories']}; advisories: {doc['advisories']}.", "",
-             "| Repository | C1 | C2 | License | Category | File | SHA-256 (prefix) | Flags | Evidence |",
+             "| Repository | Validation bucket | Train bucket | License | Category | File | SHA-256 (prefix) | Flags | Evidence |",
              "| --- | ---: | ---: | --- | --- | --- | --- | --- | --- |"]
     for r in rows:
-        lines.append(f"| `{r['repository_key']}` | {r['cohorts'].get('repo_disjoint', 0)} | {r['cohorts'].get('temporal', 0)} | "
+        lines.append(f"| `{r['repository_key']}` | {r['cohorts'].get('repo_disjoint', 0) + r['cohorts'].get('c1_ext', 0)} | "
+                     f"{r['cohorts'].get('temporal', 0) + r['cohorts'].get('c2_ext', 0) + r['cohorts'].get('c3_reserved', 0)} | "
                      f"{r['license'] or '-'} | {r['category'] or '-'} | {('`' + r['license_file'] + '`') if r['license_file'] else '-'} | "
                      f"{('`' + r['license_file_sha256'][:12] + '`') if r['license_file_sha256'] else '-'} | {' '.join(r['flags'])} | "
                      f"{('[file](' + r['evidence_url'] + ')') if r['evidence_url'] else '-'} |")
-    COHORT_PACKAGE.write_text("\n".join(lines) + "\n")
+    package_path.write_text("\n".join(lines) + "\n")
     return {k: v for k, v in doc.items() if k != "rows"}
 
 
@@ -378,15 +416,21 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] in (["cohort-package"], ["approve-cohorts"]):
         sub = argparse.ArgumentParser(prog=f"python -m sentinel.garden.v81.rights {argv[0]}")
         if argv[0] == "cohort-package":
-            sub.add_argument("--osv-dir", type=Path, required=True)
+            sub.add_argument("--osv-dir", type=Path)
+            sub.add_argument("--scope", choices=("v1", "v2"), default="v1")
             a = sub.parse_args(argv[1:])
-            print(json.dumps(cohort_package(a.osv_dir), indent=1, sort_keys=True))
+            if a.scope == "v1" and a.osv_dir is None:
+                raise SystemExit("--osv-dir is required for the v1 scope")
+            print(json.dumps(cohort_package(a.osv_dir, scope=a.scope), indent=1, sort_keys=True))
         else:
             sub.add_argument("--statement", required=True, help="the owner's decision, verbatim")
             sub.add_argument("--exclude-flags", default="", help="comma-separated: COPYLEFT,UNRECOGNIZED,DIFFERS")
+            sub.add_argument("--scope", choices=("v1", "v2"), default="v1")
             a = sub.parse_args(argv[1:])
             flags = tuple(f for f in a.exclude_flags.split(",") if f)
-            print(json.dumps(approve_cohorts(a.statement, flags), indent=1, sort_keys=True))
+            capture = DATA / "rights" / ("cohort_license_capture_v2.json" if a.scope == "v2" else "cohort_license_capture.json")
+            target = DATA / ("approvals_cohorts_v2.yaml" if a.scope == "v2" else "approvals_cohorts.yaml")
+            print(json.dumps(approve_cohorts(a.statement, flags, capture_path=capture, approvals=target), indent=1, sort_keys=True))
         return 0
     parser.add_argument("--osv-dir", type=Path, required=True)
     args = parser.parse_args(argv)

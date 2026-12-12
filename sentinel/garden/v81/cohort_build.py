@@ -37,8 +37,9 @@ import shutil
 import threading
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import yaml
 
@@ -56,10 +57,11 @@ MAX_PROCESSED_PER_REPOSITORY = 40
 NEAR_DUPLICATE = 0.85
 ITEM_SALT = "gv81-cohort-items-v1"
 RANK_SALT = "gv81-cohort-rank"
-WINDOWS = {"repo_disjoint": "any", "temporal": "after_cutoff"}
+WINDOWS = {"repo_disjoint": "any", "temporal": "after_cutoff",  # v1 cohorts
+           "c1_ext": "any", "c2_ext": "after_cutoff", "c3_reserved": "any"}  # v2 (cohorts_v2)
 CONDITIONS = ("A_isolated", "B_context")
 APPROVAL_FILES = (PROJECT_ROOT / "data" / "garden" / "approvals.yaml", cohorts.DATA / "approvals_v81.yaml",
-                  cohorts.DATA / "approvals_cohorts.yaml")
+                  cohorts.DATA / "approvals_cohorts.yaml", cohorts.DATA / "approvals_cohorts_v2.yaml")
 EVALUATION_DECISIONS = ("approved_for_training", "approved_for_evaluation")
 
 
@@ -156,19 +158,21 @@ def license_rights(repo: str, tree: Path, entries: dict[str, dict[str, Any]]) ->
 # ---------------------------------------------------------------------------------------------
 # 3-4. acquire and build
 # ---------------------------------------------------------------------------------------------
-def build_candidate(c: dict[str, Any], role: str, entries: dict[str, dict[str, Any]], names: dict[str, str]) -> dict[str, Any]:
+def build_candidate(c: dict[str, Any], role: str, entries: dict[str, dict[str, Any]], names: dict[str, str],
+                    runs: Path | None = None) -> dict[str, Any]:
     """One candidate; confirmation candidates keep nothing on disk (no acquisition cache, tree removed)."""
     from sentinel.garden.v8 import acquire, factory
 
+    runs = runs or RUNS
     sealed = role == "confirmation"
-    a = intake.acquire_candidate(c, cache_dir=None if sealed else RUNS / "acquired", window=WINDOWS[c["cohort"]],
+    a = intake.acquire_candidate(c, cache_dir=None if sealed else runs / "acquired", window=WINDOWS[c["cohort"]],
                                  prefix="gv81-co-")
     if a.get("status") != "localized":
         return {"status": "rejected", "stage": a.get("stage", "acquire_or_localize"),
                 "reason": (a.get("reason") or "unknown").split(":")[0]}
     tree = acquire.TREES / a["fix"]
     try:
-        cache = RUNS / "families" / f"{a['family_id']}.json"
+        cache = runs / "families" / f"{a['family_id']}.json"
         spec = {**intake.spec_for(c, a), "source": f"garden-v81-cohort-{c['ecosystem'].lower()}"}
         key = hashlib.sha256(json.dumps([VERSION, spec], sort_keys=True).encode()).hexdigest()
         family = None
@@ -258,7 +262,8 @@ def canonical(item: dict[str, Any]) -> str:
                       sort_keys=True, ensure_ascii=False)
 
 
-def items_and_labels(families: list[dict[str, Any]]) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]], dict[str, Any]]:
+def items_and_labels(families: list[dict[str, Any]], make_id: Callable[[str], str] | None = None
+                     ) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]], dict[str, Any]]:
     from sentinel.eval.garden_v8_eval import parse_user
     from sentinel.garden.v8 import assemble, quality
 
@@ -273,7 +278,7 @@ def items_and_labels(families: list[dict[str, Any]]) -> tuple[dict[str, list[dic
     labels = []
     for record in sorted(records, key=lambda r: r["record_id"]):
         case = parse_user(record["messages"][1]["content"])
-        iid = item_id(record["record_id"])
+        iid = (make_id or item_id)(record["record_id"])
         f = meta[record["family_id"]]
         items[record["condition"]].append({"item_id": iid, "condition": record["condition"], "language": case["language"],
                                            "file": case["file"], "context": case["context"], "code": case["code"]})
@@ -321,14 +326,38 @@ def write_items(directory: Path, items: dict[str, list[dict[str, Any]]], labels:
 # ---------------------------------------------------------------------------------------------
 # run
 # ---------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Context:
+    """What distinguishes a cohort version: its pool, role assignment, item identifiers and where results go.
+    v1: public salt (integrity only), calibration identifiers public. v2 (cohorts_v2): owner-held key, so roles and item
+    identifiers cannot be derived from the repository; nothing identifying a member of either role is committed."""
+    name: str
+    candidates: Callable[[], list[dict[str, Any]]]
+    role: Callable[[str], str]
+    pool_path: Path
+    seal_path: Path
+    build_path: Path
+    runs: Path
+    calibration_manifest: Path | None  # committed manifest (v1) or None (v2: kept on the evaluation host)
+    public_identifiers: bool
+    make_id: Callable[[str], str] | None = None
+
+
+def v1_context(osv_dir: Path | None = None, replay: bool = False) -> Context:
+    return Context(name="v1", candidates=lambda: pool(osv_dir, replay), role=cohorts.role_of, pool_path=POOL,
+                   seal_path=cohorts.SEAL, build_path=BUILD, runs=RUNS, calibration_manifest=CALIBRATION_MANIFEST,
+                   public_identifiers=True)
+
+
 def build(osv_dir: Path | None = None, *, replay: bool = False, workers: int = 4, confirmation: bool = False,
-          log=print) -> dict[str, Any]:
+          log=print, context: Context | None = None) -> dict[str, Any]:
     """The whole cohort build. confirmation=True (only via `materialize_confirmation`) also writes the confirmation
     items after checking them against the committed commitment."""
     from sentinel.ess.patcheval import SourceError
     from sentinel.garden.v8 import factory, regress
 
-    candidates = pool(osv_dir, replay)
+    ctx = context or v1_context(osv_dir, replay)
+    candidates = ctx.candidates()
     entries, blocked = approvals()
     try:
         names = factory._cwe_names()
@@ -338,7 +367,7 @@ def build(osv_dir: Path | None = None, *, replay: bool = False, workers: int = 4
     rows: dict[str, dict[str, Any]] = {}
     todo: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for c in sorted(candidates, key=lambda c: rank_key(c["candidate_id"])):
-        role, repo = cohorts.role_of(c["candidate_id"]), c["repository_key"].lower()
+        role, repo = ctx.role(c["candidate_id"]), c["repository_key"].lower()
         stages[c["cohort"]][role]["pool"] += 1
         if repo in blocked:
             rows[c["candidate_id"]] = {"status": "rejected", "stage": "rights", "reason": "owner_blocked_repository"}
@@ -356,7 +385,7 @@ def build(osv_dir: Path | None = None, *, replay: bool = False, workers: int = 4
 
     def repo_job(repo: str) -> None:
         for c in by_repo[repo]:
-            f = build_candidate(c, c["role"], entries, names)
+            f = build_candidate(c, c["role"], entries, names, ctx.runs)
             with lock:
                 built.append({**f, "candidate_id": c["candidate_id"], "cohort": c["cohort"], "role": c["role"],
                               "repository_key": c["repository_key"]})
@@ -367,43 +396,44 @@ def build(osv_dir: Path | None = None, *, replay: bool = False, workers: int = 4
     with ThreadPoolExecutor(max_workers=workers) as pool_:
         list(pool_.map(repo_job, sorted(by_repo)))
     rows.update(qualify(built, reference_shingles()))
-    role_of = {c["candidate_id"]: (c["cohort"], cohorts.role_of(c["candidate_id"])) for c in candidates}
+    role_of = {c["candidate_id"]: (c["cohort"], ctx.role(c["candidate_id"])) for c in candidates}
     for cid, row in rows.items():
         cohort, role = role_of[cid]
         stages[cohort][role][f"{row.get('stage', 'accepted')}:{row.get('reason') or 'accepted'}" if row["status"] != "accepted" else "accepted"] += 1
     accepted = {cid for cid, r in rows.items() if r["status"] == "accepted"}
     families = {role: [f for f in built if f["candidate_id"] in accepted and f["role"] == role]
                 for role in ("calibration", "confirmation")}
-    result: dict[str, Any] = {"version": VERSION, "pool_sha256": hashlib.sha256(POOL.read_bytes()).hexdigest(),
-                              "seal_sha256": hashlib.sha256(cohorts.SEAL.read_bytes()).hexdigest(),
+    result: dict[str, Any] = {"version": VERSION, "pool_sha256": hashlib.sha256(ctx.pool_path.read_bytes()).hexdigest(),
+                              "seal_sha256": hashlib.sha256(ctx.seal_path.read_bytes()).hexdigest(),
                               "approvals_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                                    for p in APPROVAL_FILES if p.is_file()},
                               "a2": {"max_families_per_repository": MAX_FAMILIES_PER_REPOSITORY, "per": "cohort and role",
                                      "order": f"sha256('{RANK_SALT}:' + candidate id), label-blind"},
                               "stages": {c: {r: dict(v) for r, v in by.items()} for c, by in sorted(stages.items())}}
-    cal_items, cal_labels, cal_q = items_and_labels(families["calibration"])
-    manifest = write_items(RUNS / "calibration", cal_items, cal_labels)  # runs/ only; the committed manifest below
+    cal_items, cal_labels, cal_q = items_and_labels(families["calibration"], ctx.make_id)
+    manifest = write_items(ctx.runs / "calibration", cal_items, cal_labels)  # runs/ only; the committed manifest below
     manifest_text = json.dumps(manifest, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
     result["calibration"] = {**aggregates(families["calibration"], cal_items, cal_labels), "quarantined": cal_q,
-                             "manifest_sha256": hashlib.sha256(manifest_text.encode()).hexdigest(),
-                             "verdicts": sorted(({"candidate_id": cid, **r} for cid, r in rows.items()
-                                                 if role_of[cid][1] == "calibration"), key=lambda r: r["candidate_id"])}
-    con_items, con_labels, con_q = items_and_labels(families["confirmation"])
+                             "manifest_sha256": hashlib.sha256(manifest_text.encode()).hexdigest()}
+    if ctx.public_identifiers:
+        result["calibration"]["verdicts"] = sorted(({"candidate_id": cid, **r} for cid, r in rows.items()
+                                                    if role_of[cid][1] == "calibration"), key=lambda r: r["candidate_id"])
+    con_items, con_labels, con_q = items_and_labels(families["confirmation"], ctx.make_id)
     result["confirmation"] = {**aggregates(families["confirmation"], con_items, con_labels), "quarantined": con_q,
                               "commitment_sha256": commitment(con_items, con_labels)}
     serialized = json.dumps(result, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
     if confirmation:  # the whole rebuild must equal the committed build, not only the confirmation commitment
-        if serialized != BUILD.read_text():
+        if serialized != ctx.build_path.read_text():
             raise SystemExit("the rebuilt confirmation items differ from the committed commitment; nothing written")
-        con_manifest = write_items(RUNS / "confirmation", con_items, con_labels)
-        _write(RUNS / "confirmation" / "manifest.json", con_manifest)
+        con_manifest = write_items(ctx.runs / "confirmation", con_items, con_labels)
+        _write(ctx.runs / "confirmation" / "manifest.json", con_manifest)
         return {"confirmation": "materialized; identical to the committed commitment", "families": con_manifest["families"]}
     if cohorts.STUDY_PLAN.is_file():  # a frozen plan binds the build: an identical rebuild only
         bound = json.loads(cohorts.STUDY_PLAN.read_text()).get("cohort_build_sha256")
         if bound and bound != hashlib.sha256(serialized.encode()).hexdigest():
             raise SystemExit("the study plan binds another cohort build; a changed build needs a new decision")
-    _write(CALIBRATION_MANIFEST, manifest)
-    _write(BUILD, result)
+    _write(ctx.calibration_manifest or ctx.runs / "calibration" / "manifest.json", manifest)
+    _write(ctx.build_path, result)
     return {k: v for k, v in result.items() if k not in ("calibration", "confirmation")} | {
         "calibration": {k: v for k, v in result["calibration"].items() if k != "verdicts"},
         "confirmation": result["confirmation"]}

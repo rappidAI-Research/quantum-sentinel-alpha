@@ -103,6 +103,40 @@ Freezing binds the D1 arms and the cohort version for good.
 - A keyed v2 seal (HMAC with an owner-held key) is implemented for confidentiality. Adopting it replaces the cohort version and must happen before training.
 - Real access separation needs an owner-managed environment for the confirmation items. That is the remaining operational requirement.
 
+## 3b. Cohort version 2, access separation and freeze gates (2026-12-12)
+
+**Keyed v2 cohort** (`sentinel.garden.v81.cohorts_v2`):
+- The pool is committed unmarked (`data/garden/v81/cohorts_v2/pool.json`).
+- Calibration and confirmation roles come from an HMAC with an owner-held key, so membership cannot be derived from the repository. That is the difference to v1, whose public salt gives integrity but no confidentiality.
+- `keygen` writes the key outside the repository, readable by its owner only. `load_key` refuses a key inside the repository, a key readable by others, and a key shorter than 32 bytes.
+- `seal` commits keyed commitments of both roles, the key fingerprint and the pool digest, but no member of either role. Listing the calibration role would reveal the confirmation role as its complement.
+- The builder (`cohort_build.Context`, version v2) keys the item identifiers as well (`gv81k-…`). The calibration manifest stays on the evaluation host, bound by its digest in the committed build. No verdict row with an identifier is committed.
+- `unseal` (approval, completed training, single use per seal) rebuilds and writes the confirmation items only on an identical rebuild.
+
+**Access separation.**
+- Training hosts need no key: once the owner adopts `reserve`, the training intakes refuse every v2 pool advisory and reserved repository, whatever their role.
+- Agents and CI never see the key. Only the evaluation host builds, calibrates and unseals.
+- The v1 seal stays as it is and is documented as integrity-only.
+
+**Freeze gates** (`cohorts.power_gates`, `cohorts gates`): preconditions on the build's label-free aggregates. They are enforced by `freeze-plan` (v1 or `--cohort v2`) next to the ≥ 300-family minimum:
+
+| Gate | Threshold |
+| --- | --- |
+| MDE (effective sample size) | ≤ 0.03 at ICC 0.10 |
+| Largest repository share | ≤ 5 % |
+| Design effect | ≤ 1.5 |
+| Repositories | ≥ 150 |
+| Calibration negatives | ≥ 200 |
+| Confirmation negatives | ≥ 300 |
+| Languages | ≥ 3, each ≥ 10 % |
+
+The v1 build fails six of them.
+
+**Exploratory screening** (`garden_v8_eval screening`, `v81-screening`):
+- one candidate minus one reference, pooled over the v8 validation families, ESS and the C1/C2 calibration role;
+- the pre-specified go/no-go rule;
+- it refuses to read any confirmation cohort.
+
 ## 4. Scoring contract (`sentinel.eval.v81_metrics`)
 
 **Score.** One decision score, s = logprob(finding) − logprob(no_finding), for every threshold-free and fixed-FPR metric. This removes the historical inconsistency R3.
@@ -185,7 +219,17 @@ Implemented 2026-12-12. Run it on the AWS L40S host after the preflight passes w
    - the loaded dtype of the gated-DeltaNet `A_log`/norm parameters.
 5. **`eval-repro`.** The completed `qwen_v8_control` scores 10 recorded ESS items again on the host; the maximum |Δ logprob| must be ≤ 0.05.
 
-One budget ledger covers each smoke (default 1 h, ceiling 1.5 h), and every worker runs only under its reservation. Earlier smoke artifacts are never overwritten.
+**Review (2026-12-12).**
+- **One budget.** One combined ledger covers every smoke stage: both foundations and the evaluation reproduction share a cap of 2 h, however often they are started or resumed. A worker runs only under its reservation.
+- **Stop on failure.** The sequence stops at the first failure: no crash stage without a successful run A, and no resume without a clean kill.
+- **Real states.** The report checks real states, not just completion:
+  - the loaded revision equals the pin for both runs;
+  - resumed from step 1;
+  - the step-1 adapters of A and B are equal;
+  - training changed the adapter between steps 1 and 2;
+  - the resumed final adapter and the step-2 optimizer state match A within 1e-3;
+  - the package versions match the qualified host's frozen preflight reference.
+- **Isolation.** Earlier smoke artifacts are never overwritten. Scratch runs cannot touch a real arm: the trainer enforces the separate directory and approval.
 
 **CPU tests:** approvals, isolation, binding, the crash point, the adapter comparison, the reproduction verdict and the budget refusal. GPU validation is pending.
 
@@ -208,4 +252,10 @@ One budget ledger covers each smoke (default 1 h, ceiling 1.5 h), and every work
 | 16 | Data lifecycle (replay, materialize, verify-only, frozen guard) | VERIFIED on CPU, including the partial fresh-fetch test. The full fresh-host replay is pending |
 | 17 | D4 repair arm | not implemented, by design: waits for D1 |
 | 18 | Evaluation entry for the cohorts, D1 analysis | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING: `--cases c_calibration / c_confirmation` and `report --cases d1`. Confirmation is only for the frozen plan's arms and is checked against the bound build and commitment. The A2 estimator is tested end to end on CPU |
-| 19 | D1 study plan | NOT FROZEN: the 300-family precondition is unmet (§ 3) |
+| 19 | D1 study plan | NOT FROZEN: the 300-family precondition and the statistical gates are unmet (§ 3, § 3b) |
+| 20 | Final results integration and error analysis | VERIFIED: checksum, 14/14 claims, `v81_final_analysis` |
+| 21 | Evaluation bottleneck: alternative sources, keyed cohort v2 | IMPLEMENTED and measured on CPU: pool, role-free yield measurement, rights package, projection. BLOCKED for sealing on owner decisions (rights, reservation, key) |
+| 22 | Statistical freeze gates, access separation | VERIFIED on CPU (tests). The v1 seal is documented as integrity-only |
+| 23 | Exploratory screening protocol | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING (no screening training approved) |
+| 24 | Smoke review (combined budget, stop on failure, state checks, revisions, runtime reference) | IMPLEMENTED — REAL ENVIRONMENT VALIDATION PENDING |
+| 25 | Repair-retention screening arm | NOT IMPLEMENTED: it needs governed patch supervision for Beta-2 families; it is the default screen after G1 |

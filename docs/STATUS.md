@@ -8,6 +8,25 @@ Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off re
 
 ## Completed
 
+### Garden v8.1 final research readiness: final results, cohort v2, gates, strategy (2026-12-12, CPU only, nothing trained)
+
+`docs/GARDEN_V81_STRATEGY.md`, `docs/GARDEN_V81_DATASET.md` §§ 3d and 5b, `docs/GARDEN_V81_ENGINEERING.md` § 3b; owner documents `docs/MASTERPLAN_V2_12.md`, `docs/ERGEBNISBERICHT_V1_9.md`, `docs/HANDOFF_V2_12.md`.
+- **Final results:** `data/garden/v8/results/q_v8.json`; checksum verified, 14/14 claims matched. The analysis is in `data/garden/v81/audit/final_results_analysis.json`:
+  - discrimination plateaued at 0.713–0.722 validation cross-pair AUC across seven arms;
+  - Ornith equals Qwen at matched data;
+  - v8 lost repair (patches applied 0.35–0.37 vs 0.59–0.71);
+  - the weak CWE families are not data-starved.
+- **Evaluation bottleneck:**
+  - the keyed cohort v2 is built from Garden v6 candidates no D1 arm used (3,554 advisories, 1,916 repositories);
+  - measured yield 26 %;
+  - projected 476–579 confirmation families (MDE 0.028–0.026) after evaluation-only rights and a training reservation. These are owner decisions.
+  - Owner-key partition, so real confidentiality (v1 gives integrity only).
+- **Freeze gates:** MDE, design effect, largest repository, repositories, negatives, languages.
+- **Exploratory screening protocol:** consumes no confirmation cohort.
+- **Smoke review:** one combined 2-h budget, stop at the first failure, state-level resume checks, pinned revisions, runtime-reference check.
+- **Tier A runner fixes:** vendored Go builds and npm peer dependencies. cilium is newly verified; the rest is in docs/GARDEN_V81_DATASET.md § 3d.
+- **Strategy:** smoke, then G1, then one exploratory screen (default: repair retention). D2 and D3 are dropped, and no full D1 now.
+
 ### Garden v8.1 training readiness: cohorts, A2, smoke mode, Tier A (2026-12-12, CPU only, nothing trained)
 
 `docs/GARDEN_V81_DATASET.md` §§ 3d and 5, `docs/GARDEN_V81_ENGINEERING.md`; owner documents `docs/MASTERPLAN_V2_11.md`,

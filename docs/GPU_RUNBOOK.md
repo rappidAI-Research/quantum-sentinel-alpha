@@ -1923,6 +1923,26 @@ GARDEN_V81_SMOKE_APPROVED=1 bash scripts/garden_v8_aws.sh v81-smoke --foundation
 GARDEN_V81_SMOKE_APPROVED=1 .venv/bin/python -m sentinel.train.v81_smoke eval-repro
 ```
 
+**Exploratory screening** (CPU, after an approved screening training; reads no confirmation cohort). It applies the pre-specified go/no-go rule.
+
+```bash
+bash scripts/garden_v8_aws.sh v81-screening --candidate v81_d1_qwen_v81_control_s1234 --reference qwen_v8_control
+```
+
+**Keyed cohort v2** (evaluation host only, with the owner's key; after the owner's rights and reservation decisions; docs/GARDEN_V81_DATASET.md § 5b). Seal, then build, then check the gates:
+
+```bash
+GARDEN_V81_COHORT_KEY_FILE=/secure/garden_v81_cohort.key bash scripts/garden_v8_aws.sh v81-cohorts-v2 seal
+```
+
+```bash
+GARDEN_V81_COHORT_KEY_FILE=/secure/garden_v81_cohort.key ESS_TOKENIZER_JSON=/path/to/tokenizer.json bash scripts/garden_v8_aws.sh v81-cohorts-v2 build
+```
+
+```bash
+.venv/bin/python -m sentinel.garden.v81.cohorts gates
+```
+
 **C1/C2 cohorts** (CPU; only repositories with a recorded approval are fetched). The build replays the committed pool.
 
 ```bash

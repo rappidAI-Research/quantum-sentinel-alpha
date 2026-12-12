@@ -45,6 +45,11 @@ ARMS = {"qwen": "d1_qwen_v81_control_s1234", "ornith": "d2_ornith_v81_control_s1
 STEPS, EXAMPLES, VALIDATION = 2, 32, 8
 CRASH_AT_STEP = 2
 DEFAULT_HOURS, CEILING_HOURS, HOURLY_USD = 1.0, 1.5, 1.861
+# One ledger for every smoke stage (both foundations and the evaluation reproduction): their combined wall time and
+# estimated cost can never exceed this, however often the stages are started or resumed.
+COMBINED_HOURS = 2.0
+LEDGER = ROOT / "ledgers" / "combined"
+ADAPTER_TOLERANCE = 1e-3  # max |difference| of resumed vs uninterrupted LoRA weights (bf16 kernels are not bitwise)
 DTYPE_PATTERN = re.compile(r"(A_log|norm\.weight)$")
 
 
@@ -128,6 +133,22 @@ def recording_loader(sink: dict[str, Any]) -> Callable[[Any], tuple[Any, Any]]:
     return load
 
 
+def compare_state(a: Path, b: Path) -> dict[str, Any]:
+    """Optimizer state of two checkpoints (trainer_state.pt): every tensor's maximum absolute difference."""
+    import torch
+
+    x = torch.load(a / "trainer_state.pt", weights_only=True)["optimizer"]["state"]
+    y = torch.load(b / "trainer_state.pt", weights_only=True)["optimizer"]["state"]
+    if set(x) != set(y):
+        return {"identical_keys": False, "max_abs_diff": None}
+    worst = 0.0
+    for k in x:
+        for name, value in x[k].items():
+            if hasattr(value, "float"):
+                worst = max(worst, float((value.float() - y[k][name].float()).abs().max()))
+    return {"identical_keys": True, "parameters": len(x), "max_abs_diff": worst}
+
+
 def compare_adapters(a: Path, b: Path) -> dict[str, Any]:
     from safetensors.torch import load_file
 
@@ -156,31 +177,69 @@ def worker(foundation: str, run: str, *, resume: bool, crash: bool, tokenizer_di
     return 0 if result.get("status") == "completed" else 3
 
 
+def runtime_reference_check(versions: dict[str, Any]) -> dict[str, Any]:
+    """The run's package versions against the qualified host's frozen preflight reference (when one exists)."""
+    from sentinel.train import v81_preflight
+
+    if not v81_preflight.REFERENCE.is_file():
+        return {"reference": None, "matches": None}
+    reference = json.loads(v81_preflight.REFERENCE.read_text()).get("packages") or {}
+    drift = {k: {"reference": reference[k], "run": versions.get(k)} for k in versions
+             if k in reference and reference[k] != versions.get(k)}
+    return {"reference": str(v81_preflight.REFERENCE), "matches": not drift, "drift": drift}
+
+
 def report(foundation: str) -> dict[str, Any]:
+    from sentinel.train.config import GARDEN_V81_CONFIGS, load_train_config
+
     arm = ARMS[foundation]
+    pinned = load_train_config(GARDEN_V81_CONFIGS[arm]).revision
     a, b = ROOT / arm / "uninterrupted", ROOT / arm / "resumed"
     runs = {name: json.loads((d / "run.json").read_text()) for name, d in (("uninterrupted", a), ("resumed", b))}
     loss = {name: (r.get("state") or {}).get("history", [{}])[-1].get("loss") for name, r in runs.items()}
     foundation_record = json.loads((a / "foundation-start.json").read_text()) if (a / "foundation-start.json").is_file() else {}
-    out = {"version": VERSION, "foundation": foundation, "arm": arm,
+    step = lambda d, n: d / "checkpoints" / f"step-{n:06d}"  # noqa: E731
+    out = {"version": VERSION, "foundation": foundation, "arm": arm, "pinned_revision": pinned,
+           "loaded_revisions": {name: (r.get("foundation") or {}).get("loaded_revision") for name, r in runs.items()},
            "status": {name: r.get("status") for name, r in runs.items()},
            "resumed_from": runs["resumed"].get("resumed_from"),
+           "step1_adapter": compare_adapters(step(a, 1) / "adapter", step(b, 1) / "adapter"),
+           "training_moved_weights": compare_adapters(step(a, 1) / "adapter", a / "adapter"),
            "adapter": compare_adapters(a / "adapter", b / "adapter"),
+           "optimizer_state": compare_state(step(a, STEPS), step(b, STEPS)),
            "final_step_loss": loss, "foundation_record": foundation_record,
-           "placement": runs["uninterrupted"].get("foundation"), "versions": runs["uninterrupted"].get("versions")}
-    out["passed"] = (all(s == "completed" for s in out["status"].values()) and bool(out["resumed_from"])
-                     and out["adapter"]["identical_keys"])
+           "placement": runs["uninterrupted"].get("foundation"), "versions": runs["uninterrupted"].get("versions"),
+           "runtime_reference": runtime_reference_check(runs["uninterrupted"].get("versions") or {})}
+    checks = {
+        "completed": all(s == "completed" for s in out["status"].values()),
+        "pinned_revision": all(r == pinned for r in out["loaded_revisions"].values()),
+        "resumed_from_step_1": str(out["resumed_from"] or "").endswith("step-000001"),
+        "step_1_states_equal": out["step1_adapter"]["identical_keys"]
+                               and (out["step1_adapter"]["max_abs_diff"] or 0.0) <= ADAPTER_TOLERANCE,
+        "training_changed_the_adapter": (out["training_moved_weights"]["max_abs_diff"] or 0.0) > 0.0,
+        "resumed_adapter_matches": out["adapter"]["identical_keys"] and out["adapter"]["max_abs_diff"] is not None
+                                   and out["adapter"]["max_abs_diff"] <= ADAPTER_TOLERANCE,
+        "optimizer_state_matches": out["optimizer_state"]["identical_keys"]
+                                   and (out["optimizer_state"]["max_abs_diff"] or 0.0) <= ADAPTER_TOLERANCE,
+        "runtime_matches_reference": out["runtime_reference"]["matches"] is not False,
+    }
+    out["checks"], out["passed"] = checks, all(checks.values())
     (ROOT / arm / "smoke_report.json").write_text(json.dumps(out, indent=1, sort_keys=True, default=str) + "\n")
     return out
 
 
+def combined_budget(hourly_usd: float):
+    from sentinel.eval.research_budget import locked_budget
+
+    return locked_budget(LEDGER, COMBINED_HOURS * hourly_usd, hourly_usd, COMBINED_HOURS, 60)
+
+
 def supervise(foundation: str, hours: float, hourly_usd: float, tokenizer_dir: Path | None = None) -> dict[str, Any]:
-    """Run A, run B (killed, then resumed) under one budget ledger, then the comparison."""
+    """Run A, run B (killed, then resumed), then the comparison. Every stage runs under the one combined smoke ledger
+    (COMBINED_HOURS across both foundations and the reproduction), and the sequence stops at the first failure."""
     require_approval()
     if not math.isfinite(hours) or not 0 < hours <= CEILING_HOURS:
         raise SystemExit(f"the smoke test is capped at {CEILING_HOURS:g} h")
-    from sentinel.eval.research_budget import locked_budget
-
     arm = ARMS[foundation]
     if (ROOT / arm).exists():
         raise SystemExit(f"{ROOT / arm} exists; move it aside (earlier smoke artifacts are never overwritten)")
@@ -188,12 +247,18 @@ def supervise(foundation: str, hours: float, hourly_usd: float, tokenizer_dir: P
     base = [sys.executable, "-B", "-m", "sentinel.train.v81_smoke", "_worker", "--foundation", foundation]
     if tokenizer_dir:
         base += ["--tokenizer-dir", str(tokenizer_dir)]
-    with locked_budget(ROOT / "ledgers" / arm, hours * hourly_usd, hourly_usd, hours, 60) as ledger:
-        codes = {"uninterrupted": ledger.run(base + ["--run", "uninterrupted"], "smoke", name),
-                 "crash": ledger.run(base + ["--run", "resumed", "--crash"], "smoke", name)}
+    codes: dict[str, int] = {}
+    with combined_budget(hourly_usd) as ledger:
+        codes["uninterrupted"] = ledger.run(base + ["--run", "uninterrupted"], "smoke", name)
+        if codes["uninterrupted"] != 0:
+            raise SystemExit(f"run A failed (exit {codes['uninterrupted']}); the crash and resume stages were not started")
+        codes["crash"] = ledger.run(base + ["--run", "resumed", "--crash"], "smoke", name)
+        if codes["crash"] != -signal.SIGKILL:
+            raise SystemExit(f"the crash worker did not die at step {CRASH_AT_STEP} (exit {codes['crash']}); "
+                             "the resume stage was not started")
         codes["resume"] = ledger.run(base + ["--run", "resumed", "--resume"], "smoke", name)
-    if codes["crash"] != -signal.SIGKILL:
-        raise SystemExit(f"the crash worker did not die at step {CRASH_AT_STEP} (exit {codes['crash']})")
+        if codes["resume"] != 0:
+            raise SystemExit(f"the resume worker failed (exit {codes['resume']})")
     return {"exit_codes": codes, **report(foundation)}
 
 
@@ -233,13 +298,11 @@ def repro_verdict(arm: str, diffs: list[float], identity: dict[str, Any] | None 
 
 def supervise_repro(hourly_usd: float) -> dict[str, Any]:
     require_approval()
-    from sentinel.eval.research_budget import locked_budget
-
     out = ROOT / "eval_repro"
     if (out / "report.json").exists():
         raise SystemExit(f"{out / 'report.json'} exists; move it aside")
     name = f"{VERSION}:eval-repro"
-    with locked_budget(ROOT / "ledgers" / "eval-repro", REPRO_HOURS * hourly_usd, hourly_usd, REPRO_HOURS, 60) as ledger:
+    with combined_budget(hourly_usd) as ledger:
         code = ledger.run([sys.executable, "-B", "-m", "sentinel.train.v81_smoke", "_repro"], "smoke", name)
     if code != 0 or not (out / "report.json").is_file():
         raise SystemExit(f"the evaluation reproduction did not complete (exit {code})")
@@ -276,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(supervise_repro(args.hourly_usd), indent=1, sort_keys=True))
         return 0
     if args.command == "_repro":
-        budget = ROOT / "ledgers" / "eval-repro" / "budget.json"
+        budget = LEDGER / "budget.json"
         active = (json.loads(budget.read_text()) if budget.is_file() else {}).get("active") or {}
         if args.seconds is None or active.get("name") != f"{VERSION}:eval-repro" or active.get("limit_seconds") != args.seconds:
             raise SystemExit("the reproduction worker runs only under its supervisor's budget reservation")
@@ -284,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
         (ROOT / "eval_repro").mkdir(parents=True, exist_ok=True)
         (ROOT / "eval_repro" / "report.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")
         return 0 if result["passed"] else 4
-    budget = ROOT / "ledgers" / ARMS[args.foundation] / "budget.json"
+    budget = LEDGER / "budget.json"
     active = (json.loads(budget.read_text()) if budget.is_file() else {}).get("active") or {}
     if args.seconds is None or active.get("name") != f"{VERSION}:{ARMS[args.foundation]}" or active.get("limit_seconds") != args.seconds:
         raise SystemExit("the smoke worker runs only under its supervisor's budget reservation")

@@ -384,6 +384,64 @@ The projections apply the measured 37 % yield and the A2 cap. They are calibrate
 
 A decision is recorded as `approved_for_evaluation` (`rights approve-cohorts`), which never admits training.
 
+## 5b. Solving the evaluation bottleneck: sources investigated and the keyed cohort v2 (2026-12-12)
+
+**Sources investigated** (the external datasets and benchmarks are covered by the survey in docs/GARDEN_V8_SOURCES.md, with license, overlap and recommendation per source; measured here where possible):
+
+| Source | Independent evaluation potential | Verdict |
+| --- | --- | --- |
+| Unused fix-linked OSV advisories of the sealed snapshots (`cohorts headroom`) | 193 independent: 22 validation-bucket, 19 after the cutoff, 152 in train-bucket repositories without a training family. About 72 families at 37 % | Small; folded into v2 |
+| **Garden v6 candidates never used by a D1 arm** (`cohorts_v2 pool`) | **3,554 advisories in 1,916 repositories:** c3_reserved 2,398 (1,511 repositories), c2_ext 654, c1_ext 502 | **The solution**, subject to rights and a reservation |
+| OpenSSF CVE Benchmark, CVE-Genie, PatchEval non-Verified | GHSA-derived, so they overlap the pools and Garden by construction | No independent gain |
+| SecBench.js | About 222 new npm CVEs | Its own license is unresolved (survey row 3) |
+| OWASP Benchmark Python, Juice Shop, NodeGoat, CodeQL tests | Synthetic, one repository each | Useless under repository clustering (A2); at most a secondary external check |
+| CVEfixes, ReposVul, PyVul, CleanVul, VulnBench, CyberRepo-10K | Noisy labels or unlicensed | Rejected (survey) |
+| Waiting for later OSV snapshots | The C2 temporal pool grows by about 100–150 advisories per month | Supplementary only |
+
+**v2 pool.** Never used by any D1 arm:
+- excluded are every v8 family, every Garden v6 manifest record (training and every model-selection cohort), the v1 pools and the v8.1 intake;
+- the protected holdout bucket is never read;
+- repositories with a training family are excluded.
+
+**Measured yield before any seal** (`cohorts_v2 measure`). Role-free and label-free; nothing persisted:
+- On the repositories with a recorded approval, 59 of 226 processed candidates were accepted (26 %): c3 33 of 136, c2 21 of 79, c1 5 of 11.
+- The yield is lower than for fresh advisories, because Garden v6 had already rejected many of these candidates.
+- Main rejections: no function-level change (65), decisive change outside the visible input (44), fix committed before the cutoff (21, c2).
+
+**Rights.** `data/garden/v81/rights/COHORT_REVIEW_PACKAGE_V2.md` covers 1,841 undecided repositories with 3,124 advisories:
+
+| Flag | Repositories | Advisories |
+| --- | ---: | ---: |
+| Clean | 1,359 | 2,006 |
+| Copyleft | 213 | 432 |
+| License file differs between fix commits | 89 | 490 |
+| No license file | 148 | 183 |
+| Unrecognized license | 46 | 107 |
+
+**Projection by rights scenario** (`cohorts_v2 projection`): measured 26 % yield, 70 % confirmation share, A2 cap, owner-blocked repositories excluded.
+
+| Owner decision (evaluation-only) | Confirmation families | Repositories | MDE (ICC 0.10) |
+| --- | ---: | ---: | ---: |
+| Today's approvals | 41 | 75 | 0.098 |
+| + clean repositories | 408 | 1,496 | 0.0305 |
+| + clean and copyleft | **476** | 1,709 | **0.0283** |
+| + every repository with a license file | **579** | 1,870 | **0.0258** |
+| Upper bound (every non-blocked repository) | 612 | 2,021 | 0.0251 |
+
+Nearly every repository contributes one family, so the design effect is ≈ 1. The pre-registered +0.03 becomes detectable from "clean and copyleft" on. The calibration role is then about 200–250 families, which passes the gate of ≥ 200 negatives.
+
+The projection carries one uncertainty: the yield in the unapproved repositories may differ from the measured 26 %.
+
+**What it takes**, all owner decisions:
+1. Evaluation-only approval of the v2 rights package (`rights approve-cohorts --scope v2`).
+2. Adopting the evaluation reservation (`cohorts_v2 reserve`). The 1,511 c3 repositories then never enter training.
+3. A partition key held by the owner (`cohorts_v2 keygen` on the evaluation host).
+4. Pre-registration amendment A3.
+
+Then:
+- `cohorts_v2 seal`, then `cohorts_v2 build` on the evaluation host;
+- `cohorts gates` and `freeze-plan --cohort v2`.
+
 ## 6. Open items and self-review
 
 - **Review.** The negative-quality estimates come from small AI-assisted samples (10–12 per run), not human review. The rules were tuned on those samples, so the final precision is an estimate.
