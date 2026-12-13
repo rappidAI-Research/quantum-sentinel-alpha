@@ -106,7 +106,7 @@ Die 594 Reparaturdatensätze sind zugelassene Kandidaten. Aus der Anzahl folgt k
 
 ## Diagnose widersprüchlicher Labels im eingefrorenen Export
 
-Der AWS-Bericht zum Stand `68e32a2` bestätigt beide Datei-Hashes, meldet jedoch widersprüchliche Entscheidungen für identische Eingaben. Die bisherigen Werte von null im V8-Audit und in `quality_defects_new` beziehen sich auf getrennte Prüfungen. In `v81/build.py` werden die Ergänzungen vor dem Zusammenführen einzeln geprüft. Die nachfolgende Strukturprüfung erfasst keine widersprüchlichen Entscheidungen über die Grenze der beiden Bestände hinweg. Das ist eine mögliche Erklärung. Der Nachweis erfordert die privaten Dateien.
+Der AWS-Bericht zum Stand `68e32a2` bestätigt beide Datei-Hashes, meldet jedoch widersprüchliche Entscheidungen für identische Eingaben. Die bisherigen Werte von null im V8-Audit und in `quality_defects_new` beziehen sich auf getrennte Prüfungen. In `v81/build.py` werden die Ergänzungen vor dem Zusammenführen einzeln geprüft. Die nachfolgende Strukturprüfung erfasst keine widersprüchlichen Entscheidungen über die Grenze der beiden Bestände hinweg. Der anschließende AWS-Abgleich bestätigt den Konflikt zwischen den beiden Beständen.
 
 Auf dem Archivhost genügt nach dem geprüften Update für die kurze Anzeige:
 
@@ -122,3 +122,17 @@ Der gleiche Aufruf ohne `--summary` erzeugt das vollständige JSON auf stdout. B
 - `by_split` prüft Training und Validierung getrennt. `cross_split` betrachtet nur Prompts, die in beiden vorkommen. `overall` zählt jede Gruppe einmal. Die drei Teilberichte dürfen nicht addiert werden.
 - `conflict_rows` umfasst alle Zeilen in widersprüchlichen Gruppen, auch wiederholte Mehrheitslabels. `affected_families` zählt verschiedene Familien. `single_family_conflicts` zählt Gruppen mit genau einer Familie.
 - `mixed` bedeutet, dass eine Gruppe sowohl alte als auch neue Familien enthält. Ein Widerspruch lässt allein keinen Schluss darüber zu, welches Label fachlich korrekt ist. Ohne unabhängige Prüfung keine Änderung eingefrorener Daten und keine Freigabe.
+
+### Archivbefund vom 13. Dezember 2026
+
+Quelle ist die vom Owner bereitgestellte Terminalausgabe der Archivprüfung v2 aus Commit `f96f229a1fe67f10f518c96a53d41d5649b1b201` mit dem Checkout `68e32a2`. Die folgenden Werte sind auf dem Archivhost ermittelte Aggregate. Der lokale Regressionstest bildet ihre Struktur mit synthetischen Beispielen nach. Er rekonstruiert keine privaten Inhalte.
+
+| Bereich | Widersprüchliche Prompts | Betroffene Zeilen | Verschiedene Familien |
+|---|---:|---:|---:|
+| Training | 3 | 6 | 4 |
+| Validierung | 0 | 0 | 0 |
+| Zwischen den Splits | 0 | 0 | 0 |
+
+Alle drei Gruppen umfassen genau zwei Zeilen aus unterschiedlichen Familien, je eine aus V8 und eine aus den Ergänzungen. Zweimal stehen sich `finding` und `no_finding` gegenüber, einmal `finding` und `abstain`. Auch die historische Gruppierung nach Nutzernachricht zählt drei Konflikte im gemeinsamen Trainingsbestand. Die sechs Zeilen entsprechen rund 0,146 % der 4.104 Detektionszeilen. Dieser Anteil beziffert weder die Fehlerquote aller Labels noch einen Effekt auf die Modellgüte. Null Konflikte zwischen Splits schließen gleich beschriftete Wiederholungen nicht aus.
+
+**Entscheidung:** Die Sperre bleibt bestehen. Ein unabhängiger Abgleich der zugrunde liegenden Annotationen ist erforderlich. Aus den Summen lässt sich keine richtige Seite ableiten. Kein Datensatz wurde entfernt, umetikettiert oder neu aufgebaut. Der historische Archivabgleich (700 Zeilen je Arm und 644 Patch-Ergebnisse), die Metadaten und das historische Smoke-Budget bestanden laut AWS-Ausgaben. Der private Reparaturexport sowie die beiden Kalibrierungsdateien fehlen an den dokumentierten Pfaden. Die historischen Patch-Aggregate belegen keine funktionale oder sicherheitsbezogene Reparatur.

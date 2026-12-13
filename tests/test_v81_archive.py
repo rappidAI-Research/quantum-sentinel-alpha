@@ -167,3 +167,22 @@ def test_verified_export_conflicts_block_without_hiding_other_checks(tmp_path, m
     with (root / "train.jsonl").open("ab") as stream:
         stream.write(b" ")
     assert "diagnostics" not in archive.audit()["blocked"][0]
+
+
+def test_separate_clean_pools_can_conflict_when_combined():
+    """Synthetic reconstruction of the aggregate AWS observation, no private examples."""
+    old, additions = [], []
+    for i, decision in enumerate(("no_finding", "no_finding", "abstain")):
+        old.append(_row("base", "finding", f"example {i}"))
+        additions.append(_row(f"extra{i}", decision, f"example {i}"))
+    new_ids = {row["family_id"] for row in additions}
+    validation = [_row("validation", "finding", "separate", "validation")]
+    for pool in (old, additions):
+        assert archive.label_audit({"train": pool, "validation": validation}, new_ids)["overall"]["conflict_groups"] == 0
+    result = archive.label_audit({"train": old + additions, "validation": validation}, new_ids)
+    counts = result["by_split"]["train"]
+    assert (counts["conflict_groups"], counts["conflict_rows"], counts["affected_families"]) == (3, 6, 4)
+    assert counts["single_family_conflicts"] == 0 and counts["user_content_conflict_groups"] == 3
+    assert counts["by_origin"] == {"mixed": 3}
+    assert counts["by_label_set"] == {"abstain+finding": 1, "finding+no_finding": 2}
+    assert result["by_split"]["validation"]["conflict_groups"] == result["cross_split"]["conflict_groups"] == 0
