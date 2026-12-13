@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import shutil
 import subprocess
 from pathlib import Path
@@ -48,6 +49,8 @@ def check_git(root: Path = PROJECT_ROOT) -> dict[str, Any]:
         return _result("fail", f"git unavailable: {exc}")
     if head.returncode != 0:
         return _result("fail", "not a git checkout")
+    if dirty.returncode != 0:
+        return _result("fail", "cannot verify tracked files")
     changed = [l for l in dirty.stdout.splitlines() if l.strip()]
     if changed:
         return _result("fail", {"head": head.stdout.strip(), "modified_tracked_files": changed[:20]})
@@ -144,24 +147,76 @@ def check_resume(arm: str) -> dict[str, Any]:
     if not run.is_file():
         others = [p.name for p in out.iterdir() if p.name != "training.lock"]
         return _result("fail" if others else "ok", {"state": "unexpected files" if others else "fresh", "files": others[:10]})
-    doc = json.loads(run.read_text())
-    if doc.get("status") == "completed":
-        return _result("warn", {"state": "completed: training would be refused, evaluate instead"}, critical=False)
-    if (doc.get("config") or {}).get("sha256") != cfg.sha256:
-        return _result("fail", {"state": "run directory belongs to another configuration"})
-    return _result("ok", {"state": "resumable", "step": (doc.get("state") or {}).get("step")})
+    from sentinel.train import trainer
+
+    try:
+        doc = json.loads(run.read_text())
+        if doc["config"]["sha256"] != cfg.sha256:
+            return _result("fail", {"state": "run directory belongs to another configuration"})
+        if doc["status"] == "completed":
+            return _result("warn", {"state": "completed: training would be refused, evaluate instead"}, critical=False)
+        # Report only what can be established without deserializing any optimizer or loading a model.
+        checkpoints = trainer._checkpoints(out)
+        if not checkpoints:
+            return _result("fail", {"state": "no complete checkpoint"})
+        latest = checkpoints[-1]
+        required = ("trainer_state.pt", "adapter/adapter_model.safetensors", "adapter/adapter_config.json",
+                    "adapter/training_run.json", "state.json", "provenance.json")
+        if (latest.is_symlink() or latest.parent.is_symlink() or any(p.is_symlink() for p in latest.rglob("*"))
+                or any(not (latest / key).is_file() or not (latest / key).stat().st_size for key in required)):
+            return _result("fail", {"state": "missing, empty or linked checkpoint files"})
+        trainer.verify_checkpoint_files(latest)
+        step = json.loads((latest / "state.json").read_bytes())["step"]
+        plan = json.loads((PLANS / f"{arm}.json").read_bytes())
+        if (type(step) is not int or not 0 < step <= plan["binding"]["total_steps"]
+                or latest.name != f"step-{step:06d}" or plan["binding"]["config_sha256"] != cfg.sha256):
+            return _result("fail", {"state": "checkpoint step or plan mismatch"})
+        trainer.check_resume_provenance(latest, {
+            "config_sha256": cfg.sha256, "base_model": cfg.model_id, "base_revision": cfg.revision,
+            "data_sha256": doc["data"]["sha256"], "record_ids_sha256": doc["data"]["record_ids_sha256"],
+            "garden_v8": plan["binding"], "readiness_sha256": plan["readiness_sha256"],
+            "encoding_digests": plan["encoding_digests"],
+        })
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        return _result("fail", {"state": "invalid checkpoint or run metadata", "error": type(exc).__name__})
+    return _result("ok", {"state": "checkpoint files verified", "step": step})
 
 
 def check_budget(arm: str) -> dict[str, Any]:
+    """Inspect the actual attempts schema without acquiring a lock or recovering a reservation."""
     from sentinel.train import garden_v8
 
     path = garden_v8.LEDGERS / arm / "budget.json"
-    if not path.is_file():
+    if not path.exists():
         return _result("ok", {"ledger": "new", "ceiling_hours": garden_v8.CEILING_HOURS}, critical=False)
-    doc = json.loads(path.read_text())
-    if doc.get("active"):
-        return _result("fail", {"ledger": "an attempt is active (another supervisor runs or crashed)"})
-    return _result("ok", {k: doc.get(k) for k in ("spent_seconds", "limit_seconds", "spent_usd") if k in doc}, critical=False)
+    ceiling = garden_v8.CEILING_HOURS * 3600
+
+    def positive(value):
+        return type(value) in (float, int) and math.isfinite(value) and value > 0
+
+    try:
+        doc = json.loads(path.read_bytes())
+        if doc["active"] is not None:
+            return _result("fail", {"ledger": "unsettled reservation"})
+        if (type(doc["version"]) is not int or doc["version"] != 1 or not positive(doc["hourly_usd"])
+                or not isinstance(doc["attempts"], list)):
+            return _result("fail", {"ledger": "invalid header"})
+        spent = 0.0
+        for row in doc["attempts"]:
+            seconds, limit = row["seconds"], row["limit_seconds"]
+            if (not positive(seconds) or not positive(limit) or seconds > limit or spent + limit > ceiling + 1e-6
+                    or row["stage"] != "training" or row["name"] != f"{garden_v8.VERSION}:{arm}" or not row["outcome"]):
+                return _result("fail", {"ledger": "invalid attempt"})
+            spent += seconds
+        usd = spent * doc["hourly_usd"] / 3600
+        if not math.isfinite(usd):
+            return _result("fail", {"ledger": "non-finite estimated cost"})
+    except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
+        return _result("fail", {"ledger": "unreadable", "error": type(exc).__name__})
+    exhausted = ceiling - spent < 1
+    return _result("fail" if exhausted else "ok",
+                   {"spent_seconds": spent, "spent_usd": usd, "ceiling_hours": garden_v8.CEILING_HOURS,
+                    "ledger": "ceiling exhausted" if exhausted else "settled"}, critical=exhausted)
 
 
 def check_disk(mode: str, root: Path = PROJECT_ROOT) -> dict[str, Any]:

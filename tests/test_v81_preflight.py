@@ -52,7 +52,7 @@ def test_resume_check_refuses_a_foreign_run_directory(tmp_path, monkeypatch):
     assert pf.check_resume(arm)["status"] == "fail"
     (tmp_path / "run" / "run.json").write_text(json.dumps({"status": "running", "config": {"sha256": cfg.sha256},
                                                            "state": {"step": 300}}))
-    assert pf.check_resume(arm)["detail"] == {"state": "resumable", "step": 300}
+    assert pf.check_resume(arm)["status"] == "fail"  # run.json alone cannot establish recoverability
     (tmp_path / "run" / "run.json").write_text(json.dumps({"status": "completed", "config": {"sha256": cfg.sha256}}))
     assert pf.check_resume(arm)["status"] == "warn"
 
@@ -150,3 +150,79 @@ def test_d1_training_requires_the_frozen_plan(tmp_path, monkeypatch):
     assert pf.check_study_plan("d1_qwen_v81_control_s1234")["status"] == "fail"
     (tmp_path / "build.json").write_text('{"changed": 1}')
     assert "cohort build" in pf.check_study_plan("d1_qwen_v81_control_s1234")["detail"]
+
+
+def test_failed_git_status_is_not_a_clean_checkout(monkeypatch):
+    def run(cmd, **kwargs):
+        return SimpleNamespace(returncode=int("status" in cmd), stdout="")
+    monkeypatch.setattr(pf.subprocess, "run", run)
+    assert pf.check_git()["status"] == "fail"
+
+
+def test_budget_uses_attempts_not_untrusted_summary(tmp_path, monkeypatch):
+    monkeypatch.setattr(garden_v8, "LEDGERS", tmp_path)
+    path = tmp_path / "example/budget.json"
+    path.parent.mkdir()
+    ceiling = garden_v8.CEILING_HOURS * 3600
+    row = dict(name=f"{garden_v8.VERSION}:example", stage="training", seconds=1800,
+               limit_seconds=ceiling, outcome="exit 0")
+    doc = dict(version=1, active=None, hourly_usd=2, attempts=[row], spent_seconds=0)
+    path.write_text(json.dumps(doc))
+    detail = pf.check_budget("example")["detail"]
+    assert (detail["spent_seconds"], detail["spent_usd"]) == (1800, 1)
+    for attempts in ([row, row], [dict(row, name="other")], [dict(row, seconds=True)],
+                     [dict(row, seconds=-8)], [dict(row, seconds=ceiling)],
+                     [dict(row, seconds=float("nan"))], [dict(row, limit_seconds=1)]):
+        text = json.dumps(dict(doc, attempts=attempts))
+        path.write_text(text)
+        result = pf.check_budget("example")
+        assert result["status"] == "fail" and result["critical"]
+        assert path.read_text() == text
+
+
+def test_preflight_validates_checkpoint_without_deserializing(tmp_path, monkeypatch):
+    from dataclasses import replace
+    from sentinel.train import config, trainer
+
+    arm = "d2_ornith_v81_control_s1234"
+    cfg = replace(config.load_train_config(config.GARDEN_V81_CONFIGS[arm]), output_dir=tmp_path)
+    monkeypatch.setattr(config, "load_train_config", lambda _: cfg)
+    plan = json.loads((pf.PLANS / f"{arm}.json").read_bytes())
+    data = {"sha256": "a" * 64, "record_ids_sha256": "b" * 64}
+    (tmp_path / "run.json").write_text(json.dumps(dict(status="interrupted", config={"sha256": cfg.sha256},
+                                                       state={"step": 73}, data=data)))
+    cp = tmp_path / "checkpoints/step-000050"
+    (cp / "adapter").mkdir(parents=True)
+    (cp / "state.json").write_text('{"step":50}')
+    provenance = dict(config_sha256=cfg.sha256, base_model=cfg.model_id, base_revision=cfg.revision,
+                      data_sha256=data["sha256"], record_ids_sha256=data["record_ids_sha256"],
+                      garden_v8=plan["binding"], readiness_sha256=plan["readiness_sha256"],
+                      encoding_digests=plan["encoding_digests"])
+    (cp / "provenance.json").write_text(json.dumps(provenance))
+    for file in ("trainer_state.pt", "adapter/adapter_config.json", "adapter/training_run.json",
+                 "adapter/adapter_model.safetensors"):
+        (cp / file).write_bytes(b"synthetic")
+    (cp / trainer.CHECKSUMS).write_text(json.dumps(trainer._file_digests(cp)))
+    assert pf.check_resume(arm)["detail"] == {"state": "checkpoint files verified", "step": 50}
+    (cp / "trainer_state.pt").write_bytes(b"changed")
+    assert pf.check_resume(arm)["status"] == "fail"
+    (cp / "provenance.json").write_text(json.dumps(dict(provenance, base_revision="other")))
+    (cp / trainer.CHECKSUMS).write_text(json.dumps(trainer._file_digests(cp)))
+    assert pf.check_resume(arm)["status"] == "fail"
+
+
+def test_all_committed_plan_receipts_match_config_and_manifest():
+    import hashlib
+    from sentinel.eval.checkpoint import canonical_sha256
+    from sentinel.train.config import GARDEN_V81_CONFIGS, load_train_config
+
+    for arm, path in GARDEN_V81_CONFIGS.items():
+        plan = json.loads((pf.PLANS / f"{arm}.json").read_bytes())
+        cfg = load_train_config(path)
+        binding = plan["binding"]
+        assert binding["arm"] == arm and binding["config_sha256"] == cfg.sha256
+        manifest = pf.PROJECT_ROOT / "data/garden" / binding["export"] / "export_manifest.json"
+        assert hashlib.sha256(manifest.read_bytes()).hexdigest() == binding["export_manifest_sha256"]
+        identity = garden_v8.check_v81_config(cfg)
+        assert plan["readiness_sha256"] == canonical_sha256({
+            "identity": identity, "binding": binding, "encoding_digests": plan["encoding_digests"]})

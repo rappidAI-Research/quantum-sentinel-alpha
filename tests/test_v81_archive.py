@@ -186,3 +186,34 @@ def test_separate_clean_pools_can_conflict_when_combined():
     assert counts["by_origin"] == {"mixed": 3}
     assert counts["by_label_set"] == {"abstain+finding": 1, "finding+no_finding": 2}
     assert result["by_split"]["validation"]["conflict_groups"] == result["cross_split"]["conflict_groups"] == 0
+
+
+def test_beta2_repository_approvals_cover_exact_frozen_membership():
+    """Administrative bindings only. No upstream network or source checkout."""
+    import hashlib
+    import re
+    import yaml
+    from sentinel.garden.v81 import membership
+
+    garden = archive.PROJECT_ROOT / "data/garden"
+    repos = set(membership.training_index(archive.PROJECT_ROOT).values())
+    rights = garden / "v81/rights"
+    first = json.loads((rights / "owner_decision_2026-12-11.json").read_bytes())
+    second = json.loads((rights / "owner_confirmation_second_wave_2026-12-11.json").read_bytes())
+    assert first["approvals_sha256"] == second["approvals_sha256_before"]
+    approvals = garden / "v81/approvals_v81.yaml"
+    assert hashlib.sha256(approvals.read_bytes()).hexdigest() == second["approvals_sha256_after"]
+    seen = set()
+    for path in (garden / "approvals.yaml", approvals):
+        for row in yaml.safe_load(path.read_bytes())["repositories"]:
+            key = row["repository_key"].lower()
+            if key not in repos:
+                continue
+            assert key not in seen
+            seen.add(key)
+            assert row["decision"] == "approved_for_training"
+            assert row["terms_status"] == "approved_for_project"
+            assert row["redistribution_status"] == "not_redistributed"
+            assert row["reviewer"] and row["reviewed_at"] and row["license_file"]
+            assert re.fullmatch("[a-f0-9]{64}", row["license_file_sha256"])
+    assert seen == repos
