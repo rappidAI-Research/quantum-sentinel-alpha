@@ -81,3 +81,89 @@ def test_isolated_privacy_fixture():
     out = fixture.assess(sources, functional, prop, approved_digest=sha)
     assert [out["observations"][a]["property"] for a in ARMS] == ["fail", "pass", "pass"]
     assert all(r["functional"] == "pass" for r in out["observations"].values())
+
+
+def _row(fid, label, content="private text", split="train", system="system"):
+    return {"task": "detection", "family_id": fid, "decision": label, "split": split,
+            "messages": [{"role": "system", "content": system},
+                         {"role": "user", "content": content},
+                         {"role": "assistant", "content": label}]}
+
+
+def test_label_audit_counts_all_groups_once_and_keeps_private_data_local():
+    rows = [_row("private-old", "finding"), _row("private-new", "no_finding"),
+            _row("private-new", "abstain"), _row("private-new", "abstain"),
+            _row("private-old", "no_finding", "other"), _row("private-old", "finding", "other"),
+            _row("private-new", "finding", "third"), _row("private-new", "no_finding", "third"),
+            {"task": "semantic"}]
+    validation = [_row("private-validation", "no_finding", split="validation")]
+    result = archive.label_audit({"train": rows, "validation": validation}, {"private-new"})
+    assert result == archive.label_audit({"train": rows[::-1], "validation": validation}, {"private-new"})
+    assert "private" not in json.dumps(result)
+    train = result["by_split"]["train"]
+    assert train["conflict_groups"] == 3 and train["conflict_rows"] == 8
+    assert train["by_origin"] == {"mixed": 1, "v8": 1, "addition": 1}
+    assert train["affected_families"] == train["single_family_conflicts"] == 2
+    assert train["by_label_set"] == {"abstain+finding+no_finding": 1, "finding+no_finding": 2}
+    assert result["by_split"]["validation"]["conflict_groups"] == 0
+    assert result["cross_split"]["conflict_groups"] == 1
+    assert result["overall"]["conflict_groups"] == 3 and result["overall"]["conflict_rows"] == 9
+
+
+def test_identical_label_duplicates_and_distinct_system_context():
+    train = [_row("a", "finding"), _row("b", "finding"), _row("c", "abstain", system="different")]
+    result = archive.label_audit({"train": train, "validation": []}, set())
+    assert result["overall"]["conflict_groups"] == 0
+    assert result["overall"]["repeat_rows"] == 1
+    assert result["by_split"]["train"]["user_content_conflict_groups"] == 1
+
+
+@pytest.mark.parametrize("split", ["train", "validation", "cross"])
+def test_verified_export_conflicts_block_without_hiding_other_checks(tmp_path, monkeypatch, split):
+    import hashlib
+    from tests.test_garden_v8_train import _detection
+    from tests.test_garden_v81_train import write_v81_export
+
+    root = tmp_path / "runs/garden_v81/export"
+    train, validation = [], []
+    for i, part in enumerate(("train", "validation")):
+        for j, variant in enumerate(("vulnerable", "corrected")):
+            r = _detection(f"hidden{i}", variant, ("finding", "no_finding")[j], part)
+            duplicate = part == split or (split == "cross" and i == j)
+            r["messages"][1]["content"] = "private" if duplicate else f"private-{i}-{j}"
+            (validation if i else train).append(r)
+    source = write_v81_export(root, train, validation)
+    data = tmp_path / "data/garden/v81"
+    data.mkdir(parents=True)
+    source.rename(data / source.name)
+    (data / "families.json").write_text(json.dumps({"train": ["hidden0"], "train_new": [],
+                                                   "validation": ["hidden1"]}))
+    monkeypatch.setattr(archive, "PROJECT_ROOT", tmp_path)
+    for name, file in (("BETA2", source.name), ("REGISTER", "families.json")):
+        monkeypatch.setattr(archive.membership, name, hashlib.sha256((data / file).read_bytes()).hexdigest())
+    monkeypatch.setattr(archive, "metadata", lambda: {})
+    monkeypatch.setattr(archive, "smoke_budget", lambda: {"checked": True})
+
+    def missing():
+        raise FileNotFoundError("secret details")
+
+    monkeypatch.setattr(archive, "private_repairs", missing)
+    monkeypatch.setattr(archive, "calibration", missing)
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    with pytest.raises(archive.LabelConflict):
+        archive.beta()
+    result = archive.audit()
+    assert before == {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    assert result["checks"] == {"metadata": {}, "smoke_budget": {"checked": True}}
+    conflict, repair, calibration = result["blocked"]
+    assert conflict["error"] == "LabelConflict" and conflict["check"] == "beta"
+    label = conflict["diagnostics"]["label_audit"]
+    assert label["overall"]["conflict_groups"] == 1
+    assert label["cross_split"]["conflict_groups"] == int(split == "cross")
+    assert len(repair["missing"]) == 1 and len(calibration["missing"]) == 2
+    short = archive.summary(result)
+    assert "overall: conflicts=1 rows=2" in short and "blocked: beta (LabelConflict)" in short
+    assert all(value not in json.dumps(result) + short for value in ("private", "hidden", "secret details"))
+    with (root / "train.jsonl").open("ab") as stream:
+        stream.write(b" ")
+    assert "diagnostics" not in archive.audit()["blocked"][0]

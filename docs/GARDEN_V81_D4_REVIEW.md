@@ -103,3 +103,22 @@ Die Armnamen stehen in `sentinel.eval.q.STAGES`. Bedingungen sind A_isolated und
 `v81_fixture.assess` prüft ausschließlich freigegebene, eigenständige Python-Fixtures mit zwei getrennten booleschen Prüfungen. Der vorab zu prüfende Digest bindet die vollständigen Quellen, beide Prüfungen und die Sandbox-Richtlinie. Die Ausführung verwendet den bestehenden ContainerExecutor ohne lokalen Ersatz. Eine negative Aussage erfordert einen vollständig abgeschlossenen Gegencheck. Ein Timeout, Importfehler oder mehrdeutiges Ergebnis bricht die Prüfung ab. Die CI-Fixture prüft, ob die öffentliche Ansicht eines synthetischen Datensatzes ein privates Feld ausblendet und den öffentlichen Namen bewahrt. Sie zählt nicht zu den 92 historischen Fällen. Für reale Projekte fehlen zugeschnittene, freigegebene Testumgebungen und Nachweise. Die Funktion erstellt keine eigenständig gültige Screening-Freigabe.
 
 Die 594 Reparaturdatensätze sind zugelassene Kandidaten. Aus der Anzahl folgt kein Mischungsverhältnis. Die tatsächliche Größe der privaten Dateien meldet der Inventarbericht in Bytes. Für D4 fehlen gemessener Durchsatz, Speichermaximum, Checkpointgrößen und tatsächlicher Speicherbedarf. Die historische Kostenschätzung darf dafür nicht als bestätigtes Budget verwendet werden.
+
+## Diagnose widersprüchlicher Labels im eingefrorenen Export
+
+Der AWS-Bericht zum Stand `68e32a2` bestätigt beide Datei-Hashes, meldet jedoch widersprüchliche Entscheidungen für identische Eingaben. Die bisherigen Werte von null im V8-Audit und in `quality_defects_new` beziehen sich auf getrennte Prüfungen. In `v81/build.py` werden die Ergänzungen vor dem Zusammenführen einzeln geprüft. Die nachfolgende Strukturprüfung erfasst keine widersprüchlichen Entscheidungen über die Grenze der beiden Bestände hinweg. Das ist eine mögliche Erklärung. Der Nachweis erfordert die privaten Dateien.
+
+Auf dem Archivhost genügt nach dem geprüften Update für die kurze Anzeige:
+
+```bash
+CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+  .venv/bin/python -B -m sentinel.eval.v81_archive --summary
+```
+
+Der gleiche Aufruf ohne `--summary` erzeugt das vollständige JSON auf stdout. Bei einem Konflikt steht der Befund unter `blocked[].diagnostics.label_audit`. Die Prüfung endet bei jeder Sperre mit Status 1. Sie schreibt weder Datensätze noch Ausnahmelisten. Keine neue Modellbewertung erforderlich.
+
+- Die primäre Gruppierung vergleicht alle Nachrichten vor der Antwort exakt nach kanonischer JSON-Serialisierung. Gleiche Entscheidungen bei wiederholtem Prompt zählen als Wiederholungen. Andere Begründungen bei gleicher Entscheidung gelten hier nicht als Labelkonflikt.
+- Der zusätzliche Zähler `user_content_conflict_groups` verwendet dieselbe zweite Nachricht wie die historische Qualitätsprüfung. Er dient nur dem Vergleich. Unterschiedliche Systemnachrichten können hier zusammenfallen.
+- `by_split` prüft Training und Validierung getrennt. `cross_split` betrachtet nur Prompts, die in beiden vorkommen. `overall` zählt jede Gruppe einmal. Die drei Teilberichte dürfen nicht addiert werden.
+- `conflict_rows` umfasst alle Zeilen in widersprüchlichen Gruppen, auch wiederholte Mehrheitslabels. `affected_families` zählt verschiedene Familien. `single_family_conflicts` zählt Gruppen mit genau einer Familie.
+- `mixed` bedeutet, dass eine Gruppe sowohl alte als auch neue Familien enthält. Ein Widerspruch lässt allein keinen Schluss darüber zu, welches Label fachlich korrekt ist. Ohne unabhängige Prüfung keine Änderung eingefrorener Daten und keine Freigabe.

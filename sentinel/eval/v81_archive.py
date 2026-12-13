@@ -1,9 +1,10 @@
 """Read-only, aggregate-only inventory of frozen D4 inputs. Never acquire or materialize data."""
+import argparse
 import hashlib
 import json
 import math
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 
 from sentinel.eval.checkpoint import canonical_sha256
 from sentinel.eval.io import PROJECT_ROOT
@@ -46,6 +47,61 @@ def private_repairs():
     return verify_patches(repair.PRIVATE / "patches.jsonl", index["patch_example_sha256"])
 
 
+class LabelConflict(ValueError):
+    """Keep beta() fail-closed while allowing a code-free summary in the audit."""
+
+    def __init__(self, summary):
+        super().__init__("conflicting labels for identical prompts")
+        self.summary = summary
+
+
+def _summarize(groups, additions):
+    """Count complete groups once. No example, family, source or prompt hashes leave the host."""
+    affected = set()
+    combinations, origins = Counter(), Counter()
+    same_family = records = duplicates = 0
+    for group in groups:
+        duplicates += len(group) - 1
+        decisions = {r["decision"] for r in group}
+        if len(decisions) < 2:
+            continue
+        records += len(group)
+        families = {r["family_id"] for r in group}
+        affected.update(families)
+        same_family += len(families) == 1
+        provenance = {"addition" if f in additions else "v8" for f in families}
+        origins["mixed" if len(provenance) > 1 else next(iter(provenance))] += 1
+        combinations["+".join(sorted(decisions))] += 1
+    return {"unique_prompts": len(groups), "repeat_rows": duplicates,
+            "conflict_groups": sum(combinations.values()), "conflict_rows": records,
+            "affected_families": len(affected), "single_family_conflicts": same_family,
+            "by_label_set": dict(combinations), "by_origin": dict(origins)}
+
+
+def label_audit(parts, additions):
+    """Compare exact pre-answer messages with the historical user-content-only check."""
+    from sentinel.garden.v8.quality import visible_sha
+
+    by_split = {}
+    combined = defaultdict(list)
+    for split in ("train", "validation"):
+        groups = defaultdict(list)
+        legacy = defaultdict(list)
+        for row in parts[split]:
+            if row["task"] != "detection":
+                continue
+            key = canonical_sha256(row["messages"][:-1])
+            groups[key].append(row)
+            combined[key].append(row)
+            legacy[visible_sha(row)].append(row)
+        counts = _summarize(groups.values(), additions)
+        counts["user_content_conflict_groups"] = _summarize(legacy.values(), additions)["conflict_groups"]
+        by_split[split] = counts
+    shared = [g for g in combined.values() if len({r["split"] for r in g}) > 1]
+    return {"by_split": by_split, "cross_split": _summarize(shared, additions),
+            "overall": _summarize(combined.values(), additions)}
+
+
 def beta():
     from sentinel.train.garden_v8 import load_export
     root = PROJECT_ROOT / "runs/garden_v81/export"
@@ -57,17 +113,16 @@ def beta():
     for split, rows in parts.items():
         if {r["family_id"] for r in rows} != set(register[split]):
             raise ValueError("family assignment mismatch")
-        decisions, prompts = Counter(), {}
-        for r in rows:
-            if r["task"] == "detection":
-                key = canonical_sha256(r["messages"][:-1])
-                if prompts.setdefault(key, r["decision"]) != r["decision"]:
-                    raise ValueError("conflicting labels for identical prompts")
-                decisions[r["decision"]] += 1
+        decisions = Counter(r["decision"] for r in rows if r["task"] == "detection")
         name = f"{split}.jsonl"
         report[split] = {**frozen["files"][name], "bytes": (root / name).stat().st_size,
-                         "tasks": dict(Counter(r["task"] for r in rows)), "decisions": dict(decisions),
-                         "repeated_detection_prompts": sum(decisions.values()) - len(prompts)}
+                         "tasks": dict(Counter(r["task"] for r in rows)), "decisions": dict(decisions)}
+    labels = label_audit(parts, set(register["train_new"]))
+    for split, counts in labels["by_split"].items():
+        report[split]["repeated_detection_prompts"] = counts["repeat_rows"]
+    report["label_audit"] = labels
+    if labels["overall"]["conflict_groups"]:
+        raise LabelConflict(report)
     return report
 
 
@@ -106,18 +161,56 @@ def smoke_budget():
 
 
 def audit():
-    report = {"version": "v81-archive-audit-1", "checks": {}, "blocked": []}
+    report = {"version": "v81-archive-audit-2", "checks": {}, "blocked": []}
     for name, check in (("metadata", metadata), ("beta", beta), ("repairs", private_repairs),
                         ("calibration", calibration), ("smoke_budget", smoke_budget)):
         try:
             report["checks"][name] = check()
+        except LabelConflict as exc:
+            report["blocked"].append({"check": name, "error": "LabelConflict", "diagnostics": exc.summary})
         except (Exception, SystemExit) as exc:
             # No exception messages in the export: private data may appear in parse errors.
-            report["blocked"].append({"check": name, "error": type(exc).__name__})
+            issue = {"check": name, "error": type(exc).__name__}
+            if isinstance(exc, FileNotFoundError):
+                # Enumerate only fixed, expected paths. Never walk the private runs tree.
+                expected = {
+                    "beta": ("export/train.jsonl", "export/validation.jsonl"),
+                    "repairs": ("repair_v1/patches.jsonl",),
+                    "calibration": ("cohorts/calibration/labels.jsonl", "cohorts/calibration/inputs/B_context.jsonl"),
+                    "smoke_budget": ("smoke/ledgers/combined/budget.json",),
+                }
+                root = PROJECT_ROOT / "runs/garden_v81"
+                issue["missing"] = [f"runs/garden_v81/{p}" for p in expected.get(name, ()) if not (root / p).is_file()]
+            report["blocked"].append(issue)
     return report
 
 
+def summary(result):
+    """One terminal-sized report, including the reasons for a nonzero exit."""
+    lines = [result["version"], "passed: " + ", ".join(sorted(result["checks"]))]
+    for issue in result["blocked"]:
+        lines.append(f'blocked: {issue["check"]} ({issue["error"]})')
+        lines.extend("  missing: " + path for path in issue.get("missing", ()))
+    beta_result = result["checks"].get("beta") or next(
+        (i["diagnostics"] for i in result["blocked"] if i["error"] == "LabelConflict"), None)
+    if beta_result:
+        labels = beta_result["label_audit"]
+        for name, counts in [*labels["by_split"].items(), ("cross_split", labels["cross_split"]),
+                             ("overall", labels["overall"])]:
+            lines.append(f'{name}: conflicts={counts["conflict_groups"]} rows={counts["conflict_rows"]} '
+                         f'families={counts["affected_families"]} single_family={counts["single_family_conflicts"]}')
+            if "user_content_conflict_groups" in counts:
+                lines.append(f'  user-content conflicts={counts["user_content_conflict_groups"]}')
+            if counts["conflict_groups"]:
+                lines.append("  origins: " + json.dumps(counts["by_origin"], sort_keys=True))
+                lines.append("  labels: " + json.dumps(counts["by_label_set"], sort_keys=True))
+    return "\n".join(lines)
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--summary", action="store_true", help="print a short aggregate report instead of JSON")
+    args = parser.parse_args()
     result = audit()
-    print(json.dumps(result, indent=2, sort_keys=True))
+    print(summary(result) if args.summary else json.dumps(result, indent=2, sort_keys=True))
     sys.exit(1 if result["blocked"] else 0)
