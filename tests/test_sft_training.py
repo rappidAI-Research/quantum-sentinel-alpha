@@ -144,7 +144,7 @@ def test_the_budget_stops_cleanly_and_blocks_further_attempts(tmp_path):
     with pytest.raises(BudgetError, match="spent"):
         train(config, resume=True, model_loader=f.tiny_loader, log=_quiet)
     assert (config.output_dir / "run.json").read_bytes() == before  # a refused attempt changes nothing
-    extend(config.output_dir / "budget", 0.5, "owner: complete the schedule")
+    extend(config.output_dir / "budget", "owner: complete the schedule", add_hours=0.5)
     resumed = train(config, resume=True, model_loader=f.tiny_loader, log=_quiet)
     assert resumed["status"] == "completed" and resumed["state"]["step"] == 18
 

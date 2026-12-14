@@ -20,6 +20,10 @@ SCHEMA_VERSION = "sft-1"
 QUANTIZATION_MODES = ("nf4", "none")
 COMPUTE_DTYPES = ("bfloat16", "float16", "float32")
 REPLY_SOURCES = ("messages",)  # or the name of a record field holding the assistant reply
+# Task contracts the pipeline knows (sentinel.sft.dataset): `detection` replies start with the label
+# (`{"decision": "...`); `semantic` replies are the Garden v8 analysis object whose `decision` must equal the
+# label of its detection twin (the record id without the `:semantic` suffix).
+TASKS = ("detection", "semantic")
 
 
 class SFTConfigError(ValueError):
@@ -64,8 +68,10 @@ class DataSettings:
     train_file: str
     validation_file: str
     max_seq_len: int
-    task: str | None = None       # keep only records whose "task" equals this (None: keep all)
-    reply: str = "messages"       # "messages" or a record field that replaces the assistant reply
+    # keep only records of this task, or of these tasks (multi-task); None keeps every record as `detection`
+    task: str | tuple[str, ...] | None = None
+    # "messages" or a record field that replaces the assistant reply; for several tasks, one entry per task
+    reply: str | dict[str, str] = "messages"
     label_field: str = "decision"
     group_field: str = "family_id"
     exclusions: str | None = None          # exclusion file (one-based physical lines of train_file)
@@ -120,6 +126,16 @@ class SFTConfig:
         out = asdict(self)
         out["path"], out["output_dir"] = str(self.path), str(self.output_dir)
         return out
+
+    @property
+    def tasks(self) -> tuple[str, ...]:
+        """The selected tasks; a single-task or task-less configuration trains `detection`."""
+        task = self.data.task
+        return task if isinstance(task, tuple) else ("detection",) if task is None else (task,)
+
+    def reply_source(self, task: str) -> str:
+        reply = self.data.reply
+        return reply[task] if isinstance(reply, dict) else reply
 
     @property
     def labels(self) -> tuple[str, ...]:
@@ -186,6 +202,31 @@ def _model(section: Any, root: Path) -> ModelSettings:
                          end_of_turn=_text(m["end_of_turn"], "model.end_of_turn"))
 
 
+def _task(value: Any) -> str | tuple[str, ...] | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        if value == "semantic":
+            raise SFTConfigError("data.task: semantic records train only together with their detection twins")
+        return _text(value, "data.task")
+    if (not isinstance(value, list) or len(value) < 2 or not all(isinstance(v, str) for v in value)
+            or len(set(value)) != len(value) or not all(v in TASKS for v in value)):
+        raise SFTConfigError(f"data.task: one task, or a list of at least two distinct tasks of {TASKS}")
+    if "detection" not in value:
+        raise SFTConfigError("data.task: a multi-task configuration includes detection")
+    return tuple(sorted(value, key=TASKS.index))  # one canonical order, so the order written cannot matter
+
+
+def _reply(value: Any, task: Any) -> str | dict[str, str]:
+    if isinstance(value, str):
+        if isinstance(task, list):
+            raise SFTConfigError("data.reply: several tasks need one reply source per task (a mapping)")
+        return _text(value, "data.reply")
+    if not isinstance(task, list) or not isinstance(value, dict) or set(value) != set(task):
+        raise SFTConfigError("data.reply: a mapping is only for several tasks and needs exactly one entry per task")
+    return {k: _text(v, f"data.reply.{k}") for k, v in sorted(value.items())}
+
+
 def _data(section: Any) -> DataSettings:
     d = _keys(section, "data", {"manifest", "directory", "train_file", "validation_file", "max_seq_len"},
               {"task", "reply", "label_field", "group_field", "exclusions", "exclusions_sha256"})
@@ -195,8 +236,8 @@ def _data(section: Any) -> DataSettings:
         manifest=_text(d["manifest"], "data.manifest"), directory=_text(d["directory"], "data.directory"),
         train_file=_text(d["train_file"], "data.train_file"), validation_file=_text(d["validation_file"], "data.validation_file"),
         max_seq_len=_number(d["max_seq_len"], "data.max_seq_len", low=16, high=131072, integer=True),
-        task=_text(d["task"], "data.task") if d.get("task") is not None else None,
-        reply=_text(d.get("reply", "messages"), "data.reply"),
+        task=_task(d.get("task")),
+        reply=_reply(d.get("reply", "messages"), d.get("task")),
         label_field=_text(d.get("label_field", "decision"), "data.label_field"),
         group_field=_text(d.get("group_field", "family_id"), "data.group_field"),
         exclusions=_text(d["exclusions"], "data.exclusions") if "exclusions" in d else None,

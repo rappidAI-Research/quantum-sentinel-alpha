@@ -7,8 +7,10 @@
   content: a dataset containing any record of the committed Garden v8 or v8.1 exports (by line hash) trains only
   through the frozen Beta-2 manifest itself, a copy or subset is refused. Garden v8.1 Beta-2 then needs:
   - its training approval `GARDEN_V81_TRAIN_APPROVED=1`;
-  - the owner-approved quarantine v1 as the exclusion file (pinned digest), re-verified by
-    `sentinel.garden.v81.quarantine` against the private export, with the same kept rows;
+  - its exclusion file, pinned per task selection and re-verified against the private export with the same kept
+    rows: the owner-approved quarantine v1 for `detection` (`sentinel.garden.v81.quarantine`); for
+    `[detection, semantic]` the proposed extension to the six semantic siblings
+    (`sentinel.garden.v81.quarantine_multitask`), which the binding sign-off below approves;
   - and `SENTINEL_SFT_DATA_BINDING` set to this run's data binding. That is the explicit sign-off of the
     new data binding that docs/GARDEN_V81_FINAL_QA.md requires before a post-quarantine run; no file in
     the repository grants it.
@@ -40,10 +42,15 @@ class ApprovalRequired(PermissionError):
 
 
 def _governed() -> dict[str, dict[str, Any]]:
-    from sentinel.garden.v81 import membership, quarantine
+    """Per governed manifest: its approval and, per task selection, the exclusion file and its read-only audit."""
+    from sentinel.garden.v81 import membership, quarantine, quarantine_multitask
 
-    return {membership.BETA2: {"name": "Garden v8.1 Beta-2", "approval": "GARDEN_V81_TRAIN_APPROVED",
-                               "exclusions_sha256": quarantine.PIN, "audit": quarantine.audit}}
+    return {membership.BETA2: {"name": "Garden v8.1 Beta-2", "approval": "GARDEN_V81_TRAIN_APPROVED", "variants": {
+        ("detection",): {"exclusions_sha256": quarantine.PIN, "audit": quarantine.audit,
+                         "identities": {"detection": "remaining_detection_sha256"}},
+        ("detection", "semantic"): {"exclusions_sha256": quarantine_multitask.PIN, "audit": quarantine_multitask.audit,
+                                    "identities": {"detection": "remaining_detection_sha256",
+                                                   "semantic": "remaining_semantic_sha256"}}}}}
 
 
 def refuse_protected(config: SFTConfig, root: Path | None = None) -> None:
@@ -85,10 +92,14 @@ def authorize_training(config: SFTConfig, dataset: Dataset, *, real_foundation: 
     if governed is not None:
         if env.get(governed["approval"]) != "1":
             raise ApprovalRequired(f"{governed['name']} needs its training approval ({governed['approval']}=1)")
-        if dataset.exclusions_sha256 != governed["exclusions_sha256"]:
-            raise ApprovalRequired(f"{governed['name']} trains only with its owner-approved exclusion file")
-        audit = governed["audit"]()
-        if config.data.task != "detection" or audit["remaining_detection_sha256"] != dataset.train_identity_sha256:
+        variant = governed["variants"].get(config.tasks if config.data.task is not None else ())
+        if variant is None:
+            raise ApprovalRequired(f"{governed['name']} trains `detection` or `[detection, semantic]`, nothing else")
+        if dataset.exclusions_sha256 != variant["exclusions_sha256"]:
+            raise ApprovalRequired(f"{governed['name']} with tasks {list(config.tasks)} trains only with its exclusion "
+                                   f"file (pinned {variant['exclusions_sha256'][:12]}…)")
+        audit = variant["audit"]()
+        if any(audit[key] != dataset.identity(task) for task, key in variant["identities"].items()):
             raise ApprovalRequired("the kept training rows differ from the audited quarantine result")
         if env.get(BINDING_APPROVAL) != dataset.binding_sha256:
             raise ApprovalRequired(f"the owner has not signed off this data binding ({BINDING_APPROVAL}="
@@ -96,6 +107,16 @@ def authorize_training(config: SFTConfig, dataset: Dataset, *, real_foundation: 
         checked.update(governed_dataset=governed["name"], quarantine=audit)
     checked["data_binding_sha256"] = dataset.binding_sha256
     return checked
+
+
+def required_approvals(config: SFTConfig, dataset: Dataset, *, real_foundation: bool) -> dict[str, str]:
+    """The owner's approvals this training run needs, as environment variable -> required value (for preflight,
+    which reports them as present or missing and never sets them)."""
+    needed = {TRAIN_APPROVAL: "1"} if real_foundation else {}
+    governed = _governed().get(dataset.manifest_sha256)
+    if governed is not None:
+        needed.update({governed["approval"]: "1", BINDING_APPROVAL: dataset.binding_sha256})
+    return needed
 
 
 def authorize_evaluation(*, real_foundation: bool, environ: dict[str, str] | None = None) -> None:

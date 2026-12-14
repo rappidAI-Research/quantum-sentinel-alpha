@@ -14,6 +14,15 @@ training data is exactly what the manifest froze. Nothing is relabelled or rewri
   reported, not changed.
 - The **binding** hash covers the manifest, the exclusion file, the data settings and the ordered hashes
   of every kept record. Checkpoints and reports carry it; a resume with other data is refused.
+
+**Task contracts.** A single-task (or task-less) configuration trains every kept record under the `detection`
+contract, as before: the reply starts with `{"decision": "<label>"`. A multi-task configuration (`data.task` a
+list) adds the `semantic` contract of the Garden v8 analysis records:
+- the reply is one JSON object with exactly `SEMANTIC_KEYS`; its `decision` is the label, and `cwe` is null
+  unless the decision is `finding`;
+- every semantic record has a kept detection twin (its record id without `:semantic`) in the same split and
+  group, with the same label and, for a finding, the same CWE. A semantic record whose twin was excluded is
+  therefore refused, never trained.
 """
 
 from __future__ import annotations
@@ -32,6 +41,9 @@ from sentinel.train.data import DECISION_PREFIX
 
 VERSION = "sft-dataset-1"
 ROLES = ("system", "user", "assistant")
+SEMANTIC_SUFFIX = ":semantic"
+SEMANTIC_KEYS = ("security_property", "inputs", "data_flow", "conditions", "safeguards_observed",
+                 "safeguards_missing", "decision", "cwe", "locations", "uncertainty")
 
 
 class DataIntegrityError(ValueError):
@@ -46,10 +58,12 @@ class Example:
     group: str
     line: int                       # one-based physical line in its file
     record_sha256: str              # the manifest's hash of that line
+    task: str = "detection"         # the contract: "detection" or "semantic"
 
     def as_training_example(self) -> dict[str, Any]:
-        # "detection" makes the encoder locate the decision token after `{"decision": "` (sentinel.train.data)
-        return {"record_id": self.record_id, "task": "detection", "messages": self.messages, "weight": 1.0}
+        # "detection" makes the encoder locate the decision token after `{"decision": "` (sentinel.train.data);
+        # a semantic example is plain next-token supervision of its analysis object
+        return {"record_id": self.record_id, "task": self.task, "messages": self.messages, "weight": 1.0}
 
 
 @dataclass(frozen=True)
@@ -62,6 +76,10 @@ class Dataset:
     binding_sha256: str
     train_identity_sha256: str      # canonical hash of the kept train record hashes in physical order
     report: dict[str, Any]
+    task_identities: dict[str, str] | None = None  # the same hash per task (multi-task; the quarantine audits)
+
+    def identity(self, task: str) -> str:
+        return (self.task_identities or {}).get(task, self.train_identity_sha256)
 
 
 def _resolve(path: str, root: Path) -> Path:
@@ -128,6 +146,9 @@ def _exclusions(config: SFTConfig, root: Path, train_sha256: str) -> tuple[set[i
 
 def _example(config: SFTConfig, number: int, record: dict[str, Any], digest: str, split: str) -> Example:
     d = config.data
+    multi = isinstance(d.task, tuple)
+    task = record.get("task") if multi else "detection"
+    reply_source = config.reply_source(task) if multi else d.reply
     rid = record.get("record_id")
     messages = record.get("messages")
     if (not isinstance(messages, list) or len(messages) < 2
@@ -139,11 +160,13 @@ def _example(config: SFTConfig, number: int, record: dict[str, Any], digest: str
         raise DataIntegrityError(f"{split}:{number} ({rid}): exactly the last message must be the assistant reply")
     if any(m["role"] == "system" for m in messages[1:]):
         raise DataIntegrityError(f"{split}:{number} ({rid}): a system message may only come first")
-    if d.reply != "messages":
-        reply = record.get(d.reply)
+    if reply_source != "messages":
+        reply = record.get(reply_source)
         if not isinstance(reply, str):
-            raise DataIntegrityError(f"{split}:{number} ({rid}): reply field {d.reply!r} is not text")
+            raise DataIntegrityError(f"{split}:{number} ({rid}): reply field {reply_source!r} is not text")
         messages = [*messages[:-1], {"role": "assistant", "content": reply}]
+    if task == "semantic":
+        return _semantic_example(config, number, record, digest, split, messages)
     label, group = record.get(d.label_field), record.get(d.group_field)
     if label not in config.labels:
         raise DataIntegrityError(f"{split}:{number} ({rid}): label {label!r} is not one of {config.labels}")
@@ -160,11 +183,57 @@ def _example(config: SFTConfig, number: int, record: dict[str, Any], digest: str
                    record_sha256=digest)
 
 
+def _semantic_example(config: SFTConfig, number: int, record: dict[str, Any], digest: str, split: str,
+                      messages: list[dict[str, str]]) -> Example:
+    rid, group = record.get("record_id"), record.get(config.data.group_field)
+    where = f"{split}:{number} ({rid})"
+    if not rid.endswith(SEMANTIC_SUFFIX):
+        raise DataIntegrityError(f"{where}: a semantic record id ends with {SEMANTIC_SUFFIX!r}")
+    try:
+        body = json.loads(messages[-1]["content"])
+    except ValueError:
+        body = None
+    if not isinstance(body, dict) or tuple(body) != SEMANTIC_KEYS:
+        raise DataIntegrityError(f"{where}: the semantic reply must be one JSON object with the keys {SEMANTIC_KEYS}")
+    label = body["decision"]
+    if label not in config.labels:
+        raise DataIntegrityError(f"{where}: semantic decision {label!r} is not one of {config.labels}")
+    if (body["cwe"] is None) != (label != config.evaluation.positive):
+        raise DataIntegrityError(f"{where}: a semantic cwe is given exactly for a {config.evaluation.positive!r}")
+    if not isinstance(group, str) or not group:
+        raise DataIntegrityError(f"{where}: missing group field {config.data.group_field!r}")
+    return Example(record_id=rid, messages=[dict(m) for m in messages], label=label, group=group, line=number,
+                   record_sha256=digest, task="semantic")
+
+
+def _check_twins(train: list[Example], validation: list[Example], positive: str) -> dict[str, int]:
+    """Every semantic example needs its kept detection twin: same split, group, label and finding CWE."""
+    detection = {e.record_id: (split, e) for split, rows in (("train", train), ("validation", validation))
+                 for e in rows if e.task == "detection"}
+    paired = set()
+    for split, rows in (("train", train), ("validation", validation)):
+        for e in rows:
+            if e.task != "semantic":
+                continue
+            twin_id = e.record_id[:-len(SEMANTIC_SUFFIX)]
+            found = detection.get(twin_id)
+            if found is None or found[0] != split:
+                raise DataIntegrityError(f"{split} {e.record_id}: its detection twin {twin_id} is not a kept {split} "
+                                         "record (an excluded detection record excludes its semantic twin too)")
+            twin = found[1]
+            twin_cwe = json.loads(twin.messages[-1]["content"]).get("cwe")
+            if twin.group != e.group or twin.label != e.label or (
+                    e.label == positive and json.loads(e.messages[-1]["content"])["cwe"] != twin_cwe):
+                raise DataIntegrityError(f"{split} {e.record_id}: group, decision or CWE differs from its detection twin")
+            paired.add(twin_id)
+    return {"semantic_with_twin": len(paired), "detection_without_semantic_twin": len(set(detection) - paired)}
+
+
 def _prompt_key(example: Example) -> str:
     return canonical_sha256(example.messages[:-1])
 
 
-def integrity_report(train: list[Example], validation: list[Example]) -> dict[str, Any]:
+def integrity_report(train: list[Example], validation: list[Example], positive: str = "finding") -> dict[str, Any]:
     """Fail-closed checks over the kept examples; returns the descriptive part of the report."""
     ids = Counter(e.record_id for e in train + validation)
     duplicates = sorted(i for i, n in ids.items() if n > 1)
@@ -188,7 +257,7 @@ def integrity_report(train: list[Example], validation: list[Example]) -> dict[st
         raise DataIntegrityError(f"{len(overlap)} groups occur in both splits, e.g. {sorted(overlap)[:3]}")
     repeats = Counter(_prompt_key(e) for e in train)
     groups = Counter(e.group for e in train)
-    return {
+    out = {
         "examples": {"train": len(train), "validation": len(validation)},
         "labels": {"train": dict(sorted(Counter(e.label for e in train).items())),
                    "validation": dict(sorted(Counter(e.label for e in validation).items()))},
@@ -197,6 +266,13 @@ def integrity_report(train: list[Example], validation: list[Example]) -> dict[st
         "train_exact_repeats": sum(n - 1 for n in repeats.values() if n > 1),
         "contradictory_prompts": 0, "prompts_in_both_splits": 0, "groups_in_both_splits": 0,
     }
+    if any(e.task != "detection" for e in train + validation):  # multi-task: the composition and twin pairing
+        out["tasks"] = {split: {task: {"examples": sum(e.task == task for e in rows),
+                                       "labels": dict(sorted(Counter(e.label for e in rows if e.task == task).items()))}
+                                for task in sorted({e.task for e in rows})}
+                        for split, rows in (("train", train), ("validation", validation))}
+        out["twins"] = _check_twins(train, validation, positive)
+    return out
 
 
 def load_dataset(config: SFTConfig, root: Path = PROJECT_ROOT) -> Dataset:
@@ -219,7 +295,7 @@ def load_dataset(config: SFTConfig, root: Path = PROJECT_ROOT) -> Dataset:
             if number in skip:
                 removed["excluded"] += 1
                 continue
-            if d.task is not None and record.get("task") != d.task:
+            if d.task is not None and record.get("task") not in config.tasks:
                 removed["other_task"] += 1
                 continue
             out.append(_example(config, number, record, digest, split))
@@ -231,15 +307,19 @@ def load_dataset(config: SFTConfig, root: Path = PROJECT_ROOT) -> Dataset:
         raise DataIntegrityError("not every excluded line was a train line")
     if not train or not validation:
         raise DataIntegrityError("both splits need at least one example")
-    report = integrity_report(train, validation)
+    report = integrity_report(train, validation, config.evaluation.positive)
     report["removed"] = {"train": dict(removed_train), "validation": dict(removed_validation)}
     identity = canonical_sha256([e.record_sha256 for e in train])
+    by_task = ({task: canonical_sha256([e.record_sha256 for e in train if e.task == task]) for task in config.tasks}
+               if isinstance(d.task, tuple) else None)
     binding = canonical_sha256({
         "version": VERSION, "manifest_sha256": _sha(manifest_raw), "exclusions_sha256": exclusions_sha,
         "data": asdict(d), "labels": list(config.labels),
         "train": [e.record_sha256 for e in train], "validation": [e.record_sha256 for e in validation]})
     report.update(version=VERSION, manifest_sha256=_sha(manifest_raw), exclusions_sha256=exclusions_sha,
                   excluded_lines=sorted(excluded), binding_sha256=binding, train_identity_sha256=identity)
+    if by_task is not None:
+        report["train_identity_by_task"] = by_task
     return Dataset(train=train, validation=validation, manifest_sha256=_sha(manifest_raw),
                    exclusions_sha256=exclusions_sha, excluded_lines=tuple(sorted(excluded)),
-                   binding_sha256=binding, train_identity_sha256=identity, report=report)
+                   binding_sha256=binding, train_identity_sha256=identity, report=report, task_identities=by_task)

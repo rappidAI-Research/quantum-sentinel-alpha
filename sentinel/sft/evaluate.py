@@ -86,6 +86,44 @@ def score(model: Any, examples: list[EncodedExample], groups: dict[str, str], to
     return rows, (sum(losses) / len(losses) if losses else None)
 
 
+def mean_loss(model: Any, examples: list[EncodedExample], pad_id: int, micro_batch_size: int) -> float | None:
+    """Mean per-example token loss (no scoring): the validation loss of a task without a decision position."""
+    import torch
+
+    from sentinel.train.trainer import _to_tensors, example_losses
+
+    losses = []
+    was_training = model.training
+    model.eval()
+    try:
+        with torch.no_grad():
+            for start in range(0, len(examples), micro_batch_size):
+                batch = examples[start:start + micro_batch_size]
+                inputs = _to_tensors(batch, pad_id, model.device)
+                logits = model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"]).logits
+                losses += [float(loss) for loss, _ in example_losses(logits, inputs["labels"], batch)]
+    finally:
+        model.train(was_training)
+    if not all(math.isfinite(x) for x in losses):
+        raise EvaluationError("non-finite validation loss")
+    return sum(losses) / len(losses) if losses else None
+
+
+def validation(model: Any, examples: list[EncodedExample], groups: dict[str, str], token_ids: dict[str, int],
+               pad_id: int, micro_batch_size: int, config: SFTConfig) -> dict[str, Any]:
+    """The in-run evaluation: decision metrics on the detection examples; for multi-task, also the loss of every
+    other task. `validation_loss` stays the detection loss, comparable with a detection-only run."""
+    detection = [e for e in examples if e.task == "detection"]
+    rows, loss = score(model, detection, groups, token_ids, pad_id, micro_batch_size)
+    result = {"validation_loss": None if loss is None else round(loss, 5), **metrics(rows, config)}
+    others = sorted({e.task for e in examples} - {"detection"})
+    if others:
+        result["validation_loss_by_task"] = {"detection": result["validation_loss"], **{
+            task: round(mean_loss(model, [e for e in examples if e.task == task], pad_id, micro_batch_size), 5)
+            for task in others}}
+    return result
+
+
 def metrics(rows: list[dict[str, Any]], config: SFTConfig) -> dict[str, Any]:
     e = config.evaluation
     positive = [r for r in rows if r["expected"] == e.positive]
@@ -142,8 +180,8 @@ def evaluate_checkpoint(config: SFTConfig, path: Any, *, model_loader: Any = Non
     set_peft_model_state_dict(model, load_file(str(path / "adapter" / "adapter_model.safetensors")))
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
     groups = {e.record_id: e.group for e in dataset.validation}
-    rows, loss = score(model, validation_examples, groups, token_ids, pad_id, config.training.micro_batch_size)
-    return {"checkpoint": str(path), "step": state.step, "validation_loss": loss, **metrics(rows, config)}
+    result = validation(model, validation_examples, groups, token_ids, pad_id, config.training.micro_batch_size, config)
+    return {"checkpoint": str(path), "step": state.step, **result}
 
 
 def adapter_for_evaluation(config_path: Any, expected_model: Any) -> tuple[Any, dict[str, Any]]:

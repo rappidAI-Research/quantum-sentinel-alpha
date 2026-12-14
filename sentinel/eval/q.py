@@ -55,22 +55,26 @@ ARMS = {"qwen_foundation": ("qwen", None), "ornith_foundation": ("ornith", None)
         "qwen_v8_primary_step200": ("qwen", ("v8", "primary", 200)),
         "qwen_v8_control_step200": ("qwen", ("v8", "control", 200)),
         # sentinel.sft candidate: the final adapter of the completed run of this configuration
-        "ornith_sft_beta2": ("ornith", ("sft", "configs/sft/ornith15_9b_beta2_detection_s1234.yaml"))}
+        "ornith_sft_beta2": ("ornith", ("sft", "configs/sft/ornith15_9b_beta2_detection_s1234.yaml")),
+        "ornith_sft_beta2_multitask": ("ornith", ("sft", "configs/sft/ornith15_9b_beta2_multitask_s1234.yaml"))}
 STAGES = {"q0": ("qwen_foundation", "ornith_foundation"), "q1-step200": ("qwen_q1_step200", "ornith_e2_step200"),
           "q1-step346": ("qwen_q1_step346",),
           # every arm of a v8 stage is (re-)evaluated with one runtime on the same governed cohorts
           "v8": ("ornith_e2_step200", "qwen_q1_step200", "qwen_q1_step346", "qwen_v8_primary", "qwen_v8_control"),
           "v8-step200": ("qwen_v8_primary_step200", "qwen_v8_control_step200"),
           # E2 Step 200 is re-evaluated in the same runtime as the candidate (and checked against its archive)
-          "sft-ornith": ("ornith_e2_step200", "ornith_sft_beta2")}
+          "sft-ornith": ("ornith_e2_step200", "ornith_sft_beta2"),
+          # the multi-task candidate next to E2 and the detection-only candidate, one runtime: the paired
+          # multi-task minus detection-only contrast isolates the added semantic task
+          "sft-ornith-multitask": ("ornith_e2_step200", "ornith_sft_beta2", "ornith_sft_beta2_multitask")}
 APPROVALS = {"q0": "Q0_GPU_APPROVED", "q1-step200": "Q1_EVAL_APPROVED", "q1-step346": "Q1_EVAL_APPROVED",
              "train-200": "Q1_TRAIN_APPROVED", "train-346": "Q1_TRAIN_APPROVED",
              "v8": "GARDEN_V8_EVAL_APPROVED", "v8-step200": "GARDEN_V8_EVAL_APPROVED",
-             "sft-ornith": "SENTINEL_SFT_EVAL_APPROVED"}
+             "sft-ornith": "SENTINEL_SFT_EVAL_APPROVED", "sft-ornith-multitask": "SENTINEL_SFT_EVAL_APPROVED"}
 DEFAULT_HOURS = {"q0": 3.0, "q1-step200": 3.0, "q1-step346": 2.0, "train-200": 6.0, "train-346": 4.0,
-                 "v8": 8.0, "v8-step200": 3.0, "sft-ornith": 4.0}
+                 "v8": 8.0, "v8-step200": 3.0, "sft-ornith": 4.0, "sft-ornith-multitask": 6.0}
 CEILING_HOURS = {"q0": 4.0, "q1-step200": 4.0, "q1-step346": 3.0, "train-200": 8.0, "train-346": 6.0,
-                 "v8": 11.0, "v8-step200": 4.0, "sft-ornith": 5.0}
+                 "v8": 11.0, "v8-step200": 4.0, "sft-ornith": 5.0, "sft-ornith-multitask": 7.0}
 V8_STAGES = ("v8", "v8-step200")
 TARGETS = {"decision_accuracy": (">=", .70), "precision": (">=", .85), "recall": (">=", .55),
            "false_positive_rate": ("<=", .12), "strict_recall": (">=", .25), "cross_pair_auc": (">=", .78)}
@@ -539,6 +543,19 @@ def stage_report(plan, work, results, environments=None):
                               "only on Beta-2 after quarantine v1: a total difference, not a data effect. Development "
                               "is reused data, so every difference is exploratory.")
         return report
+    if plan["stage"] == "sft-ornith-multitask":
+        e2, single, multi = (results[a] for a in STAGES["sft-ornith-multitask"])
+        report["sft"] = {"ornith_sft_beta2_multitask_minus_ornith_e2_step200": compare(cohorts, e2, multi),
+                         "ornith_sft_beta2_multitask_minus_ornith_sft_beta2": compare(cohorts, single, multi),
+                         "e2_reevaluation_consistency": e2_consistency(historical, e2),
+                         "targets": targets(report["arms"]["ornith_sft_beta2_multitask"])}
+        report["sft_note"] = ("Same foundation, prompt, decoding, parser and governed Garden v6 cohorts, validation-only "
+                              "calibration per arm. The multi-task candidate differs from the detection-only candidate "
+                              "by the added semantic records (same detection data, quarantine, recipe and epochs), which "
+                              "also double the optimizer steps and stretch the schedule: the difference measures adding "
+                              "them as a whole, not the task effect alone. Against E2 it is a total difference. "
+                              "Development is reused data, so every difference is exploratory.")
+        return report
     previous = completed_arms("q0", work)
     if plan["stage"] == "q1-step200":
         q1, e2 = results["qwen_q1_step200"], results["ornith_e2_step200"]
@@ -701,7 +718,8 @@ def train_worker(until):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=("download", "identity", "preflight", "q0", "eval", "train", "export", "_worker"))
-    parser.add_argument("--stage", dest="evaluation", choices=("q1-step200", "q1-step346", "v8", "v8-step200", "sft-ornith"))
+    parser.add_argument("--stage", dest="evaluation", choices=("q1-step200", "q1-step346", "v8", "v8-step200", "sft-ornith",
+                                                              "sft-ornith-multitask"))
     parser.add_argument("--until", type=int, choices=(200, 346))
     parser.add_argument("--max-hours", type=float)
     parser.add_argument("--hourly-usd", type=float, default=1.861)
@@ -726,7 +744,8 @@ def main(argv=None):
             return 0
         job = {"q0": "q0", "eval": args.evaluation, "train": None if args.until is None else f"train-{args.until}"}.get(args.stage, args.job)
         if job is None or job not in APPROVALS:
-            raise ValueError("choose eval --stage q1-step200|q1-step346|v8|v8-step200|sft-ornith or train --until 200|346")
+            raise ValueError("choose eval --stage q1-step200|q1-step346|v8|v8-step200|sft-ornith|sft-ornith-multitask "
+                             "or train --until 200|346")
         if os.environ.get(APPROVALS[job]) != "1":
             raise ValueError(f"{job} requires its own GPU approval ({APPROVALS[job]}=1)")
         hours = _hours(job, args.max_hours)

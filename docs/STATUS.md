@@ -9,8 +9,13 @@ Last updated 2026-12-14
 - **Verified on CPU** with a tiny model and a benign synthetic task: learning, reproducibility, bit-exact resume after a crash, refusals and budget stop.
 - **Candidate:** `configs/sft/ornith15_9b_beta2_detection_s1234.yaml` (Ornith-1.5-9B, QLoRA, Beta-2 detection after quarantine v1). Its readiness is verified on the real data and the pinned tokenizer: 4,098 / 308 examples, 0 conflicts, 0 leakage, 514 steps.
 - **Comparable evaluation with E2:** Q stage `sft-ornith`.
-- **Not run.** It waits for the owner's data-binding, GPU-training and evaluation approvals. No improvement over E2 is claimed. Report: [Ergebnisbericht v2.0](ERGEBNISBERICHT_V2_0.md).
+- **Not run at the time of v2.0**; the owner has since run it (below). No improvement over E2 is claimed. Report: [Ergebnisbericht v2.0](ERGEBNISBERICHT_V2_0.md).
 - **Final quality pass (2026-12-14):** nine defects found, reproduced, fixed and covered by regression tests, plus seven findings from a second independent review. The most serious: a non-finite gradient used to end as `completed` with NaN weights. The real path now has the historical trainer's GPU, package and clean-checkout checks. See [SFT_PIPELINE.md § 9–10](SFT_PIPELINE.md) and [Ergebnisbericht v2.1](ERGEBNISBERICHT_V2_1.md). The infrastructure is CPU-verified; the first approved GPU run is also its qualification.
+- **Detection run (owner-reported, 2026-12-14):** 514 steps completed on the GPU. Against E2 Step 200: accuracy 53.14 % vs 60.25 %, recall 28.32 % vs 41.59 %, FPR 13.13 % vs 15.15 %, ROC-AUC 0.7186 vs 0.7290. The research objective was not achieved. The run's artifacts are not in this repository and are preserved unchanged.
+- **Multi-task candidate (2026-12-14):** `configs/sft/ornith15_9b_beta2_multitask_s1234.yaml` adds the eligible Beta-2 semantic records, the analysis twins of the detection rows. The data are qualified on CPU: 8,196 / 616 examples, 0 conflicts, 0 leakage, 1,026 steps, binding `42f239e0…`.
+  - It needs the proposed quarantine extension (the 6 semantic siblings of quarantine v1), which the owner approves by signing off that binding.
+  - New operator tools: `preflight` and `verify`. `budget-extend` now takes `--add-hours` or `--new-total-hours`; a bare `--hours` is refused as ambiguous.
+  - Not run and not GPU-qualified. See [SFT_PIPELINE.md §§ 11–12](SFT_PIPELINE.md) and [Ergebnisbericht v2.2](ERGEBNISBERICHT_V2_2.md).
 
 The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.
 

@@ -371,6 +371,20 @@ def test_q_stages_evaluate_foundations_and_adapters_identically_and_compare_them
     assert set(sft["ornith_sft_beta2_minus_ornith_e2_step200"]["scores"]) == {"validation", "development"}
     assert "generated_minus_archive" in sft["e2_reevaluation_consistency"] and set(sft["targets"]) == set(q.TARGETS)
     assert "not a data effect" in fourth["sft_note"] and fourth["development_is_exploratory"] is True
+    multitask = tmp_path / "sft-multitask" / "adapter"
+    put(multitask / "adapter_config.json", {"base_model_name_or_path": ornith.model_id, "revision": ornith.revision})
+    put(multitask / "training_run.json", {"pipeline": "sentinel.sft", "base_model": ornith.model_id,
+                                          "base_revision": ornith.revision})
+    (multitask / "adapter_model.safetensors").write_bytes(b"tiny Ornith multi-task SFT fixture adapter")
+    q.run_stage(q.stage_root("sft-ornith-multitask"),
+                state("sft-ornith-multitask", {"ornith_e2_step200": old["adapter"], "ornith_sft_beta2": candidate,
+                                               "ornith_sft_beta2_multitask": multitask}),
+                lambda *_: None, stop, deadline)
+    fifth = json.loads((q.stage_root("sft-ornith-multitask") / "shareable.json").read_text())["result"]
+    assert set(fifth["arms"]) == {"ornith_e2_step200", "ornith_sft_beta2", "ornith_sft_beta2_multitask"}
+    assert {"ornith_sft_beta2_multitask_minus_ornith_e2_step200", "ornith_sft_beta2_multitask_minus_ornith_sft_beta2",
+            "e2_reevaluation_consistency", "targets"} == set(fifth["sft"])
+    assert "added semantic records" in fifth["sft_note"]
     exported = q.export()
     assert exported["stages"]["q1-step346"]["stage"] == "q1-step346" and exported["stages"]["q0"]["stage"] == "q0"
     tampered = json.loads((q.stage_root("q0") / "arm-plans/qwen_foundation.json").read_text())
@@ -385,7 +399,8 @@ def test_gpu_stages_need_their_own_approval_and_budgets_are_capped(tmp_path, mon
     monkeypatch.setattr(q, "stage_inputs", lambda *_: pytest.fail("unapproved stage read inputs"))
     for name in set(q.APPROVALS.values()):
         monkeypatch.delenv(name, raising=False)
-    for argv in (["q0"], ["eval", "--stage", "q1-step200"], ["eval", "--stage", "sft-ornith"], ["train", "--until", "200"],
+    for argv in (["q0"], ["eval", "--stage", "q1-step200"], ["eval", "--stage", "sft-ornith"],
+                 ["eval", "--stage", "sft-ornith-multitask"], ["train", "--until", "200"],
                  ["train", "--until", "346"]):
         with pytest.raises(SystemExit) as exc:
             q.main(argv)

@@ -99,3 +99,34 @@ def tiny_loader(config):
     model = tiny_model()
     model.config._name_or_path = model.name_or_path = config.model.model_id  # as from_pretrained(model_id) names it
     return model, CharTokenizer(), {"revision": config.model.revision, "method": "test fixture, no foundation"}
+
+
+SEMANTIC_SYSTEM = {"role": "system", "content": "Analyze the sentence. Reply with one JSON object."}
+
+
+def semantic_twin(record: dict[str, Any]) -> dict[str, Any]:
+    """The analysis record of a detection record, in the Garden v8 semantic shape (harmless colour task)."""
+    label = record["decision"]
+    body = {"security_property": "names a colour", "inputs": ["the sentence"], "data_flow": [], "conditions": [],
+            "safeguards_observed": [], "safeguards_missing": [], "decision": label,
+            "cwe": "COLOUR-1" if label == "yes" else None, "locations": [], "uncertainty": ["synthetic"]}
+    return {"record_id": record["record_id"] + ":semantic", "family_id": record["family_id"], "task": "semantic",
+            "decision": None, "messages": [dict(SEMANTIC_SYSTEM), dict(record["messages"][1]),
+                                           {"role": "assistant", "content": json.dumps(body)}]}
+
+
+def multitask_examples(n: int, offset: int, seed: int) -> list[dict[str, Any]]:
+    """Detection records (with a `short` reply field, like Beta-2's control targets) each followed by its twin."""
+    out = []
+    for r in examples(n, offset, seed):
+        r = dict(r, task="detection", short=json.dumps({"decision": r["decision"], "cwe": "COLOUR-1"}
+                                                         if r["decision"] == "yes" else {"decision": r["decision"]}))
+        out += [r, semantic_twin(r)]
+    return out
+
+
+def multitask_document(data_dir: Path, output_dir: Path, **training: Any) -> dict[str, Any]:
+    doc = config_document(data_dir, output_dir, **training)
+    doc["data"].update(task=["detection", "semantic"], reply={"detection": "short", "semantic": "messages"},
+                       max_seq_len=512)  # the character tokenizer spends one token per character of an analysis
+    return doc

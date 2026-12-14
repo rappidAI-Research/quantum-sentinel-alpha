@@ -28,8 +28,11 @@ def render(run: dict[str, Any]) -> str:
              f"- **Configuration:** `{run['binding']['config_sha256']}`",
              f"- **Data binding:** `{run['binding']['data_binding_sha256']}`",
              f"- **Model:** {run['binding']['model_id']} @ `{run['binding']['revision']}`",
+             f"- **Data:** manifest `{data.get('manifest_sha256')}`, exclusion file `{data.get('exclusions_sha256')}`",
              f"- **Examples:** train {data.get('examples', {}).get('train')}, validation "
              f"{data.get('examples', {}).get('validation')}; excluded train lines {len(data.get('excluded_lines', []))}",
+             "- **Tasks:** " + (", ".join(f"{t} (train {c['train']}, validation {c['validation']})"
+                                         for t, c in (run.get("composition") or {}).items()) or "detection"),
              f"- **Schedule:** {run.get('schedule')}",
              f"- **Budget:** {run.get('budget')}"]
     if history:
@@ -38,6 +41,7 @@ def render(run: dict[str, Any]) -> str:
                      f"over {len(losses)} logged steps")
     lines += ["", "| Step | Validation loss | Accuracy | Precision | Recall | FPR | ROC-AUC | Cross-pair AUC |",
               "| ---: | ---: | --- | --- | --- | --- | ---: | ---: |"]
+    by_task = [e for e in run.get("evaluations") or [] if e.get("validation_loss_by_task")]
     for e in run.get("evaluations") or []:
         if e.get("skipped"):
             lines.append(f"| {e['step']} | skipped ({e['skipped']}) | | | | | | |")
@@ -45,6 +49,11 @@ def render(run: dict[str, Any]) -> str:
         lines.append(f"| {e['step']} | {e.get('validation_loss')} | {_rate(e.get('accuracy'))} | {_rate(e.get('precision'))} "
                      f"| {_rate(e.get('recall'))} | {_rate(e.get('false_positive_rate'))} | {e.get('roc_auc')} "
                      f"| {e.get('cross_pair_auc')} |")
+    if by_task:
+        tasks = sorted(by_task[0]["validation_loss_by_task"])
+        lines += ["", "| Step | " + " | ".join(f"Validation loss ({t})" for t in tasks) + " |",
+                  "| ---: |" + " ---: |" * len(tasks)]
+        lines += [f"| {e['step']} | " + " | ".join(str(e["validation_loss_by_task"][t]) for t in tasks) + " |" for e in by_task]
     lines += ["", f"**Limits.** {LIMITS}", ""]
     return "\n".join(lines)
 

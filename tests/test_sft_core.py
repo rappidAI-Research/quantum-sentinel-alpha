@@ -3,11 +3,12 @@ exclusions, approval gates and the budget ledger (runs in the main CI job)."""
 import hashlib
 import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 from sentinel.sft import gates
-from sentinel.sft.budget import Budget, BudgetError, extend, recover
+from sentinel.sft.budget import Budget, BudgetError, extend, recover, summary as budget_summary
 from sentinel.sft.config import SFTConfigError, load_config
 from sentinel.sft.dataset import DataIntegrityError, load_dataset
 from tests import sft_fixtures as f
@@ -143,18 +144,54 @@ def test_real_foundation_and_governed_data_need_owner_approvals(tmp_path, monkey
     with pytest.raises(gates.ApprovalRequired, match="GARDEN_V81_TRAIN_APPROVED"):
         gates.authorize_training(config, beta, real_foundation=False, environ={})
     env = {"GARDEN_V81_TRAIN_APPROVED": "1"}
-    with pytest.raises(gates.ApprovalRequired, match="exclusion"):
-        gates.authorize_training(config, beta, real_foundation=False, environ=env)
-    beta = replace(beta, exclusions_sha256=quarantine.PIN)
-    monkeypatch.setattr(quarantine, "audit", lambda: {"remaining_detection_sha256": beta.train_identity_sha256})
-    with pytest.raises(gates.ApprovalRequired, match="audited quarantine"):  # the task must be detection
+    with pytest.raises(gates.ApprovalRequired, match="nothing else"):  # `classify` is no Beta-2 task selection
         gates.authorize_training(config, beta, real_foundation=False, environ=env)
     detection = replace(config, data=replace(config.data, task="detection"))
+    with pytest.raises(gates.ApprovalRequired, match="exclusion"):
+        gates.authorize_training(detection, beta, real_foundation=False, environ=env)
+    beta = replace(beta, exclusions_sha256=quarantine.PIN)
+    monkeypatch.setattr(quarantine, "audit", lambda: {"remaining_detection_sha256": "0" * 64})
+    with pytest.raises(gates.ApprovalRequired, match="audited quarantine"):
+        gates.authorize_training(detection, beta, real_foundation=False, environ=env)
+    monkeypatch.setattr(quarantine, "audit", lambda: {"remaining_detection_sha256": beta.train_identity_sha256})
     with pytest.raises(gates.ApprovalRequired, match=gates.BINDING_APPROVAL):
         gates.authorize_training(detection, beta, real_foundation=False, environ=env)
     checked = gates.authorize_training(detection, beta, real_foundation=False,
                                        environ={**env, gates.BINDING_APPROVAL: beta.binding_sha256})
     assert checked["governed_dataset"] == "Garden v8.1 Beta-2"
+
+
+def test_multi_task_beta2_needs_the_extended_exclusion_and_both_audited_identities(tmp_path, monkeypatch):
+    from sentinel.garden.v81 import membership, quarantine, quarantine_multitask
+    config, _ = _setup(tmp_path)
+    multi = replace(config, data=replace(config.data, task=("detection", "semantic")))
+    data = replace(load_dataset(config), manifest_sha256=membership.BETA2, exclusions_sha256=quarantine.PIN,
+                   task_identities={"detection": "d" * 64, "semantic": "s" * 64})
+    env = {"GARDEN_V81_TRAIN_APPROVED": "1"}
+    with pytest.raises(gates.ApprovalRequired, match="exclusion file"):  # v1 alone would keep the semantic conflicts
+        gates.authorize_training(multi, data, real_foundation=False, environ=env)
+    data = replace(data, exclusions_sha256=quarantine_multitask.PIN)
+    monkeypatch.setattr(quarantine_multitask, "audit", lambda: {"remaining_detection_sha256": "d" * 64,
+                                                                "remaining_semantic_sha256": "x" * 64})
+    with pytest.raises(gates.ApprovalRequired, match="audited quarantine"):
+        gates.authorize_training(multi, data, real_foundation=False, environ=env)
+    monkeypatch.setattr(quarantine_multitask, "audit", lambda: {"remaining_detection_sha256": "d" * 64,
+                                                                "remaining_semantic_sha256": "s" * 64})
+    checked = gates.authorize_training(multi, data, real_foundation=False,
+                                       environ={**env, gates.BINDING_APPROVAL: data.binding_sha256})
+    assert checked["quarantine"]["remaining_semantic_sha256"] == "s" * 64
+
+
+def test_the_proposed_extension_is_bound_to_quarantine_v1():
+    """CI check of the committed proposal: v1's groups unchanged and first, the six sibling lines added, not approved."""
+    from sentinel.garden.v81 import quarantine, quarantine_multitask
+    from sentinel.train.config import PROJECT_ROOT
+    raw = (PROJECT_ROOT / "data/garden/v81/quarantine_v1_multitask.json").read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == quarantine_multitask.PIN
+    doc, v1 = json.loads(raw), json.loads((PROJECT_ROOT / "data/garden/v81/quarantine_v1.json").read_text())
+    assert doc["base_policy_sha256"] == quarantine.PIN and doc["training_approved"] is False
+    assert doc["expected_groups"][:3] == v1["expected_groups"] and doc["train_sha256"] == v1["train_sha256"]
+    assert doc["expected_groups"][3:] == [[n + 1 for n in g] for g in v1["expected_groups"]]  # each sibling follows
 
 
 def test_protected_cohorts_are_never_training_data(tmp_path):
@@ -271,11 +308,55 @@ def test_the_owner_extends_a_spent_budget_explicitly(tmp_path):
         with Budget(tmp_path, max_hours=10 / 3600, hourly_usd=1.0):
             pass
     with pytest.raises(BudgetError, match="note"):
-        extend(tmp_path, 0.5, "")
-    ledger = extend(tmp_path, 0.5, "owner: finish the schedule")
+        extend(tmp_path, "", add_hours=0.5)
+    ledger = extend(tmp_path, "owner: finish the schedule", add_hours=0.5)
     assert ledger["limit_seconds"] == 1810.0 and ledger["configured_limit_seconds"] == 10.0
+    assert {k: ledger["extensions"][0][k] for k in ("previous_limit_seconds", "added_seconds", "new_limit_seconds")} == {
+        "previous_limit_seconds": 10.0, "added_seconds": 1800.0, "new_limit_seconds": 1810.0}
     with Budget(tmp_path, max_hours=10 / 3600, hourly_usd=1.0) as budget:  # the configuration stays unchanged
         assert 1780.0 < budget.remaining() <= 1790.0
+
+
+def test_a_budget_extension_names_either_the_added_hours_or_the_new_total(tmp_path):
+    with Budget(tmp_path, max_hours=2.0, hourly_usd=1.0):
+        pass
+    with pytest.raises(BudgetError, match="exactly one"):
+        extend(tmp_path, "owner", add_hours=1.0, new_total_hours=3.0)
+    with pytest.raises(BudgetError, match="exactly one"):
+        extend(tmp_path, "owner")
+    with pytest.raises(BudgetError, match="only ever extended"):
+        extend(tmp_path, "owner", new_total_hours=1.5)  # below the current 2 h
+    with pytest.raises(BudgetError, match="at most 72"):
+        extend(tmp_path, "owner", add_hours=80.0)
+    with pytest.raises(BudgetError, match="positive"):
+        extend(tmp_path, "owner", add_hours=float("nan"))
+    with pytest.raises(BudgetError, match="at least one second"):
+        extend(tmp_path, "owner", add_hours=1e-8)
+    ledger = extend(tmp_path, "owner: one more hour in total", new_total_hours=3.0)
+    assert ledger["limit_seconds"] == 10800.0 and ledger["extensions"][-1]["added_seconds"] == 3600.0
+    ledger = extend(tmp_path, "owner: half an hour more", add_hours=0.5)
+    assert ledger["limit_seconds"] == 12600.0 and ledger["extensions"][-1]["previous_limit_seconds"] == 10800.0
+    assert "limit 3.50 h (configured 2.00 h + 2 extension(s))" in budget_summary(ledger)
+    assert "last extension 3.00 h + 0.50 h = 3.50 h" in budget_summary(ledger)
+    with pytest.raises(BudgetError, match="has not started"):
+        extend(tmp_path / "never-started", "owner", add_hours=1.0)
+
+
+def test_the_cli_refuses_the_ambiguous_hours_option(tmp_path, capsys):
+    from sentinel.sft.__main__ import main
+
+    _setup(tmp_path)
+    config_path = tmp_path / "c.yaml"
+    with Budget(load_config(config_path).output_dir / "budget", max_hours=1.0, hourly_usd=1.0):
+        pass
+    assert main(["budget-extend", str(config_path), "--hours", "2", "--note", "owner"]) == 2
+    assert "ambiguous" in capsys.readouterr().err
+    assert main(["budget-extend", str(config_path), "--add-hours", "2", "--note", "owner: finish"]) == 0
+    out = capsys.readouterr()
+    assert json.loads(out.out)["limit_seconds"] == 10800.0
+    assert "limit 3.00 h (configured 1.00 h + 1 extension(s))" in out.err
+    assert main(["budget-recover", str(config_path), "--charge-seconds", "60", "--note", "x"]) == 2
+    assert "no unclosed attempt" in capsys.readouterr().err
 
 
 def test_the_sft_stage_evaluates_the_candidate_on_e2s_foundation_pin():
@@ -290,3 +371,40 @@ def test_the_sft_stage_evaluates_the_candidate_on_e2s_foundation_pin():
     assert foundation == "ornith" and kind == "sft" and q.FOUNDATIONS["ornith"] == E2_CONFIG
     assert (candidate.model.model_id, candidate.model.revision) == (e2.model_id, e2.revision)
     assert q.APPROVALS["sft-ornith"] == gates.EVAL_APPROVAL
+
+
+def test_the_multitask_candidate_differs_from_the_detection_candidate_only_by_the_semantic_task():
+    """CI check: the committed multi-task configuration, its readiness record and its Q stage are bound together,
+    and the configuration differs from the completed detection-only candidate only where documented."""
+    from sentinel.eval import q
+    from sentinel.garden.v81 import membership, quarantine_multitask
+    from sentinel.train.config import PROJECT_ROOT
+
+    single = load_config(PROJECT_ROOT / "configs/sft/ornith15_9b_beta2_detection_s1234.yaml")
+    multi = load_config(PROJECT_ROOT / "configs/sft/ornith15_9b_beta2_multitask_s1234.yaml")
+    assert multi.model == single.model and multi.evaluation == single.evaluation
+    assert multi.tasks == ("detection", "semantic")
+    assert multi.reply_source("detection") == single.data.reply == "control_target"
+    assert multi.reply_source("semantic") == "messages"
+    assert multi.data.exclusions_sha256 == quarantine_multitask.PIN
+    changed = {k for k in vars(single.training) if getattr(single.training, k) != getattr(multi.training, k)}
+    assert changed == {"eval_every_steps"}  # observation only; the recipe is identical
+    record = json.loads((PROJECT_ROOT / "data/sft" / f"{multi.run_name}.json").read_text())
+    assert record["config_sha256"] == multi.sha256 and record["data"]["manifest_sha256"] == membership.BETA2
+    assert record["data"]["examples"] == {"train": 8196, "validation": 616}
+    assert record["data"]["excluded_lines"] == [821, 822, 1109, 1110, 1111, 1112, 7189, 7190, 8041, 8042, 8043, 8044]
+    assert record["composition"]["semantic"]["train"] == record["composition"]["detection"]["train"] == 4098
+    assert record["dropped_overlength"] == {"train": 0, "validation": 0} and record["schedule"]["total_steps"] == 1026
+    foundation, (kind, path) = q.ARMS["ornith_sft_beta2_multitask"]
+    assert (kind, path) == ("sft", "configs/sft/ornith15_9b_beta2_multitask_s1234.yaml")
+    assert q.STAGES["sft-ornith-multitask"] == ("ornith_e2_step200", "ornith_sft_beta2", "ornith_sft_beta2_multitask")
+
+
+def test_detection_only_bindings_are_unchanged_by_multi_task_support(tmp_path):
+    """Regression anchor: the binding of a single-task configuration (as the completed detection candidate, whose
+    checkpoints and Q stage verify against it) must not change when the data module gains new contracts."""
+    f.write_dataset(tmp_path / "data")
+    path = f.write_config(tmp_path / "c.yaml", f.config_document(Path("data"), Path("out")))
+    data = load_dataset(load_config(path, root=tmp_path), tmp_path)
+    assert data.binding_sha256 == "8c52ce2512d7e471447e56491c7890e0fcccc4c809eedd8cf9d4e5358fbe27c5"
+    assert data.train_identity_sha256 == "dc6652f2c1257cc6d3c49416a93306225ab0b291e54764e4de26d1d0590d3c32"

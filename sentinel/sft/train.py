@@ -70,14 +70,29 @@ def _encode(tokenizer: Any, dataset: Dataset, config: SFTConfig) -> tuple[list, 
     from sentinel.train.data import encode_all
 
     eot, limit = config.model.end_of_turn, config.data.max_seq_len
-    train, dropped_train = encode_all(tokenizer, [e.as_training_example() for e in dataset.train], limit, eot)
-    validation, dropped_validation = encode_all(tokenizer, [e.as_training_example() for e in dataset.validation], limit, eot)
+    train, dropped_train = _twins_dropped_together(
+        *encode_all(tokenizer, [e.as_training_example() for e in dataset.train], limit, eot))
+    validation, dropped_validation = _twins_dropped_together(
+        *encode_all(tokenizer, [e.as_training_example() for e in dataset.validation], limit, eot))
     for split, kept, dropped in (("train", train, dropped_train), ("validation", validation, dropped_validation)):
         if len(dropped) > MAX_DROPPED_FRACTION * (len(kept) + len(dropped)):
             raise TrainingError(f"{split}: {len(dropped)} examples exceed {limit} tokens (more than 1 %)")
-        if any(e.decision_index is None for e in kept):
-            raise TrainingError(f"{split}: a reply does not start with its label after the decision prefix")
+        if any(e.decision_index is None for e in kept if e.task == "detection"):
+            raise TrainingError(f"{split}: a detection reply does not start with its label after the decision prefix")
     return train, validation, {"train": dropped_train, "validation": dropped_validation}
+
+
+def _twins_dropped_together(kept: list, dropped: list[str]) -> tuple[list, list[str]]:
+    """A semantic example never trains without its detection twin (dataset.py): when the twin is dropped as
+    overlong, the semantic example goes too, and counts as dropped."""
+    from sentinel.sft.dataset import SEMANTIC_SUFFIX
+
+    gone = set(dropped)
+    orphans = {e.record_id for e in kept if e.task == "semantic" and e.record_id.removesuffix(SEMANTIC_SUFFIX) in gone}
+    if not orphans:
+        return kept, dropped
+    return ([e for e in kept if e.record_id not in orphans],
+            dropped + [f"semantic:{rid}" for rid in sorted(orphans)])
 
 
 def load_pinned_tokenizer(config: SFTConfig, *, offline: bool = True) -> tuple[Any, dict[str, str]]:
@@ -118,7 +133,17 @@ def readiness(config: SFTConfig, dataset: Dataset, tokenizer: Any, tokenizer_fil
     mean = sum(tokens) / len(tokens)
     seconds = schedule["total_steps"] * SECONDS_PER_STEP * mean / REFERENCE_TOKENS
     report = dataset.report
-    return {
+    multi = {}
+    if isinstance(config.data.task, tuple):  # multi-task only, so a single-task record stays byte-identical
+        multi = {"tasks": list(config.tasks), "composition": {
+            task: {"train": sum(e.task == task for e in train_examples),
+                   "validation": sum(e.task == task for e in validation_examples),
+                   "train_mean_tokens": round(sum(len(e.input_ids) for e in train_examples if e.task == task)
+                                              / max(1, sum(e.task == task for e in train_examples)), 1),
+                   "supervised_mean": round(sum(sum(1 for x in e.labels if x != -100) for e in train_examples
+                                                if e.task == task) / max(1, sum(e.task == task for e in train_examples)), 1)}
+            for task in config.tasks}, "train_identity_by_task": dataset.task_identities}
+    return {**multi,
         "version": READINESS_VERSION, "run_name": config.run_name, "config_sha256": config.sha256,
         "data_binding_sha256": dataset.binding_sha256, "train_identity_sha256": dataset.train_identity_sha256,
         "data": {k: report[k] for k in ("examples", "labels", "groups", "excluded_lines", "train_exact_repeats",
@@ -147,7 +172,9 @@ def _check_readiness(config: SFTConfig, dataset: Dataset, live: dict[str, Any], 
             "dropped_overlength")
     differs = [k for k in keys if committed.get(k) != live.get(k)]
     if differs:
-        raise TrainingError(f"this host differs from the committed CPU readiness in {', '.join(differs)}")
+        raise TrainingError(f"this host differs from the committed CPU readiness in {', '.join(differs)}: run "
+                            f"`python -m sentinel.sft plan {config.path}` here and compare it with {path} "
+                            "(never rewrite the committed record to match a host)")
     return str(path)
 
 
@@ -179,11 +206,13 @@ def foundation_preconditions(config: SFTConfig, dataset: Dataset, governed: bool
 
     git = v81_preflight.check_git(root)
     if git["status"] != "ok":
-        raise TrainingError(f"training the foundation needs a clean committed checkout: {git['detail']}")
+        raise TrainingError(f"training the foundation needs a clean committed checkout: {git['detail']}; commit or "
+                            "stash the tracked changes")
     packages = v81_preflight.check_packages()
     if packages["status"] == "fail":
         raise TrainingError(f"installed packages differ from the host's frozen runtime reference: "
-                            f"{packages['detail'].get('drift_from_reference')}")
+                            f"{packages['detail'].get('drift_from_reference')}; install the versions in "
+                            f"{v81_preflight.REFERENCE}")
     try:  # the host's HF_HUB_OFFLINE decides whether a missing snapshot may be fetched; the digests pin the files
         tokenizer, files = load_pinned_tokenizer(config, offline=False)
     except TrainingError:
@@ -292,6 +321,9 @@ def train(config: SFTConfig, *, resume: bool = False, model_loader: ModelLoader 
             named = model.peft_config["default"].base_model_name_or_path
             if named != config.model.model_id:  # the adapter must name its base model (evaluation checks it)
                 raise TrainingError(f"the loaded model is named {named!r}, the configuration {config.model.model_id!r}")
+            run["composition"] = {task: {"train": sum(e.task == task for e in train_examples),
+                                         "validation": sum(e.task == task for e in validation_examples)}
+                                  for task in sorted({e.task for e in train_examples + validation_examples})}
             run["lora"] = {"target_modules": len(targets),
                            "trainable_parameters": sum(p.numel() for p in model.parameters() if p.requires_grad)}
             schedule = _schedule(len(train_examples), config)
@@ -313,9 +345,8 @@ def train(config: SFTConfig, *, resume: bool = False, model_loader: ModelLoader 
                     log(json.dumps({"step": state.step, "evaluation": "skipped: budget"}))
                     return
                 begun = time.monotonic()
-                rows, loss = evaluate.score(model, validation_examples, groups, token_ids, pad_id, t.micro_batch_size)
-                result = {"step": state.step, "validation_loss": None if loss is None else round(loss, 5),
-                          **evaluate.metrics(rows, config)}
+                result = {"step": state.step, **evaluate.validation(model, validation_examples, groups, token_ids,
+                                                                     pad_id, t.micro_batch_size, config)}
                 state.evaluations.append(result)
                 eval_seconds = time.monotonic() - begun
                 log(json.dumps({k: result[k] for k in ("step", "validation_loss", "roc_auc")}))
