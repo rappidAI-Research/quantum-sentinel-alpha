@@ -64,7 +64,7 @@ Jeder Defekt wurde vor der Korrektur nachgewiesen. Jede Korrektur hat einen Regr
 - Fehlerinjektion: NaN, Abbruch, Budget, beschädigte Checkpoints, Ladefehler, abweichende Tokenizer und Pakete, fehlende GPU-Kernel;
 - Metriken gegen den kanonischen Scorer.
 
-Die Testsuite und die Linux-CI-Ergebnisse stehen im Commit-Bericht.
+Gesamtsuite lokal: 2.546 bestanden, 0 fehlgeschlagen (31 übersprungen: Docker und Tokenizer-Assets lokal nicht verfügbar). Linux-CI für `2a8957a`: beide Jobs grün, im Job `inference-cpu` 65 SFT-Tests bestanden.
 
 **Was erst der GPU-Lauf zeigen kann:**
 - Speicher auf der L40S;
