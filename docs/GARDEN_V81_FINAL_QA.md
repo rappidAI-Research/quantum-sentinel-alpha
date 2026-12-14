@@ -2,11 +2,39 @@
 
 **Stand 13. Dezember 2026. Keine Trainingsfreigabe, kein Nachweis einer Verbesserung gegenüber E2.** Geprüfte Ausgangsrevision `c5728279d5e14d211baacef54153fa2cf0c06018`. [PR 27](https://github.com/rappidAI-Research/quantum-sentinel-alpha/pull/27) bleibt offen. Der zugehörige Commit und die beiden Linux-Prüfungen sind über den PR-Verlauf nachvollziehbar.
 
+## Kalibrierung · Abschlussprüfung am 14. Dezember 2026
+
+**Keine Freigabe für einen unabhängig kalibrierten Vergleich.** Geprüfter Ausgangsstand `a4e5ae7f824f941b1a08cb7c1fef9c8928591daa`. Laut erfolgreichem AWS-Audit des Owners verbleiben nach Quarantäne **4.098 Detektionszeilen und null widersprüchliche Detektionslabels**. Das gilt für identische Eingaben in der geprüften Ansicht. Der Originalexport bleibt eingefroren. Die privaten Zeilen und die beiden Ergebnisdigests lagen lokal zur unabhängigen Wiederholung nicht vor.
+
+### Was sich belegen lässt
+
+Der [Inventartest](../tests/test_v81_calibration_inventory.py) verknüpft das [Manifest](../data/garden/v81/cohorts/calibration_manifest.json) mit dem historischen Build, dem aufgezeichneten Quellenpool und beiden damaligen Freigabelisten. Die geprüften SHA-256-Werte stimmen überein. Von 301 Kalibrierungskandidaten wurden 22 Familien aus 12 freigegebenen Repositories angenommen. Die Lizenznachweise wurden auf Metadatenebene geprüft. Es gab keinen erneuten Quellabruf.
+
+| Historische Gruppe | Familien | Repositories | Familien mit Repository in Beta-2-Training / Validierung |
+|---|---:|---:|---:|
+| C1 repo_disjoint | 2 | 2 | 0 / 2 |
+| C2 temporal | 20 | 10 | 17 / 0 |
+
+Acht der zehn C2-Repositories kommen im Training vor. C1 ist gegenüber dem Training getrennt, beide Repositories kommen in der Validierung vor. Unter den registrierten Familien-IDs, Advisory-IDs einschließlich vorhandener Aliase und Fix-Commits fand sich keine Überschneidung mit Training oder Validierung. Das belegt keine inhaltliche Duplikatfreiheit. Auch eine vollständige Wiederherstellung erfüllt daher keine strikte Repository-Trennung für einen neuen unabhängigen Vergleich.
+
+### Wiederherstellung
+
+1. **Archivkopie möglich, Verfügbarkeit ungeklärt.** Auf dem zuletzt geprüften AWS-Host fehlte das Verzeichnis `runs/garden_v81/cohorts/calibration/`. Auch lokal liegt keine Kopie vor. Nur autorisierte Archivbestände dieses Verzeichnisses prüfen. Das Manifest enthält Prüfsummen, aus denen sich die Originaldaten nicht rekonstruieren lassen.
+2. **Identität vor Verwendung prüfen.** Manifest-SHA-256 `54416de1264d6123b72d32b94aaaa16166d58f155c094e1c2e475998ba754c87`. Die vorhandenen Leser in [garden_v8_eval.py](../sentinel/eval/garden_v8_eval.py) prüfen den Dateihash von `labels.jsonl` und die kanonischen Einzelhashes der Inputs. Für B werden `inputs/B_context.jsonl` mit 55 eindeutigen Fällen (22 positiv, 22 negativ, 11 Enthaltungen) und die Original-Labeldatei benötigt. Für das vollständige Archiv zusätzlich `inputs/A_isolated.jsonl` mit 35 Fällen prüfen. Alle 90 Label-IDs müssen eindeutig und den beiden Bedingungen exakt zugeordnet sein. Der bestehende Archivcheck prüft nur B. Vorhandene Scores unter `runs/garden_v8/eval/c_calibration/<arm>/` separat an Lauf, Modellstand, IDs und Prüfsummen binden. Weder Scores noch Aggregate ersetzen die Originaldateien.
+3. **Kein isolierter Replay im bestehenden Workflow.** Die AWS-Stufe `v81-cohorts` nutzt den [gemeinsamen Builder](../sentinel/garden/v81/cohort_build.py). Er verarbeitet beide Rollen vor der Auswahl, prüft gegen private Beta-2-, V8- und ESS-Referenzen und schreibt bei v1 auch Build und Manifest. Selbst ohne Ausgabe von Bestätigungsfällen verletzt dieser Weg hier die geforderte Isolation. Kein Replay oder Unseal ausgeführt. Der Beta-2-Replay stellt nur den Export wieder her. Ohne passende Archivkopie besteht unter diesen Vorgaben kein unterstützter Wiederherstellungsweg.
+
+### Voraussetzungen für einen separaten Plan
+
+1. Für einen unabhängigen Vergleich eine separat genehmigte, ausschließlich zur Kalibrierung bestimmte Stichprobe vor jeder Ergebnissichtung festlegen. Quellenrechte, Auswahlrahmen, unabhängige Annotation, Ausschlüsse, unveränderliche IDs und Hashes dokumentieren. Repositories, Familien, Aliase, Fixes, exakte und ähnliche Inhalte gegen vollständige Trainingsbestände einschließlich Quarantäne, Validierung, ESS und alle Vergleichsdaten abgleichen. Für die geschützte Kohorte ist ein autorisierter Trennungsnachweis ohne Offenlegung erforderlich. Bei fehlendem Nachweis gesperrt lassen. Keine Umwidmung bestehender Fälle.
+2. Historisches E2 Schritt 200 und den unveränderten Ornith-Ansatz explizit unterscheiden. Vorab Modellstände, geprüfte Datenbindung nach Quarantäne, Fallmengen, Prompt, Decoding, Parser, Laufzeit, Budget und Fehlerbehandlung fixieren. Pro Arm Schwellen ausschließlich auf getrennter Kalibrierung festlegen und vor Auswertung einfrieren. Das alte gepoolte Screening verwendet C1/C2 als Auswertungsdaten. Dieselben Fälle dürfen dabei nicht auch Schwellen bestimmen.
+3. FPR-Ziel, Gleichstände, tolerierbaren Recall-Verlust, Stichprobenumfang und Entscheidungsregel vorab genehmigen. FPR mit Zähler und Nenner, Recall, Präzision, Enthaltungen, ungültige Antworten und gepaarte Unsicherheit unter Repository-Clustering berichten. Bei 22 Negativen entspricht ein Fehlalarm 4,55 Prozentpunkten. Die [Präregistrierung](GARDEN_V81_PREREGISTRATION.md) verlangt für den D1-Freeze mindestens 200 Kalibrierungsnegative und 300 Bestätigungsnegative in B sowie sämtliche weiteren Power- und Diversitätskriterien. Ein separater explorativer Plan ersetzt diese Bedingungen nicht.
+4. Vor jeder Ausführung die Quarantäne-Digests, aktualisierte Daten- und Plannachweise sowie die bestehenden Owner-, Ressourcen- und Laufzeitfreigaben prüfen. D2 bleibt an D1-Auswertung und G3 gebunden. Keine Bestätigung auf Entwicklungsdaten und keine Freigabe durch diesen Bericht.
+
 ## Nachtrag vom 14. Dezember 2026 · Quarantäne v1
 
-Der Owner hat den symmetrischen Ausschluss von sechs Detektionszeilen genehmigt. [Das separate Manifest](../data/garden/v81/quarantine_v1.json) bindet die vermuteten Gruppen 821/7189, 1109/8041 und 1111/8043 an die SHA-256 der vollständigen Trainingsdatei (Zeilen ab 1). Die Sortierung der IDs im Exportmanifest belegt keine Zeilennummern. Die privaten Dateien fehlen lokal. Die tatsächliche Zuordnung bleibt bis zur Prüfung auf dem Archivhost offen.
+Der Owner hat den symmetrischen Ausschluss von sechs Detektionszeilen genehmigt. [Das separate Manifest](../data/garden/v81/quarantine_v1.json) bindet die vermuteten Gruppen 821/7189, 1109/8041 und 1111/8043 an die SHA-256 der vollständigen Trainingsdatei (Zeilen ab 1). Die Sortierung der IDs im Exportmanifest belegt keine Zeilennummern. Die privaten Dateien fehlen lokal. Der oben dokumentierte AWS-Befund aktualisiert den damaligen Prüfstand.
 
-Im Repository der geprüften Revision auf dem Archivhost einmal lesend ausführen.
+Der lesende Prüfbefehl für den Archivhost lautet
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python -B -m sentinel.garden.v81.quarantine
