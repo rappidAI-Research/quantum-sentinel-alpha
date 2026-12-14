@@ -31,6 +31,7 @@ from sentinel.train.config import PROJECT_ROOT
 from sentinel.train.data import DECISION_PREFIX
 
 VERSION = "sft-dataset-1"
+ROLES = ("system", "user", "assistant")
 
 
 class DataIntegrityError(ValueError):
@@ -82,7 +83,10 @@ def _read_split(directory: Path, name: str, manifest: dict[str, Any]) -> list[tu
     raw = path.read_bytes()
     if _sha(raw) != meta["sha256"]:
         raise DataIntegrityError(f"{name} differs from the manifest (file SHA-256)")
-    lines = raw.decode("utf-8").split("\n")
+    try:
+        lines = raw.decode("utf-8").split("\n")
+    except UnicodeDecodeError as exc:
+        raise DataIntegrityError(f"{name} is not valid UTF-8 (byte {exc.start})") from exc
     if lines and lines[-1] == "":
         lines.pop()
     if len(lines) != meta["records"]:
@@ -94,7 +98,9 @@ def _read_split(directory: Path, name: str, manifest: dict[str, Any]) -> list[tu
         except ValueError as exc:
             raise DataIntegrityError(f"{name}:{number} is not JSON") from exc
         digest = _sha(line.encode("utf-8"))
-        if not isinstance(record, dict) or manifest["records"].get(record.get("record_id")) != digest:
+        if not isinstance(record, dict) or not isinstance(record.get("record_id"), str) or not record["record_id"]:
+            raise DataIntegrityError(f"{name}:{number} is not a record with a string record_id")
+        if manifest["records"].get(record["record_id"]) != digest:
             raise DataIntegrityError(f"{name}:{number} differs from its manifest record hash")
         rows.append((number, record, digest))
     return rows
@@ -124,8 +130,15 @@ def _example(config: SFTConfig, number: int, record: dict[str, Any], digest: str
     d = config.data
     rid = record.get("record_id")
     messages = record.get("messages")
-    if not isinstance(messages, list) or len(messages) < 2 or messages[-1].get("role") != "assistant":
-        raise DataIntegrityError(f"{split}:{number} ({rid}): messages must end with the assistant reply")
+    if (not isinstance(messages, list) or len(messages) < 2
+            or not all(isinstance(m, dict) and set(m) == {"role", "content"} and m["role"] in ROLES
+                       and isinstance(m["content"], str) for m in messages)):
+        raise DataIntegrityError(f"{split}:{number} ({rid}): messages must be {{role, content}} objects "
+                                 f"with roles {ROLES} and text content")
+    if messages[-1]["role"] != "assistant" or any(m["role"] == "assistant" for m in messages[:-1]):
+        raise DataIntegrityError(f"{split}:{number} ({rid}): exactly the last message must be the assistant reply")
+    if any(m["role"] == "system" for m in messages[1:]):
+        raise DataIntegrityError(f"{split}:{number} ({rid}): a system message may only come first")
     if d.reply != "messages":
         reply = record.get(d.reply)
         if not isinstance(reply, str):

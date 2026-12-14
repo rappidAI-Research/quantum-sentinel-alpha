@@ -1,6 +1,6 @@
 # Conventional SFT pipeline (`sentinel.sft`)
 
-Status 2026-12-14. Implemented and verified on CPU. **No GPU run has been started.** Training and evaluating the real foundation need the owner's separate approvals (§ 4).
+Status 2026-12-14, after the final quality pass (§ 9). Implemented and verified on CPU. **No GPU run has been started.** Training and evaluating the real foundation need the owner's separate approvals (§ 4).
 
 ## 1. Why a separate, small pipeline
 
@@ -60,10 +60,18 @@ python -m sentinel.sft budget-extend CONFIG --hours H --note TEXT
   | --- | --- |
   | `completed` | Final evaluation and checkpoint written. |
   | `stopped_budget` | Checkpoint written. Resumable after `budget-extend`. |
-  | `failed` | Non-finite loss (no checkpoint of that state) or any error. |
+  | `failed` | Non-finite loss or gradient norm, non-finite validation scores, or any error. A non-finite gradient is caught before the optimizer step, so no weight and no checkpoint holds that state. |
   | `interrupted` | Ctrl-C or SIGTERM. |
 
-- **Resume:** the checkpoint's checksums and binding are verified before the model loads. The run then continues exactly where it stopped: order, schedule, optimizer and RNG state. A test shows the resumed adapter is byte-identical to an uninterrupted run.
+- **Resume:** the checkpoint's checksums and binding are verified before the model loads. The run then continues where it stopped, with the same order, schedule, optimizer and RNG state. On CPU the resumed adapter is byte-identical to an uninterrupted run (tested). On a GPU, non-deterministic kernels can make it numerically close rather than identical.
+- **Restart:** an attempt that ended before its first optimizer step (e.g. the model failed to load) can be started again in the same directory. Its record goes into `attempt_history`, and the ledger keeps counting. A completed run, or one that got past step 0, is never restarted.
+- **Real-foundation preconditions:** all on CPU, before the budget, `run.json` or any GPU memory is touched:
+  - a clean committed checkout (tracked files);
+  - packages equal to the host's frozen runtime reference (`runs/garden_v81/runtime_reference.json`), when one exists;
+  - the pinned tokenizer files (digest-verified; the host's `HF_HUB_OFFLINE` decides whether a missing snapshot may be fetched);
+  - the committed CPU readiness.
+
+  After loading, training requires full GPU placement and the optimized Gated DeltaNet kernels, as the historical trainer does for controlled NF4 runs. Evaluation does not: the reference kernels give correct scores.
 - **Readiness:** a run whose CPU readiness is committed (`data/sft/<run_name>.json`) trains only if the host reproduces the same configuration, data binding, encoding digests, label tokens, schedule and drops. For a governed dataset the record is mandatory.
 
 ## 4. Gates
@@ -91,7 +99,7 @@ Tests inject a tiny CPU model and synthetic data. That path needs no approval an
 
 ## 5. Verification
 
-**CPU tests.** `tests/test_sft_core.py` (31 tests) runs in the main CI job, without torch. `tests/test_sft_training.py` (8 end-to-end tests) runs in the `inference-cpu` job, with torch, transformers and peft pinned in `constraints/train-cpu.txt`. An independent code review of this change found eight defects (run.json overwritten by a refused attempt, no way to extend a spent budget, governance keyed on manifest bytes, unresolved protected paths, unbound exclusion files, no budget check before evaluation, a wrong comment, an untested stage hand-over). All are fixed and covered by tests.
+**CPU tests.** `tests/test_sft_core.py` (31 tests) and the torch-free part of `tests/test_sft_reliability.py` (14 tests) run in the main CI job. The `inference-cpu` job runs `tests/test_sft_training.py` (8 end-to-end tests) and all 26 `test_sft_reliability.py` tests, with torch, transformers and peft pinned in `constraints/train-cpu.txt`. The first independent code review of this change found eight defects (run.json overwritten by a refused attempt, no way to extend a spent budget, governance keyed on manifest bytes, unresolved protected paths, unbound exclusion files, no budget check before evaluation, a wrong comment, an untested stage hand-over). All are fixed and covered by tests.
 
 - **Configuration:** validity and digest; 9 refusal cases; the pinned foundation file.
 - **Data:**
@@ -213,3 +221,44 @@ From the committed artifacts and the CPU checks above. Nothing was relabelled.
 - **What the in-run evaluation is:** monitoring only, by decision position without a tuned threshold. Strict recall, CWE and localization come only from the Q stage.
 - **Development cohort:** it is reused data. Earlier model and checkpoint decisions used it repeatedly (docs/GARDEN_V7_EVIDENCE.md), and E2 is the reference that survived them, so the comparison can favour E2. Every difference there is exploratory; a confirmatory claim needs an independent cohort (v2) and the existing study gates.
 - **Sample size:** development has 239 cases (113 positive, 99 negative). One false positive moves the FPR by about 1 point, and the 95 % interval of a recall near 0.4 spans about ±9 points. Only large differences can be read; the Q stage reports paired intervals.
+
+## 9. Final quality pass (2026-12-14)
+
+Every module was read in full. Each suspected defect was reproduced before it was fixed, and each fix has a regression test (`tests/test_sft_reliability.py`). A second independent review of the change set followed; its findings are fixed too.
+
+| # | Defect (how it showed) | Correction |
+| --- | --- | --- |
+| 1 | **A non-finite gradient with a finite loss was applied.** Injected NaN gradients in the last steps: status `completed`, NaN weights in the final adapter, an evaluation that "predicted" one label for every case | The gradient norm is checked before the optimizer step: status `failed`, no update and no checkpoint of that state |
+| 2 | **Non-finite scores became predictions.** The argmax over NaN log-probabilities picks the first label | `EvaluationError`; in training the run fails |
+| 3 | **Duplicate YAML keys were silently accepted.** A second `learning_rate: 0.5` won | Refused, with the line number. Unhashable keys are a config error too |
+| 4 | **Malformed records gave raw errors without a location** (`KeyError`, `ValueError`, `UnicodeDecodeError`) | Schema checks: string `record_id`; `{role, content}` messages; system only first; exactly the last message is the assistant reply; valid UTF-8. The error names file and line. All 8,824 real records pass, and the binding is unchanged |
+| 5 | **A failure before the first checkpoint blocked the directory.** Restart said "already holds a run", resume said "no checkpoint". The only way out was a new `output_dir`, which changes the config digest and invalidates the committed readiness | Restart allowed when the earlier attempt never got past step 0 (§ 3) |
+| 6 | **The real path had no GPU placement/kernel, package or clean-checkout checks.** The historical trainer has them. Without the optimized kernels the run would spend its budget on the slow fallback | Preconditions and post-load checks (§ 3), reusing `v81_preflight.check_git` / `check_packages` and `sentinel.eval.preflight` |
+| 7 | **The readiness check ran after the 9B model load.** A deterministic CPU refusal cost GPU minutes and budget | Checked before the budget and the load, with the digest-verified pinned tokenizer |
+| 8 | **`evaluate` printed metrics without saying whether the checkpoint is the run's result** | `run_status` and `final_checkpoint` in the output; unreadable `run.json` and evaluation errors handled |
+| 9 | **"Bit-for-bit resume" was claimed for every host** | Qualified: exact on CPU, numerically close on GPU |
+
+**Test-fixture defect found on the way.** All synthetic records shared one system-message dict, so a test that mutated it leaked into later tests. Each record now gets its own copy.
+
+**Efficiency.** No throughput change was implemented. The only measurable gain is item 7: a refused attempt no longer loads the model.
+
+Analysis, not implemented: computing the LM head only for reply positions (`logits_to_keep`) would save about 10 % of the forward FLOPs, since about 1,340 of the mean 1,368 tokens per example are prompt (29 are supervised). It changes the loss path and therefore needs its own GPU qualification.
+
+**Verified unchanged on the real data.**
+- `check-data` gives binding `cc8189b2…` and kept-rows digest `36dff86a…`.
+- `plan` reproduces the committed readiness record exactly, offline.
+- No quarantined line is among the kept examples.
+- ESS and the protected cohorts are disjoint from training.
+- The 68 validation families are the frozen v8 evaluation families. They are used for observation only; nothing in `sentinel.sft` selects a checkpoint.
+
+## 10. GPU qualification still required
+
+CPU tests prove the logic, not a real-foundation run. Before the result of the first real run counts as a qualified run, its own record must show:
+- the loaded revision proof and the tokenizer digests;
+- full GPU placement and optimized kernels (checked automatically);
+- no package drift from the frozen reference;
+- finite losses and gradient norms throughout;
+- peak memory within the GPU;
+- a checkpoint save and verification.
+
+A resume on the GPU has not been exercised for this loop. The historical smoke runs qualified the shared building blocks (QLoRA on Ornith, checkpoint resume) on the same host, not this loop.

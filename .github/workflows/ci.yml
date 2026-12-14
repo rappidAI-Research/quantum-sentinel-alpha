@@ -93,4 +93,4 @@ jobs:
       - run: python -m pytest -q tests/test_e2plus_authored_training.py
       - run: python -m pytest -q tests/test_garden_v8_objective.py tests/test_v81_smoke.py tests/test_v81_resume.py tests/test_v81_qualification.py
       # sentinel.sft: the conventional SFT workflow end to end on a tiny CPU model (benign synthetic task)
-      - run: python -m pytest -q tests/test_sft_training.py tests/test_sft_core.py
+      - run: python -m pytest -q tests/test_sft_training.py tests/test_sft_reliability.py tests/test_sft_core.py

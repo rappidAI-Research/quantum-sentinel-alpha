@@ -26,6 +26,27 @@ class SFTConfigError(ValueError):
     pass
 
 
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """yaml.safe_load keeps the last of two equal keys; a configuration must never be ambiguous."""
+
+
+def _unique_mapping(loader: _UniqueKeyLoader, node: yaml.MappingNode) -> dict[Any, Any]:
+    seen = set()
+    for key_node, _ in node.value:
+        key = loader.construct_object(key_node, deep=True)
+        try:
+            hash(key)
+        except TypeError:
+            raise SFTConfigError(f"unhashable key (line {key_node.start_mark.line + 1})") from None
+        if key in seen:
+            raise SFTConfigError(f"duplicate key {key!r} (line {key_node.start_mark.line + 1})")
+        seen.add(key)
+    return loader.construct_mapping(node, deep=True)
+
+
+_UniqueKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _unique_mapping)
+
+
 @dataclass(frozen=True)
 class ModelSettings:
     model_id: str
@@ -213,7 +234,7 @@ def _training(section: Any) -> TrainingSettings:
 def load_config(path: Path | str, root: Path = PROJECT_ROOT) -> SFTConfig:
     path = Path(path)
     raw = path.read_bytes()
-    document = yaml.safe_load(raw)
+    document = yaml.load(raw, Loader=_UniqueKeyLoader)  # noqa: S506 - a SafeLoader subclass
     doc = _keys(document, "config", _TOP)
     if doc["schema_version"] != SCHEMA_VERSION:
         raise SFTConfigError(f"schema_version must be {SCHEMA_VERSION!r}")

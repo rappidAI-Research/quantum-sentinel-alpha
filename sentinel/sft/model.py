@@ -14,8 +14,25 @@ from sentinel.sft.config import SFTConfig
 ModelLoader = Callable[[SFTConfig], tuple[Any, Any, dict[str, Any]]]
 
 
+def require_full_gpu(model: Any) -> dict[str, Any]:
+    """The checks the historical trainer applies to every controlled NF4 run: every parameter on the GPU (no
+    accelerate offloading) and the optimized Gated DeltaNet kernels. Without them Ornith falls back to the
+    reference PyTorch kernels, which are correct but far slower: the run would spend its budget, not finish."""
+    from sentinel.eval.cache_validation import selected_kernels
+    from sentinel.eval.preflight import kernels_optimized, placement
+    from sentinel.train.trainer import FoundationMismatch
+
+    devices, kernels = placement(model), selected_kernels(model)
+    if devices["offloading"] or set(devices["parameters_by_device"]) != {"cuda"}:
+        raise FoundationMismatch(f"training the foundation requires full GPU placement, found {devices}")
+    if len(kernels or {}) != 4 or kernels_optimized(kernels) is not True:
+        raise FoundationMismatch(f"the optimized Gated DeltaNet kernels are not active: {kernels}")
+    return {"placement": devices, "kernels": kernels}
+
+
 def load_foundation(config: SFTConfig) -> tuple[Any, Any, dict[str, Any]]:
-    """The pinned foundation, and the proof that its files are the pinned revision (refuses otherwise)."""
+    """The pinned foundation, and the proof that its files are the pinned revision (refuses otherwise).
+    Training additionally requires `require_full_gpu`; evaluation does not (the reference kernels are correct)."""
     from sentinel.hf_revision import RevisionUnverified, verify_loaded_revision
     from sentinel.train.trainer import FoundationMismatch, load_pinned_causal_lm
 

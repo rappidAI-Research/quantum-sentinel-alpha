@@ -10,11 +10,18 @@ checkpoint and at the end, whatever the outcome. The loop stops:
 - when the schedule is complete: final evaluation and checkpoint, status `completed`;
 - when the budget is spent: checkpoint, status `stopped_budget`; resumable after the owner extends the ledger
   (`python -m sentinel.sft budget-extend`, recorded with a note; the configuration and its binding stay unchanged);
-- on a non-finite loss: status `failed`, no checkpoint of that state;
+- on a non-finite loss or gradient norm: status `failed`, before the optimizer step, so no weight and no
+  checkpoint ever holds that state (a non-finite validation score fails the run the same way);
 - on an interruption or any error: status `interrupted` / `failed`; the last checkpoint stays valid.
 
-Resuming verifies the last checkpoint's checksums and binding (configuration, data, model) before the
-model is loaded, then continues bit-for-bit where it stopped (order, schedule, RNG and optimizer state).
+Training the real foundation first passes CPU preconditions, before the budget, run.json or any GPU memory is
+touched: a clean committed checkout, installed packages equal to the host's frozen runtime reference (when one
+exists), the pinned tokenizer files and the committed CPU readiness. Loading then requires full GPU placement and
+the optimized kernels (sentinel.sft.model).
+
+Resuming verifies the last checkpoint's checksums and binding (configuration, data, model) before the model is
+loaded, then continues where it stopped with the same order, schedule, optimizer and RNG state. On CPU this is
+bit-exact (tested); on a GPU, non-deterministic kernels can make it numerically close rather than identical.
 """
 
 from __future__ import annotations
@@ -32,7 +39,7 @@ from sentinel.sft import evaluate, gates
 from sentinel.sft.budget import Budget
 from sentinel.sft.config import SFTConfig
 from sentinel.sft.dataset import Dataset, load_dataset
-from sentinel.sft.model import ModelLoader, load_foundation, with_lora
+from sentinel.sft.model import ModelLoader, load_foundation, require_full_gpu, with_lora
 from sentinel.train.config import PROJECT_ROOT
 
 VERSION = "sft-train-1"
@@ -153,12 +160,54 @@ def _schedule(n_train: int, config: SFTConfig) -> dict[str, int]:
             "total_steps": min(total, t.max_steps) if t.max_steps else total}
 
 
+def _live(config: SFTConfig, dataset: Dataset, encoded: tuple[list, list, dict[str, list[str]]]) -> dict[str, Any]:
+    """What a host derives from config, data and tokenizer; compared with the committed CPU readiness."""
+    from sentinel.train.data import encoding_sha256
+
+    train_examples, validation_examples, dropped = encoded
+    return {"config_sha256": config.sha256, "data_binding_sha256": dataset.binding_sha256,
+            "encoding_sha256": {"train": encoding_sha256(train_examples), "validation": encoding_sha256(validation_examples)},
+            "label_token_ids": evaluate.label_token_ids(train_examples + validation_examples, config.labels),
+            "schedule": _schedule(len(train_examples), config),
+            "dropped_overlength": {k: len(v) for k, v in dropped.items()}}
+
+
+def foundation_preconditions(config: SFTConfig, dataset: Dataset, governed: bool, root: Path = PROJECT_ROOT
+                             ) -> dict[str, Any]:
+    """CPU checks before the real foundation is trained; raises TrainingError on the first failure."""
+    from sentinel.train import v81_preflight
+
+    git = v81_preflight.check_git(root)
+    if git["status"] != "ok":
+        raise TrainingError(f"training the foundation needs a clean committed checkout: {git['detail']}")
+    packages = v81_preflight.check_packages()
+    if packages["status"] == "fail":
+        raise TrainingError(f"installed packages differ from the host's frozen runtime reference: "
+                            f"{packages['detail'].get('drift_from_reference')}")
+    try:  # the host's HF_HUB_OFFLINE decides whether a missing snapshot may be fetched; the digests pin the files
+        tokenizer, files = load_pinned_tokenizer(config, offline=False)
+    except TrainingError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - e.g. an empty cache on an offline host
+        raise TrainingError(f"the pinned tokenizer files are not available ({type(exc).__name__}: {exc}); prefetch "
+                            f"them with `python -m sentinel.sft plan CONFIG --online`") from exc
+    encoded = _encode(tokenizer, dataset, config)
+    live = _live(config, dataset, encoded)
+    return {"git": git["detail"], "packages": packages, "tokenizer": tokenizer, "tokenizer_files_sha256": files,
+            "encoded": encoded, "live": live, "committed_readiness": _check_readiness(config, dataset, live, governed)}
+
+
 def _prepare_directory(config: SFTConfig, resume: bool, bound: dict[str, Any]) -> Path | None:
+    """The checkpoint to resume from, or None for a fresh start. A directory whose earlier attempt ended before its
+    first optimizer step (e.g. the model failed to load) starts again: there is nothing to resume and nothing to lose,
+    its run.json goes into the attempt history, and the budget ledger keeps counting. A completed run, or one with
+    checkpoints, is never restarted."""
     out = config.output_dir
     existing = ckpt.checkpoints(out)
+    previous = json.loads((out / "run.json").read_text(encoding="utf-8")) if (out / "run.json").is_file() else None
     if resume:
         if not existing:
-            raise TrainingError(f"--resume: no checkpoint in {out / 'checkpoints'}")
+            raise TrainingError(f"--resume: no checkpoint in {out / 'checkpoints'}; start without --resume")
         state = ckpt.verify(existing[-1], bound)  # before any model is loaded
         run = json.loads((out / "run.json").read_text(encoding="utf-8")) if (out / "run.json").is_file() else {}
         if run.get("status") == "completed":
@@ -166,8 +215,13 @@ def _prepare_directory(config: SFTConfig, resume: bool, bound: dict[str, Any]) -
         if state.step == 0:
             raise TrainingError("invalid checkpoint step")
         return existing[-1]
-    if (out / "run.json").exists() or existing:
-        raise TrainingError(f"{out} already holds a run; resume it or choose a new output directory")
+    if previous is not None and previous.get("status") == "completed":
+        raise TrainingError(f"{out} holds a completed run")
+    if existing:
+        raise TrainingError(f"{out} already holds checkpoints; resume it or choose a new output directory")
+    if previous is not None and (previous.get("state") or {}).get("step", 0) != 0:
+        raise TrainingError(f"{out}: the earlier attempt reached step {previous['state']['step']} but its checkpoints "
+                            "are gone; inspect it, or choose a new output directory")
     return None
 
 
@@ -184,9 +238,12 @@ def train(config: SFTConfig, *, resume: bool = False, model_loader: ModelLoader 
                                         seed_everything)
 
     dataset = load_dataset(config, root)
-    approvals = gates.authorize_training(config, dataset, real_foundation=model_loader is None, environ=environ)
+    real = model_loader is None
+    approvals = gates.authorize_training(config, dataset, real_foundation=real, environ=environ)
     bound = binding(config, dataset)
     resume_from = _prepare_directory(config, resume, bound)
+    governed = "governed_dataset" in approvals
+    pre = foundation_preconditions(config, dataset, governed, root) if real else None
     out = config.output_dir
     out.mkdir(parents=True, exist_ok=True)
     # the budget lock and ledger are checked before anything is written: a refused attempt leaves run.json as it was
@@ -198,30 +255,38 @@ def train(config: SFTConfig, *, resume: bool = False, model_loader: ModelLoader 
         "git": git_state(root), "versions": _versions(), "attempt_history": [],
     }
     previous = out / "run.json"
-    if resume and previous.is_file():
+    if previous.is_file():  # a resume, or a restart after an attempt that never reached a checkpoint
         earlier = json.loads(previous.read_text(encoding="utf-8"))
         run["attempt_history"] = earlier.get("attempt_history", []) + [
-            {k: earlier.get(k) for k in ("status", "started_at", "error", "git")}]
+            {k: earlier.get(k) for k in ("status", "started_at", "error", "git", "state")}]
     status, error, state = "failed", None, None
     try:
         try:
             _write_json(out / "run.json", run)
             t = config.training
             seed_everything(t.seed)
-            model, tokenizer, proof = (model_loader or load_foundation)(config)
+            if pre is not None:
+                run["preconditions"] = {"git": pre["git"], "packages": pre["packages"],
+                                        "tokenizer_files_sha256": pre["tokenizer_files_sha256"]}
+            model, loaded_tokenizer, proof = (model_loader or load_foundation)(config)
+            if pre is not None:  # full GPU placement and optimized kernels, or the budget is spent on a slow fallback
+                proof = {**proof, **require_full_gpu(model)}
             run["foundation"] = {"model_id": config.model.model_id, "revision": config.model.revision, "proof": proof}
-            train_examples, validation_examples, dropped = _encode(tokenizer, dataset, config)
+            if pre is not None:  # the verified pinned tokenizer; the loader's copy must agree on the special tokens
+                tokenizer, encoded, live = pre["tokenizer"], pre["encoded"], pre["live"]
+                eot = config.model.end_of_turn
+                if ([loaded_tokenizer.convert_tokens_to_ids(eot), loaded_tokenizer.pad_token_id, loaded_tokenizer.eos_token_id]
+                        != [tokenizer.convert_tokens_to_ids(eot), tokenizer.pad_token_id, tokenizer.eos_token_id]):
+                    raise TrainingError("the loaded tokenizer differs from the verified pinned tokenizer")
+                committed = pre["committed_readiness"]
+            else:
+                tokenizer, encoded = loaded_tokenizer, _encode(loaded_tokenizer, dataset, config)
+                live = _live(config, dataset, encoded)
+                committed = _check_readiness(config, dataset, live, governed)
+            train_examples, validation_examples, dropped = encoded
             run["data"]["dropped_overlength"] = dropped
-            token_ids = evaluate.label_token_ids(train_examples + validation_examples, config.labels)
-            from sentinel.train.data import encoding_sha256
-
-            live = {"config_sha256": config.sha256, "data_binding_sha256": dataset.binding_sha256,
-                    "encoding_sha256": {"train": encoding_sha256(train_examples),
-                                        "validation": encoding_sha256(validation_examples)},
-                    "label_token_ids": token_ids, "schedule": _schedule(len(train_examples), config),
-                    "dropped_overlength": {k: len(v) for k, v in dropped.items()}}
-            run["readiness"] = {**live, "committed": _check_readiness(
-                config, dataset, live, governed="governed_dataset" in approvals)}
+            token_ids = live["label_token_ids"]
+            run["readiness"] = {**live, "committed": committed}
             groups = {e.record_id: e.group for e in dataset.train + dataset.validation}
             model, targets = with_lora(model, config)
             named = model.peft_config["default"].base_model_name_or_path
@@ -285,6 +350,9 @@ def train(config: SFTConfig, *, resume: bool = False, model_loader: ModelLoader 
                     if accumulated < window:
                         continue
                     grad_norm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), t.max_grad_norm))
+                    if not math.isfinite(grad_norm):  # before the step: no weight ever holds a non-finite update
+                        raise TrainingError(f"non-finite gradient norm at step {state.step + 1}; "
+                                            "no update and no checkpoint of this state")
                     optimizer.step()
                     scheduler.step()
                     optimizer.zero_grad(set_to_none=True)

@@ -105,7 +105,7 @@ def test_a_crashed_run_resumes_bit_exactly(tmp_path):
     crashed = json.loads((config.output_dir / "run.json").read_text())
     assert crashed["status"] == "failed" and "simulated" in crashed["error"]
     assert [p.name for p in ckpt.checkpoints(config.output_dir)] == ["step-000004", "step-000008"]
-    with pytest.raises(TrainingError, match="already holds a run"):
+    with pytest.raises(TrainingError, match="already holds checkpoints"):
         train(config, model_loader=f.tiny_loader, log=_quiet)  # never silently restarted
     resumed = train(config, resume=True, model_loader=f.tiny_loader, log=_quiet)
     assert resumed["status"] == "completed" and resumed["resumed_from"].endswith("step-000008")

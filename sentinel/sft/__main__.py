@@ -69,7 +69,11 @@ def main(argv: list[str] | None = None) -> int:
         try:
             run = train(config, resume=args.resume, log=lambda line: print(line, flush=True))
         except KeyboardInterrupt:
-            print("interrupted; the last checkpoint is intact: rerun with --resume", file=sys.stderr)
+            from sentinel.sft import checkpoint as ckpt
+
+            hint = ("the last checkpoint is intact: rerun with --resume" if ckpt.checkpoints(config.output_dir)
+                    else "no checkpoint was written: rerun without --resume")
+            print(f"interrupted; {hint}", file=sys.stderr)
             return 3
         return 0 if run["status"] == "completed" else 3
     if args.command == "evaluate":
@@ -81,7 +85,22 @@ def main(argv: list[str] | None = None) -> int:
         if not chosen:
             print("no such checkpoint", file=sys.stderr)
             return 2
-        print(json.dumps(evaluate_checkpoint(config, chosen[-1]), indent=1, sort_keys=True))
+        from sentinel.sft.evaluate import EvaluationError
+
+        run_file = config.output_dir / "run.json"
+        try:
+            run = json.loads(run_file.read_text(encoding="utf-8")) if run_file.is_file() else {}
+        except ValueError:
+            run = {"status": "unreadable run.json"}
+        step = (run.get("state") or {}).get("step")
+        final = run.get("status") == "completed" and step is not None and chosen[-1].name == f"step-{step:06d}"
+        try:
+            result = evaluate_checkpoint(config, chosen[-1])
+        except EvaluationError as exc:
+            print(f"evaluation failed: {exc}", file=sys.stderr)
+            return 3
+        # an intermediate or unfinished checkpoint must never be read as the run's result
+        print(json.dumps({"run_status": run.get("status"), "final_checkpoint": final, **result}, indent=1, sort_keys=True))
         return 0
     if args.command == "budget-recover":
         from sentinel.sft.budget import recover

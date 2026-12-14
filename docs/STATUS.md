@@ -10,6 +10,7 @@ Last updated 2026-12-14
 - **Candidate:** `configs/sft/ornith15_9b_beta2_detection_s1234.yaml` (Ornith-1.5-9B, QLoRA, Beta-2 detection after quarantine v1). Its readiness is verified on the real data and the pinned tokenizer: 4,098 / 308 examples, 0 conflicts, 0 leakage, 514 steps.
 - **Comparable evaluation with E2:** Q stage `sft-ornith`.
 - **Not run.** It waits for the owner's data-binding, GPU-training and evaluation approvals. No improvement over E2 is claimed. Report: [Ergebnisbericht v2.0](ERGEBNISBERICHT_V2_0.md).
+- **Final quality pass (2026-12-14):** nine defects found, reproduced, fixed and covered by regression tests, plus seven findings from a second independent review. The most serious: a non-finite gradient used to end as `completed` with NaN weights. The real path now has the historical trainer's GPU, package and clean-checkout checks. See [SFT_PIPELINE.md § 9–10](SFT_PIPELINE.md) and [Ergebnisbericht v2.1](ERGEBNISBERICHT_V2_1.md). The infrastructure is CPU-verified; the first approved GPU run is also its qualification.
 
 The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.
 

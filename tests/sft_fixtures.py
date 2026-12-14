@@ -25,7 +25,7 @@ REVISION = "0" * 40
 
 def _record(rid: str, group: str, sentence: str, label: str) -> dict[str, Any]:
     return {"record_id": rid, "family_id": group, "task": "classify", "decision": label,
-            "messages": [SYSTEM, {"role": "user", "content": f"Sentence: {sentence}"},
+            "messages": [dict(SYSTEM), {"role": "user", "content": f"Sentence: {sentence}"},
                          {"role": "assistant", "content": json.dumps({"decision": label})}]}
 
 

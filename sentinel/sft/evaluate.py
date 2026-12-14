@@ -29,6 +29,10 @@ from sentinel.train.data import EncodedExample
 Z95 = 1.959964
 
 
+class EvaluationError(ValueError):
+    pass
+
+
 def wilson(k: int, n: int, z: float = Z95) -> list[float] | None:
     if n == 0:
         return None
@@ -72,6 +76,9 @@ def score(model: Any, examples: list[EncodedExample], groups: dict[str, str], to
                         raise ValueError(f"{e.record_id}: no decision position (reply must start with the label)")
                     logp = torch.log_softmax(logits[row, e.decision_index - 1].float(), dim=-1)
                     lp = {label: float(logp[token]) for label, token in token_ids.items()}
+                    if not all(math.isfinite(v) for v in lp.values()) or not math.isfinite(losses[-len(batch) + row]):
+                        # an argmax over NaN would silently pick the first label: a broken model is an error
+                        raise EvaluationError(f"{e.record_id}: non-finite model scores")
                     rows.append({"record_id": e.record_id, "family": groups[e.record_id], "expected": e.decision,
                                  "logprob": lp, "predicted": max(lp, key=lp.get)})
     finally:
