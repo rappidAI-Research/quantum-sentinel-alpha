@@ -54,8 +54,11 @@ def _audit(parts, register, groups, hashes):
             raise ValueError("unmatched semantic sibling")
 
     keys = (lambda r: canonical_sha256(r["messages"][:-1]), visible_sha)
+    # Validate complete groups before removing any member. Negative positions distinguish
+    # validation rows from the one-based training positions in the signed-off policy.
+    original = detection["train"] + [(-i, r) for i, r in detection["validation"]]
     for key in keys:
-        if _conflicts(detection["train"], key) != expected:
+        if _conflicts(original, key) != expected:
             raise ValueError("conflict membership mismatch")
     selected = [train[i - 1] for i in sorted(excluded)]
     if (len({r["family_id"] for r in selected}) != 4

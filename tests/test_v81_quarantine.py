@@ -67,7 +67,7 @@ def test_symmetric_read_only_audit(tmp_path, monkeypatch):
         q.audit()
 
 
-@pytest.mark.parametrize("defect", ["position", "sibling", "cross_split", "extra", "system"])
+@pytest.mark.parametrize("defect", ["position", "sibling", "cross_split", "excluded_overlap", "extra", "system"])
 def test_no_partial_or_inconsistent_exclusion(tmp_path, monkeypatch, defect):
     parts = fixture()
     train = parts["train"]
@@ -77,6 +77,9 @@ def test_no_partial_or_inconsistent_exclusion(tmp_path, monkeypatch, defect):
         train[1]["messages"][-1]["content"] = '{"decision":"abstain"}'
     elif defect == "cross_split":
         parts["validation"][0]["messages"][1]["content"] = "four"
+    elif defect == "excluded_overlap":
+        # A third member in validation would disappear from conflict checks after exclusion.
+        parts["validation"][0]["messages"][1]["content"] = "one"
     elif defect == "extra":
         train[12]["messages"][1]["content"] = "one"
     else:
