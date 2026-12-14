@@ -20,6 +20,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Callable
 
+from sentinel.eval import dso2_archive as archive
 from sentinel.eval.io import PROJECT_ROOT
 
 VERSION = "garden-v81-preflight-1"
@@ -144,6 +145,11 @@ def check_resume(arm: str) -> dict[str, Any]:
 
     cfg = load_train_config(GARDEN_V81_CONFIGS[arm])
     out = cfg.output_dir
+    try:
+        archive.safe_path(out / "run.json")
+        archive.safe_path(out / "checkpoints")
+    except (OSError, ValueError, RuntimeError):
+        return _result("fail", {"state": "unsafe run or checkpoint path"})
     if not out.exists():
         return _result("ok", {"state": "fresh"})
     run = out / "run.json"
@@ -153,7 +159,7 @@ def check_resume(arm: str) -> dict[str, Any]:
     from sentinel.train import trainer
 
     try:
-        doc = json.loads(run.read_text())
+        doc = archive.read(run)
         if doc["config"]["sha256"] != cfg.sha256:
             return _result("fail", {"state": "run directory belongs to another configuration"})
         if doc["status"] == "completed":
@@ -168,9 +174,12 @@ def check_resume(arm: str) -> dict[str, Any]:
         if (latest.is_symlink() or latest.parent.is_symlink() or any(p.is_symlink() for p in latest.rglob("*"))
                 or any(not (latest / key).is_file() or not (latest / key).stat().st_size for key in required)):
             return _result("fail", {"state": "missing, empty or linked checkpoint files"})
+        # Reject ambiguous metadata even when the last JSON field matches the receipt.
+        archive.read(latest / trainer.CHECKSUMS)
+        archive.read(latest / "provenance.json")
         trainer.verify_checkpoint_files(latest)
-        step = json.loads((latest / "state.json").read_bytes())["step"]
-        plan = json.loads((PLANS / f"{arm}.json").read_bytes())
+        step = archive.read(latest / "state.json")["step"]
+        plan = archive.read(PLANS / f"{arm}.json")
         if (type(step) is not int or not 0 < step <= plan["binding"]["total_steps"]
                 or latest.name != f"step-{step:06d}" or plan["binding"]["config_sha256"] != cfg.sha256):
             return _result("fail", {"state": "checkpoint step or plan mismatch"})
@@ -190,6 +199,10 @@ def check_budget(arm: str) -> dict[str, Any]:
     from sentinel.train import garden_v8
 
     path = garden_v8.LEDGERS / arm / "budget.json"
+    try:
+        archive.safe_path(path)
+    except (OSError, ValueError, RuntimeError):
+        return _result("fail", {"ledger": "unsafe path"})
     if not path.exists():
         return _result("ok", {"ledger": "new", "ceiling_hours": garden_v8.CEILING_HOURS}, critical=False)
     ceiling = garden_v8.CEILING_HOURS * 3600
@@ -198,7 +211,7 @@ def check_budget(arm: str) -> dict[str, Any]:
         return type(value) in (float, int) and math.isfinite(value) and value > 0
 
     try:
-        doc = json.loads(path.read_bytes())
+        doc = archive.read(path)
         if doc["active"] is not None:
             return _result("fail", {"ledger": "unsettled reservation"})
         if (type(doc["version"]) is not int or doc["version"] != 1 or not positive(doc["hourly_usd"])

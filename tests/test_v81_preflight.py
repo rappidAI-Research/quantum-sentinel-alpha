@@ -204,6 +204,11 @@ def test_preflight_validates_checkpoint_without_deserializing(tmp_path, monkeypa
         (cp / file).write_bytes(b"synthetic")
     (cp / trainer.CHECKSUMS).write_text(json.dumps(trainer._file_digests(cp)))
     assert pf.check_resume(arm)["detail"] == {"state": "checkpoint files verified", "step": 50}
+    checksums = cp / trainer.CHECKSUMS
+    original = checksums.read_text()
+    checksums.write_text('{"trainer_state.pt":"ambiguous",' + original[1:])
+    assert pf.check_resume(arm)["status"] == "fail"
+    checksums.write_text(original)
     (cp / "trainer_state.pt").write_bytes(b"changed")
     assert pf.check_resume(arm)["status"] == "fail"
     (cp / "provenance.json").write_text(json.dumps(dict(provenance, base_revision="other")))
@@ -226,3 +231,34 @@ def test_all_committed_plan_receipts_match_config_and_manifest():
         identity = garden_v8.check_v81_config(cfg)
         assert plan["readiness_sha256"] == canonical_sha256({
             "identity": identity, "binding": binding, "encoding_digests": plan["encoding_digests"]})
+
+
+def test_budget_refuses_ambiguous_or_linked_ledgers(tmp_path, monkeypatch):
+    monkeypatch.setattr(garden_v8, "LEDGERS", tmp_path)
+    path = tmp_path / "example/budget.json"
+    path.parent.mkdir()
+    raw = '{"version":1,"hourly_usd":2,"attempts":[],"active":{"seconds":1},"active":null}'
+    path.write_text(raw)
+    assert pf.check_budget("example")["status"] == "fail"
+    assert path.read_text() == raw
+    path.unlink()
+    target = tmp_path / "external"
+    path.symlink_to(target)
+    assert pf.check_budget("example")["status"] == "fail"
+    target.write_text('{"version":1,"hourly_usd":2,"attempts":[],"active":null}')
+    assert pf.check_budget("example")["status"] == "fail"
+
+
+def test_resume_refuses_linked_run_metadata(tmp_path, monkeypatch):
+    from dataclasses import replace
+    from sentinel.train import config
+
+    arm = "d2_ornith_v81_control_s1234"
+    out = tmp_path / "out"
+    out.mkdir()
+    cfg = replace(config.load_train_config(config.GARDEN_V81_CONFIGS[arm]), output_dir=out)
+    monkeypatch.setattr(config, "load_train_config", lambda _: cfg)
+    target = tmp_path / "external"
+    target.write_text(json.dumps({"config": {"sha256": cfg.sha256}, "status": "completed"}))
+    (out / "run.json").symlink_to(target)
+    assert pf.check_resume(arm)["status"] == "fail"
