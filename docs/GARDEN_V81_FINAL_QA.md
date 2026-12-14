@@ -2,6 +2,22 @@
 
 **Stand 13. Dezember 2026. Keine Trainingsfreigabe, kein Nachweis einer Verbesserung gegenüber E2.** Geprüfte Ausgangsrevision `c5728279d5e14d211baacef54153fa2cf0c06018`. [PR 27](https://github.com/rappidAI-Research/quantum-sentinel-alpha/pull/27) bleibt offen. Der zugehörige Commit und die beiden Linux-Prüfungen sind über den PR-Verlauf nachvollziehbar.
 
+## Nachtrag vom 14. Dezember 2026 · Quarantäne v1
+
+Der Owner hat den symmetrischen Ausschluss von sechs Detektionszeilen genehmigt. [Das separate Manifest](../data/garden/v81/quarantine_v1.json) bindet die vermuteten Gruppen 821/7189, 1109/8041 und 1111/8043 an die SHA-256 der vollständigen Trainingsdatei (Zeilen ab 1). Die Sortierung der IDs im Exportmanifest belegt keine Zeilennummern. Die privaten Dateien fehlen lokal. Die tatsächliche Zuordnung bleibt bis zur Prüfung auf dem Archivhost offen.
+
+Im Repository der geprüften Revision auf dem Archivhost einmal lesend ausführen.
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python -B -m sentinel.garden.v81.quarantine
+```
+
+Der Prüfer verifiziert Manifest, Dateien, Einzelzeilen, Familien, Paarstruktur und semantische Zwillinge. Er verlangt dieselben vollständigen Konfliktgruppen für die Nachrichten vor der Antwort und den sichtbaren Nutzerinhalt. Erst danach berechnet er die Ausschlüsse im Speicher. Erwartet werden 4.098 verbleibende Detektionszeilen (1.600 positiv, 1.602 negativ, 896 Enthaltungen), 308 unveränderte Validierungsfälle und null widersprüchliche identische Detektionseingaben. Die beiden Identitätsprüfsummen im Ergebnis beziehen sich auf die geordneten Record-Hashes, bei Ausschlüssen inklusive Zeilennummer. Das Originalarchiv bleibt einschließlich seiner Konflikte unverändert.
+
+Semantische Zwillinge und Paarpartner bleiben erhalten. Konflikte der semantischen Aufgabe und verbleibende Partner werden separat gezählt. Die Quarantäne gilt ausschließlich für Detektion ohne Paarverlustfunktion. Sie bescheinigt keine Konfliktfreiheit für andere Aufgaben. Vor jeder Labeländerung bleibt eine unabhängige Annotation erforderlich.
+
+Die alten Beta-2-Pläne enthalten weiterhin die gesperrten Zeilen. Vorprüfung und Trainingszugang sperren ihre Verwendung einschließlich Resume. Auch ein erfolgreicher Audit erteilt keine Freigabe. Geänderte Datenbindung, Plan und Prüfsummen erfordern die bestehende separate Prüfung und Freigabe. Die historischen Nachweise bleiben erhalten.
+
 ## Verifizierte Befunde
 
 - **Integrität.** Das [Beta-2-Manifest](../data/garden/v81/export_manifest.json) hat SHA-256 `d6ac478a53ad28b5ecda5319f2e60673f09c8b18d33073ac0d49963e6ec03ec0`. Laut AWS-Ausgaben stimmen beide Datei-Hashes mit dem Manifest überein. Vor dem Labelbefund hat der Archivleser die 8.824 Record-Hashes und Datensatzformate geprüft. Lokal lagen die privaten Zeilen nicht vor.
@@ -24,7 +40,7 @@ Die Intervalle beschreiben einzelne Anteile unter Unabhängigkeitsannahme. Die h
 
 Vor jeder neuen Auswertung Fall-IDs, Modellstände, Prompt, Kontext, Decoding, Parser, Metrikdefinitionen und Umgang mit ungültigen Antworten festhalten. Pro Arm ausschließlich separat zugewiesene Kalibrierungsdaten verwenden, Schwellen und Gleichstandsregel vor der Auswertung einfrieren. Für eine FPR-Aussage vorab den tolerierbaren Recall-Verlust und die Entscheidungskriterien festlegen. Pro Datensatz FP und Nenner, Recall, Präzision, Enthaltungsrecall, übermäßige Enthaltungen und ungültige Antworten gemeinsam berichten. Differenzen gepaart mit Unsicherheit auf Repository-Ebene ausweisen. Bei wenigen Clustern und nur 22 vorgesehenen Kalibrierungsnegativen bleibt die Aussage begrenzt. Keine Bestätigung auf wiederverwendeten Entwicklungsdaten.
 
-## Offene Entscheidungen in Reihenfolge
+## Offene Entscheidungen vom 13. Dezember (Punkt 1 durch den Nachtrag aktualisiert)
 
 1. **Datenblocker.** Die sechs Originalzeilen und ihre Herkunft unabhängig annotieren lassen und das Urteil je Gruppe dokumentieren. Auch bei unklarer Zuordnung die Sperre beibehalten. Keine stillen Änderungen am eingefrorenen Export.
 2. **Nachweisblocker für kalibrierte Vergleiche.** Auf AWS fehlen unter `runs/garden_v81/cohorts/calibration/` die Dateien `labels.jsonl` und `inputs/B_context.jsonl`. Vorhandene autorisierte Archivkopien und zugehörige Scores auf Identität, Vollständigkeit und Trennung prüfen. Aus den vorhandenen Aggregaten ergibt sich kein kalibrierter Vergleich.

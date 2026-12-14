@@ -766,6 +766,10 @@ def train(
         if (data is None or data.garden_v8 is None or data.garden_v8.get("arm") != config.data.garden_v8["arm"]
                 or not data.readiness_sha256 or not data.encoding_digests):
             raise ValueError("Garden v8 training requires the bound export arm (sentinel.train.garden_v8.load_arm)")
+        if config.data.garden_v8.get("export") == "v81":
+            from sentinel.garden.v81 import membership, quarantine
+            if not smoke or data.garden_v8.get("export_manifest_sha256") == membership.BETA2:
+                raise ValueError(quarantine.HOLD)
         guard_tree(config.output_dir)
         guard = exclusive_training_run(config, resume=resume, experiment="Garden v8 arm")
     if data is None:

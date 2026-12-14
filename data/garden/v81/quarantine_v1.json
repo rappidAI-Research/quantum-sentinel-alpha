@@ -1,0 +1,11 @@
+{
+  "version": "beta2-quarantine-1",
+  "decision": "owner-approved symmetric exclusion, 2026-12-14",
+  "scope": "train.jsonl detection only, one-based physical lines",
+  "reason": "identical input with contradictory decisions across origins",
+  "export_manifest_sha256": "d6ac478a53ad28b5ecda5319f2e60673f09c8b18d33073ac0d49963e6ec03ec0",
+  "train_sha256": "07c8b602423bda0658eb0deb609556ec8a61268967fc64675ceab029e847bd7e",
+  "expected_groups": [[821, 7189], [1109, 8041], [1111, 8043]],
+  "requires_private_verification": true,
+  "training_approved": false
+}

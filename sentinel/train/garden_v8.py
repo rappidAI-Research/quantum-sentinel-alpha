@@ -592,6 +592,9 @@ def main(argv: list[str] | None = None) -> int:
 
         if arm in cohorts.D1_ARMS:
             cohorts.require_frozen_plan(arm)  # before any budget reservation or GPU work
+    if args.command == "train" and config.data.garden_v8.get("export") == "v81":
+        from sentinel.garden.v81.quarantine import HOLD
+        raise SystemExit(HOLD)
     if args.command == "train":
         hours = min(args.max_hours, CEILING_HOURS)
         load_arm(config, _tokenizer(config, args.tokenizer_dir))  # CPU checks before any GPU reservation

@@ -86,6 +86,9 @@ def check_export(arm: str) -> dict[str, Any]:
     v8 = load_train_config(GARDEN_V81_CONFIGS[arm]).data.garden_v8
     manifest, directory = GARDEN_V81_EXPORTS[v8["export"]]
     try:
+        if v8["export"] == "v81":
+            from sentinel.garden.v81 import quarantine
+            return _result("fail", {"reason": quarantine.HOLD, "audit": quarantine.audit()})
         export = garden_v8.load_export(PROJECT_ROOT / directory, PROJECT_ROOT / manifest)
     except FileNotFoundError as exc:
         return _result("fail", f"export not materialized: {exc.filename}")
