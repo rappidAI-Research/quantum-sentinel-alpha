@@ -90,14 +90,16 @@ def seed_everything(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def load_foundation_model(config: TrainConfig) -> tuple[Any, Any]:
-    """Tokenizer + model at the exact pinned revision, 4-bit NF4 when configured."""
+def load_pinned_causal_lm(model_id: str, revision: str, quantization: Any, *,
+                          local_files_only: bool = False) -> tuple[Any, Any]:
+    """Model + tokenizer at the exact pinned revision, 4-bit NF4 when `quantization.mode` is "nf4".
+    Shared by the historical trainer and sentinel.sft; `quantization` has mode, double_quant, compute_dtype."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    dtype = getattr(torch, config.quantization.compute_dtype)
-    kwargs: dict[str, Any] = {"revision": config.revision, "dtype": dtype}
-    if config.quantization.mode == "nf4":
+    dtype = getattr(torch, quantization.compute_dtype)
+    kwargs: dict[str, Any] = {"revision": revision, "dtype": dtype}
+    if quantization.mode == "nf4":
         if not torch.cuda.is_available():
             raise RuntimeError("4-bit QLoRA needs a CUDA GPU (bitsandbytes); use quantization.mode: none only for CPU tests")
         from transformers import BitsAndBytesConfig
@@ -105,18 +107,24 @@ def load_foundation_model(config: TrainConfig) -> tuple[Any, Any]:
         kwargs["quantization_config"] = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
-            bnb_4bit_use_double_quant=config.quantization.double_quant,
+            bnb_4bit_use_double_quant=quantization.double_quant,
             bnb_4bit_compute_dtype=dtype,
         )
         kwargs["device_map"] = {"": torch.cuda.current_device()}
-    cache_only = {"local_files_only": True} if config.data.supervision_layer == G0_LAYER else {}
-    tokenizer = AutoTokenizer.from_pretrained(config.model_id, revision=config.revision, **cache_only)
+    cache_only = {"local_files_only": True} if local_files_only else {}
+    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision, **cache_only)
     kwargs.update(cache_only)
-    model, info = AutoModelForCausalLM.from_pretrained(config.model_id, output_loading_info=True, **kwargs)
+    model, info = AutoModelForCausalLM.from_pretrained(model_id, output_loading_info=True, **kwargs)
     missing = list(info.get("missing_keys") or [])
     if missing:
         raise RuntimeError(f"checkpoint is missing weights ({len(missing)}), e.g. {missing[:5]}")
     return model, tokenizer
+
+
+def load_foundation_model(config: TrainConfig) -> tuple[Any, Any]:
+    """Tokenizer + model at the exact pinned revision, 4-bit NF4 when configured."""
+    return load_pinned_causal_lm(config.model_id, config.revision, config.quantization,
+                                 local_files_only=config.data.supervision_layer == G0_LAYER)
 
 
 def verify_foundation(config: TrainConfig) -> dict[str, Any]:
@@ -133,32 +141,39 @@ def verify_foundation(config: TrainConfig) -> dict[str, Any]:
         raise FoundationMismatch(f"loaded revision not verified as the pinned {config.revision}: {exc}") from exc
 
 
-def apply_lora(model: Any, config: TrainConfig, gradient_checkpointing: bool) -> tuple[Any, list[str]]:
+def attach_lora(model: Any, lora_settings: Any, quantization_mode: str, revision: str,
+                gradient_checkpointing: bool) -> tuple[Any, list[str]]:
+    """LoRA on exactly the expected linear modules (refuses architecture drift). Shared with sentinel.sft;
+    `lora_settings` has rank, alpha, dropout, target_modules, expected_target_count."""
     import torch
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 
     linear_names = [name for name, module in model.named_modules() if isinstance(module, torch.nn.Linear) or type(module).__name__.startswith("Linear")]
-    targets = matching_modules(config.lora.target_modules, linear_names)
-    if len(targets) != config.lora.expected_target_count:
+    targets = matching_modules(lora_settings.target_modules, linear_names)
+    if len(targets) != lora_settings.expected_target_count:
         raise TargetModuleMismatch(
-            f"target_modules matched {len(targets)} linear modules, expected {config.lora.expected_target_count}; "
+            f"target_modules matched {len(targets)} linear modules, expected {lora_settings.expected_target_count}; "
             "the architecture differs from the inspected one (configs/train/ornith15_9b_linear_modules.txt)"
         )
-    if config.quantization.mode == "nf4":
+    if quantization_mode == "nf4":
         model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=gradient_checkpointing)
     elif gradient_checkpointing:
         model.gradient_checkpointing_enable()
         model.enable_input_require_grads()
     lora = LoraConfig(
-        r=config.lora.rank,
-        lora_alpha=config.lora.alpha,
-        lora_dropout=config.lora.dropout,
-        target_modules=config.lora.target_modules,
+        r=lora_settings.rank,
+        lora_alpha=lora_settings.alpha,
+        lora_dropout=lora_settings.dropout,
+        target_modules=lora_settings.target_modules,
         bias="none",
         task_type="CAUSAL_LM",
-        revision=config.revision,
+        revision=revision,
     )
     return get_peft_model(model, lora), targets
+
+
+def apply_lora(model: Any, config: TrainConfig, gradient_checkpointing: bool) -> tuple[Any, list[str]]:
+    return attach_lora(model, config.lora, config.quantization.mode, config.revision, gradient_checkpointing)
 
 
 def _to_tensors(batch: list[EncodedExample], pad_id: int, device: Any) -> dict[str, Any]:

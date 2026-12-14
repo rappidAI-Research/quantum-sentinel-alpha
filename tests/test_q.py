@@ -355,6 +355,22 @@ def test_q_stages_evaluate_foundations_and_adapters_identically_and_compare_them
     third = json.loads((q.stage_root("q1-step346") / "shareable.json").read_text())["result"]
     assert set(third["secondary"]) >= {"step346_minus_step200", "step346_minus_ornith_e2_step200", "step346_minus_qwen_foundation"}
     assert "never replaces" in third["secondary"]["note"]
+    # the sentinel.sft candidate is evaluated next to a re-evaluated E2 Step 200 (same foundation pin)
+    candidate = tmp_path / "sft" / "adapter"
+    ornith = configs["ornith"]
+    put(candidate / "adapter_config.json", {"base_model_name_or_path": ornith.model_id, "revision": ornith.revision})
+    put(candidate / "training_run.json", {"pipeline": "sentinel.sft", "base_model": ornith.model_id,
+                                          "base_revision": ornith.revision})
+    (candidate / "adapter_model.safetensors").write_bytes(b"tiny Ornith SFT fixture adapter")
+    q.run_stage(q.stage_root("sft-ornith"), state("sft-ornith", {"ornith_e2_step200": old["adapter"],
+                                                                 "ornith_sft_beta2": candidate}),
+                lambda *_: None, stop, deadline)
+    fourth = json.loads((q.stage_root("sft-ornith") / "shareable.json").read_text())["result"]
+    assert set(fourth["arms"]) == {"ornith_e2_step200", "ornith_sft_beta2"}
+    sft = fourth["sft"]
+    assert set(sft["ornith_sft_beta2_minus_ornith_e2_step200"]["scores"]) == {"validation", "development"}
+    assert "generated_minus_archive" in sft["e2_reevaluation_consistency"] and set(sft["targets"]) == set(q.TARGETS)
+    assert "not a data effect" in fourth["sft_note"] and fourth["development_is_exploratory"] is True
     exported = q.export()
     assert exported["stages"]["q1-step346"]["stage"] == "q1-step346" and exported["stages"]["q0"]["stage"] == "q0"
     tampered = json.loads((q.stage_root("q0") / "arm-plans/qwen_foundation.json").read_text())
@@ -369,7 +385,8 @@ def test_gpu_stages_need_their_own_approval_and_budgets_are_capped(tmp_path, mon
     monkeypatch.setattr(q, "stage_inputs", lambda *_: pytest.fail("unapproved stage read inputs"))
     for name in set(q.APPROVALS.values()):
         monkeypatch.delenv(name, raising=False)
-    for argv in (["q0"], ["eval", "--stage", "q1-step200"], ["train", "--until", "200"], ["train", "--until", "346"]):
+    for argv in (["q0"], ["eval", "--stage", "q1-step200"], ["eval", "--stage", "sft-ornith"], ["train", "--until", "200"],
+                 ["train", "--until", "346"]):
         with pytest.raises(SystemExit) as exc:
             q.main(argv)
         assert exc.value.code == 2

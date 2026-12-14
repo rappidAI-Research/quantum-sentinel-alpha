@@ -1,8 +1,15 @@
 # Quantum Sentinel Alpha Status
 
-Last updated 2026-12-12
+Last updated 2026-12-14
 
 ## Current phase
+
+**Direction change (2026-12-14): conventional SFT.** [`sentinel.sft`](SFT_PIPELINE.md) is a small, tested SFT pipeline with separate components for configuration, data and integrity, model, training, checkpoints, budget, evaluation, reporting and approvals. It reuses the historical building blocks, and the historical code paths stay unchanged.
+
+- **Verified on CPU** with a tiny model and a benign synthetic task: learning, reproducibility, bit-exact resume after a crash, refusals and budget stop.
+- **Candidate:** `configs/sft/ornith15_9b_beta2_detection_s1234.yaml` (Ornith-1.5-9B, QLoRA, Beta-2 detection after quarantine v1). Its readiness is verified on the real data and the pinned tokenizer: 4,098 / 308 examples, 0 conflicts, 0 leakage, 514 steps.
+- **Comparable evaluation with E2:** Q stage `sft-ornith`.
+- **Not run.** It waits for the owner's data-binding, GPU-training and evaluation approvals. No improvement over E2 is claimed. Report: [Ergebnisbericht v2.0](ERGEBNISBERICHT_V2_0.md).
 
 The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.
 
