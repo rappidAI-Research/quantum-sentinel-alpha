@@ -92,6 +92,37 @@ PREREGISTRATION = {
     "hyperparameters": "the frozen E2 configuration; never changed after seeing Development",
     "q1_research_targets": {k: f"{op} {v}" for k, (op, v) in TARGETS.items()},
 }
+# The Q1 preregistration governs the Q protocol's own stages only. Every stage plan still carries it (the frozen
+# plans of completed and in-flight evaluations are immutable and bound by their SHA-256), but a stage report states
+# what actually governs it (`stage_preregistration`). Until Garden v8.2, every report embedded the Q1 text, which
+# made the v8 and SFT reports name "Q1 Step 200" as their primary endpoint.
+Q_PROTOCOL_STAGES = ("q0", "q1-step200", "q1-step346")
+SFT_ANALYSIS_PLAN = {
+    "status": "not a preregistered study: no material-improvement rule was fixed before these runs, so no difference "
+              "in this report can establish superiority",
+    "endpoint": "the final optimizer step of each sentinel.sft run, fixed in its configuration before training; "
+                "no checkpoint selection (docs/SFT_PIPELINE.md)",
+    "calibration": "each arm's own validation-only calibration (maximum recall at FPR <= 0.15, |bias| <= 20)",
+    "development": "reused data: every difference is exploratory",
+    "targets": "the Q1 research targets, reused as fixed reference thresholds; they are not a decision rule here",
+}
+
+
+def stage_preregistration(stage):
+    """What governs a stage report: the Q1 preregistration (Q stages), Garden v8's own (v8 stages, in which this
+    governed-cohort evaluation is secondary), or, for the SFT stages, a stated analysis plan without a decision rule."""
+    if stage in Q_PROTOCOL_STAGES:
+        return {"preregistration": PREREGISTRATION}
+    if stage in V8_STAGES:
+        return {"preregistration": None, "governing_preregistration": (
+            "sentinel.eval.garden_v8_eval.PREREGISTRATION, frozen before training; in it this governed-cohort "
+            "evaluation is secondary and exploratory")}
+    comparisons = {"sft-ornith": ["ornith_sft_beta2 minus ornith_e2_step200"],
+                   "sft-ornith-multitask": ["ornith_sft_beta2_multitask minus ornith_e2_step200",
+                                            "ornith_sft_beta2_multitask minus ornith_sft_beta2"]}
+    return {"preregistration": None, "analysis_plan": {**SFT_ANALYSIS_PLAN, "comparisons": comparisons[stage]}}
+
+
 GENERATED_KEYS = ("decision_accuracy", "precision", "recall", "f1", "false_positive_rate", "strict_recall",
                   "cwe_accuracy", "localization_top1", "localization_mean_overlap", "explicit_abstention_recall",
                   "over_abstention_rate", "invalid_rate", "pair_accuracy", "strict_pair_accuracy", "hard_negative_accuracy")
@@ -514,7 +545,7 @@ def stage_report(plan, work, results, environments=None):
     report = {"status": "completed", "protocol": VERSION, "stage": plan["stage"], "plan_sha256": canonical_sha256(plan),
               "git": plan["git"]["commit"], "arms": {arm: arm_report(r, cohorts) for arm, r in results.items()},
               "environment": environment_summary(environments or {}),
-              "preregistration": PREREGISTRATION, "development_is_exploratory": True}
+              **stage_preregistration(plan["stage"]), "development_is_exploratory": True}
     if plan["stage"] == "q0":
         report["before_training"] = {
             "qwen_minus_ornith": compare(cohorts, results["ornith_foundation"], results["qwen_foundation"]),
@@ -611,7 +642,12 @@ def export():
             "step": run["state"]["step"], "validation_at_endpoints": evaluations, "git": run["git"],
             "tokens": {k: run["data"].get(k) for k in ("train_tokens", "train_supervised_tokens", "train_encoded")}}
     identity_path = ROOT / "identity.json"
-    result = {"protocol": VERSION, "preregistration": PREREGISTRATION,
+    notes = {stage: ("this archived report embeds the Q1 preregistration by a reporting defect corrected in Garden v8.2; "
+                     "it did not govern this stage: " + json.dumps(stage_preregistration(stage), sort_keys=True))
+             for stage, value in stages.items() if stage not in Q_PROTOCOL_STAGES
+             and isinstance(value, dict) and value.get("preregistration") == PREREGISTRATION}
+    result = {"protocol": VERSION, "preregistration": PREREGISTRATION, "preregistration_governs": list(Q_PROTOCOL_STAGES),
+              **({"stage_metadata_notes": notes} if notes else {}),
               "foundation_identity": archive.read(identity_path) if identity_path.is_file() else None,
               "q1_readiness": None if readiness is None else {k: readiness[k] for k in (
                   "config_sha256", "e2_config_sha256", "changed_keys", "counts", "schedule", "exposure", "ornith_comparison",

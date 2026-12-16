@@ -475,6 +475,8 @@ def beta_manifest(parts: dict[str, Any]) -> tuple[dict[str, Any], dict[str, byte
         blobs[f"{split}.jsonl"] = raw
         manifest["files"][f"{split}.jsonl"] = {"sha256": hashlib.sha256(raw).hexdigest(), "records": len(rows)}
         for line, row in zip(lines, rows):
+            if row["record_id"] in manifest["records"]:  # validate_records checks one split; the manifest spans both
+                raise ValueError(f"{row['record_id']}: record id in both splits; the manifest would silently keep one")
             manifest["records"][row["record_id"]] = hashlib.sha256(line.encode("utf-8")).hexdigest()
     return manifest, blobs
 

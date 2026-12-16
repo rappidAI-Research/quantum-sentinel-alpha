@@ -124,6 +124,10 @@ def test_metrics_match_hand_counts_and_the_canonical_scorer(tmp_path):
     assert m["recall"]["value"] == round(canonical.recall, 4)
     assert m["false_positive_rate"]["value"] == round(canonical.false_positive_rate, 4)
     assert m["abstention_recall"]["value"] == round(canonical.explicit_abstention_recall, 4)
+    # Garden v8.2: findings on abstention cases and abstentions on answerable cases, as QuickEval reports them
+    assert m["abstention_case_finding_rate"]["count"] == [1, 3] and m["over_abstention_rate"]["count"] == [2, 11]
+    assert m["abstention_case_finding_rate"]["value"] == round(canonical.abstention_case_finding_rate, 4)
+    assert m["over_abstention_rate"]["value"] == round(canonical.over_abstention_rate, 4)
     # ROC-AUC on the margin: positives {2,2,2,-1,-1,0.5} versus negatives {1,-2,-2,-2,-0.5}
     wins = sum(1.0 if p > n else 0.5 if p == n else 0.0 for p in (2, 2, 2, -1, -1, .5) for n in (1, -2, -2, -2, -.5))
     assert math.isclose(m["roc_auc"], wins / 30)
@@ -434,3 +438,60 @@ def test_cli_messages_follow_the_outcome(tmp_path, monkeypatch, capsys):
     (config.output_dir / "run.json").write_text("{truncated")
     assert cli.main(["evaluate", str(config.path)]) == 3
     assert "evaluation failed" in capsys.readouterr().err
+
+
+# --------------------------------------------------------------------------------------------- strict JSON (Garden v8.2)
+def _rewrite(tmp_path, number, text):
+    """Replace train line `number` verbatim and refresh the manifest's file and record hashes."""
+    import hashlib
+
+    data = tmp_path / "data"
+    lines = (data / "train.jsonl").read_text().splitlines()
+    record_id = json.loads(lines[number - 1])["record_id"]
+    lines[number - 1] = text
+    raw = ("\n".join(lines) + "\n").encode()
+    (data / "train.jsonl").write_bytes(raw)
+    manifest = json.loads((data / "manifest.json").read_text())
+    manifest["files"]["train.jsonl"]["sha256"] = hashlib.sha256(raw).hexdigest()
+    manifest["records"][record_id] = hashlib.sha256(text.encode()).hexdigest()
+    (data / "manifest.json").write_text(json.dumps(manifest))
+    return lines
+
+
+def test_a_reply_with_two_decisions_is_refused(tmp_path):
+    """`json.loads` keeps the last key: the label check passed while the supervised first token said the opposite."""
+    config = _config(tmp_path)
+    line = json.loads((tmp_path / "data" / "train.jsonl").read_text().splitlines()[0])
+    assert line["decision"] == "yes"
+    line["messages"][-1]["content"] = '{"decision": "no", "decision": "yes"}'
+    assert json.loads(line["messages"][-1]["content"])["decision"] == "yes"  # what the lenient parser saw
+    _rewrite(tmp_path, 1, json.dumps(line, sort_keys=True))
+    with pytest.raises(DataIntegrityError, match="does not state the record's label first"):
+        load_dataset(config)
+
+
+def test_a_record_with_a_duplicate_key_is_refused(tmp_path):
+    config = _config(tmp_path)
+    first = (tmp_path / "data" / "train.jsonl").read_text().splitlines()[0]
+    _rewrite(tmp_path, 1, first[:-1] + ', "decision": "no"}')
+    with pytest.raises(DataIntegrityError, match="train.jsonl:1 is not strict JSON .*duplicate key 'decision'"):
+        load_dataset(config)
+
+
+def test_non_finite_numbers_in_the_manifest_or_an_exclusion_file_are_refused(tmp_path):
+    import hashlib
+
+    config = _config(tmp_path)
+    manifest = tmp_path / "data" / "manifest.json"
+    original = manifest.read_text()
+    manifest.write_text(original[:-1] + ', "weight": NaN}')
+    with pytest.raises(DataIntegrityError, match="manifest is not strict JSON"):
+        load_dataset(config)
+    manifest.write_text(original)
+    train_sha = json.loads(original)["files"]["train.jsonl"]["sha256"]
+    exclusion = tmp_path / "exclusion.json"
+    exclusion.write_text(json.dumps({"train_sha256": train_sha, "lines": [1]})[:-1] + ', "lines": [2]}')
+    doc = f.config_document(tmp_path / "data", tmp_path / "ex")
+    doc["data"].update(exclusions=str(exclusion), exclusions_sha256=hashlib.sha256(exclusion.read_bytes()).hexdigest())
+    with pytest.raises(DataIntegrityError, match="exclusion file is not strict JSON"):
+        load_dataset(load_config(f.write_config(tmp_path / "ex.yaml", doc)))

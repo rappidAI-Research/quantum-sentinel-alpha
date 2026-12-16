@@ -151,6 +151,12 @@ def metrics(rows: list[dict[str, Any]], config: SFTConfig) -> dict[str, Any]:
         "recall": rate(tp, len(positive)),
         "false_positive_rate": rate(fp, len(negative)),
         "abstention_recall": rate(abstained, len(abstain)) if e.abstain else None,
+        # as QuickEval (sentinel.eval.metrics): precision and FPR count findings on answerable cases only, so the
+        # findings predicted on abstention cases and the abstentions on answerable cases are reported separately
+        "abstention_case_finding_rate": (rate(sum(r["predicted"] == e.positive for r in abstain), len(abstain))
+                                         if e.abstain else None),
+        "over_abstention_rate": (rate(sum(r["predicted"] == e.abstain for r in positive + negative),
+                                      len(positive) + len(negative)) if e.abstain else None),
         "roc_auc": v81_metrics.roc_auc(pos_scores, neg_scores),
         "cross_pair_auc": v81_metrics.cross_pair_auc(renamed),
         "not_measured": ["strict_recall", "cwe_accuracy", "localization"],

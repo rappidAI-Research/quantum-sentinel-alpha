@@ -120,15 +120,21 @@ def test_resume_refuses_other_settings_data_or_damaged_checkpoints(tmp_path):
     config = _config(tmp_path, "run", **{**SHORT, "num_epochs": 1})
     with pytest.raises(RuntimeError):
         train(config, model_loader=f.tiny_loader, log=_quiet,
-              on_step=lambda s: (_ for _ in ()).throw(RuntimeError("stop")) if s.step == 5 else None)
+              on_step=lambda s: (_ for _ in ()).throw(RuntimeError("stop")) if s.step == 9 else None)
     changed = _config(tmp_path, "run", **{**SHORT, "num_epochs": 1, "learning_rate": 1e-3})
     with pytest.raises(ckpt.CheckpointMismatch, match="config_sha256"):
         train(changed, resume=True, model_loader=f.tiny_loader, log=_quiet)
     last = ckpt.checkpoints(config.output_dir)[-1]
     weights = last / "adapter" / "adapter_model.safetensors"
     weights.write_bytes(weights.read_bytes()[:-1] + b"\0")
-    with pytest.raises(RuntimeError, match="modified"):
+    with pytest.raises(ckpt.CheckpointMismatch, match="modified") as refused:
         train(config, resume=True, model_loader=f.tiny_loader, log=_quiet)
+    # Garden v8.2: the refusal names the damaged checkpoint and the intact one a resume would continue from
+    earlier = ckpt.checkpoints(config.output_dir)[-2].name
+    assert f"{last.name} is damaged" in str(refused.value) and f"continues from {earlier}" in str(refused.value)
+    last.rename(tmp_path / "set-aside")
+    resumed = train(config, resume=True, model_loader=f.tiny_loader, log=_quiet)
+    assert resumed["status"] == "completed" and resumed["resumed_from"].endswith(earlier)
 
 
 def test_the_budget_stops_cleanly_and_blocks_further_attempts(tmp_path):

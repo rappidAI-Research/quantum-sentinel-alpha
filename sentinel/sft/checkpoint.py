@@ -78,13 +78,22 @@ def save(model: Any, optimizer: Any, scheduler: Any, state: RunState, output_dir
 
 
 def verify(path: Path, binding: dict[str, Any]) -> RunState:
-    """Checksums and binding of a checkpoint; returns its state without loading any tensor."""
-    verify_checkpoint_files(path)
-    found = json.loads((path / "binding.json").read_text(encoding="utf-8"))
+    """Checksums and binding of a checkpoint; returns its state without loading any tensor. A damaged checkpoint is
+    a CheckpointMismatch that says how to continue (it is never repaired)."""
+    try:
+        verify_checkpoint_files(path)
+        found = json.loads((path / "binding.json").read_text(encoding="utf-8"))
+        state = json.loads((path / "state.json").read_text(encoding="utf-8"))
+    except (RuntimeError, ValueError, OSError) as exc:
+        earlier = [p.name for p in checkpoints(path.parent.parent) if p.name < path.name]
+        raise CheckpointMismatch(
+            f"{path.name} is damaged ({exc}). It is never repaired: move it out of {path.parent} (keep it for "
+            f"inspection) and resume again" + (f", which continues from {earlier[-1]}" if earlier else "")
+            + ", or start a new run directory") from exc
     changed = sorted(k for k in set(found) | set(binding) if found.get(k) != binding.get(k))
     if changed:
         raise CheckpointMismatch(f"{path.name} was written for different {', '.join(changed)}; start a new run directory")
-    return RunState(**json.loads((path / "state.json").read_text(encoding="utf-8")))
+    return RunState(**state)
 
 
 def load(model: Any, optimizer: Any, scheduler: Any, path: Path, binding: dict[str, Any]) -> RunState:

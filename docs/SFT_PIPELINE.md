@@ -297,6 +297,14 @@ Analysis, not implemented: computing the LM head only for reply positions (`logi
 - ESS and the protected cohorts are disjoint from training.
 - The 68 validation families are the frozen v8 evaluation families. They are used for observation only; nothing in `sentinel.sft` selects a checkpoint.
 
+## 9a. Garden v8.2 reliability fixes (2026-12-16)
+
+These are in docs/GARDEN_V82.md § 8; each has a regression test, and both readiness records reproduce unchanged:
+- **Strict JSON:** records, replies, analysis objects, the manifest and exclusion files refuse duplicate keys and non-finite numbers. A reply with two `decision` keys used to pass the label check while training the other label.
+- **Damaged checkpoint:** resuming from it raises an error that names the earlier intact checkpoint; setting the damaged one aside resumes from there.
+- **Metrics:** `abstention_case_finding_rate` and `over_abstention_rate`, as in QuickEval.
+- **Q stage reports:** the SFT stages no longer present the Q1 preregistration as theirs.
+
 ## 10. GPU qualification still required
 
 CPU tests prove the logic, not a real-foundation run. Before the result of the first real run counts as a qualified run, its own record must show:

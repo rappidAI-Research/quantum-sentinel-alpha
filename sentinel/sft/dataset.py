@@ -34,6 +34,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from sentinel import strict_json
 from sentinel.eval.checkpoint import canonical_sha256
 from sentinel.sft.config import SFTConfig
 from sentinel.train.config import PROJECT_ROOT
@@ -112,9 +113,9 @@ def _read_split(directory: Path, name: str, manifest: dict[str, Any]) -> list[tu
     rows = []
     for number, line in enumerate(lines, 1):
         try:
-            record = json.loads(line)
+            record = strict_json.loads(line)
         except ValueError as exc:
-            raise DataIntegrityError(f"{name}:{number} is not JSON") from exc
+            raise DataIntegrityError(f"{name}:{number} is not strict JSON ({exc})") from exc
         digest = _sha(line.encode("utf-8"))
         if not isinstance(record, dict) or not isinstance(record.get("record_id"), str) or not record["record_id"]:
             raise DataIntegrityError(f"{name}:{number} is not a record with a string record_id")
@@ -131,7 +132,10 @@ def _exclusions(config: SFTConfig, root: Path, train_sha256: str) -> tuple[set[i
     raw = _resolve(d.exclusions, root).read_bytes()
     if _sha(raw) != d.exclusions_sha256:
         raise DataIntegrityError("the exclusion file differs from its pinned digest")
-    doc = json.loads(raw)
+    try:
+        doc = strict_json.loads(raw)
+    except ValueError as exc:
+        raise DataIntegrityError(f"the exclusion file is not strict JSON ({exc})") from exc
     if doc.get("train_sha256") != train_sha256:  # required: lines mean nothing without their file
         raise DataIntegrityError("the exclusion file is not bound to this train file (train_sha256)")
     lines = doc.get("lines")
@@ -174,7 +178,8 @@ def _example(config: SFTConfig, number: int, record: dict[str, Any], digest: str
         raise DataIntegrityError(f"{split}:{number} ({rid}): missing group field {d.group_field!r}")
     content = messages[-1]["content"]
     try:
-        stated = json.loads(content).get("decision") if content.startswith(DECISION_PREFIX) else None
+        # strict: a second "decision" key would make the label disagree with the supervised first token
+        stated = strict_json.loads(content).get("decision") if content.startswith(DECISION_PREFIX) else None
     except (ValueError, AttributeError):
         stated = None
     if stated != label:
@@ -190,7 +195,7 @@ def _semantic_example(config: SFTConfig, number: int, record: dict[str, Any], di
     if not rid.endswith(SEMANTIC_SUFFIX):
         raise DataIntegrityError(f"{where}: a semantic record id ends with {SEMANTIC_SUFFIX!r}")
     try:
-        body = json.loads(messages[-1]["content"])
+        body = strict_json.loads(messages[-1]["content"])
     except ValueError:
         body = None
     if not isinstance(body, dict) or tuple(body) != SEMANTIC_KEYS:
@@ -278,7 +283,10 @@ def integrity_report(train: list[Example], validation: list[Example], positive: 
 def load_dataset(config: SFTConfig, root: Path = PROJECT_ROOT) -> Dataset:
     d = config.data
     manifest_raw = _resolve(d.manifest, root).read_bytes()
-    manifest = json.loads(manifest_raw)
+    try:
+        manifest = strict_json.loads(manifest_raw)
+    except ValueError as exc:
+        raise DataIntegrityError(f"the manifest is not strict JSON ({exc})") from exc
     if not isinstance(manifest.get("files"), dict) or not isinstance(manifest.get("records"), dict):
         raise DataIntegrityError("manifest needs `files` and `records`")
     directory = _resolve(d.directory, root)

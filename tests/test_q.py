@@ -371,6 +371,10 @@ def test_q_stages_evaluate_foundations_and_adapters_identically_and_compare_them
     assert set(sft["ornith_sft_beta2_minus_ornith_e2_step200"]["scores"]) == {"validation", "development"}
     assert "generated_minus_archive" in sft["e2_reevaluation_consistency"] and set(sft["targets"]) == set(q.TARGETS)
     assert "not a data effect" in fourth["sft_note"] and fourth["development_is_exploratory"] is True
+    # Garden v8.2: an SFT report no longer presents the Q1 preregistration (Q1 Step 200 endpoint) as its own
+    assert fourth["preregistration"] is None and "not a preregistered study" in fourth["analysis_plan"]["status"]
+    assert fourth["analysis_plan"]["comparisons"] == ["ornith_sft_beta2 minus ornith_e2_step200"]
+    assert first["preregistration"] == second["preregistration"] == third["preregistration"] == q.PREREGISTRATION
     multitask = tmp_path / "sft-multitask" / "adapter"
     put(multitask / "adapter_config.json", {"base_model_name_or_path": ornith.model_id, "revision": ornith.revision})
     put(multitask / "training_run.json", {"pipeline": "sentinel.sft", "base_model": ornith.model_id,
@@ -385,8 +389,18 @@ def test_q_stages_evaluate_foundations_and_adapters_identically_and_compare_them
     assert {"ornith_sft_beta2_multitask_minus_ornith_e2_step200", "ornith_sft_beta2_multitask_minus_ornith_sft_beta2",
             "e2_reevaluation_consistency", "targets"} == set(fifth["sft"])
     assert "added semantic records" in fifth["sft_note"]
+    assert fifth["preregistration"] is None and len(fifth["analysis_plan"]["comparisons"]) == 2
     exported = q.export()
     assert exported["stages"]["q1-step346"]["stage"] == "q1-step346" and exported["stages"]["q0"]["stage"] == "q0"
+    assert exported["preregistration_governs"] == ["q0", "q1-step200", "q1-step346"] and "stage_metadata_notes" not in exported
+    # a report archived before v8.2 keeps its bytes; the export names its stale Q1 text instead of hiding it
+    legacy = json.loads((q.stage_root("sft-ornith") / "shareable.json").read_text())
+    legacy["result"]["preregistration"] = q.PREREGISTRATION
+    legacy["result"].pop("analysis_plan")
+    legacy["result_sha256"] = __import__("sentinel.eval.checkpoint", fromlist=["x"]).canonical_sha256(legacy["result"])
+    (q.stage_root("sft-ornith") / "shareable.json").write_text(json.dumps(legacy))
+    notes = q.export()["stage_metadata_notes"]
+    assert set(notes) == {"sft-ornith"} and "did not govern this stage" in notes["sft-ornith"]
     tampered = json.loads((q.stage_root("q0") / "arm-plans/qwen_foundation.json").read_text())
     tampered["git"] = {"commit": "0" * 40, "dirty": False}
     (q.stage_root("q0") / "arm-plans/qwen_foundation.json").write_text(json.dumps(tampered))

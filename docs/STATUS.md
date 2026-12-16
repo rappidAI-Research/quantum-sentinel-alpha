@@ -1,6 +1,6 @@
 # Quantum Sentinel Alpha Status
 
-Last updated 2026-12-14
+Last updated 2026-12-16
 
 ## Current phase
 
@@ -16,6 +16,12 @@ Last updated 2026-12-14
   - It needs the proposed quarantine extension (the 6 semantic siblings of quarantine v1), which the owner approves by signing off that binding.
   - New operator tools: `preflight` and `verify`. `budget-extend` now takes `--add-hours` or `--new-total-hours`; a bare `--hours` is refused as ambiguous.
   - Not run and not GPU-qualified. See [SFT_PIPELINE.md §§ 11–12](SFT_PIPELINE.md) and [Ergebnisbericht v2.2](ERGEBNISBERICHT_V2_2.md).
+  - The owner has since run it too (owner-reported). Neither experiment established superiority over E2 Step 200.
+- **Sentinel Garden v8.2 (2026-12-16):** a data quality, provenance and reliability revision of the frozen Beta-2 export ([GARDEN_V82.md](GARDEN_V82.md), [Ergebnisbericht v2.3](ERGEBNISBERICHT_V2_3.md)). No new rows; v8.1 is unchanged.
+  - Per-record review status and evidence by kind. No annotation is independently human-reviewed, and 10.4 % of training detection labels are execution-verified.
+  - New findings: identical code with contradictory labels across families, and 24 training families whose verifier does not support the label.
+  - A proposed exclusion of 268 records, not approved.
+  - Five pipeline fixes. The most notable: stale Q1 preregistration metadata in the v8 and SFT evaluation reports, and ambiguous JSON accepted in training data.
 
 The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.
 

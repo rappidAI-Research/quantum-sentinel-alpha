@@ -1,0 +1,48 @@
+{
+ "garden_v6_e2_training": {
+  "execution_evidence": "none recorded per record",
+  "groups": 1068,
+  "independent_human_review": "not performed (docs/GARDEN_V6.md)",
+  "kinds": {
+   "caller_abstention": 222,
+   "post_fix": 755,
+   "query_test_finding": 199,
+   "vulnerable": 848
+  },
+  "label_evidence_sources": {
+   "advisory_summary": 848,
+   "derived_template": 977,
+   "query_message": 199
+  },
+  "note": "training-role, training-approved records of the committed v6 manifest (detection; E2 also trained patch examples); evaluation-role rows are not used",
+  "records": 2024,
+  "repositories": 610
+ },
+ "garden_v81_beta2": {
+  "ai_assisted_review": "120 Garden v8 families on an earlier export version (automated assessment)",
+  "contradictions_found_before_v82": "3 identical-input groups (quarantine v1) and their 3 semantic siblings",
+  "independent_human_review": "not performed",
+  "records": 8824,
+  "train_families": 887,
+  "train_repositories": 621
+ },
+ "garden_v82": {
+  "evidence_levels_detection_train": {
+   "execution_verified_label": 428,
+   "fix_history_or_construction_only": 2118,
+   "independent_human_review": 0,
+   "quarantined_disputed_or_unresolved": 130,
+   "static_mechanism_only": 1428
+  },
+  "new_in_v82": [
+   "per-record review status and evidence by kind",
+   "code-identity conflicts across families",
+   "near-duplicate and family-cluster accounting",
+   "re-verified quarantines",
+   "attestation format for independent human review"
+  ],
+  "train_code_case_clusters": 2201,
+  "train_family_clusters": 870
+ },
+ "version": "sentinel-garden-v82-integrity-1"
+}
