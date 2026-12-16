@@ -114,6 +114,11 @@ case "$stage" in
     "$py" -B -m sentinel.garden.v81.intake run --replay --second-wave
     exec "$py" -B -m sentinel.garden.v81.build --materialize
     ;;
+  v82-curate)
+    # CPU, after v81-build: write the curated Garden v8.2 export (docs/GARDEN_V82.md) under runs/garden_v82/export
+    # only if it reproduces the committed manifest and selection byte for byte; a mismatch writes nothing
+    exec "$py" -B -m sentinel.garden.v82.curate materialize
+    ;;
   v81-cohorts)
     # CPU, network for the pinned public fix commits of APPROVED repositories only (ESS_TOKENIZER_JSON as v81-build):
     # the C1/C2 cohort build from the recorded pool; calibration items are written, confirmation is counted and
@@ -162,7 +167,7 @@ case "$stage" in
     echo "Usage: $0 [materialize | plan --arm primary|control | compare | train --arm primary|control [--max-hours H]" >&2
     echo "          | eval --stage v8|v8-step200 | eval-check [--arm ARM] | eval-cases --arm ARM --cases v8_validation|ess" >&2
     echo "          | eval-cases --arm ARM --cases ess_cd|c_calibration|c_confirmation|v2_calibration|v2_confirmation | report" >&2
-    echo "          | v81-cases | v81-report-cd | v81-build | v81-verify | v81-cohorts | v81-unseal" >&2
+    echo "          | v81-cases | v81-report-cd | v81-build | v82-curate | v81-verify | v81-cohorts | v81-unseal" >&2
     echo "          | v81-smoke --foundation qwen|ornith | v81-report-d1 | v81-report-d1-v2 | v81-tier-a | v81-repair-export verify|materialize" >&2
     echo "          | v81-screening --candidate A --reference B | v81-cohorts-v2 seal|build|unseal" >&2
     echo "          | v81-preflight [--arm A] [--gpu] | v81-plan --arm A | v81-train --arm A]" >&2

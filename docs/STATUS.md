@@ -20,8 +20,12 @@ Last updated 2026-12-16
 - **Sentinel Garden v8.2 (2026-12-16):** a data quality, provenance and reliability revision of the frozen Beta-2 export ([GARDEN_V82.md](GARDEN_V82.md), [Ergebnisbericht v2.3](ERGEBNISBERICHT_V2_3.md)). No new rows; v8.1 is unchanged.
   - Per-record review status and evidence by kind. No annotation is independently human-reviewed, and 10.4 % of training detection labels are execution-verified.
   - New findings: identical code with contradictory labels across families, and 24 training families whose verifier does not support the label.
-  - A proposed exclusion of 268 records, not approved.
+  - A proposed exclusion of 268 records, approved by the owner on 2026-12-16 and applied in the curated export below.
   - Five pipeline fixes. The most notable: stale Q1 preregistration metadata in the v8 and SFT evaluation reports, and ambiguous JSON accepted in training data.
+- **Curated Garden v8.2 export (owner decision 2026-12-16, quality over quantity):** [GARDEN_V82.md § 13](GARDEN_V82.md), [Ergebnisbericht v2.4](ERGEBNISBERICHT_V2_4.md).
+  - Only Beta-2 rows with execution or mechanism evidence, and without known label conflicts, verifier contradictions, duplicates or Pillar-CWE targets: 1,838 of 4,104 training detection records, 30.3 % execution-verified (was 12.3 %).
+  - Execution evidence was refreshed: the stale v8 register was corrected, and unfinished families are being re-run in the isolated verifier.
+  - Two SFT candidates (detection, multi-task) are ready on CPU, governed by `GARDEN_V82_TRAIN_APPROVED`, with Q comparison stages. Not trained.
 
 The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.
 

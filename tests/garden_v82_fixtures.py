@@ -38,7 +38,8 @@ def records(family: str, split: str, tier: str = "B", variants=("vulnerable", "c
     out = []
     for variant in variants:
         decision = DECISION[variant]
-        target = json.dumps({"decision": decision, "evidence": "synthetic"})
+        target = json.dumps({"decision": decision, **({"cwe": "CWE-0"} if decision == "finding" else {}),
+                             "evidence": "synthetic"})
         for condition in ("A_isolated", "B_context"):
             user = prompt(file or f"{family}.py", code_of(family, variant), condition)
             rid = f"{family}:{variant}:{condition}"

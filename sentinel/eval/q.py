@@ -56,7 +56,10 @@ ARMS = {"qwen_foundation": ("qwen", None), "ornith_foundation": ("ornith", None)
         "qwen_v8_control_step200": ("qwen", ("v8", "control", 200)),
         # sentinel.sft candidate: the final adapter of the completed run of this configuration
         "ornith_sft_beta2": ("ornith", ("sft", "configs/sft/ornith15_9b_beta2_detection_s1234.yaml")),
-        "ornith_sft_beta2_multitask": ("ornith", ("sft", "configs/sft/ornith15_9b_beta2_multitask_s1234.yaml"))}
+        "ornith_sft_beta2_multitask": ("ornith", ("sft", "configs/sft/ornith15_9b_beta2_multitask_s1234.yaml")),
+        # the same recipes on the curated Garden v8.2 export (docs/GARDEN_V82.md)
+        "ornith_sft_v82": ("ornith", ("sft", "configs/sft/ornith15_9b_v82_detection_s1234.yaml")),
+        "ornith_sft_v82_multitask": ("ornith", ("sft", "configs/sft/ornith15_9b_v82_multitask_s1234.yaml"))}
 STAGES = {"q0": ("qwen_foundation", "ornith_foundation"), "q1-step200": ("qwen_q1_step200", "ornith_e2_step200"),
           "q1-step346": ("qwen_q1_step346",),
           # every arm of a v8 stage is (re-)evaluated with one runtime on the same governed cohorts
@@ -64,17 +67,25 @@ STAGES = {"q0": ("qwen_foundation", "ornith_foundation"), "q1-step200": ("qwen_q
           "v8-step200": ("qwen_v8_primary_step200", "qwen_v8_control_step200"),
           # E2 Step 200 is re-evaluated in the same runtime as the candidate (and checked against its archive)
           "sft-ornith": ("ornith_e2_step200", "ornith_sft_beta2"),
-          # the multi-task candidate next to E2 and the detection-only candidate, one runtime: the paired
-          # multi-task minus detection-only contrast isolates the added semantic task
-          "sft-ornith-multitask": ("ornith_e2_step200", "ornith_sft_beta2", "ornith_sft_beta2_multitask")}
+          # the multi-task candidate next to E2 and the detection-only candidate, one runtime: the paired contrast
+          # measures adding the semantic records as a whole (they also double the optimizer steps)
+          "sft-ornith-multitask": ("ornith_e2_step200", "ornith_sft_beta2", "ornith_sft_beta2_multitask"),
+          # each curated v8.2 candidate next to E2 and the same recipe on Beta-2: the paired contrast measures the
+          # curation as a whole (fewer, better-evidenced records and fewer optimizer steps)
+          "sft-ornith-v82": ("ornith_e2_step200", "ornith_sft_beta2", "ornith_sft_v82"),
+          "sft-ornith-v82-multitask": ("ornith_e2_step200", "ornith_sft_beta2_multitask", "ornith_sft_v82_multitask")}
+V82_STAGES = ("sft-ornith-v82", "sft-ornith-v82-multitask")
 APPROVALS = {"q0": "Q0_GPU_APPROVED", "q1-step200": "Q1_EVAL_APPROVED", "q1-step346": "Q1_EVAL_APPROVED",
              "train-200": "Q1_TRAIN_APPROVED", "train-346": "Q1_TRAIN_APPROVED",
              "v8": "GARDEN_V8_EVAL_APPROVED", "v8-step200": "GARDEN_V8_EVAL_APPROVED",
-             "sft-ornith": "SENTINEL_SFT_EVAL_APPROVED", "sft-ornith-multitask": "SENTINEL_SFT_EVAL_APPROVED"}
+             "sft-ornith": "SENTINEL_SFT_EVAL_APPROVED", "sft-ornith-multitask": "SENTINEL_SFT_EVAL_APPROVED",
+             "sft-ornith-v82": "SENTINEL_SFT_EVAL_APPROVED", "sft-ornith-v82-multitask": "SENTINEL_SFT_EVAL_APPROVED"}
 DEFAULT_HOURS = {"q0": 3.0, "q1-step200": 3.0, "q1-step346": 2.0, "train-200": 6.0, "train-346": 4.0,
-                 "v8": 8.0, "v8-step200": 3.0, "sft-ornith": 4.0, "sft-ornith-multitask": 6.0}
+                 "v8": 8.0, "v8-step200": 3.0, "sft-ornith": 4.0, "sft-ornith-multitask": 6.0, "sft-ornith-v82": 6.0,
+                 "sft-ornith-v82-multitask": 6.0}
 CEILING_HOURS = {"q0": 4.0, "q1-step200": 4.0, "q1-step346": 3.0, "train-200": 8.0, "train-346": 6.0,
-                 "v8": 11.0, "v8-step200": 4.0, "sft-ornith": 5.0, "sft-ornith-multitask": 7.0}
+                 "v8": 11.0, "v8-step200": 4.0, "sft-ornith": 5.0, "sft-ornith-multitask": 7.0, "sft-ornith-v82": 7.0,
+                 "sft-ornith-v82-multitask": 7.0}
 V8_STAGES = ("v8", "v8-step200")
 TARGETS = {"decision_accuracy": (">=", .70), "precision": (">=", .85), "recall": (">=", .55),
            "false_positive_rate": ("<=", .12), "strict_recall": (">=", .25), "cross_pair_auc": (">=", .78)}
@@ -119,7 +130,9 @@ def stage_preregistration(stage):
             "evaluation is secondary and exploratory")}
     comparisons = {"sft-ornith": ["ornith_sft_beta2 minus ornith_e2_step200"],
                    "sft-ornith-multitask": ["ornith_sft_beta2_multitask minus ornith_e2_step200",
-                                            "ornith_sft_beta2_multitask minus ornith_sft_beta2"]}
+                                            "ornith_sft_beta2_multitask minus ornith_sft_beta2"],
+                   **{stage: [f"{STAGES[stage][2]} minus {STAGES[stage][0]}", f"{STAGES[stage][2]} minus {STAGES[stage][1]}"]
+                      for stage in V82_STAGES}}
     return {"preregistration": None, "analysis_plan": {**SFT_ANALYSIS_PLAN, "comparisons": comparisons[stage]}}
 
 
@@ -574,6 +587,20 @@ def stage_report(plan, work, results, environments=None):
                               "only on Beta-2 after quarantine v1: a total difference, not a data effect. Development "
                               "is reused data, so every difference is exploratory.")
         return report
+    if plan["stage"] in V82_STAGES:
+        names = STAGES[plan["stage"]]
+        e2, previous, curated = (results[a] for a in names)
+        report["sft"] = {f"{names[2]}_minus_{names[0]}": compare(cohorts, e2, curated),
+                         f"{names[2]}_minus_{names[1]}": compare(cohorts, previous, curated),
+                         "e2_reevaluation_consistency": e2_consistency(historical, e2),
+                         "targets": targets(report["arms"][names[2]])}
+        report["sft_note"] = ("Same foundation, prompt, decoding, parser and governed Garden v6 cohorts, validation-only "
+                              "calibration per arm. The curated v8.2 candidate has the same recipe as its Beta-2 "
+                              "counterpart on the Beta-2 rows that pass the v8.2 quality rules: the paired contrast "
+                              "measures the curation as a whole (fewer, better-evidenced records and fewer optimizer "
+                              "steps), not one rule. Against E2 it is a total difference. Development is reused data, so "
+                              "every difference is exploratory.")
+        return report
     if plan["stage"] == "sft-ornith-multitask":
         e2, single, multi = (results[a] for a in STAGES["sft-ornith-multitask"])
         report["sft"] = {"ornith_sft_beta2_multitask_minus_ornith_e2_step200": compare(cohorts, e2, multi),
@@ -755,7 +782,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=("download", "identity", "preflight", "q0", "eval", "train", "export", "_worker"))
     parser.add_argument("--stage", dest="evaluation", choices=("q1-step200", "q1-step346", "v8", "v8-step200", "sft-ornith",
-                                                              "sft-ornith-multitask"))
+                                                              "sft-ornith-multitask", *V82_STAGES))
     parser.add_argument("--until", type=int, choices=(200, 346))
     parser.add_argument("--max-hours", type=float)
     parser.add_argument("--hourly-usd", type=float, default=1.861)
@@ -780,7 +807,8 @@ def main(argv=None):
             return 0
         job = {"q0": "q0", "eval": args.evaluation, "train": None if args.until is None else f"train-{args.until}"}.get(args.stage, args.job)
         if job is None or job not in APPROVALS:
-            raise ValueError("choose eval --stage q1-step200|q1-step346|v8|v8-step200|sft-ornith|sft-ornith-multitask "
+            raise ValueError("choose eval --stage q1-step200|q1-step346|v8|v8-step200|sft-ornith|sft-ornith-multitask|"
+                             "sft-ornith-v82|sft-ornith-v82-multitask "
                              "or train --until 200|346")
         if os.environ.get(APPROVALS[job]) != "1":
             raise ValueError(f"{job} requires its own GPU approval ({APPROVALS[job]}=1)")

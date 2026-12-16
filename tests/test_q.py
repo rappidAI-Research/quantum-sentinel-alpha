@@ -390,6 +390,21 @@ def test_q_stages_evaluate_foundations_and_adapters_identically_and_compare_them
             "e2_reevaluation_consistency", "targets"} == set(fifth["sft"])
     assert "added semantic records" in fifth["sft_note"]
     assert fifth["preregistration"] is None and len(fifth["analysis_plan"]["comparisons"]) == 2
+    # Garden v8.2: the curated candidate next to E2 and the same recipe on Beta-2
+    curated = tmp_path / "sft-v82" / "adapter"
+    put(curated / "adapter_config.json", {"base_model_name_or_path": ornith.model_id, "revision": ornith.revision})
+    put(curated / "training_run.json", {"pipeline": "sentinel.sft", "base_model": ornith.model_id,
+                                        "base_revision": ornith.revision})
+    (curated / "adapter_model.safetensors").write_bytes(b"tiny Ornith curated v8.2 SFT fixture adapter")
+    q.run_stage(q.stage_root("sft-ornith-v82"),
+                state("sft-ornith-v82", {"ornith_e2_step200": old["adapter"], "ornith_sft_beta2": candidate,
+                                         "ornith_sft_v82": curated}), lambda *_: None, stop, deadline)
+    sixth = json.loads((q.stage_root("sft-ornith-v82") / "shareable.json").read_text())["result"]
+    assert {"ornith_sft_v82_minus_ornith_e2_step200", "ornith_sft_v82_minus_ornith_sft_beta2",
+            "e2_reevaluation_consistency", "targets"} == set(sixth["sft"])
+    assert "curation as a whole" in sixth["sft_note"] and sixth["preregistration"] is None
+    assert sixth["analysis_plan"]["comparisons"] == ["ornith_sft_v82 minus ornith_e2_step200",
+                                                     "ornith_sft_v82 minus ornith_sft_beta2"]
     exported = q.export()
     assert exported["stages"]["q1-step346"]["stage"] == "q1-step346" and exported["stages"]["q0"]["stage"] == "q0"
     assert exported["preregistration_governs"] == ["q0", "q1-step200", "q1-step346"] and "stage_metadata_notes" not in exported

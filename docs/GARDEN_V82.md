@@ -304,3 +304,113 @@ A reviewer who is a person, and independent of the implementation, commits `data
 - `uncertain`: `unresolved`.
 
 Automated or AI-assisted reviews cannot use this format honestly. The pipeline never writes such a file.
+
+## 13. The curated v8.2 export (owner decision 2026-12-16)
+
+The owner approved the v8.2 exclusion proposal, the multi-task quarantine extension and folding newer execution evidence into a new export. The approval is recorded in `data/garden/v82/owner_decision_2026-12-16.json`. The owner also asked for training-data quality to be raised substantially, accepting fewer examples.
+
+`sentinel.garden.v82.curate` builds that export from the frozen Beta-2 rows.
+
+**What it never does:**
+- write a row that is not in v8.1;
+- change a label, target or message;
+- touch a v8.1 file.
+
+**What it may change in a kept record**, both counted in `selection.json`:
+- `tier` becomes `A` when newer execution evidence verifies the family (148 records);
+- `pair_id` becomes null when the pair partner left (2 records).
+
+Every excluded record is listed in `selection.json` with all its reasons, and the per-family evidence is recorded there too.
+
+### 13.1 Rules
+
+| Level | Rule | Why | Families (any reason) |
+| --- | --- | --- | ---: |
+| family | `no_execution_or_mechanism_evidence` | Tier C: only the advisory and the fix localize the label; no execution and no static mechanism evidence | 478 |
+| family | `pillar_cwe` | the finding target teaches a MITRE Pillar (CWE-284, -693, -707, -664, ...), an uninformative category | 41 |
+| family | `execution_does_not_support_label` | the latest verifier outcome is `unsupported_or_disputed` (25 from v8.2 § 6 plus 4 found in outcome files newer than the frozen register) | 29 |
+| family | `rights_not_owner_approved` | repository without the owner's training approval | 0 |
+| unit | `near_identical_code_label_conflict` | Jaccard ≥ 0.7 with code of another family that has another decision. Typically a "corrected" state that a later advisory calls vulnerable. The other family vetoes even when it leaves for another reason | 26 |
+| unit | `duplicate_code_across_families` | identical or near-identical (≥ 0.8) code with the same decision; one unit per cluster stays (strongest evidence, most records, smallest id) | 5 |
+| record | `v82_status:*` | quarantined, disputed or unresolved in the v8.2 ledger (approved proposal) | 36 |
+| record | `duplicate_input` | identical messages and decision; one stays | 0 (already covered) |
+| record | `semantic_twin_excluded`, `empty_analysis` | a semantic record never stays without its twin; analyses whose inputs, data flow, conditions and safeguards are all empty | — |
+
+In records, the rule that alone removes a record: Tier C 2,042, Pillar CWE 110, near-identical conflict 26, empty analysis 21, duplicates 10, execution contradiction 8. The other removed records have several reasons.
+
+### 13.2 Result
+
+| | Beta-2 (train) | Curated v8.2 (train) |
+| --- | ---: | ---: |
+| Detection records | 4,104 | **1,838** |
+| … finding / no_finding / abstain | 1,603 / 1,604 / 897 | 712 / 716 / 410 |
+| … Tier A (execution-verified) | 504 (12.3 %) | **556 (30.3 %)** |
+| … Tier B (static mechanism) | 1,514 (36.9 %) | 1,282 (69.7 %) |
+| … Tier C (advisory localization only) | 2,086 (50.8 %) | **0** |
+| Semantic records (multi-task) | 4,104 | 1,820 |
+| Families / repositories | 887 / 621 | 402 / 309 |
+| Identical-input duplicates (`check-data`) | 20 | **0** |
+| Records in a code-identity or near-identical label conflict | 126 | **0** |
+| Records of families whose execution contradicts the label | 284 | **0** |
+| Disputed, unresolved or quarantined records | 274 | **0** |
+| Findings with a Pillar CWE | 68 | **0** |
+| Languages (detection): Go / Python / JavaScript / TypeScript | 1,331 / 1,308 / 876 / 589 | 674 / 614 / 313 / 237 |
+
+Validation: 308 → 147 detection records (68 → 32 families). The same rules apply, so the monitoring set is consistent with training, but it is smaller and not comparable with earlier in-run numbers.
+
+**What it does not improve:**
+- No label is independently human-reviewed.
+- Tier B is catalog evidence, not proof.
+- The semantic analyses are still generated text.
+- A corrected twin is still `no_finding` for its advisory's property while the prompt asks for any weakness. The curation removes the conflicts that are visible as identical or near-identical code, not the others.
+
+### 13.3 Execution evidence (`sentinel.garden.v82.execution`)
+
+**The frozen v8 register was stale.** 162 exported families were `not_executed` there but had verifier outcomes from 2026-12-09 on this host. `execution collect` folds the latest outcome per family into `data/garden/v82/execution.json`:
+- verified: 140 (was 135);
+- unsupported or disputed: 29 (was 25).
+
+`collect` never steps back from a committed definitive outcome, so a host without the outcome files cannot weaken the evidence.
+
+**Re-runs.** `execution run` re-runs unfinished families with the current runner revision (Go first, then the npm failure classes it addresses), in the reviewed verifier unchanged. The isolation probe requires a user-namespace-remapped Docker daemon; on this host Docker was started with `--userns-remap=default` for it. The isolation stays as it was: no network, no capabilities, resource limits. Results are in § 13.6.
+
+### 13.4 Lifecycle and training
+
+| Command | Effect |
+| --- | --- |
+| `python -m sentinel.garden.v82.curate build [--replace]` | Writes `runs/garden_v82/export` and commits `data/garden/v82/export_manifest.json` and `selection.json`. Refuses to replace a differing committed manifest without `--replace` |
+| `python -m sentinel.garden.v82.curate verify` | Recomputes and compares byte for byte |
+| `bash scripts/garden_v8_aws.sh v82-curate` | After `v81-build` on the GPU host: writes the export only on a byte-identical match |
+
+**Governance.** The curated manifest is governed like Beta-2 (`sentinel.sft.gates`):
+- `GARDEN_V82_TRAIN_APPROVED=1`;
+- no exclusion file;
+- a fresh `curate.identities` audit that reproduces the committed manifest from the frozen export with the same kept rows per task;
+- the binding sign-off.
+
+Its rewritten lines count as Garden content, so a copy under another manifest is refused.
+
+**Candidates.** Both use the Beta-2 candidates' recipe unchanged except observation every 25 steps and the budget:
+
+| Configuration | Binding | Steps | CPU estimate |
+| --- | --- | ---: | --- |
+| `configs/sft/ornith15_9b_v82_detection_s1234.yaml` | `b1a207111ec7d3e382d4c958d3bf674cdd57a6dea8676dc7d5aae685435a5ce8` | 230 | 1.0 GPU-h, 1.9 USD |
+| `configs/sft/ornith15_9b_v82_multitask_s1234.yaml` | `347a661ee878126646654aebbc6b2b829231de874e9f5ad0fc8f25e383a3829d` | 458 | 2.1 GPU-h, 3.8 USD |
+
+Both pass `preflight --cpu`: data, governance audit, tokenizer, readiness, output directory and budget. Approvals are blocked until the owner sets them at run time.
+
+**Evaluation.** Q stages `sft-ornith-v82` and `sft-ornith-v82-multitask` evaluate each curated candidate next to E2 Step 200 and the same recipe on Beta-2, in one runtime. The paired contrast measures the curation as a whole: fewer, better-evidenced records and fewer optimizer steps. It does not isolate one rule, and it is exploratory on the reused development cohort.
+
+### 13.5 Expectations, honestly
+
+The curated set halves the steps and removes all weakest-evidence data. Whether that helps the model is an empirical question; the Q stages answer it. Plausible outcomes:
+- higher precision and fewer label-noise errors;
+- lower recall from less breadth.
+
+Neither is claimed here.
+
+### 13.6 Re-run results
+
+**Status: interim (the run continues).** So far 7 families have been re-run with the current runner. 2 are newly execution-verified (`gv8-rt-585dcaf0a01039ed`, `gv8-rt-3f4084f0a77561dd`). 5 stay incomplete: Go build failures on the vulnerable tree, failures that are not test-level, and a module root that is not unique.
+
+Together with the stale-register correction, 142 exported families are now execution-verified (was 135), and 29 have an outcome that does not support the label (was 25).

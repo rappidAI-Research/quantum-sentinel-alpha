@@ -296,7 +296,7 @@ def test_garden_records_train_only_through_the_frozen_beta2_manifest(tmp_path):
     data = load_dataset(config)
     known = next(iter(gates.garden_record_hashes()))
     copied = replace(data, train=[replace(data.train[0], record_sha256=known)] + data.train[1:])
-    with pytest.raises(gates.ApprovalRequired, match="frozen Beta-2 manifest"):
+    with pytest.raises(gates.ApprovalRequired, match="governed manifest"):
         gates.authorize_training(config, copied, real_foundation=False, environ={gates.TRAIN_APPROVAL: "1"})
 
 

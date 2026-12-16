@@ -14,6 +14,10 @@
   - and `SENTINEL_SFT_DATA_BINDING` set to this run's data binding. That is the explicit sign-off of the
     new data binding that docs/GARDEN_V81_FINAL_QA.md requires before a post-quarantine run; no file in
     the repository grants it.
+  The curated Garden v8.2 export (docs/GARDEN_V82.md) is governed the same way: `GARDEN_V82_TRAIN_APPROVED=1`, no
+  exclusion file (its exclusions are applied by its build), a fresh `sentinel.garden.v82.curate.identities` audit
+  that reproduces the committed manifest from the frozen Beta-2 export with the same kept rows per task, and the
+  binding sign-off.
 - Protected evaluation data is never a training source: manifests or data directories inside the v8.1 cohort
   and v8 evaluation trees are refused (paths resolved, so `./` or absolute spellings do not pass).
 - Other data sources are not detected here; their rights review precedes the owner's GPU approval.
@@ -21,6 +25,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -35,17 +40,35 @@ BINDING_APPROVAL = "SENTINEL_SFT_DATA_BINDING"
 PROTECTED_DIRECTORIES = ("data/garden/v81/cohorts", "data/garden/v81/cohorts_v2", "runs/garden_v81/cohorts",
                          "runs/garden_v81/cohorts_v2", "runs/garden_v8/eval")
 GARDEN_MANIFESTS = ("data/garden/v8/export_manifest.json", "data/garden/v81/export_manifest.json")
+# the curated v8.2 export rewrites `tier` and `pair_id` of some records, so its own line hashes count too (when built)
+OPTIONAL_GARDEN_MANIFESTS = ("data/garden/v82/export_manifest.json",)
 
 
 class ApprovalRequired(PermissionError):
     pass
 
 
+def _v82_manifest_sha256() -> str | None:
+    from sentinel.garden.v82 import curate
+    from sentinel.train.config import PROJECT_ROOT
+
+    path = PROJECT_ROOT / curate.MANIFEST
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
 def _governed() -> dict[str, dict[str, Any]]:
     """Per governed manifest: its approval and, per task selection, the exclusion file and its read-only audit."""
     from sentinel.garden.v81 import membership, quarantine, quarantine_multitask
+    from sentinel.garden.v82 import curate
 
-    return {membership.BETA2: {"name": "Garden v8.1 Beta-2", "approval": "GARDEN_V81_TRAIN_APPROVED", "variants": {
+    both = {"detection": "remaining_detection_sha256", "semantic": "remaining_semantic_sha256"}
+    v82 = _v82_manifest_sha256()
+    curated = {} if v82 is None else {v82: {
+        "name": "Garden v8.2 curated", "approval": "GARDEN_V82_TRAIN_APPROVED", "variants": {
+            ("detection",): {"exclusions_sha256": None, "audit": curate.identities,
+                             "identities": {"detection": both["detection"]}},
+            ("detection", "semantic"): {"exclusions_sha256": None, "audit": curate.identities, "identities": both}}}}
+    return {**curated, membership.BETA2: {"name": "Garden v8.1 Beta-2", "approval": "GARDEN_V81_TRAIN_APPROVED", "variants": {
         ("detection",): {"exclusions_sha256": quarantine.PIN, "audit": quarantine.audit,
                          "identities": {"detection": "remaining_detection_sha256"}},
         ("detection", "semantic"): {"exclusions_sha256": quarantine_multitask.PIN, "audit": quarantine_multitask.audit,
@@ -69,8 +92,11 @@ def garden_record_hashes(root: Path | None = None) -> set[str]:
     from sentinel.train.config import PROJECT_ROOT
 
     out: set[str] = set()
-    for name in GARDEN_MANIFESTS:
-        out |= set(json.loads(((root or PROJECT_ROOT) / name).read_text(encoding="utf-8"))["records"].values())
+    for name in GARDEN_MANIFESTS + OPTIONAL_GARDEN_MANIFESTS:
+        path = (root or PROJECT_ROOT) / name
+        if name in OPTIONAL_GARDEN_MANIFESTS and not path.is_file():
+            continue
+        out |= set(json.loads(path.read_text(encoding="utf-8"))["records"].values())
     return out
 
 
@@ -83,9 +109,10 @@ def authorize_training(config: SFTConfig, dataset: Dataset, *, real_foundation: 
     from sentinel.garden.v81 import membership
 
     garden = garden_record_hashes()
-    if dataset.manifest_sha256 != membership.BETA2 and any(
+    if dataset.manifest_sha256 not in {membership.BETA2, *_governed()} and any(
             e.record_sha256 in garden for e in dataset.train + dataset.validation):
-        raise ApprovalRequired("Garden export records train only through the frozen Beta-2 manifest and its approvals")
+        raise ApprovalRequired("Garden export records train only through a governed manifest (Beta-2 or the curated "
+                               "v8.2 export) and its approvals")
     if real_foundation and env.get(TRAIN_APPROVAL) != "1":
         raise ApprovalRequired(f"training the pinned foundation needs the owner's GPU approval ({TRAIN_APPROVAL}=1)")
     governed = _governed().get(dataset.manifest_sha256)
@@ -96,6 +123,9 @@ def authorize_training(config: SFTConfig, dataset: Dataset, *, real_foundation: 
         if variant is None:
             raise ApprovalRequired(f"{governed['name']} trains `detection` or `[detection, semantic]`, nothing else")
         if dataset.exclusions_sha256 != variant["exclusions_sha256"]:
+            if variant["exclusions_sha256"] is None:
+                raise ApprovalRequired(f"{governed['name']} trains without an exclusion file: its build applies every "
+                                       "exclusion")
             raise ApprovalRequired(f"{governed['name']} with tasks {list(config.tasks)} trains only with its exclusion "
                                    f"file (pinned {variant['exclusions_sha256'][:12]}…)")
         audit = variant["audit"]()
