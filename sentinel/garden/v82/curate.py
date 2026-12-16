@@ -58,6 +58,10 @@ CONFLICT_SIMILARITY = 0.7
 DUPLICATE_SIMILARITY = 0.8
 EXCLUDED_STATUSES = ("quarantined", "disputed", "unresolved")
 RECORD_FIELDS_CHANGED = ("tier", "pair_id")
+# A Vitest verification matches named assertions that fail before and pass after the fix: evidence of a behaviour
+# change that needs review against the advisory's property before it promotes a family (docs/GARDEN_V81_DATASET.md
+# § 3d). It is recorded, and it neither promotes nor excludes.
+PENDING_REVIEW_REASONS = ("matched_vitest_assertion_difference",)
 
 
 class CurationError(RuntimeError):
@@ -99,8 +103,11 @@ def curate(loaded: inputs.Inputs, execution: dict[str, dict[str, Any]], pillars:
         reg = loaded.families.get(fid) or {}
         latest = execution.get(fid) or {"status": (reg.get("execution") or {}).get("status")}
         tier = members[0].record["tier"]
-        verified = latest.get("status") == "verified_property_difference"
-        evidence[fid] = {"tier": "A" if verified else tier, "status": latest.get("status")}
+        verified = (latest.get("status") == "verified_property_difference"
+                    and latest.get("reason") not in PENDING_REVIEW_REASONS)
+        evidence[fid] = {"tier": "A" if verified else tier, "status": latest.get("status"),
+                         **({"promotion": "pending review against the property"}
+                            if latest.get("reason") in PENDING_REVIEW_REASONS else {})}
         if (reg.get("rights") or {}).get("status") != "owner_approved":
             family_reasons[fid].add("rights_not_owner_approved")
         if latest.get("status") == "unsupported_or_disputed":

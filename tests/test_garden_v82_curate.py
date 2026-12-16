@@ -62,6 +62,13 @@ def test_newer_execution_evidence_promotes_and_contradicting_evidence_excludes(t
     assert "execution_does_not_support_label" in _reasons(selection, "gv8-b:corrected:B_context")
 
 
+def test_a_vitest_assertion_match_is_recorded_but_does_not_promote(tmp_path):
+    pending = {"gv81-c": {"status": "verified_property_difference", "reason": "matched_vitest_assertion_difference"}}
+    _, rows, selection = _render(_root(tmp_path, execution=pending))
+    assert "gv81-c" not in _families(rows)  # still Tier C: needs review against the property first
+    assert selection["family_evidence"]["gv81-c"]["promotion"] == "pending review against the property"
+
+
 def test_a_pillar_cwe_family_leaves(tmp_path):
     _, rows, selection = _render(_root(tmp_path, pillars=("CWE-0",)))
     assert rows["train"] == [] and "pillar_cwe" in _reasons(selection, "gv8-a:vulnerable:A_isolated")

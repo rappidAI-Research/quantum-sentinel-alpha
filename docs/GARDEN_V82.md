@@ -317,7 +317,7 @@ The owner approved the v8.2 exclusion proposal, the multi-task quarantine extens
 - touch a v8.1 file.
 
 **What it may change in a kept record**, both counted in `selection.json`:
-- `tier` becomes `A` when newer execution evidence verifies the family (148 records);
+- `tier` becomes `A` when newer execution evidence verifies the family (224 records);
 - `pair_id` becomes null when the pair partner left (2 records).
 
 Every excluded record is listed in `selection.json` with all its reasons, and the per-family evidence is recorded there too.
@@ -326,9 +326,9 @@ Every excluded record is listed in `selection.json` with all its reasons, and th
 
 | Level | Rule | Why | Families (any reason) |
 | --- | --- | --- | ---: |
-| family | `no_execution_or_mechanism_evidence` | Tier C: only the advisory and the fix localize the label; no execution and no static mechanism evidence | 478 |
+| family | `no_execution_or_mechanism_evidence` | Tier C: only the advisory and the fix localize the label; no execution and no static mechanism evidence | 472 |
 | family | `pillar_cwe` | the finding target teaches a MITRE Pillar (CWE-284, -693, -707, -664, ...), an uninformative category | 41 |
-| family | `execution_does_not_support_label` | the latest verifier outcome is `unsupported_or_disputed` (25 from v8.2 § 6 plus 4 found in outcome files newer than the frozen register) | 29 |
+| family | `execution_does_not_support_label` | the latest verifier outcome is `unsupported_or_disputed` (25 from v8.2 § 6, 4 found in outcome files newer than the frozen register, 2 from the v8.2 re-runs) | 31 |
 | family | `rights_not_owner_approved` | repository without the owner's training approval | 0 |
 | unit | `near_identical_code_label_conflict` | Jaccard ≥ 0.7 with code of another family that has another decision. Typically a "corrected" state that a later advisory calls vulnerable. The other family vetoes even when it leaves for another reason | 26 |
 | unit | `duplicate_code_across_families` | identical or near-identical (≥ 0.8) code with the same decision; one unit per cluster stays (strongest evidence, most records, smallest id) | 5 |
@@ -336,27 +336,27 @@ Every excluded record is listed in `selection.json` with all its reasons, and th
 | record | `duplicate_input` | identical messages and decision; one stays | 0 (already covered) |
 | record | `semantic_twin_excluded`, `empty_analysis` | a semantic record never stays without its twin; analyses whose inputs, data flow, conditions and safeguards are all empty | — |
 
-In records, the rule that alone removes a record: Tier C 2,042, Pillar CWE 110, near-identical conflict 26, empty analysis 21, duplicates 10, execution contradiction 8. The other removed records have several reasons.
+In records, the rule that alone removes a record: Tier C 2,002, Pillar CWE 110, near-identical conflict 26, empty analysis 21, duplicates 10, execution contradiction 8. The other removed records have several reasons.
 
 ### 13.2 Result
 
 | | Beta-2 (train) | Curated v8.2 (train) |
 | --- | ---: | ---: |
-| Detection records | 4,104 | **1,838** |
-| … finding / no_finding / abstain | 1,603 / 1,604 / 897 | 712 / 716 / 410 |
-| … Tier A (execution-verified) | 504 (12.3 %) | **556 (30.3 %)** |
-| … Tier B (static mechanism) | 1,514 (36.9 %) | 1,282 (69.7 %) |
+| Detection records | 4,104 | **1,864** |
+| … finding / no_finding / abstain | 1,603 / 1,604 / 897 | 722 / 726 / 416 |
+| … Tier A (execution-verified) | 504 (12.3 %) | **588 (31.5 %)** |
+| … Tier B (static mechanism) | 1,514 (36.9 %) | 1,276 (68.5 %) |
 | … Tier C (advisory localization only) | 2,086 (50.8 %) | **0** |
-| Semantic records (multi-task) | 4,104 | 1,820 |
-| Families / repositories | 887 / 621 | 402 / 309 |
+| Semantic records (multi-task) | 4,104 | 1,846 |
+| Families / repositories | 887 / 621 | 407 / 313 |
 | Identical-input duplicates (`check-data`) | 20 | **0** |
 | Records in a code-identity or near-identical label conflict | 126 | **0** |
-| Records of families whose execution contradicts the label | 284 | **0** |
+| Records of families whose execution contradicts the label | 300 | **0** |
 | Disputed, unresolved or quarantined records | 274 | **0** |
 | Findings with a Pillar CWE | 68 | **0** |
-| Languages (detection): Go / Python / JavaScript / TypeScript | 1,331 / 1,308 / 876 / 589 | 674 / 614 / 313 / 237 |
+| Languages (detection): Go / Python / JavaScript / TypeScript | 1,331 / 1,308 / 876 / 589 | 686 / 614 / 327 / 237 |
 
-Validation: 308 → 147 detection records (68 → 32 families). The same rules apply, so the monitoring set is consistent with training, but it is smaller and not comparable with earlier in-run numbers.
+Validation: 308 → 153 detection records (68 → 33 families). The same rules apply, so the monitoring set is consistent with training, but it is smaller and not comparable with earlier in-run numbers.
 
 **What it does not improve:**
 - No label is independently human-reviewed.
@@ -394,8 +394,8 @@ Its rewritten lines count as Garden content, so a copy under another manifest is
 
 | Configuration | Binding | Steps | CPU estimate |
 | --- | --- | ---: | --- |
-| `configs/sft/ornith15_9b_v82_detection_s1234.yaml` | `b1a207111ec7d3e382d4c958d3bf674cdd57a6dea8676dc7d5aae685435a5ce8` | 230 | 1.0 GPU-h, 1.9 USD |
-| `configs/sft/ornith15_9b_v82_multitask_s1234.yaml` | `347a661ee878126646654aebbc6b2b829231de874e9f5ad0fc8f25e383a3829d` | 458 | 2.1 GPU-h, 3.8 USD |
+| `configs/sft/ornith15_9b_v82_detection_s1234.yaml` | `93bcd894d86dc1b91fbbb4024e40bc86d2ea1c9fadd04812feab347317693a9d` | 234 | 1.0 GPU-h, 1.9 USD |
+| `configs/sft/ornith15_9b_v82_multitask_s1234.yaml` | `e81c7eb5a04decd3e32d7e8cedbb66f7cf695530bd04a3cf412f431f3fed8051` | 464 | 2.1 GPU-h, 3.9 USD |
 
 Both pass `preflight --cpu`: data, governance audit, tokenizer, readiness, output directory and budget. Approvals are blocked until the owner sets them at run time.
 
@@ -411,6 +411,32 @@ Neither is claimed here.
 
 ### 13.6 Re-run results
 
-**Status: interim (the run continues).** So far 7 families have been re-run with the current runner. 2 are newly execution-verified (`gv8-rt-585dcaf0a01039ed`, `gv8-rt-3f4084f0a77561dd`). 5 stay incomplete: Go build failures on the vulnerable tree, failures that are not test-level, and a module root that is not unique.
+**Final for this run.** The 113 priority families were re-run with the current runner (all unfinished Go families, and the npm failure classes it addresses):
 
-Together with the stale-register correction, 142 exported families are now execution-verified (was 135), and 29 have an outcome that does not support the label (was 25).
+| Outcome | Families |
+| --- | ---: |
+| Verified: a test fails before and passes after the fix (Go 8, npm 3) | 11 |
+| Verified by matched Vitest assertions (recorded; promotion needs review against the property, docs/GARDEN_V81_DATASET.md § 3d) | 3 |
+| Execution does not support the label (`reference_fix_fails_poc`) | 2 |
+| Still incomplete | 97 |
+
+The incomplete ones:
+- 47 npm projects whose test runner the verifier does not support;
+- 21 Go build failures on the vulnerable tree;
+- 13 npm installs that fail even with `--legacy-peer-deps`;
+- 9 Go failures that are not test-level;
+- 7 other.
+
+Together with the stale-register correction, 154 exported families now have a verified outcome (was 135), and 31 have an outcome that does not support the label (was 25). 224 kept records were promoted to Tier A.
+
+**Not re-run:** 212 PyPI and other npm families, mostly missing binary wheels and environment failures. `python -m sentinel.garden.v82.execution run --everything` re-runs them on a host that can build them.
+
+Then:
+
+```bash
+python -m sentinel.garden.v82.execution collect
+```
+
+```bash
+python -m sentinel.garden.v82.curate build --replace
+```

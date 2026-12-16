@@ -1,14 +1,14 @@
 {
  "by_origin": {
   "register": 574,
-  "v8.2 re-run": 7,
-  "verifier outcome": 374
+  "v8.2 re-run": 113,
+  "verifier outcome": 268
  },
  "by_status": {
-  "incomplete": 323,
+  "incomplete": 309,
   "no_regression_test": 461,
-  "unsupported_or_disputed": 29,
-  "verified_property_difference": 142
+  "unsupported_or_disputed": 31,
+  "verified_property_difference": 154
  },
  "committed_entries_kept_over_this_host": 0,
  "families": {
@@ -193,8 +193,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-00f6f87e1dfe35dc": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-01d4a2ef51807e1c": {
@@ -215,13 +216,15 @@
    "status": "incomplete"
   },
   "gv8-rt-03747d3f67378227": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-03bac0a95801afa4": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-03e7f1780ee61646": {
@@ -229,9 +232,10 @@
    "status": "no_regression_test"
   },
   "gv8-rt-04365e7ee734e291": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "matched_vitest_assertion_difference",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv8-rt-044e518e12fb2c8b": {
    "origin": "verifier outcome",
@@ -285,8 +289,9 @@
    "status": "incomplete"
   },
   "gv8-rt-070313c735fd7faf": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-0733227188616713": {
@@ -383,8 +388,9 @@
    "status": "incomplete"
   },
   "gv8-rt-0ff7ebd963220801": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-0ffe3f9aa27579d3": {
@@ -428,8 +434,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-11bda46052201941": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-1200faa0386e2d81": {
@@ -593,8 +600,9 @@
    "status": "incomplete"
   },
   "gv8-rt-1fc8244ef7452c1b": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-20c8ece201c074a0": {
@@ -662,14 +670,16 @@
    "status": "no_regression_test"
   },
   "gv8-rt-25dfce1d1eeef534": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-25ff97a5cba85019": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "reference_fix_fails_poc",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "unsupported_or_disputed"
   },
   "gv8-rt-26a1b3633459b6fb": {
    "origin": "register",
@@ -763,8 +773,9 @@
    "status": "incomplete"
   },
   "gv8-rt-2cf63d786a5cc478": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-2d474aa2d5d0e81a": {
@@ -839,8 +850,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-337ef0be97a18dc4": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-343292de112b3fcd": {
@@ -893,8 +905,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-36a5a37a3e67d72d": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-36fd18f63974db4e": {
@@ -955,8 +968,9 @@
    "status": "incomplete"
   },
   "gv8-rt-3bddcbf6b0d91025": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
+   "origin": "v8.2 re-run",
+   "reason": "vitest_unmatched_assertions",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-3be95cb1ba086907": {
@@ -970,8 +984,9 @@
    "status": "incomplete"
   },
   "gv8-rt-3cf474c54c5b4f3a": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-3d1fc94de1ac6680": {
@@ -1020,8 +1035,9 @@
    "status": "incomplete"
   },
   "gv8-rt-40916ad644d6d38b": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-409db8afe393cbb4": {
@@ -1166,8 +1182,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-4d5944fbb04c5c3e": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-4db690f705414971": {
@@ -1238,8 +1255,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-50e52a5b0a31d44b": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
+   "origin": "v8.2 re-run",
+   "reason": "vitest_unmatched_assertions",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-5105aa4fc81f664f": {
@@ -1252,14 +1270,16 @@
    "status": "incomplete"
   },
   "gv8-rt-515a3aeba4d625ff": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-517e6af756d8426f": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv8-rt-51a6289f01242f87": {
    "origin": "verifier outcome",
@@ -1290,13 +1310,15 @@
    "status": "no_regression_test"
   },
   "gv8-rt-52b0c2bb8b76a265": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-53949ca822cc0cea": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-54ac37db9f95a93e": {
@@ -1352,8 +1374,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-593b099064ca045c": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-5971e59956636d6e": {
@@ -1510,8 +1533,9 @@
    "status": "incomplete"
   },
   "gv8-rt-65db168056fae411": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-662bd48fa5a1066d": {
@@ -1532,8 +1556,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-671a11a04e46e492": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-673a3e76f767fbf9": {
@@ -1554,8 +1579,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-6835c74433868483": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-6988bb1c745d5853": {
@@ -1614,8 +1640,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-6ce4eea57bf422e0": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-6ddb60797e135cb3": {
@@ -1629,8 +1656,9 @@
    "status": "incomplete"
   },
   "gv8-rt-6e54af236a712f0a": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_failure_not_test_level",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-6e679b468d51b4cb": {
@@ -1648,8 +1676,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-6fd6eafb6fd7d3ef": {
-   "origin": "verifier outcome",
-   "reason": "vulnerable_failure_not_test_level",
+   "origin": "v8.2 re-run",
+   "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-70b6269f4773e69b": {
@@ -1699,8 +1728,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-77ccb3aa3f81fcf8": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-77d0d430303b8007": {
@@ -1780,8 +1810,9 @@
    "status": "incomplete"
   },
   "gv8-rt-7d1cb3226d1ff43c": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "module_root_not_unique",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-7d2b0a8f20456f6e": {
@@ -1790,8 +1821,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-7d9776ddd4ce3ca8": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-7e4da3032a1afd28": {
@@ -1830,9 +1862,10 @@
    "status": "incomplete"
   },
   "gv8-rt-8144ad0a0a3ef136": {
-   "origin": "verifier outcome",
-   "reason": "vulnerable_run_environment_failure",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv8-rt-814bf8bd00ca1e9d": {
    "origin": "verifier outcome",
@@ -1952,9 +1985,10 @@
    "status": "unsupported_or_disputed"
   },
   "gv8-rt-894f6c75825f4134": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv8-rt-899e0fb3515bf214": {
    "origin": "register",
@@ -1978,8 +2012,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-8a2f0dc493ceba93": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-8a534b74c148c273": {
@@ -2001,18 +2036,20 @@
    "status": "incomplete"
   },
   "gv8-rt-8c29a748b5b67abf": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "matched_vitest_assertion_difference",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv8-rt-8c6412815143779e": {
    "origin": "register",
    "status": "no_regression_test"
   },
   "gv8-rt-8c938f34a4786de5": {
-   "origin": "verifier outcome",
-   "reason": "vulnerable_timeout",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv8-rt-8d575efcc19d36e5": {
    "origin": "verifier outcome",
@@ -2088,9 +2125,10 @@
    "status": "incomplete"
   },
   "gv8-rt-944cc1478f4c4b56": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv8-rt-9468a5aa5da9abe3": {
    "origin": "verifier outcome",
@@ -2140,9 +2178,10 @@
    "status": "no_regression_test"
   },
   "gv8-rt-98a45a85fec5561f": {
-   "origin": "verifier outcome",
-   "reason": "vulnerable_run_environment_failure",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv8-rt-98c02269123f24a6": {
    "origin": "verifier outcome",
@@ -2175,8 +2214,9 @@
    "status": "incomplete"
   },
   "gv8-rt-99d0329058b022e0": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-9b4f66345c2b1a74": {
@@ -2204,13 +2244,15 @@
    "status": "no_regression_test"
   },
   "gv8-rt-9d628b8f8619faf9": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-9d9527589b15d2d2": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-9de026be28b11216": {
@@ -2257,9 +2299,10 @@
    "status": "no_regression_test"
   },
   "gv8-rt-9f78b1eb4bd6498f": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "matched_vitest_assertion_difference",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv8-rt-9fce17e3ec15364c": {
    "origin": "register",
@@ -2283,8 +2326,9 @@
    "status": "verified_property_difference"
   },
   "gv8-rt-a118cf5bbb327e87": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
+   "origin": "v8.2 re-run",
+   "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-a18bce554579f251": {
@@ -2514,8 +2558,9 @@
    "status": "incomplete"
   },
   "gv8-rt-b1b4631b89b65b2e": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-b1e180040a4c626f": {
@@ -2538,9 +2583,10 @@
    "status": "no_regression_test"
   },
   "gv8-rt-b40a319e6a6aef86": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "reference_fix_fails_poc",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "unsupported_or_disputed"
   },
   "gv8-rt-b45d5913103123dd": {
    "origin": "register",
@@ -2648,8 +2694,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-bc88aff328cbee55": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-bcc6f6af00a74193": {
@@ -2701,8 +2748,9 @@
    "status": "incomplete"
   },
   "gv8-rt-bfe22cc1fd747e0e": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-bfea2cc94daf5266": {
@@ -2768,8 +2816,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-c56599ca1072152b": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-c59085c7f2830d07": {
@@ -2787,8 +2836,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-c7028d43d1cd96ed": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-c72c644c8cfd20ab": {
@@ -2796,8 +2846,9 @@
    "status": "verified_property_difference"
   },
   "gv8-rt-c7901a9aa64b34c2": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-c8236ee616c282d5": {
@@ -2809,8 +2860,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-c8a1f05e00ce6e7f": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-c917c9ab4a94c36c": {
@@ -2862,8 +2914,9 @@
    "status": "incomplete"
   },
   "gv8-rt-cf27a29d116af6e4": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-cf7eaf5375d81d2b": {
@@ -2893,13 +2946,15 @@
    "status": "incomplete"
   },
   "gv8-rt-d1ff3cd489737e2a": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-d23f9ae75be424c7": {
-   "origin": "verifier outcome",
-   "reason": "dependency_install_failed",
+   "origin": "v8.2 re-run",
+   "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-d2b818ddc65c65c9": {
@@ -2956,17 +3011,19 @@
    "status": "verified_property_difference"
   },
   "gv8-rt-d63af3293cc4e4b8": {
-   "origin": "verifier outcome",
-   "reason": "vulnerable_run_environment_failure",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv8-rt-d656c7a289924426": {
    "origin": "register",
    "status": "no_regression_test"
   },
   "gv8-rt-d775f5e7f2765a35": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_failure_not_test_level",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-d805c421c7fcada9": {
@@ -2988,8 +3045,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-d8f1a0978ca0ef1d": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-d95ebcccc9d97e66": {
@@ -3066,8 +3124,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-dd873111726445a7": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-de2e228e2639d079": {
@@ -3147,8 +3206,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-e5a243e12582cfec": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "module_root_not_unique",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-e5ac8ae63d50b453": {
@@ -3169,8 +3229,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-e642f344c13885b4": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-e64b51b62f0179b6": {
@@ -3186,8 +3247,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-e6e3ad61b5efbeb5": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-e6fff0854b77e57c": {
@@ -3199,8 +3261,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-e7a25029728e4660": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-e7c24549a174e0d3": {
@@ -3226,8 +3289,9 @@
    "status": "incomplete"
   },
   "gv8-rt-e9459a16fea217f4": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-e974d0e5c62038b0": {
@@ -3337,13 +3401,15 @@
    "status": "no_regression_test"
   },
   "gv8-rt-f4e672ce7c24639e": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-f4f9a961849b9de9": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-f520f5a1b0deb018": {
@@ -3360,8 +3426,9 @@
    "status": "no_regression_test"
   },
   "gv8-rt-f6cf0cb7d610ad8d": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-f734cf69c88ca83c": {
@@ -3409,8 +3476,9 @@
    "status": "unsupported_or_disputed"
   },
   "gv8-rt-faf7beccf128b38b": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-fb39a585cfa974b2": {
@@ -3445,8 +3513,9 @@
    "status": "incomplete"
   },
   "gv8-rt-fd530555e44f42b9": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-fda30b95bd3c02b5": {
@@ -3463,8 +3532,9 @@
    "status": "verified_property_difference"
   },
   "gv8-rt-fe3abedf1ccce45b": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv8-rt-fe7c035aa5ae6f05": {
@@ -3520,13 +3590,15 @@
    "status": "no_regression_test"
   },
   "gv81-rt-0e7ac5cea527351c": {
-   "origin": "verifier outcome",
-   "reason": "vulnerable_failure_not_test_level",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv81-rt-123ced680ea0c7df": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-132dd5f5e2c34cb7": {
@@ -3534,8 +3606,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-134ed51236b3e4d8": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-17a2bcae5e46da67": {
@@ -3576,15 +3649,15 @@
    "status": "incomplete"
   },
   "gv81-rt-1de6031f34e0835d": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
-   "runner_revision": "garden-v8-regress-runners-2",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-1f4005e445dbc300": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
-   "runner_revision": "garden-v8-regress-runners-2",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-1f723b40d81ca2e5": {
@@ -3614,8 +3687,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-257b7c8ed971b026": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_failure_not_test_level",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-25f24488e9588974": {
@@ -3635,8 +3709,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-2c1e0057d8e22afc": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-3174955aa5fa1d34": {
@@ -3673,24 +3748,27 @@
    "status": "incomplete"
   },
   "gv81-rt-404661cec9a554f3": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
-   "runner_revision": "garden-v8-regress-runners-2",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-404bf6509799a915": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-42e9a33749f9f80f": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_failure_not_test_level",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-43c89a4f56a33505": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-455df2da85aba471": {
@@ -3698,8 +3776,9 @@
    "status": "unsupported_or_disputed"
   },
   "gv81-rt-47384349721b0e0e": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-47c403339849f66f": {
@@ -3737,8 +3816,9 @@
    "status": "incomplete"
   },
   "gv81-rt-51a47c96c8928382": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-52bb3d4d92a77128": {
@@ -3747,9 +3827,10 @@
    "status": "incomplete"
   },
   "gv81-rt-546aedd4a70c2df1": {
-   "origin": "verifier outcome",
-   "reason": "vulnerable_failure_not_test_level",
-   "status": "incomplete"
+   "origin": "v8.2 re-run",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "runner_revision": "garden-v8-regress-runners-3",
+   "status": "verified_property_difference"
   },
   "gv81-rt-589c5f767dfbea6b": {
    "origin": "register",
@@ -3774,8 +3855,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-5b2d6d8f030c193c": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-5c700078f46ce34b": {
@@ -3823,13 +3905,15 @@
    "status": "incomplete"
   },
   "gv81-rt-6a8f08375b8de17c": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-6affea1d812957e7": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-6c076e359e75c275": {
@@ -3850,8 +3934,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-7212bbc1b3804cfe": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-7355d835a3c3f658": {
@@ -3918,8 +4003,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-82094eb3cf519c5c": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-82b9ded0446be934": {
@@ -3952,8 +4038,9 @@
    "status": "incomplete"
   },
   "gv81-rt-8b01043a5faf252c": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_failure_not_test_level",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-8bc8b39bea4dd84f": {
@@ -3971,8 +4058,9 @@
    "status": "incomplete"
   },
   "gv81-rt-8ff22c6c113e2137": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-958102cad20ba90b": {
@@ -3980,8 +4068,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-95e1cc240f32cafb": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "dependency_install_failed",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-9ad0a133ef530063": {
@@ -3994,8 +4083,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-a16f71793a21d371": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-a35075e6a8c8cbb5": {
@@ -4021,13 +4111,15 @@
    "status": "incomplete"
   },
   "gv81-rt-aa6217d02a7f45d8": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-ab20f6a4b6d3fbfc": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_failure_not_test_level",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-b109ca9b880b3560": {
@@ -4055,8 +4147,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-baf2d0149e01173c": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-bb0ed4fe901d3d11": {
@@ -4068,9 +4161,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-bdd23f3455d427c3": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
-   "runner_revision": "garden-v8-regress-runners-2",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-c14d98a0331561c8": {
@@ -4079,8 +4172,9 @@
    "status": "incomplete"
   },
   "gv81-rt-c36b4718caa2b20d": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_failure_not_test_level",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-c45300e7fd9449b6": {
@@ -4088,9 +4182,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-c45be7e2fc1674ef": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
-   "runner_revision": "garden-v8-regress-runners-2",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-c76fea02fa892bd5": {
@@ -4102,13 +4196,15 @@
    "status": "verified_property_difference"
   },
   "gv81-rt-ca6da17e21e03c51": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-cc179c451c5439d2": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-cd340920ad129cd9": {
@@ -4116,8 +4212,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-cea42b8aeb7bf1e7": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-cec0800e12c50532": {
@@ -4140,8 +4237,9 @@
    "status": "incomplete"
   },
   "gv81-rt-dceb953fd26d29ee": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-ddc292a57f5615f0": {
@@ -4159,8 +4257,9 @@
    "status": "verified_property_difference"
   },
   "gv81-rt-e3e91f015379103a": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-e42f32c8af07e67e": {
@@ -4222,8 +4321,9 @@
    "status": "no_regression_test"
   },
   "gv81-rt-fdb93504ddfae20f": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "unsupported_test_runner",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   },
   "gv81-rt-fe4071a788c46350": {
@@ -4232,8 +4332,9 @@
    "status": "incomplete"
   },
   "gv81-rt-ff278e515b8457d2": {
-   "origin": "verifier outcome",
+   "origin": "v8.2 re-run",
    "reason": "vulnerable_run_environment_failure",
+   "runner_revision": "garden-v8-regress-runners-3",
    "status": "incomplete"
   }
  },

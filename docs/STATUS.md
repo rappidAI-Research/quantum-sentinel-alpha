@@ -23,7 +23,7 @@ Last updated 2026-12-16
   - A proposed exclusion of 268 records, approved by the owner on 2026-12-16 and applied in the curated export below.
   - Five pipeline fixes. The most notable: stale Q1 preregistration metadata in the v8 and SFT evaluation reports, and ambiguous JSON accepted in training data.
 - **Curated Garden v8.2 export (owner decision 2026-12-16, quality over quantity):** [GARDEN_V82.md § 13](GARDEN_V82.md), [Ergebnisbericht v2.4](ERGEBNISBERICHT_V2_4.md).
-  - Only Beta-2 rows with execution or mechanism evidence, and without known label conflicts, verifier contradictions, duplicates or Pillar-CWE targets: 1,838 of 4,104 training detection records, 30.3 % execution-verified (was 12.3 %).
+  - Only Beta-2 rows with execution or mechanism evidence, and without known label conflicts, verifier contradictions, duplicates or Pillar-CWE targets: 1,864 of 4,104 training detection records, 31.5 % execution-verified (was 12.3 %).
   - Execution evidence was refreshed: the stale v8 register was corrected, and unfinished families are being re-run in the isolated verifier.
   - Two SFT candidates (detection, multi-task) are ready on CPU, governed by `GARDEN_V82_TRAIN_APPROVED`, with Q comparison stages. Not trained.
 

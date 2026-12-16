@@ -4889,6 +4889,7 @@
   {
    "line": 1295,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence"
    ],
    "record_id": "gv8-rt-25ff97a5cba85019:corrected:A_isolated",
@@ -4897,6 +4898,7 @@
   {
    "line": 1296,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence",
     "semantic_twin_excluded"
    ],
@@ -4906,6 +4908,7 @@
   {
    "line": 1297,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence"
    ],
    "record_id": "gv8-rt-25ff97a5cba85019:corrected:B_context",
@@ -4914,6 +4917,7 @@
   {
    "line": 1298,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence",
     "semantic_twin_excluded"
    ],
@@ -4923,6 +4927,7 @@
   {
    "line": 1299,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence"
    ],
    "record_id": "gv8-rt-25ff97a5cba85019:vulnerable:A_isolated",
@@ -4931,6 +4936,7 @@
   {
    "line": 1300,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence",
     "semantic_twin_excluded"
    ],
@@ -4940,6 +4946,7 @@
   {
    "line": 1301,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence"
    ],
    "record_id": "gv8-rt-25ff97a5cba85019:vulnerable:B_context",
@@ -4948,6 +4955,7 @@
   {
    "line": 1302,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence",
     "semantic_twin_excluded"
    ],
@@ -10069,108 +10077,6 @@
     "semantic_twin_excluded"
    ],
    "record_id": "gv8-rt-50e52a5b0a31d44b:vulnerable:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 2383,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:corrected:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 2384,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:corrected:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 2385,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:corrected:B_context",
-   "split": "train"
-  },
-  {
-   "line": 2386,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:corrected:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 2387,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:insufficient:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 2388,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:insufficient:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 2389,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:insufficient:B_context",
-   "split": "train"
-  },
-  {
-   "line": 2390,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:insufficient:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 2391,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:vulnerable:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 2392,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:vulnerable:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 2393,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:vulnerable:B_context",
-   "split": "train"
-  },
-  {
-   "line": 2394,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-517e6af756d8426f:vulnerable:B_context:semantic",
    "split": "train"
   },
   {
@@ -16723,74 +16629,6 @@
    "split": "train"
   },
   {
-   "line": 3741,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-894f6c75825f4134:corrected:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 3742,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-894f6c75825f4134:corrected:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3743,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-894f6c75825f4134:corrected:B_context",
-   "split": "train"
-  },
-  {
-   "line": 3744,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-894f6c75825f4134:corrected:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3745,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-894f6c75825f4134:vulnerable:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 3746,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-894f6c75825f4134:vulnerable:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3747,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-894f6c75825f4134:vulnerable:B_context",
-   "split": "train"
-  },
-  {
-   "line": 3748,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-894f6c75825f4134:vulnerable:B_context:semantic",
-   "split": "train"
-  },
-  {
    "line": 3761,
    "reasons": [
     "no_execution_or_mechanism_evidence"
@@ -17045,108 +16883,6 @@
     "semantic_twin_excluded"
    ],
    "record_id": "gv8-rt-8c29a748b5b67abf:vulnerable:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3847,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:corrected:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 3848,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:corrected:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3849,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:corrected:B_context",
-   "split": "train"
-  },
-  {
-   "line": 3850,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:corrected:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3851,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:insufficient:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 3852,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:insufficient:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3853,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:insufficient:B_context",
-   "split": "train"
-  },
-  {
-   "line": 3854,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:insufficient:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3855,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:vulnerable:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 3856,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:vulnerable:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3857,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:vulnerable:B_context",
-   "split": "train"
-  },
-  {
-   "line": 3858,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8c938f34a4786de5:vulnerable:B_context:semantic",
    "split": "train"
   },
   {
@@ -17864,74 +17600,6 @@
    "split": "train"
   },
   {
-   "line": 3995,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-944cc1478f4c4b56:corrected:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 3996,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-944cc1478f4c4b56:corrected:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3997,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-944cc1478f4c4b56:corrected:B_context",
-   "split": "train"
-  },
-  {
-   "line": 3998,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-944cc1478f4c4b56:corrected:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 3999,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-944cc1478f4c4b56:vulnerable:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 4000,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-944cc1478f4c4b56:vulnerable:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 4001,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-944cc1478f4c4b56:vulnerable:B_context",
-   "split": "train"
-  },
-  {
-   "line": 4002,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-944cc1478f4c4b56:vulnerable:B_context:semantic",
-   "split": "train"
-  },
-  {
    "line": 4003,
    "reasons": [
     "no_execution_or_mechanism_evidence"
@@ -18201,108 +17869,6 @@
     "semantic_twin_excluded"
    ],
    "record_id": "gv8-rt-976578392886862f:vulnerable:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 4087,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:corrected:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 4088,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:corrected:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 4089,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:corrected:B_context",
-   "split": "train"
-  },
-  {
-   "line": 4090,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:corrected:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 4091,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:insufficient:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 4092,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:insufficient:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 4093,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:insufficient:B_context",
-   "split": "train"
-  },
-  {
-   "line": 4094,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:insufficient:B_context:semantic",
-   "split": "train"
-  },
-  {
-   "line": 4095,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:vulnerable:A_isolated",
-   "split": "train"
-  },
-  {
-   "line": 4096,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:vulnerable:A_isolated:semantic",
-   "split": "train"
-  },
-  {
-   "line": 4097,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:vulnerable:B_context",
-   "split": "train"
-  },
-  {
-   "line": 4098,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-98a45a85fec5561f:vulnerable:B_context:semantic",
    "split": "train"
   },
   {
@@ -21942,6 +21508,7 @@
   {
    "line": 4897,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence"
    ],
    "record_id": "gv8-rt-b40a319e6a6aef86:corrected:A_isolated",
@@ -21950,6 +21517,7 @@
   {
    "line": 4898,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence",
     "semantic_twin_excluded"
    ],
@@ -21959,6 +21527,7 @@
   {
    "line": 4899,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence"
    ],
    "record_id": "gv8-rt-b40a319e6a6aef86:corrected:B_context",
@@ -21967,6 +21536,7 @@
   {
    "line": 4900,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence",
     "semantic_twin_excluded"
    ],
@@ -21976,6 +21546,7 @@
   {
    "line": 4901,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence"
    ],
    "record_id": "gv8-rt-b40a319e6a6aef86:vulnerable:A_isolated",
@@ -21984,6 +21555,7 @@
   {
    "line": 4902,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence",
     "semantic_twin_excluded"
    ],
@@ -21993,6 +21565,7 @@
   {
    "line": 4903,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence"
    ],
    "record_id": "gv8-rt-b40a319e6a6aef86:vulnerable:B_context",
@@ -22001,6 +21574,7 @@
   {
    "line": 4904,
    "reasons": [
+    "execution_does_not_support_label",
     "no_execution_or_mechanism_evidence",
     "semantic_twin_excluded"
    ],
@@ -40725,108 +40299,6 @@
    "split": "validation"
   },
   {
-   "line": 327,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:corrected:A_isolated",
-   "split": "validation"
-  },
-  {
-   "line": 328,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:corrected:A_isolated:semantic",
-   "split": "validation"
-  },
-  {
-   "line": 329,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:corrected:B_context",
-   "split": "validation"
-  },
-  {
-   "line": 330,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:corrected:B_context:semantic",
-   "split": "validation"
-  },
-  {
-   "line": 331,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:insufficient:A_isolated",
-   "split": "validation"
-  },
-  {
-   "line": 332,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:insufficient:A_isolated:semantic",
-   "split": "validation"
-  },
-  {
-   "line": 333,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:insufficient:B_context",
-   "split": "validation"
-  },
-  {
-   "line": 334,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:insufficient:B_context:semantic",
-   "split": "validation"
-  },
-  {
-   "line": 335,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:vulnerable:A_isolated",
-   "split": "validation"
-  },
-  {
-   "line": 336,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:vulnerable:A_isolated:semantic",
-   "split": "validation"
-  },
-  {
-   "line": 337,
-   "reasons": [
-    "no_execution_or_mechanism_evidence"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:vulnerable:B_context",
-   "split": "validation"
-  },
-  {
-   "line": 338,
-   "reasons": [
-    "no_execution_or_mechanism_evidence",
-    "semantic_twin_excluded"
-   ],
-   "record_id": "gv8-rt-8144ad0a0a3ef136:vulnerable:B_context:semantic",
-   "split": "validation"
-  },
-  {
    "line": 347,
    "reasons": [
     "no_execution_or_mechanism_evidence"
@@ -42311,7 +41783,8 @@
    "tier": "C"
   },
   "gv8-rt-04365e7ee734e291": {
-   "status": "incomplete",
+   "promotion": "pending review against the property",
+   "status": "verified_property_difference",
    "tier": "C"
   },
   "gv8-rt-044e518e12fb2c8b": {
@@ -42707,7 +42180,7 @@
    "tier": "B"
   },
   "gv8-rt-25ff97a5cba85019": {
-   "status": "incomplete",
+   "status": "unsupported_or_disputed",
    "tier": "C"
   },
   "gv8-rt-26a1b3633459b6fb": {
@@ -43239,8 +42712,8 @@
    "tier": "B"
   },
   "gv8-rt-517e6af756d8426f": {
-   "status": "incomplete",
-   "tier": "C"
+   "status": "verified_property_difference",
+   "tier": "A"
   },
   "gv8-rt-51a6289f01242f87": {
    "status": "no_regression_test",
@@ -43755,8 +43228,8 @@
    "tier": "B"
   },
   "gv8-rt-8144ad0a0a3ef136": {
-   "status": "incomplete",
-   "tier": "C"
+   "status": "verified_property_difference",
+   "tier": "A"
   },
   "gv8-rt-814bf8bd00ca1e9d": {
    "status": "incomplete",
@@ -43867,8 +43340,8 @@
    "tier": "C"
   },
   "gv8-rt-894f6c75825f4134": {
-   "status": "incomplete",
-   "tier": "C"
+   "status": "verified_property_difference",
+   "tier": "A"
   },
   "gv8-rt-899e0fb3515bf214": {
    "status": "verified_property_difference",
@@ -43911,7 +43384,8 @@
    "tier": "C"
   },
   "gv8-rt-8c29a748b5b67abf": {
-   "status": "incomplete",
+   "promotion": "pending review against the property",
+   "status": "verified_property_difference",
    "tier": "C"
   },
   "gv8-rt-8c6412815143779e": {
@@ -43919,8 +43393,8 @@
    "tier": "B"
   },
   "gv8-rt-8c938f34a4786de5": {
-   "status": "incomplete",
-   "tier": "C"
+   "status": "verified_property_difference",
+   "tier": "A"
   },
   "gv8-rt-8d575efcc19d36e5": {
    "status": "incomplete",
@@ -43991,8 +43465,8 @@
    "tier": "C"
   },
   "gv8-rt-944cc1478f4c4b56": {
-   "status": "incomplete",
-   "tier": "C"
+   "status": "verified_property_difference",
+   "tier": "A"
   },
   "gv8-rt-9468a5aa5da9abe3": {
    "status": "no_regression_test",
@@ -44039,8 +43513,8 @@
    "tier": "B"
   },
   "gv8-rt-98a45a85fec5561f": {
-   "status": "incomplete",
-   "tier": "C"
+   "status": "verified_property_difference",
+   "tier": "A"
   },
   "gv8-rt-98c02269123f24a6": {
    "status": "incomplete",
@@ -44147,7 +43621,8 @@
    "tier": "C"
   },
   "gv8-rt-9f78b1eb4bd6498f": {
-   "status": "incomplete",
+   "promotion": "pending review against the property",
+   "status": "verified_property_difference",
    "tier": "B"
   },
   "gv8-rt-9fce17e3ec15364c": {
@@ -44403,7 +43878,7 @@
    "tier": "B"
   },
   "gv8-rt-b40a319e6a6aef86": {
-   "status": "incomplete",
+   "status": "unsupported_or_disputed",
    "tier": "C"
   },
   "gv8-rt-b45d5913103123dd": {
@@ -44779,8 +44254,8 @@
    "tier": "A"
   },
   "gv8-rt-d63af3293cc4e4b8": {
-   "status": "incomplete",
-   "tier": "B"
+   "status": "verified_property_difference",
+   "tier": "A"
   },
   "gv8-rt-d656c7a289924426": {
    "status": "no_regression_test",
@@ -45291,8 +44766,8 @@
    "tier": "B"
   },
   "gv81-rt-0e7ac5cea527351c": {
-   "status": "incomplete",
-   "tier": "B"
+   "status": "verified_property_difference",
+   "tier": "A"
   },
   "gv81-rt-123ced680ea0c7df": {
    "status": "incomplete",
@@ -45487,8 +44962,8 @@
    "tier": "B"
   },
   "gv81-rt-546aedd4a70c2df1": {
-   "status": "incomplete",
-   "tier": "B"
+   "status": "verified_property_difference",
+   "tier": "A"
   },
   "gv81-rt-589c5f767dfbea6b": {
    "status": "no_regression_test",
@@ -45924,49 +45399,49 @@
   "after": {
    "train": {
     "detection_by_decision": {
-     "abstain": 410,
-     "finding": 712,
-     "no_finding": 716
+     "abstain": 416,
+     "finding": 722,
+     "no_finding": 726
     },
     "detection_by_language": {
-     "go": 674,
-     "javascript": 313,
+     "go": 686,
+     "javascript": 327,
      "python": 614,
      "typescript": 237
     },
     "detection_by_tier": {
-     "A": 556,
-     "B": 1282
+     "A": 588,
+     "B": 1276
     },
-    "families": 402,
+    "families": 407,
     "records": {
-     "detection": 1838,
-     "semantic": 1820
+     "detection": 1864,
+     "semantic": 1846
     },
-    "repositories": 309
+    "repositories": 313
    },
    "validation": {
     "detection_by_decision": {
-     "abstain": 35,
-     "finding": 56,
-     "no_finding": 56
+     "abstain": 37,
+     "finding": 58,
+     "no_finding": 58
     },
     "detection_by_language": {
-     "go": 66,
+     "go": 72,
      "javascript": 48,
      "python": 22,
      "typescript": 11
     },
     "detection_by_tier": {
-     "A": 58,
+     "A": 64,
      "B": 89
     },
-    "families": 32,
+    "families": 33,
     "records": {
-     "detection": 147,
-     "semantic": 144
+     "detection": 153,
+     "semantic": 150
     },
-    "repositories": 26
+    "repositories": 27
    }
   },
   "before": {
@@ -46019,19 +45494,19 @@
     "repositories": 55
    }
   },
-  "excluded_records": 4875,
+  "excluded_records": 4811,
   "metadata_changes": {
    "pair_id_cleared_partner_excluded": 2,
-   "tier_promoted_to_A_by_newer_execution_evidence": 148
+   "tier_promoted_to_A_by_newer_execution_evidence": 224
   },
   "records_by_reason_any": {
    "duplicate_code_across_families": 20,
    "empty_analysis": 69,
-   "execution_does_not_support_label": 284,
+   "execution_does_not_support_label": 300,
    "near_identical_code_label_conflict": 126,
-   "no_execution_or_mechanism_evidence": 4418,
+   "no_execution_or_mechanism_evidence": 4354,
    "pillar_cwe": 352,
-   "semantic_twin_excluded": 2427,
+   "semantic_twin_excluded": 2395,
    "v82_status:disputed": 6,
    "v82_status:quarantined": 6,
    "v82_status:unresolved": 262
@@ -46041,7 +45516,7 @@
    "empty_analysis": 21,
    "execution_does_not_support_label": 8,
    "near_identical_code_label_conflict": 26,
-   "no_execution_or_mechanism_evidence": 2042,
+   "no_execution_or_mechanism_evidence": 2002,
    "pillar_cwe": 110
   }
  },

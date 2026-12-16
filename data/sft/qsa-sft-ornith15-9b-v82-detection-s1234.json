@@ -2,44 +2,44 @@
  "config_sha256": "1a7811bf14998c15e7b77314d642bd3fee1e247809118275137e83816d3beb1f",
  "data": {
   "examples": {
-   "train": 1838,
-   "validation": 147
+   "train": 1864,
+   "validation": 153
   },
   "excluded_lines": [],
   "exclusions_sha256": null,
   "groups": {
-   "train": 402,
-   "validation": 32
+   "train": 407,
+   "validation": 33
   },
   "labels": {
    "train": {
-    "abstain": 410,
-    "finding": 712,
-    "no_finding": 716
+    "abstain": 416,
+    "finding": 722,
+    "no_finding": 726
    },
    "validation": {
-    "abstain": 35,
-    "finding": 56,
-    "no_finding": 56
+    "abstain": 37,
+    "finding": 58,
+    "no_finding": 58
    }
   },
-  "largest_train_group_share": 0.0033,
-  "manifest_sha256": "ef16ae5c5ea8927096691b14500dff2ee10100739eba994f8955e7bba4585199",
+  "largest_train_group_share": 0.0032,
+  "manifest_sha256": "0e746e9c943fe6d2d8e61d720590b90aee6cd3726a23bf304312f35a5e44c21e",
   "train_exact_repeats": 0
  },
- "data_binding_sha256": "b1a207111ec7d3e382d4c958d3bf674cdd57a6dea8676dc7d5aae685435a5ce8",
+ "data_binding_sha256": "93bcd894d86dc1b91fbbb4024e40bc86d2ea1c9fadd04812feab347317693a9d",
  "dropped_overlength": {
   "train": 0,
   "validation": 0
  },
  "encoding_sha256": {
-  "train": "43e4d3172095ba6e749cea554ec1d735c8fba20c0199aee5e36e55620de5569f",
-  "validation": "3b82d25f5e567a39246e4d92e8ef28b1fd22e419be95db9df3bc3f23118e69ed"
+  "train": "cb800ebc5271c4b1ebe29c348cece840b5821b1ca854b5b7f358669c182bff8a",
+  "validation": "ad9dedc8e0cf229eb58fe6db5297afccb8ff4520affcefdfbb5b30e29a0423a9"
  },
  "estimate": {
   "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example; evaluation not included",
-  "hours": 1.01,
-  "usd": 1.88
+  "hours": 1.02,
+  "usd": 1.91
  },
  "label_token_ids": {
   "abstain": 365,
@@ -48,9 +48,9 @@
  },
  "run_name": "qsa-sft-ornith15-9b-v82-detection-s1234",
  "schedule": {
-  "micro_batches_per_epoch": 1838,
-  "steps_per_epoch": 115,
-  "total_steps": 230
+  "micro_batches_per_epoch": 1864,
+  "steps_per_epoch": 117,
+  "total_steps": 234
  },
  "tokenizer_files_sha256": {
   "chat_template.jinja": "9dd2fbd270feaa1fbef2d4f634d7887c9c506e3bde140f8e7351c8944e8fd235",
@@ -62,8 +62,8 @@
  "tokens": {
   "supervised_mean": 28.7,
   "train_max": 3625,
-  "train_mean": 1435.7
+  "train_mean": 1434.5
  },
- "train_identity_sha256": "554c1b4ac1e80eb31155505a29d901c813e0ebda5629a27f7893e9ea6cf07dd7",
+ "train_identity_sha256": "75401ecdd9184c9e5e6f497e17d0a23bf910644a67fa973bafeb89597637639f",
  "version": "sft-readiness-1"
 }
