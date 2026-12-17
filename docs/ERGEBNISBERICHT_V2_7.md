@@ -84,10 +84,10 @@ Stand: 17.12.2026. Ausgangsstand `6fe0a88`. Technische Details: [GARDEN_V82_DETE
 | Readiness | `plan --write`: 0 verworfen; Binding `d189a684b5d4f681123fd6c47be0393907a2035f186bd36e358de8110be282de` |
 | Neue Tests | `test_sft_patch.py` 13, `test_garden_v82_detection_repair.py` 11 |
 | Gesamte Testsuite (lokal) | 2.700 bestanden, 31 übersprungen. 1 fehlgeschlagen: der vorbestehende V7-Test `test_historical_review_package_stays_exactly_reproducible`, wie in v2.5/v2.6; in CI grün |
-| CPU-Preflight | __PREFLIGHT__ |
+| CPU-Preflight auf `04cb3e4` | Ergebnis `blocked`, nur wegen fehlender Owner-Freigaben. Konfiguration, Daten, Governance-Audit, Git, Tokenizer, Readiness, Ausgabeordner und Budget ok; Paketreferenz noch nicht eingefroren (Warnung, erst auf dem GPU-Host) |
 | GPU-Preflight | **offen**: auf diesem Host gibt es keine GPU |
 | Unabhängiger Review | 3 wichtige Befunde, alle behoben, jeweils mit Test: Rechte an allen Fix-Commits, eigene Owner-Freigabe `GARDEN_V82_REPAIR_TRAIN_APPROVED`, Revisionsbestätigung über PatchEval-Datei-Hashes (2 Familien ausgeschlossen). Merge-Fixes folgen wie in Garden dem ersten Vorgänger |
-| CI | __CI__ |
+| CI auf `04cb3e4` | `test` (gesamte Suite) und `inference-cpu`: beide grün |
 
 ## 8. Offene Blocker und wissenschaftliche Grenzen
 
