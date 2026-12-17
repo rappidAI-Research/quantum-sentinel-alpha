@@ -83,7 +83,10 @@ Jeder dieser Wege ist echte Arbeit mit offenem Ertrag. Keiner davon wäre in die
 | r3 und Detection+Repair-Export `verify` | byte-genau |
 | Readiness | 2.678 / 171 Beispiele, 0 verworfen; Binding `3580b0631673d4ebb38168aa3ff376675c9c39068803acc881ca14c5eece1a0e` |
 | Betroffene Testsuiten | 64 bestanden, inklusive neuem r3-Regressionstest |
-| Gesamte Suite, CPU-Preflight, CI | siehe Abschlussnachricht dieser Runde |
+| Gesamte Suite (lokal) | 2.701 bestanden, 31 übersprungen; 1 fehlgeschlagen: der vorbestehende V7-Test, in CI grün |
+| CPU-Preflight auf `fb1b8b7` | `blocked` nur wegen fehlender Owner-Freigaben. Daten, Governance, Git, Tokenizer, Readiness und Budget ok; Paketreferenz-Warnung (erst auf dem GPU-Host) |
+| GPU-Preflight | offen: auf diesem Host gibt es keine GPU |
+| CI auf `fb1b8b7` | `test` und `inference-cpu` grün |
 
 ## 6. Befehle auf dem AWS-Host
 
