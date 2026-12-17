@@ -176,7 +176,7 @@ Eigenschaften:
 | `tests/test_garden_x1.py` | 15 bestanden |
 | Gesamte Testsuite (lokal) | 2.676 bestanden, 31 übersprungen. 1 fehlgeschlagen: der vorbestehende V7-Test `test_historical_review_package_stays_exactly_reproducible`, wie in v2.5; in CI grün |
 | Zusätzlich | torch-freie Simulation (X1 + V8.2-Kuration) 39 bestanden; Python 3.11 kompiliert; unabhängiger Code-Review: 8 Befunde, alle behoben (Abschnitt 8) |
-| CI | Ergebnis nach dem Push in der Abschlussnachricht |
+| CI auf `8d02179` | `test` (gesamte Suite) und `inference-cpu`: beide grün |
 
 ## 10. Verbleibende Blocker
 
