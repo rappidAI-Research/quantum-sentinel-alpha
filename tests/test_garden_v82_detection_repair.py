@@ -81,6 +81,8 @@ def test_evidence_is_per_patch_and_never_inherited_beyond_what_the_fix_covers():
         "fix_execution_verified_partial_change"
     assert dr.evidence({"target": {}}, {**verified, "promotion": "pending"}) == "fix_verified_pending_review"
     assert dr.evidence({"target": {}}, {"status": "no_regression_test", "tier": "B"}) == "static_mechanism_in_function"
+    reviewed = {"status": "no_regression_test", "tier": "C", "symbol_review": "go_vulndb_reviewed_symbol_names_target"}
+    assert dr.evidence({"target": {}}, reviewed) == "human_reviewed_vulnerable_function"
 
 
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t",
@@ -154,7 +156,7 @@ def test_the_build_reads_the_committed_rights_record_and_fails_closed(tmp_path, 
     blobs = dr.build(_offline(monkeypatch, tmp_path, {"approvals_sha256": "approvals",
                                                       "families": {"gv8-x": {"status": "mismatch"}}}))
     selection = json.loads(blobs["selection.json"])
-    assert selection["repair"]["gv8-x"]["excluded"] == "license_not_bound_at_commit"
+    assert selection["repair"]["gv8-x/B_context"]["excluded"] == "license_not_bound_at_commit"
     assert selection["summary"]["train"]["repair"] == 0
     blobs = dr.build(_offline(monkeypatch, tmp_path, {"approvals_sha256": "approvals",
                                                       "families": {"gv8-x": {"status": "bound"}}}))

@@ -45,8 +45,8 @@ GARDEN_MANIFESTS = ("data/garden/v8/export_manifest.json", "data/garden/v81/expo
 OPTIONAL_GARDEN_MANIFESTS = ("data/garden/v82/export_manifest.json", "data/garden/v82/r2/export_manifest.json",
                              # expansion candidate X1: review-area records, never governed, so never trainable here
                              "data/garden/x1/review_manifest.json",
-                             # detection + repair: its patch lines are new Garden content
-                             "data/garden/v82/dr/export_manifest.json")
+                             # detection + repair: its patch lines are new Garden content; r3 its detection base
+                             "data/garden/v82/dr/export_manifest.json", "data/garden/v82/r3/export_manifest.json")
 
 
 class ApprovalRequired(PermissionError):
@@ -60,6 +60,8 @@ def _v82_manifests() -> dict[str, str]:
 
     out: dict[str, str] = {}
     for profile, spec in curate.PROFILES.items():
+        if not spec.get("governed", True):  # r3 trains only through the detection + repair export and its approval
+            continue
         path = PROJECT_ROOT / spec["manifest"]
         if path.is_file():
             out[hashlib.sha256(path.read_bytes()).hexdigest()] = profile

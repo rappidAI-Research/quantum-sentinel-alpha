@@ -3,6 +3,7 @@
     python -m sentinel.garden.x1 acquire              fetch the pinned sources into runs/garden_x1/src (network)
     python -m sentinel.garden.x1 build [--replace]    vulndb evidence + SVEN review area; commit the records in data/garden/x1
     python -m sentinel.garden.x1 verify               recompute and compare byte for byte with the committed records
+    python -m sentinel.garden.x1 symbol-review        write data/garden/v82/symbol_review.json (input of curation r3)
 
 `build` fetches each SVEN pair's upstream commit (train and validation buckets only) into runs/garden_x1/git.
 Nothing here is training data: the review manifest's line hashes count as Garden content in sentinel.sft.gates.
@@ -28,7 +29,7 @@ COMMITTED = ("vulndb_evidence.json", "sven_review.json", "review_manifest.json")
 
 def main(argv: list[str] | None = None, fetch=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sentinel.garden.x1")
-    parser.add_argument("command", choices=("acquire", "build", "verify"))
+    parser.add_argument("command", choices=("acquire", "build", "verify", "symbol-review"))
     parser.add_argument("--replace", action="store_true", help="build: replace differing committed records")
     parser.add_argument("--root", type=Path, default=None, help=argparse.SUPPRESS)  # tests
     args = parser.parse_args(argv)
@@ -37,6 +38,11 @@ def main(argv: list[str] | None = None, fetch=None) -> int:
         if args.command == "acquire":
             for name in common.PINS:
                 print(f"{name}: {common.acquire(root, name)} at {common.PINS[name][1]}")
+            return 0
+        if args.command == "symbol-review":  # the committed input of curation profile r3
+            target = root / vulndb.SYMBOL_REVIEW
+            target.write_bytes(common.dump(vulndb.symbol_review(root)))
+            print(f"symbol review written: {target}")
             return 0
         blobs = render(root, fetch)
     except (common.X1Error, OSError) as exc:

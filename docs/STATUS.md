@@ -35,10 +35,10 @@ Last updated 2026-12-16
   - 312 SVEN pairs (624 detection records) sit in a review area. They are re-traced to the upstream commit and contract-valid. None is training-approved: the gate counts them as Garden content.
   - Supporting function-level evidence for 47 curated Go families. No tier changes.
   - Owner decisions open: the source, per-repository rights (140 pairs have no license file), and a human label sample.
-- **Detection + repair candidate (2026-12-17):** [GARDEN_V82_DETECTION_REPAIR.md](GARDEN_V82_DETECTION_REPAIR.md), [Ergebnisbericht v2.7](ERGEBNISBERICHT_V2_7.md).
-  - E2's two tasks on the curated v8.2 data: the r2 detection records, plus 388 repair examples, one per curated family, built from its own verified pair in E2's patch contract. No semantic task.
+- **Detection + repair candidate (2026-12-17):** [GARDEN_V82_DETECTION_REPAIR.md](GARDEN_V82_DETECTION_REPAIR.md), [Ergebnisbericht v2.7](ERGEBNISBERICHT_V2_7.md), [v2.8](ERGEBNISBERICHT_V2_8.md).
+  - E2's two tasks on the curated v8.2 data: the r3 detection records (r2 plus 17 Tier C families with a reviewed Go vulndb symbol) and 733 repair examples (404 independent fixes, both context conditions) in E2's patch contract. No semantic task.
   - Rights are checked at the fix commit and its parent. Evidence is recorded per patch.
-  - One configuration, `configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml`: 2,252 train examples, 282 steps, binding `d189a684…`.
+  - One configuration, `configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml`: 2,678 train examples (E2: 2,758), 336 steps, binding `3580b063…`.
   - Q stage `sft-ornith-v82-detection-repair` against E2 Step 200 and both multi-task candidates. Not trained; GPU qualification open.
 
 The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.

@@ -1,6 +1,6 @@
 # SFT candidate: Ornith-1.5-9B, QLoRA, E2's two tasks on the curated Garden v8.2 data (docs/GARDEN_V82_DETECTION_REPAIR.md).
-# Detection: every detection record of candidate r2 (no semantic record). Repair: E2's patch task (sentinel-patch-v1),
-# one example per curated family, built from the family's own vulnerable/corrected pair. E2's recipe otherwise:
+# Detection: every detection record of curation r3 (no semantic record). Repair: E2's patch task (sentinel-patch-v1),
+# one example per curated pair (both context conditions), built from the family's own verified pair. E2's recipe otherwise:
 # foundation, LoRA, learning rate, schedule shape, decision-token weight 10, patch weight 1.0 (the plain mean of the
 # per-example losses), 2 epochs, the full detection targets with their evidence sentence (E2's reply format).
 # Not run. Training needs SENTINEL_SFT_TRAIN_APPROVED=1, GARDEN_V82_REPAIR_TRAIN_APPROVED=1 (its own approval) and
@@ -41,7 +41,7 @@ training:
   learning_rate: 1.0e-4
   warmup_ratio: 0.03
   weight_decay: 0.0
-  num_epochs: 2                 # as E2; 282 steps (data/sft/<run_name>.json), derived from the data, not set
+  num_epochs: 2                 # as E2; 336 steps (data/sft/<run_name>.json), derived from the data, not set
   max_steps: null
   micro_batch_size: 1
   gradient_accumulation_steps: 16
@@ -54,7 +54,7 @@ training:
   logging_every_steps: 1
 
 budget:
-  max_hours: 2.5                # the CPU estimate (1.31 h) plus evaluation and loading, with margin (data/sft/<run_name>.json)
+  max_hours: 2.5                # the CPU estimate (1.48 h) plus evaluation and loading, with margin (data/sft/<run_name>.json)
   hourly_usd: 1.861
 
 evaluation:

@@ -11,7 +11,9 @@ built its patch examples from a verified vulnerable/fixed pair (sentinel.garden.
 - the target is the unified diff that turns the vulnerable excerpt into the corrected excerpt, with the excerpt's
   line numbers. Both excerpts are the curated records' inputs (comment lines that narrate the fix are blanked in
   both), so the patch is exactly what the model sees change;
-- the B_context pair when the family has one, else the A_isolated pair (one example per family, never two).
+- one example per curated pair condition the family has: B_context (with the reconstructed context) and A_isolated
+  (the function only), as the detection records come in both. The two are views of the same verified fix, not two
+  independent fixes: `repair_families` counts the independent ones.
 
 An example is kept only if, in order (the first failing check is recorded):
 1. the family has both pair members (`pair_incomplete`);
@@ -64,9 +66,9 @@ from sentinel.garden import quality
 from sentinel.garden.gitsource import GitError, UpstreamRepo
 from sentinel.garden.v82 import curate, inputs
 
-VERSION = "garden-v82-detection-repair-1"
+VERSION = "garden-v82-detection-repair-2"
 DATASET = "sentinel-garden-v82-detection-repair"
-BASE_PROFILE = "r2"
+BASE_PROFILE = "r3"  # r2 plus the Tier C families with a reviewed Go vulndb symbol (curate.PROFILES)
 EXPORT_DIR = "runs/garden_v82/export_dr"
 MANIFEST = "data/garden/v82/dr/export_manifest.json"
 SELECTION = "data/garden/v82/dr/selection.json"
@@ -224,8 +226,7 @@ def candidates(paths: inputs.Paths) -> tuple[dict[str, bytes], dict[str, list[di
         for r in rows[split]:
             if r["task"] == "detection" and r["decision"] in ("finding", "no_finding"):
                 pairs.setdefault((r["family_id"], r["record_id"].rsplit(":", 1)[1]), {})[r["decision"]] = r
-        for fid in sorted({f for f, _ in pairs}):
-            condition = "B_context" if (fid, "B_context") in pairs else "A_isolated"
+        for fid, condition in sorted(pairs):
             pair = pairs[(fid, condition)]
             entry: dict[str, Any] = {"family_id": fid, "split": split, "condition": condition}
             out.append(entry)
@@ -260,7 +261,7 @@ def check_rights(paths: inputs.Paths = inputs.Paths(), fetch=None) -> dict[str, 
     fetch = fetch or (lambda key: UpstreamRepo(cache, f"https://github.com/{key}.git", key))
     families = {}
     for entry in candidates(paths)[2]:
-        if "_record" not in entry:
+        if "_record" not in entry or entry["family_id"] in families:  # one check per family, for all its conditions
             continue
         if any(not re.fullmatch(r"[0-9a-f]{40}", c) for c in entry["fix_commits"]):
             families[entry["family_id"]] = {"status": "unverifiable", "reason": "abbreviated_fix_commit_in_register"}
@@ -289,8 +290,8 @@ def build(paths: inputs.Paths = inputs.Paths()) -> dict[str, bytes]:
     for entry in entries:
         record = entry.pop("_record", None)
         entry.pop("_files", None)
-        fid = entry.pop("family_id")
-        decisions[fid] = entry
+        fid = entry["family_id"]
+        decisions[f"{fid}/{entry['condition']}"] = entry
         if record is None:
             continue
         if fid not in rights["families"]:
@@ -312,13 +313,17 @@ def build(paths: inputs.Paths = inputs.Paths()) -> dict[str, bytes]:
 
 
 def evidence(meta: dict[str, Any], e: dict[str, Any]) -> str:
-    """The evidence for the patch itself: the r2 family evidence and how much of the fix the patch is."""
+    """The evidence for the patch itself: the curated family evidence and how much of the fix the patch is."""
     if "promotion" in e:
         return "fix_verified_pending_review"
     if e.get("status") == "verified_property_difference":
         outside = ((meta.get("target") or {}).get("changed_lines_outside_target")) or {}
         return "fix_execution_verified_partial_change" if outside else "fix_execution_verified_whole_change"
-    return "static_mechanism_in_function" if e.get("tier") == "B" else f"tier_{e.get('tier')}"
+    if e.get("tier") == "B":
+        return "static_mechanism_in_function"
+    if "symbol_review" in e:  # the reviewed report names this function as vulnerable; the patch itself is unverified
+        return "human_reviewed_vulnerable_function"
+    return f"tier_{e.get('tier')}"
 
 
 def _render(paths: inputs.Paths, base: dict[str, bytes], rows: dict[str, list[dict[str, Any]]],
@@ -349,6 +354,8 @@ def _render(paths: inputs.Paths, base: dict[str, bytes], rows: dict[str, list[di
         "repair_by_tier": dict(sorted(Counter(r["tier"] for r in examples[split]).items())),
         "repair_excluded": dict(sorted(Counter(d["excluded"] for d in decisions.values()
                                                if d["split"] == split and "excluded" in d).items())),
+        "repair_families": len({d["family_id"] for d in kept[split]}),
+        "repair_by_condition": dict(sorted(Counter(d["condition"] for d in kept[split]).items())),
         "families": len({r["family_id"] for r in rows[split] if r["task"] == "detection"})}
         for split in ("train", "validation")}
     selection = {"version": VERSION, "dataset": DATASET, "summary": summary,

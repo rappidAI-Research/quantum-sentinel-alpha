@@ -1,0 +1,271 @@
+{
+ "families": {
+  "gv8-pe-cve-2022-4643": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2022-1184"
+  },
+  "gv8-pe-cve-2023-24623": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2023-1526"
+  },
+  "gv8-pe-cve-2023-50726": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-2643"
+  },
+  "gv8-rt-0061555a3d0aae5f": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2020-0016"
+  },
+  "gv8-rt-04bae2eef72acf19": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2023-1611"
+  },
+  "gv8-rt-09fdb7d05df8372a": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-6165"
+  },
+  "gv8-rt-0ac0cd0823e633d2": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2025-3633"
+  },
+  "gv8-rt-107cde42fa75c83c": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-6238"
+  },
+  "gv8-rt-119c08fbca3f9fb0": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2022-0569"
+  },
+  "gv8-rt-15e6698d7c3ce8d3": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2020-0037"
+  },
+  "gv8-rt-169771a631a737da": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-2702"
+  },
+  "gv8-rt-16e450c372ade0af": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-4736"
+  },
+  "gv8-rt-17482db3c18564cb": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2021-0412"
+  },
+  "gv8-rt-19ec44df8220c8e5": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-4526"
+  },
+  "gv8-rt-21948d72043ce807": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-6138"
+  },
+  "gv8-rt-26e2d002c2e0eb70": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2025-3803"
+  },
+  "gv8-rt-278474f855b8a53f": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2020-0035"
+  },
+  "gv8-rt-2f1f368d9f63c855": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2021-0106"
+  },
+  "gv8-rt-31338fe720c926f2": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2021-0089"
+  },
+  "gv8-rt-35350a23fc22ac10": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-2614"
+  },
+  "gv8-rt-372c8a3cba6dfecd": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-4738"
+  },
+  "gv8-rt-37e87c822fe65eb2": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2022-1008"
+  },
+  "gv8-rt-3ff18d2733140be1": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2022-0246"
+  },
+  "gv8-rt-3ffb1eba49b7b9cd": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2022-0962"
+  },
+  "gv8-rt-409db8afe393cbb4": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2020-0048"
+  },
+  "gv8-rt-485ba226e91179dc": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-2955"
+  },
+  "gv8-rt-6b5f1f71cda52524": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-5665"
+  },
+  "gv8-rt-6fd6eafb6fd7d3ef": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2021-0090"
+  },
+  "gv8-rt-71a01598d05e4040": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-3302"
+  },
+  "gv8-rt-793887dfb1258586": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-2567"
+  },
+  "gv8-rt-8144ad0a0a3ef136": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2023-1549"
+  },
+  "gv8-rt-820b9803c5a460a2": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2025-3631"
+  },
+  "gv8-rt-839702a74ae65371": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-4509"
+  },
+  "gv8-rt-8c6412815143779e": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2025-3632"
+  },
+  "gv8-rt-90df905d165d4c8d": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-2616"
+  },
+  "gv8-rt-95dacf611c8c0157": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-3077"
+  },
+  "gv8-rt-98f5692eae78424d": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2022-0251"
+  },
+  "gv8-rt-9941622628fc3b33": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-5298"
+  },
+  "gv8-rt-9cae7571518e3ac5": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2020-0042"
+  },
+  "gv8-rt-9e197b1daad4cc36": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2020-0023"
+  },
+  "gv8-rt-9fce17e3ec15364c": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-6880"
+  },
+  "gv8-rt-a01789685b26b999": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2023-1923"
+  },
+  "gv8-rt-a8e77798b29c0b9b": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2022-1178"
+  },
+  "gv8-rt-b45d5913103123dd": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2020-0032"
+  },
+  "gv8-rt-bc88aff328cbee55": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-4358"
+  },
+  "gv8-rt-c1348b12c43afa2d": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2021-0081"
+  },
+  "gv8-rt-c4239f8019f49ec4": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-2572"
+  },
+  "gv8-rt-c45214b3cdde7705": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-2618"
+  },
+  "gv8-rt-ccdb505fc5401594": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2023-2328"
+  },
+  "gv8-rt-d2fba862d00ef01a": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-2604"
+  },
+  "gv8-rt-d630a3a276520a7a": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2022-1166"
+  },
+  "gv8-rt-dd26f98f2824d3bd": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2025-4017"
+  },
+  "gv8-rt-e3714d63194eb902": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2021-0057"
+  },
+  "gv8-rt-e5a243e12582cfec": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2021-0083"
+  },
+  "gv8-rt-ea96813831f138a9": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-4503"
+  },
+  "gv8-rt-ee721b841ed18f49": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2025-3706"
+  },
+  "gv8-rt-eed94f14e5885ace": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2024-3313"
+  },
+  "gv8-rt-f34c3170be300f4c": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2022-1213"
+  },
+  "gv8-rt-fe7c035aa5ae6f05": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2021-0076"
+  },
+  "gv81-rt-1aa65a1be13766be": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2023-2077"
+  },
+  "gv81-rt-225bcf776a61b37a": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-5410"
+  },
+  "gv81-rt-546aedd4a70c2df1": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2022-0574"
+  },
+  "gv81-rt-5a4895c527f9a2b1": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2023-1595"
+  },
+  "gv81-rt-ab20f6a4b6d3fbfc": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2025-3442"
+  },
+  "gv81-rt-c45be7e2fc1674ef": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-4942"
+  },
+  "gv81-rt-cea42b8aeb7bf1e7": {
+   "class": "reviewed_symbol_names_target",
+   "report": "GO-2026-5596"
+  }
+ },
+ "rule": "the Go security team's REVIEWED report names the family's target function among its vulnerable symbols and lists its fix commit; derived symbols never count",
+ "version": "garden-v82-symbol-review-1",
+ "vulndb_commit": "f764e30d5e27e614a783fcc8692f29c18c7a55e5"
+}

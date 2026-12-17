@@ -119,3 +119,32 @@ def evidence(root: Path) -> dict[str, Any]:
                            "version. Not verification (the symbols may come from the same changed-function rule); "
                            "no tier or record changes."),
     }
+
+
+SYMBOL_REVIEW = "data/garden/v82/symbol_review.json"
+
+
+def symbol_review(root: Path) -> dict[str, Any]:
+    """Every family of the frozen Beta-2 export whose Go vulndb REVIEWED report names its target function as a
+    vulnerable symbol and lists its fix commit: the input of curation profile r3 (sentinel.garden.v82.curate)."""
+    vulndb = common.pinned_source(root, "vulndb")
+    reports, alias = load_reports(vulndb)
+    v8 = common.v8_families(root)
+    rank = {c: i for i, c in enumerate(CLASSES)}
+    families: dict[str, Any] = {}
+    for fid in sorted({r["family_id"] for r in common.export_rows(root, "runs/garden_v81/export")}):
+        meta = common.family_meta(root, fid, v8)
+        if meta is None:
+            raise common.X1Error(f"{fid}: family metadata not found (v8 register or v8.1 intake)")
+        if meta.get("language") != "go":
+            continue
+        ids = sorted({g for a in set(meta.get("advisories") or []) | set(meta.get("cves") or []) for g in alias.get(a, [])})
+        if not ids:
+            continue
+        (cls, _), report = min(((classify(reports[g], meta), g) for g in ids), key=lambda t: (rank[t[0][0]], t[1]))
+        if cls == "reviewed_symbol_names_target":
+            families[fid] = {"report": report, "class": cls}
+    return {"version": "garden-v82-symbol-review-1", "vulndb_commit": common.PINS["vulndb"][1],
+            "rule": ("the Go security team's REVIEWED report names the family's target function among its vulnerable "
+                     "symbols and lists its fix commit; derived symbols never count"),
+            "families": families}

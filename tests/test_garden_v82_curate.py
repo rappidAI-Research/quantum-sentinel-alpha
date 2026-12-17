@@ -412,3 +412,31 @@ def test_the_committed_r2_candidate_reproduces_and_is_governed():
     assert selection["evidence_levels"]["direct_record_level_verification"] == 0
     hashes = gates.garden_record_hashes()
     assert set(json.loads((PROJECT_ROOT / r2["manifest"]).read_text())["records"].values()) <= hashes
+
+
+def test_r3_readmits_only_tier_c_families_with_a_reviewed_symbol_and_is_not_governed(tmp_path, monkeypatch):
+    """Curation r3 = r2 plus the Tier C families whose Go vulndb REVIEWED report names their target: their records keep
+    tier C, their evidence says what it is, and r3 itself never trains under the curated export's approval."""
+    root = _root(tmp_path)
+    assert curate.main(["build", "--root", str(root)]) == 0
+    (root / curate.PROFILES["r3"]["symbol_review"]).write_text(json.dumps({"families": {"gv81-c": {"report": "GO-1"}}}))
+    _, r2, _ = _render_profile(root, "r2")
+    _, r3, selection = _render_profile(root, "r3")
+    assert "gv81-c" not in {r["family_id"] for r in r2["train"]}
+    readmitted = [r for r in r3["train"] if r["family_id"] == "gv81-c"]
+    assert readmitted and all(r["tier"] == "C" for r in readmitted)
+    assert selection["family_evidence"]["gv81-c"]["symbol_review"] == "go_vulndb_reviewed_symbol_names_target"
+    assert any(k.startswith("family_human_reviewed_symbol_only/") for k in selection["evidence_levels"]["train"])
+    manifest = json.loads(curate.render(inputs.Paths(root=root), "r3")["export_manifest.json"])
+    assert curate.PROFILES["r3"]["symbol_review"] in manifest["inputs_sha256"]
+    assert {r["record_id"] for r in r2["train"]} < {r["record_id"] for r in r3["train"]}
+    (root / curate.PROFILES["r3"]["symbol_review"]).write_text('{"families": {"a": 1, "a": 2}}')
+    with pytest.raises(curate.CurationError, match="strict JSON"):
+        curate.render(inputs.Paths(root=root), "r3")
+    from sentinel.sft import gates
+    import sentinel.train.config as train_config
+
+    monkeypatch.setattr(train_config, "PROJECT_ROOT", root)
+    (root / curate.PROFILES["r3"]["manifest"]).parent.mkdir(parents=True, exist_ok=True)
+    (root / curate.PROFILES["r3"]["manifest"]).write_text("{}")
+    assert "r3" not in gates._v82_manifests().values()

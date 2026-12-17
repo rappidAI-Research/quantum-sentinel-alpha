@@ -10,6 +10,8 @@
 
 **Unchanged.** V8.2 (baseline), r2, their manifests and configurations, and every completed run.
 
+**Version 2 (current, § 8).** Detection comes from curation r3, and repair covers both pair conditions. §§ 2–4 give the numbers of version 1; § 8 gives the current ones.
+
 ## 1. E2, reconstructed from the code
 
 | Part | E2 (`configs/train/qlora_ornith15_9b_v6_to1_decision_w10.yaml`) | Reused here? |
@@ -95,7 +97,7 @@ No patch is shown to remove the vulnerability (`security_verified` stays false, 
 - **Unchanged:** encoding, masking and loss (`sentinel.train.data`), shared with E2.
 - **`sentinel.sft.gates`:** the export is governed with its own owner approval, `GARDEN_V82_REPAIR_TRAIN_APPROVED` (the v8.2 approval covered the curated export, not these repair records), no exclusion file, a fresh offline `detection_repair.identities` audit and the binding sign-off. Its patch lines count as Garden content.
 - **Readiness** (`data/sft/qsa-sft-ornith15-9b-v82-detection-repair-s1234.json`):
-  - binding `d189a684b5d4f681123fd6c47be0393907a2035f186bd36e358de8110be282de`;
+  - binding `3580b0631673d4ebb38168aa3ff376675c9c39068803acc881ca14c5eece1a0e`;
   - 2,252 / 156 examples;
   - 141 steps per epoch, **282 steps**;
   - 0 dropped;
@@ -135,7 +137,7 @@ HF_HUB_OFFLINE=1 .venv/bin/python -m sentinel.sft preflight configs/sft/ornith15
 ```
 
 ```bash
-SENTINEL_SFT_TRAIN_APPROVED=1 GARDEN_V82_REPAIR_TRAIN_APPROVED=1 SENTINEL_SFT_DATA_BINDING=d189a684b5d4f681123fd6c47be0393907a2035f186bd36e358de8110be282de HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -m sentinel.sft train configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml
+SENTINEL_SFT_TRAIN_APPROVED=1 GARDEN_V82_REPAIR_TRAIN_APPROVED=1 SENTINEL_SFT_DATA_BINDING=3580b0631673d4ebb38168aa3ff376675c9c39068803acc881ca14c5eece1a0e HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -m sentinel.sft train configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml
 ```
 
 ```bash
@@ -157,3 +159,53 @@ SENTINEL_SFT_EVAL_APPROVED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/p
 - **Repair validation.** It has only 3 examples. The 28 others are Q evaluation cases and stay out, so in-run patch loss is a weak signal. Detection validation uses the same 33 families as every v8.2 configuration (observation only).
 - **Evidence text.** The patch prompt's advisory text is v8's evidence sentence, which is often a template ("lacks an effective safeguard against …"), not an advisory.
 - **What the comparison can show.** Against E2 the difference is total: data, curation, evidence sentences, endpoint and steps (282 vs Step 200 of 346). It cannot isolate one factor.
+
+## 8. Version 2: scaled toward E2's size, without a weaker evidence floor (2026-12-17)
+
+The owner asked for about E2's number of examples at higher quality. Two changes do that without admitting a record that lacks the evidence the earlier version required.
+
+**1. Curation r3** (`curate --profile r3`, `data/garden/v82/r3/`): r2 plus the Tier C families whose Go vulndb REVIEWED report names the family's target function and lists its fix commit (`data/garden/v82/symbol_review.json`, vulndb `f764e30`).
+- The rule adds 17 train and 3 validation families: 81 train and 14 validation detection records.
+- They keep Tier C. Their evidence level is `family_human_reviewed_symbol_only`. This is human review of the localization; `vulnreport` may propose the changed functions, so it is not fully independent.
+- r3 is not governed on its own: it trains only through this export and its own approval.
+- Baseline and r2 are unchanged.
+
+**2. Repair for both pair conditions.** B_context and A_isolated, as the detection records come in both. The two examples of a family are views of the same verified fix: `repair_families` counts the independent ones.
+
+| | Training | Validation |
+| --- | ---: | ---: |
+| Detection finding / no_finding / abstain | 753 / 757 / 435 (1,945) | 64 / 64 / 39 (167) |
+| Detection families | 424 | 36 |
+| Repair examples (B_context / A_isolated) | 733 (402 / 331) | 4 (2 / 2) |
+| Repair families (independent fixes) | 404 | 3 |
+| **Examples total** | **2,678** (E2: 2,758) | 171 |
+
+**Repair evidence (training):**
+- whole change execution-verified: 137;
+- partial change execution-verified: 74;
+- pending review: 2;
+- static mechanism in the function: 489;
+- reviewed vulnerable function: 31.
+
+**Repair exclusions (training):**
+- pair incomplete: 16;
+- outside the span: 8;
+- revision unconfirmed: 4;
+- rights not verifiable: 2.
+
+In validation, 57 repair examples are excluded as Q evaluation cases.
+
+**Rights.** For 407 families the license file is bound at every fix commit and its first parent. 675 kept examples are covered by `approvals.yaml`, 62 by `approvals_v81.yaml`.
+
+**Readiness:**
+- 2,678 / 171 examples, 168 steps per epoch, **336 steps** (E2: 346);
+- 0 dropped;
+- CPU estimate 1.48 GPU-h, budget 2.5 h;
+- binding `3580b0631673d4ebb38168aa3ff376675c9c39068803acc881ca14c5eece1a0e`.
+
+**Not reached, and why.** The number of independent vulnerabilities stays below E2's: 424 detection families against about 848. More independent families need evidence that is not here:
+- execution re-runs (Docker on a build host);
+- the owner's decision on SVEN (X1);
+- building the 144 reviewed-symbol vulndb candidates.
+
+Admitting the 431 Tier C families without additional evidence would match E2's family count only at E2's evidence level. That is not done here.

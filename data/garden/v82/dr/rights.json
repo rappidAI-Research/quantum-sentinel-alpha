@@ -752,6 +752,19 @@
    ],
    "status": "bound"
   },
+  "gv8-rt-15e6698d7c3ce8d3": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "03085c2da23b179c4a51f59a03cb40aa4e85a613"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "Apache-2.0",
+   "matches_at": [
+    "03085c2da23b179c4a51f59a03cb40aa4e85a613",
+    "7af4b5086af9268f7cc8b41f5a174ade675d8ab4"
+   ],
+   "status": "bound"
+  },
   "gv8-rt-15e944379b97039f": {
    "approval_file": "data/garden/approvals.yaml",
    "fix_commits": [
@@ -814,6 +827,19 @@
    "matches_at": [
     "45901ec4f1276d192da6d0eb10a60b64722356c1",
     "496fc8b2a7f5997acaaec33cc44d0b8dba5fb5e1"
+   ],
+   "status": "bound"
+  },
+  "gv8-rt-19ec44df8220c8e5": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "afd4762cc342af56345a3fb4002a59281fcab494"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "MIT",
+   "matches_at": [
+    "a8ced8f559cd68fc4aedfc87f21599d1190c0852",
+    "afd4762cc342af56345a3fb4002a59281fcab494"
    ],
    "status": "bound"
   },
@@ -1077,6 +1103,19 @@
    ],
    "status": "bound"
   },
+  "gv8-rt-278474f855b8a53f": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "2adbaa4891b9690853ef10216189189f5ad7dc73"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "MIT",
+   "matches_at": [
+    "2adbaa4891b9690853ef10216189189f5ad7dc73",
+    "cc5a75ef5eca9fedfd19ef55d323dcde07b0da35"
+   ],
+   "status": "bound"
+  },
   "gv8-rt-283624e9e35b8780": {
    "approval_file": "data/garden/approvals.yaml",
    "fix_commits": [
@@ -1230,6 +1269,19 @@
    "matches_at": [
     "4e99b4c9282e5247646c8315ed70eee7537ffcf0",
     "955904b5762f296d209bf395a5fcc7a40a53c424"
+   ],
+   "status": "bound"
+  },
+  "gv8-rt-31338fe720c926f2": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "91ac96899e492584984ded0c8f9a08f10b473717"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "MIT",
+   "matches_at": [
+    "1a29609e0929ccd5666069e2e7213c2c69fa4ac2",
+    "91ac96899e492584984ded0c8f9a08f10b473717"
    ],
    "status": "bound"
   },
@@ -1399,6 +1451,19 @@
    "matches_at": [
     "5b9c3469085e01c79e2d0af28e2a13f730e1793d",
     "dbbf6288030591bf6da28d8c1cce5a17bca97bb6"
+   ],
+   "status": "bound"
+  },
+  "gv8-rt-37e87c822fe65eb2": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "4a8bf740e862f2438279c6feee2ea59ddf0cda0b"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "Apache-2.0",
+   "matches_at": [
+    "4a8bf740e862f2438279c6feee2ea59ddf0cda0b",
+    "db8d5921a770e7536b34c56d062b47795b548d35"
    ],
    "status": "bound"
   },
@@ -1581,6 +1646,19 @@
    "matches_at": [
     "2bfeedf1bc31df851cab8c66df0c432b10406aad",
     "71e36b28166f9ffbe0a991f51127f0984f7e6a40"
+   ],
+   "status": "bound"
+  },
+  "gv8-rt-485ba226e91179dc": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "27b723a473efd80d5a498fa9f5933c80204c850d"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "MIT",
+   "matches_at": [
+    "27b723a473efd80d5a498fa9f5933c80204c850d",
+    "30792dc079512bbd1b33f79dec23541e657b7092"
    ],
    "status": "bound"
   },
@@ -2260,6 +2338,19 @@
    ],
    "status": "bound"
   },
+  "gv8-rt-71a01598d05e4040": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "ca31dd355cbe5fc6c5807992d9d1149c66c96a50"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "MIT",
+   "matches_at": [
+    "7b769f7a31992d99f6b7058c9bc0ee1b1d89402d",
+    "ca31dd355cbe5fc6c5807992d9d1149c66c96a50"
+   ],
+   "status": "bound"
+  },
   "gv8-rt-73863b3d56a6add7": {
    "approval_file": "data/garden/approvals.yaml",
    "fix_commits": [
@@ -2478,6 +2569,19 @@
    "matches_at": [
     "00830681eb79f9d63d4306fc75fe10933e3ac1a1",
     "57b9a933c9d23d34bd5a055536db824de66db553"
+   ],
+   "status": "bound"
+  },
+  "gv8-rt-839702a74ae65371": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "24bd1e05a788c1add7f3037f4532ea552b2cee07"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "BSD-3-Clause",
+   "matches_at": [
+    "24bd1e05a788c1add7f3037f4532ea552b2cee07",
+    "a5511b382b818deb970dd402090369dba8a59856"
    ],
    "status": "bound"
   },
@@ -3079,6 +3183,19 @@
    ],
    "status": "bound"
   },
+  "gv8-rt-9fce17e3ec15364c": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "52dbd5ece63fe6d2d340ecbebec160550f460818"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "Apache-2.0",
+   "matches_at": [
+    "22799592cdf6ff59077cc6487c660c08b717ff40",
+    "52dbd5ece63fe6d2d340ecbebec160550f460818"
+   ],
+   "status": "bound"
+  },
   "gv8-rt-a0362fd4955033c3": {
    "approval_file": "data/garden/approvals.yaml",
    "fix_commits": [
@@ -3232,6 +3349,19 @@
    "matches_at": [
     "7b0699e8a5452522df5b875407412deef4c84960",
     "c1af2bfd7aa59a4482aa7f6ec4b9208c1d350b5c"
+   ],
+   "status": "bound"
+  },
+  "gv8-rt-a8e77798b29c0b9b": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "d24f14f8be70d94129d76026e8b0f4f9170c8c3e"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "Apache-2.0",
+   "matches_at": [
+    "556cb686e190f1c0f7517dcf613f88ec8395b656",
+    "d24f14f8be70d94129d76026e8b0f4f9170c8c3e"
    ],
    "status": "bound"
   },
@@ -3547,6 +3677,19 @@
    ],
    "status": "bound"
   },
+  "gv8-rt-c1348b12c43afa2d": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "634605d06e738aec8332bcfd69162e7509ac7aaf"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "Apache-2.0",
+   "matches_at": [
+    "634605d06e738aec8332bcfd69162e7509ac7aaf",
+    "8ad47b442feae0a21bff51a6058227fa1e45bb41"
+   ],
+   "status": "bound"
+  },
   "gv8-rt-c1dd944586268f2f": {
    "approval_file": "data/garden/approvals.yaml",
    "fix_commits": [
@@ -3596,6 +3739,19 @@
    "matches_at": [
     "6b7864004d3442dbcfaf8687f63262c1c629f569",
     "95c2d2ed6828a4dbf8622fc143639ee6049d96c7"
+   ],
+   "status": "bound"
+  },
+  "gv8-rt-c45214b3cdde7705": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "de2f28370b0d2a0f64f92c0c6139fa4b8a7c3851"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "Apache-2.0",
+   "matches_at": [
+    "67e389964131d55d65cd14b4eb32d57a47312695",
+    "de2f28370b0d2a0f64f92c0c6139fa4b8a7c3851"
    ],
    "status": "bound"
   },
@@ -3687,6 +3843,19 @@
    "matches_at": [
     "6f59ff07a317409fe68696935daf8549b1555c74",
     "dae8ce0d85478e16f2368b2341632775313d41ed"
+   ],
+   "status": "bound"
+  },
+  "gv8-rt-ccdb505fc5401594": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "577fed8730d79f583eb48dfc81674164e1fc471e"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "MIT",
+   "matches_at": [
+    "105f7185be505f070bfb19df4c3a4535058e0f84",
+    "577fed8730d79f583eb48dfc81674164e1fc471e"
    ],
    "status": "bound"
   },
@@ -4054,6 +4223,19 @@
    ],
    "status": "bound"
   },
+  "gv8-rt-e3714d63194eb902": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "df3ea76ece10095374fd1c9a22a4fb85a44efc42"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "MIT",
+   "matches_at": [
+    "df3ea76ece10095374fd1c9a22a4fb85a44efc42",
+    "e015c376c426ffb48c325e47081849584b9457ca"
+   ],
+   "status": "bound"
+  },
   "gv8-rt-e62caf1b1e4816e9": {
    "approval_file": "data/garden/approvals.yaml",
    "fix_commits": [
@@ -4246,6 +4428,19 @@
    "matches_at": [
     "6011b00d0154b85532fa901dd73cf8fa7d86fd04",
     "e29e1ccd5874cb98b813ed4f7f72d9fef2935016"
+   ],
+   "status": "bound"
+  },
+  "gv8-rt-f34c3170be300f4c": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "dadd1711a617000b70e5e408a76531b73187031c"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "Apache-2.0",
+   "matches_at": [
+    "428b7c62d7d0034b048b1cd43ba60d87857f5253",
+    "dadd1711a617000b70e5e408a76531b73187031c"
    ],
    "status": "bound"
   },
@@ -5029,6 +5224,19 @@
    ],
    "status": "bound"
   },
+  "gv81-rt-cea42b8aeb7bf1e7": {
+   "approval_file": "data/garden/v81/approvals_v81.yaml",
+   "fix_commits": [
+    "48da1774f4999d1d46543308b9a7fe75585dbfc4"
+   ],
+   "license_file": "COPYING",
+   "license_spdx": "MIT",
+   "matches_at": [
+    "2a7b0d0d3b6decabdc8a5e4d4d977ae36b619dcc",
+    "48da1774f4999d1d46543308b9a7fe75585dbfc4"
+   ],
+   "status": "bound"
+  },
   "gv81-rt-ddc292a57f5615f0": {
    "approval_file": "data/garden/approvals.yaml",
    "fix_commits": [
@@ -5122,9 +5330,9 @@
   }
  },
  "summary": {
-  "bound": 391,
+  "bound": 407,
   "revision_unconfirmed": 2,
   "unverifiable": 1
  },
- "version": "garden-v82-detection-repair-1"
+ "version": "garden-v82-detection-repair-2"
 }

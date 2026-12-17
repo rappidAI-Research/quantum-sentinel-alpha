@@ -62,6 +62,13 @@ PROFILES = {
     "r2": {"rules": "garden-v82-curation-2", "dataset": "sentinel-garden-v82-curated-r2",
            "export_dir": "runs/garden_v82/export_r2", "manifest": "data/garden/v82/r2/export_manifest.json",
            "selection": "data/garden/v82/r2/selection.json", "promote_tier": False},
+    # r3: r2 plus Tier C families whose Go vulndb REVIEWED report names their target function and lists their fix
+    # commit (data/garden/v82/symbol_review.json). Not governed for training itself: the detection + repair export
+    # built on it has its own approval (sentinel.garden.v82.detection_repair).
+    "r3": {"rules": "garden-v82-curation-3", "dataset": "sentinel-garden-v82-curated-r3",
+           "export_dir": "runs/garden_v82/export_r3", "manifest": "data/garden/v82/r3/export_manifest.json",
+           "selection": "data/garden/v82/r3/selection.json", "promote_tier": False,
+           "symbol_review": "data/garden/v82/symbol_review.json", "governed": False},
 }
 RULES, DATASET = PROFILES["baseline"]["rules"], PROFILES["baseline"]["dataset"]  # the baseline's names (unchanged)
 EXPORT_DIR, MANIFEST, SELECTION = (PROFILES["baseline"][k] for k in ("export_dir", "manifest", "selection"))
@@ -92,7 +99,8 @@ def _empty_analysis(record: dict[str, Any]) -> bool:
 
 
 def curate(loaded: inputs.Inputs, execution: dict[str, dict[str, Any]], pillars: set[str],
-           analysis: dict[str, Any] | None = None, *, promote_tier: bool = True) -> dict[str, Any]:
+           analysis: dict[str, Any] | None = None, *, promote_tier: bool = True,
+           reviewed_symbols: set[str] = frozenset()) -> dict[str, Any]:
     """Pure: the kept records per split (sorted by record id, metadata updated) and the selection record."""
     analysis = analysis or integrity.analyse(loaded)
     ledger = {(e["split"], e["line"]): e for e in analysis["ledger"]}
@@ -126,7 +134,9 @@ def curate(loaded: inputs.Inputs, execution: dict[str, dict[str, Any]], pillars:
             family_reasons[fid].add("rights_not_owner_approved")
         if latest.get("status") == "unsupported_or_disputed":
             family_reasons[fid].add("execution_does_not_support_label")
-        if evidence[fid]["tier"] == "C":
+        if evidence[fid]["tier"] == "C" and fid in reviewed_symbols:
+            evidence[fid]["symbol_review"] = "go_vulndb_reviewed_symbol_names_target"  # human review of the localization
+        elif evidence[fid]["tier"] == "C":
             family_reasons[fid].add("no_execution_or_mechanism_evidence")
         cwes = {json.loads(m.record["control_target"]).get("cwe") for m in members
                 if m.record["task"] == "detection" and m.record["decision"] == "finding"}
@@ -269,6 +279,8 @@ def _evidence_levels(result: dict[str, Any]) -> dict[str, Any]:
                 level = "family_fix_execution_verified"
             elif "promotion" in e:
                 level = "family_fix_verified_pending_review"
+            elif "symbol_review" in e:
+                level = "family_human_reviewed_symbol_only"
             else:
                 level = "family_static_mechanism_only" if r["tier"] == "B" else f"family_tier_{r['tier']}"
             counts[f"{level}/{pair}"] += 1
@@ -295,14 +307,23 @@ def render(paths: inputs.Paths = inputs.Paths(), profile: str = "baseline") -> d
     except strict_json.StrictJSONError as exc:
         raise CurationError(f"a curation input is not strict JSON: {exc}") from exc
     decision_raw = paths.path(DECISION).read_bytes()
-    result = curate(loaded, execution, pillars, promote_tier=spec["promote_tier"])
+    reviewed: set[str] = set()
+    review_raw = b""
+    if spec.get("symbol_review"):
+        try:
+            review_raw = paths.path(spec["symbol_review"]).read_bytes()
+            reviewed = set(strict_json.loads(review_raw)["families"])
+        except strict_json.StrictJSONError as exc:
+            raise CurationError(f"a curation input is not strict JSON: {exc}") from exc
+    result = curate(loaded, execution, pillars, promote_tier=spec["promote_tier"], reviewed_symbols=reviewed)
     blobs: dict[str, bytes] = {}
     manifest: dict[str, Any] = {
         "version": VERSION, "dataset": spec["dataset"], "rules": spec["rules"],
         "derived_from_export_manifest_sha256": loaded.manifest_sha256,
         "inputs_sha256": {**loaded.digests, EXECUTION: hashlib.sha256(execution_raw).hexdigest(),
                           CWE_HIERARCHY: hashlib.sha256(hierarchy_raw).hexdigest(),
-                          DECISION: hashlib.sha256(decision_raw).hexdigest()},
+                          DECISION: hashlib.sha256(decision_raw).hexdigest(),
+                          **({spec["symbol_review"]: hashlib.sha256(review_raw).hexdigest()} if spec.get("symbol_review") else {})},
         "files": {}, "records": {}}
     for split in ("train", "validation"):
         rows = result["kept"][split]

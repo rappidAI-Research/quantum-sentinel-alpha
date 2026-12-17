@@ -1,6 +1,8 @@
 # Quantum Sentinel Alpha — Ergebnisbericht v2.7: Detection + Repair nach E2
 
-Stand: 17.12.2026. Ausgangsstand `6fe0a88`. Technische Details: [GARDEN_V82_DETECTION_REPAIR.md](GARDEN_V82_DETECTION_REPAIR.md).
+Stand: 17.12.2026. Ausgangsstand `6fe0a88`.
+
+> **Überholt durch [Ergebnisbericht v2.8](ERGEBNISBERICHT_V2_8.md):** Zahlen, Schritte, Binding und Befehle des aktuellen Kandidaten stehen dort. Dieser Bericht beschreibt Version 1 (unverändert als Historie). Technische Details: [GARDEN_V82_DETECTION_REPAIR.md](GARDEN_V82_DETECTION_REPAIR.md).
 
 ## 1. Kurzfassung
 
