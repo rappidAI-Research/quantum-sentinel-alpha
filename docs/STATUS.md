@@ -30,6 +30,11 @@ Last updated 2026-12-16
   - No additional eligible record: no direct record-level verification exists, and no overlooked independent evidence was found.
   - One pipeline defect fixed: the v8.2 ledger applied quarantines bound to another train file.
   - Candidate r2 (`data/garden/v82/r2/`): the same 4,013 records, without writing family evidence into the record `tier` (224 lines differ). Its training tokens are byte-identical to the baseline's, so it changes no training result; adopting it is the owner's decision.
+- **Garden expansion candidate X1 (2026-12-17):** [GARDEN_X1.md](GARDEN_X1.md), [Ergebnisbericht v2.6](ERGEBNISBERICHT_V2_6.md). Garden v8.2 is unchanged.
+  - 26 external sources surveyed (registry `data/garden/x1/sources.json`). Two were adopted: SVEN's manually curated Python fixes, and the Go vulndb's reviewed symbols.
+  - 312 SVEN pairs (624 detection records) sit in a review area. They are re-traced to the upstream commit and contract-valid. None is training-approved: the gate counts them as Garden content.
+  - Supporting function-level evidence for 47 curated Go families. No tier changes.
+  - Owner decisions open: the source, per-repository rights (140 pairs have no license file), and a human label sample.
 
 The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.
 

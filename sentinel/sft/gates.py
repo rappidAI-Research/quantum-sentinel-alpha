@@ -42,7 +42,9 @@ PROTECTED_DIRECTORIES = ("data/garden/v81/cohorts", "data/garden/v81/cohorts_v2"
 GARDEN_MANIFESTS = ("data/garden/v8/export_manifest.json", "data/garden/v81/export_manifest.json")
 # the curated v8.2 exports rewrite `tier` and/or `pair_id` of some records, so their own line hashes count too (when
 # built): the baseline (rules garden-v82-curation-1) and the candidate r2 (garden-v82-curation-2, record tiers kept)
-OPTIONAL_GARDEN_MANIFESTS = ("data/garden/v82/export_manifest.json", "data/garden/v82/r2/export_manifest.json")
+OPTIONAL_GARDEN_MANIFESTS = ("data/garden/v82/export_manifest.json", "data/garden/v82/r2/export_manifest.json",
+                             # expansion candidate X1: review-area records, never governed, so never trainable here
+                             "data/garden/x1/review_manifest.json")
 
 
 class ApprovalRequired(PermissionError):
