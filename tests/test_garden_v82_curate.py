@@ -165,7 +165,7 @@ def test_the_curated_manifest_is_governed(tmp_path, monkeypatch):
     sf.write_dataset(tmp_path / "data")
     config = load_config(sf.write_config(tmp_path / "c.yaml", sf.config_document(tmp_path / "data", tmp_path / "run")))
     curated = "c" * 64
-    monkeypatch.setattr(gates, "_v82_manifest_sha256", lambda: curated)
+    monkeypatch.setattr(gates, "_v82_manifests", lambda: {curated: "baseline"})
     data = replace(load_dataset(config), manifest_sha256=curated)
     with pytest.raises(gates.ApprovalRequired, match="GARDEN_V82_TRAIN_APPROVED"):
         gates.authorize_training(config, data, real_foundation=False, environ={})
@@ -173,10 +173,10 @@ def test_the_curated_manifest_is_governed(tmp_path, monkeypatch):
     with pytest.raises(gates.ApprovalRequired, match="nothing else"):  # the synthetic task is not detection
         gates.authorize_training(config, data, real_foundation=False, environ=env)
     detection = replace(config, data=replace(config.data, task="detection"))
-    monkeypatch.setattr(curate, "identities", lambda: {"remaining_detection_sha256": "x" * 64})
+    monkeypatch.setattr(curate, "identities", lambda **k: {"remaining_detection_sha256": "x" * 64})
     with pytest.raises(gates.ApprovalRequired, match="audited"):
         gates.authorize_training(detection, data, real_foundation=False, environ=env)
-    monkeypatch.setattr(curate, "identities", lambda: {"remaining_detection_sha256": data.identity("detection")})
+    monkeypatch.setattr(curate, "identities", lambda **k: {"remaining_detection_sha256": data.identity("detection")})
     with pytest.raises(gates.ApprovalRequired, match="signed off"):
         gates.authorize_training(detection, data, real_foundation=False, environ=env)
     checked = gates.authorize_training(detection, data, real_foundation=False,
@@ -195,7 +195,7 @@ def test_the_committed_curated_candidates_pin_e2s_foundation_and_are_registered_
 
     e2 = load_train_config(E2_CONFIG)
     manifest = hashlib.sha256((PROJECT_ROOT / curate.MANIFEST).read_bytes()).hexdigest()
-    assert gates._v82_manifest_sha256() == manifest and manifest in gates._governed()
+    assert gates._v82_manifests()[manifest] == "baseline" and manifest in gates._governed()
     for arm, stage, previous in (("ornith_sft_v82", "sft-ornith-v82", "ornith_sft_beta2"),
                                  ("ornith_sft_v82_multitask", "sft-ornith-v82-multitask", "ornith_sft_beta2_multitask")):
         foundation, (kind, path) = q.ARMS[arm]
@@ -217,7 +217,7 @@ def test_a_v82_config_with_an_exclusion_file_is_refused_with_a_message(tmp_path,
     sf.write_dataset(tmp_path / "data")
     config = load_config(sf.write_config(tmp_path / "c.yaml", sf.config_document(tmp_path / "data", tmp_path / "run")))
     detection = replace(config, data=replace(config.data, task="detection"))
-    monkeypatch.setattr(gates, "_v82_manifest_sha256", lambda: "c" * 64)
+    monkeypatch.setattr(gates, "_v82_manifests", lambda: {"c" * 64: "baseline"})
     data = replace(load_dataset(config), manifest_sha256="c" * 64, exclusions_sha256="e" * 64)
     with pytest.raises(gates.ApprovalRequired, match="without an exclusion file"):
         gates.authorize_training(detection, data, real_foundation=False, environ={"GARDEN_V82_TRAIN_APPROVED": "1"})
@@ -315,3 +315,100 @@ def test_an_unfinished_rerun_is_attempted_again(tmp_path, monkeypatch):
     assert json.loads(execution.SUMMARY.read_text())["families"]["f1"]["status"] == "verified_property_difference"
     execution.run(workers=1, log=lambda *_: None)  # definitive now: not run again
     assert calls == ["f1", "f1"]
+
+
+# ------------------------------------------------------------------- candidate r2 (final quality and evidence pass)
+def _render_profile(root, profile):
+    blobs = curate.render(inputs.Paths(root=root), profile)
+    rows = {split: [json.loads(l) for l in blobs[f"{split}.jsonl"].decode().splitlines()] for split in ("train", "validation")}
+    return blobs, rows, json.loads(blobs["selection.json"])
+
+
+def test_r2_keeps_each_record_tier_and_selects_exactly_the_baselines_records(tmp_path):
+    """Family execution evidence is not written into a record: r2 keeps the frozen tier of every kept record, keeps the
+    same records as the baseline, and changes nothing else in a row but an orphaned pair_id."""
+    verified = {"gv81-c": {"status": "verified_property_difference", "origin": "v8.2 re-run"}}
+    root = _root(tmp_path, execution=verified)
+    assert curate.main(["build", "--root", str(root)]) == 0
+    _, base, _ = _render_profile(root, "baseline")
+    _, rows, selection = _render_profile(root, "r2")
+    frozen = {json.loads(l)["record_id"]: json.loads(l) for split in ("train", "validation")
+              for l in (root / "runs/garden_v81/export" / f"{split}.jsonl").read_text().splitlines()}
+    assert {r["record_id"] for s in rows.values() for r in s} == {r["record_id"] for s in base.values() for r in s}
+    promoted = [r for r in base["train"] if r["family_id"] == "gv81-c"]
+    assert promoted and all(r["tier"] == "A" for r in promoted)  # the baseline promotes (unchanged behaviour)
+    for row in (r for s in rows.values() for r in s):
+        assert {**row, "pair_id": frozen[row["record_id"]]["pair_id"]} == frozen[row["record_id"]]
+    assert all(r["tier"] == "C" for r in rows["train"] if r["family_id"] == "gv81-c")
+    assert "tier_promoted_to_A_by_newer_execution_evidence" not in selection["summary"]["metadata_changes"]
+    levels = selection["evidence_levels"]
+    assert levels["direct_record_level_verification"] == 0
+    detection = [r for r in rows["train"] if r["task"] == "detection"]
+    assert sum(levels["train"].values()) == len(detection)
+    assert levels["train"]["family_fix_execution_verified/finding_or_no_finding"] >= 1
+    against = selection["compared_with_baseline"]
+    assert against["same_record_ids"] and against["only_in_candidate"] == against["only_in_baseline"] == 0
+    assert against["records_whose_line_differs"] == len(promoted)
+    assert against["baseline_manifest_sha256"] == hashlib.sha256((root / curate.MANIFEST).read_bytes()).hexdigest()
+
+
+def test_r2_lifecycle_is_separate_and_leaves_the_baseline_untouched(tmp_path):
+    root = _root(tmp_path)
+    assert curate.main(["build", "--root", str(root)]) == 0
+    baseline = {k: (root / curate.PROFILES["baseline"][k]).read_bytes() for k in ("manifest", "selection")}
+    assert curate.main(["verify", "--root", str(root), "--profile", "r2"]) == 1  # nothing committed for r2 yet
+    assert curate.main(["build", "--root", str(root), "--profile", "r2"]) == 0
+    r2 = curate.PROFILES["r2"]
+    assert (root / r2["export_dir"] / "train.jsonl").is_file() and (root / r2["manifest"]).is_file()
+    assert curate.main(["verify", "--root", str(root), "--profile", "r2"]) == 0
+    assert curate.main(["verify", "--root", str(root)]) == 0
+    assert {k: (root / curate.PROFILES["baseline"][k]).read_bytes() for k in ("manifest", "selection")} == baseline
+    manifest = json.loads((root / r2["manifest"]).read_text())
+    assert (manifest["rules"], manifest["dataset"]) == ("garden-v82-curation-2", "sentinel-garden-v82-curated-r2")
+    audit = curate.identities(inputs.Paths(root=root), profile="r2")
+    assert audit["manifest_sha256"] == hashlib.sha256((root / r2["manifest"]).read_bytes()).hexdigest()
+
+
+def test_curation_inputs_must_be_strict_json(tmp_path, capsys):
+    root = _root(tmp_path)
+    (root / curate.EXECUTION).write_text('{"families": {"gv81-c": {"status": "a"}, "gv81-c": {"status": "b"}}}')
+    with pytest.raises(curate.CurationError, match="strict JSON"):
+        curate.render(inputs.Paths(root=root))
+    assert curate.main(["build", "--root", str(root)]) == 2 and "strict JSON" in capsys.readouterr().err
+    root = _root(tmp_path / "2")
+    (root / curate.CWE_HIERARCHY).write_text('{"entries": {"CWE-1": {"abstraction": NaN}}}')
+    with pytest.raises(curate.CurationError, match="strict JSON"):
+        curate.render(inputs.Paths(root=root))
+
+
+def test_each_curated_profile_is_governed_under_its_own_audit(monkeypatch):
+    from sentinel.sft import gates
+
+    monkeypatch.setattr(gates, "_v82_manifests", lambda: {"a" * 64: "baseline", "b" * 64: "r2"})
+    seen = []
+    monkeypatch.setattr(curate, "identities", lambda **k: seen.append(k["profile"]) or {})
+    governed = gates._governed()
+    assert governed["a" * 64]["name"] == "Garden v8.2 curated" and governed["b" * 64]["name"] == "Garden v8.2 curated r2"
+    for sha in ("a" * 64, "b" * 64):
+        assert governed[sha]["approval"] == "GARDEN_V82_TRAIN_APPROVED"
+        for variant in governed[sha]["variants"].values():
+            assert variant["exclusions_sha256"] is None
+            variant["audit"]()
+    assert seen == ["baseline", "baseline", "r2", "r2"]
+
+
+def test_the_committed_r2_candidate_reproduces_and_is_governed():
+    """CI check: the committed r2 record names the committed baseline it was compared with, and r2 is governed."""
+    from sentinel.sft import gates
+    from sentinel.train.config import PROJECT_ROOT
+
+    r2 = curate.PROFILES["r2"]
+    sha = hashlib.sha256((PROJECT_ROOT / r2["manifest"]).read_bytes()).hexdigest()
+    assert gates._v82_manifests()[sha] == "r2"
+    selection = json.loads((PROJECT_ROOT / r2["selection"]).read_text())
+    baseline = hashlib.sha256((PROJECT_ROOT / curate.MANIFEST).read_bytes()).hexdigest()
+    assert selection["compared_with_baseline"]["baseline_manifest_sha256"] == baseline
+    assert selection["compared_with_baseline"]["same_record_ids"] is True
+    assert selection["evidence_levels"]["direct_record_level_verification"] == 0
+    hashes = gates.garden_record_hashes()
+    assert set(json.loads((PROJECT_ROOT / r2["manifest"]).read_text())["records"].values()) <= hashes

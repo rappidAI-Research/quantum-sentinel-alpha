@@ -8,7 +8,8 @@ Stand: 16.12.2026. Ausgangsstand `956db9c`. Technische Details: [GARDEN_V82.md �
 
 **Ergebnis.**
 - Ein neuer, kuratierter Trainingsexport. Er enthält nur noch Records mit Ausführungs- oder Mechanismus-Evidenz, ohne bekannte Label-Konflikte, Verifier-Widersprüche, Duplikate oder unspezifische CWE-Ziele.
-- Der Anteil ausführungsverifizierter Labels steigt von 12 % auf 31,5 %, der Anteil ohne jede Zusatzevidenz fällt von 51 % auf 0 %.
+- Der Anteil der Records, deren Familien-Fix durch Testausführung belegt ist (Tier A), steigt von 12 % auf 31,5 %; der Anteil ohne jede Zusatzevidenz fällt von 51 % auf 0 %.
+- *Korrektur (Final-Pass, [Ergebnisbericht v2.5](ERGEBNISBERICHT_V2_5.md)):* Diese Ausführungsevidenz belegt den Fix einer Familie, nicht das einzelne Record. Die frühere Formulierung „ausführungsverifizierte Labels“ ging darüber hinaus.
 - Beide SFT-Kandidaten sind auf CPU bereit. Kein GPU-Job wurde gestartet.
 
 ## 1. Vorher und nachher (Training)
@@ -17,7 +18,7 @@ Stand: 16.12.2026. Ausgangsstand `956db9c`. Technische Details: [GARDEN_V82.md �
 | --- | ---: | ---: |
 | Detection-Records | 4.104 | **1.864** |
 | davon finding / no_finding / abstain | 1.603 / 1.604 / 897 | 722 / 726 / 416 |
-| ausführungsverifiziert (Tier A) | 12,3 % | **31,5 %** |
+| Familien-Fix ausführungsverifiziert (Tier A) | 12,3 % | **31,5 %** |
 | nur Mechanismus-Evidenz (Tier B) | 36,9 % | 68,5 % |
 | ohne Zusatzevidenz (Tier C) | 50,8 % | **0 %** |
 | exakte Duplikate | 20 | **0** |

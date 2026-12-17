@@ -320,6 +320,8 @@ The owner approved the v8.2 exclusion proposal, the multi-task quarantine extens
 - `tier` becomes `A` when newer execution evidence verifies the family (224 records);
 - `pair_id` becomes null when the pair partner left (2 records).
 
+The first change writes family-level evidence into each record. The final pass (§ 14) keeps it in the baseline, which stays unchanged, and offers candidate r2 without it.
+
 Every excluded record is listed in `selection.json` with all its reasons, and the per-family evidence is recorded there too.
 
 ### 13.1 Rules
@@ -344,7 +346,7 @@ In records, the rule that alone removes a record: Tier C 2,002, Pillar CWE 110, 
 | --- | ---: | ---: |
 | Detection records | 4,104 | **1,864** |
 | … finding / no_finding / abstain | 1,603 / 1,604 / 897 | 722 / 726 / 416 |
-| … Tier A (execution-verified) | 504 (12.3 %) | **588 (31.5 %)** |
+| … Tier A: the family's fix is execution-verified (fix-level, not per record; § 14) | 504 (12.3 %) | **588 (31.5 %)** |
 | … Tier B (static mechanism) | 1,514 (36.9 %) | 1,276 (68.5 %) |
 | … Tier C (advisory localization only) | 2,086 (50.8 %) | **0** |
 | Semantic records (multi-task) | 4,104 | 1,846 |
@@ -439,4 +441,114 @@ python -m sentinel.garden.v82.execution collect
 
 ```bash
 python -m sentinel.garden.v82.curate build --replace
+```
+
+## 14. Final quality and evidence pass (2026-12-16)
+
+The baseline is the curated export of § 13 (manifest `0e746e9c…`, rules `garden-v82-curation-1`). It stays unchanged, and so do both SFT configurations and their readiness records. No row was added, no verifier was run, and no GPU was used.
+
+### 14.1 Evidence completeness
+
+Training detection records of the curated export, by the strongest evidence that exists and the level at which it exists:
+
+| Level | Train | Validation |
+| --- | ---: | ---: |
+| Direct record-level verification (a test bound to the record's own function and rendering) | **0** | **0** |
+| Family fix execution-verified: a test fails before and passes after the fix commit (`finding`/`no_finding` / `abstain`) | 448 / 140 | 48 / 16 |
+| Family fix verified by matched Vitest assertions, pending review against the property (§ 13.6) | 4 / 1 | 0 |
+| Static mechanism evidence only (catalog, Tier B) | 996 / 275 | 68 / 21 |
+| Unverified assumption: an `abstain` item rests on its construction (an unchanged caller), which no execution tests | all 416 | all 37 |
+
+**Associations checked.** Every outcome file and re-run names the same family, repository and fix commit as the register: 0 mismatches.
+- **Shared commit.** `mde/ejs 49264e0` belongs to two families. The PatchEval family is verified by its own CVE PoC. The other is incomplete (`vulnerable_failure_is_api_error`), Tier C and excluded. No evidence is transferred.
+- **Stale record.** `data/garden/v81/tier_a.json` disagrees with the outcome files in 16 families (8 kept). `execution.json` already carries the latest outcomes. `tier_a.json` is not a curation input and stays as the historical record.
+
+**Locality of the verifying tests** in the 141 kept families with a verified outcome (one of them pending review). This is indirect support only: locality does not bind a test to a record.
+
+| Kind | Families |
+| --- | ---: |
+| PatchEval, CVE-specific PoC | 39 |
+| Upstream test in the target file's directory (of which the test names the target function) | 63 (30) |
+| Upstream test in another directory (of which naming the function) | 39 (3) |
+
+**Not evidence, and why:**
+- The v8 AI review is an automated assessment.
+- The v6 human review was never performed.
+- Property-scoped hard negatives are excluded by design.
+- Matched Vitest assertions are pending review (above).
+
+**Result: 0 additional eligible records.** A record is never promoted because its family was verified.
+
+### 14.2 Dataset integrity and annotations (curated export)
+
+| Check | Result |
+| --- | --- |
+| Label contradictions, exact or near duplicates, code-identity conflicts | 0 |
+| Family or repository in both splits | 0 |
+| Pairs | 235, all complete and consistent |
+| Accounting | 8,824 frozen records = 4,013 kept + 4,811 excluded; each exclusion has at least one reason; no record changed split; every line hash matches the manifest |
+| Quoted code lines in the analyses | 5,229 of 5,229 present in the record's code |
+| Line references in the analyses | 19,494, all in range |
+| Over-length examples | 0 (readiness records) |
+
+**Annotation status:**
+- Every analysis is generated; none is verified.
+- Mechanically unsupported content found: 0. Missing: the 21 empty analyses, which are excluded.
+- One inconsistency remains in the baseline: 112 semantic records say "evidence tier B/C" in their text while the record says Tier A. It comes from the baseline's tier promotion; r2 (§ 14.4) does not have it.
+
+**Distribution shift against Beta-2** (train detection; the curation is not stratified):
+
+| | Beta-2 | Curated |
+| --- | --- | --- |
+| finding / no_finding / abstain | 39.1 / 39.1 / 21.9 % | 38.7 / 38.9 / 22.3 % |
+| Go / JavaScript / Python / TypeScript | 32.4 / 21.3 / 31.9 / 14.4 % | 36.8 / 17.5 / 32.9 / 12.7 % |
+| PatchEval share | 4.0 % | 8.2 % |
+| Distinct CWEs | 166 | 127 |
+
+**Not changed.** The near-identical conflict rule stays symmetric (Jaccard ≥ 0.7, both units leave). Deciding which side is right needs a review per pair. The affected cases stay excluded with their recorded reasons.
+
+### 14.3 Pipeline
+
+| Finding | Effect | Fix | Test |
+| --- | --- | --- | --- |
+| The v8.2 ledger applied quarantine line numbers whatever train file they were bound to | Run on the curated export (other line numbers), 3 records were marked quarantined and 3 disputed without cause. The committed ledger was not affected: its quarantines are bound to its train file | Only quarantines whose `train_sha256` equals the audited train file apply | `test_a_quarantine_bound_to_another_train_file_marks_nothing` |
+| The curation read `execution.json` and the CWE hierarchy with a lenient JSON parser (a duplicate key kept its last value) | None on the committed inputs | `sentinel.strict_json`, failing closed with `CurationError` | `test_curation_inputs_must_be_strict_json` |
+
+**Checked without a defect:**
+- Byte-identical rebuild of the baseline, r2 and the v8.2 ledger.
+- Readiness: tokenization and schedule.
+- The governed gate.
+- Record accounting (§ 14.2).
+
+### 14.4 Candidate r2 (`garden-v82-curation-2`)
+
+r2 is the same selection with one difference: `tier` is never rewritten. Execution evidence stays in `selection.json` at the family level, where it exists.
+
+| | Baseline | r2 |
+| --- | ---: | ---: |
+| Records (train + validation) | 4,013 | 4,013, the same ids |
+| Lines that differ | — | 224 (`tier` only) |
+| Lines byte-identical to frozen v8.1 | 3,787 | 4,011 (2 have `pair_id` cleared, as in the baseline) |
+| Train detection record tier A / B / C | 588 / 1,276 / 0 | 482 / 1,336 / 46 |
+| Evidence levels, families, repositories, exclusion reasons, distribution | as § 14.1–14.2 | identical |
+| Training tokens (`encoding_sha256`), schedule, label token ids, both tasks | as committed readiness | **identical** |
+| Data binding (detection / multi-task) | `93bcd894…` / `e81c7eb5…` | `9441ec72…` / `74b7edf4…` (other manifest) |
+
+**What r2 does:**
+- corrects what the metadata claim;
+- removes the 112-record contradiction;
+- changes no training input.
+
+The 46 Tier C records stay because their family's fix is now execution-verified; `selection.json` says so.
+
+**Governance.** `sentinel.sft.gates` governs r2 like the baseline: `GARDEN_V82_TRAIN_APPROVED`, no exclusion file, a fresh `curate.identities(profile="r2")` audit and the binding sign-off. Its lines count as Garden content.
+
+**Deliberately not added:** r2 SFT configurations and Q stages. With identical tokens they would repeat the baseline arms. Adopting r2 as the reference record is the owner's decision.
+
+```bash
+python -m sentinel.garden.v82.curate verify --profile r2
+```
+
+```bash
+python -m sentinel.garden.v82.curate materialize --profile r2
 ```

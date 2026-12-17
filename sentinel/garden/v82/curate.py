@@ -1,10 +1,18 @@
 """Garden v8.2 curated export: the frozen Beta-2 rows that meet the v8.2 quality rules (owner decision 2026-12-16,
 data/garden/v82/owner_decision_2026-12-16.json: quality over quantity).
 
-No row is written that is not in the frozen v8.1 export. Labels, targets and messages are never changed; a kept
-record changes only in two metadata fields, both counted in selection.json:
-- `tier` becomes "A" when execution evidence newer than the export verifies the family;
-- `pair_id` becomes null when the pair partner was excluded (the v8 contract allows only complete pairs).
+No row is written that is not in the frozen v8.1 export. Labels, targets and messages are never changed. Two
+profiles share every selection rule (their kept rows are the same records):
+
+- `baseline` (garden-v82-curation-1, the committed comparison baseline): a kept record changes in two metadata fields,
+  both counted in selection.json: `tier` becomes "A" when execution evidence newer than the export verifies the
+  family, and `pair_id` becomes null when the pair partner was excluded (the v8 contract allows complete pairs only).
+- `r2` (garden-v82-curation-2, the final-pass candidate): `tier` is never rewritten. Execution evidence belongs to a
+  fix (a test that fails before and passes after the fix commit), so it is family-level evidence and stays in
+  selection.json; writing it into the record claimed it for each record, and contradicted the generated analyses
+  of 112 semantic records ("evidence tier B/C"). Only `pair_id` changes, so every other kept line is byte-identical
+  to its frozen v8.1 line. Its selection record separates direct record-level verification (none exists), family-
+  level execution verification, static mechanism evidence and verification pending review.
 
 Rules (a record leaves for every rule that applies; selection.json lists all reasons per record):
 
@@ -27,9 +35,9 @@ Rules (a record leaves for every rule that applies; selection.json lists all rea
             empty_analysis                   a semantic record whose inputs, data flow, conditions and
                                              safeguards are all empty
 
-    python -m sentinel.garden.v82.curate build [--replace]   write runs/garden_v82/export and the committed record
-    python -m sentinel.garden.v82.curate verify              recompute; compare with the committed manifest/selection
-    python -m sentinel.garden.v82.curate materialize         write runs/garden_v82/export only on a byte-identical match
+    python -m sentinel.garden.v82.curate build [--profile P] [--replace]   write the export and the committed record
+    python -m sentinel.garden.v82.curate verify [--profile P]              recompute; compare with the committed record
+    python -m sentinel.garden.v82.curate materialize [--profile P]         write the export only on a byte-identical match
 """
 
 from __future__ import annotations
@@ -42,15 +50,21 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from sentinel import strict_json
 from sentinel.eval.checkpoint import canonical_sha256
 from sentinel.garden.v82 import inputs, integrity
 
 VERSION = "sentinel-garden-v82-export-1"
-RULES = "garden-v82-curation-1"
-DATASET = "sentinel-garden-v82-curated"
-EXPORT_DIR = "runs/garden_v82/export"
-MANIFEST = "data/garden/v82/export_manifest.json"
-SELECTION = "data/garden/v82/selection.json"
+PROFILES = {
+    "baseline": {"rules": "garden-v82-curation-1", "dataset": "sentinel-garden-v82-curated",
+                 "export_dir": "runs/garden_v82/export", "manifest": "data/garden/v82/export_manifest.json",
+                 "selection": "data/garden/v82/selection.json", "promote_tier": True},
+    "r2": {"rules": "garden-v82-curation-2", "dataset": "sentinel-garden-v82-curated-r2",
+           "export_dir": "runs/garden_v82/export_r2", "manifest": "data/garden/v82/r2/export_manifest.json",
+           "selection": "data/garden/v82/r2/selection.json", "promote_tier": False},
+}
+RULES, DATASET = PROFILES["baseline"]["rules"], PROFILES["baseline"]["dataset"]  # the baseline's names (unchanged)
+EXPORT_DIR, MANIFEST, SELECTION = (PROFILES["baseline"][k] for k in ("export_dir", "manifest", "selection"))
 EXECUTION = "data/garden/v82/execution.json"
 DECISION = "data/garden/v82/owner_decision_2026-12-16.json"
 CWE_HIERARCHY = "data/garden/v81/cwe_hierarchy.json"
@@ -78,7 +92,7 @@ def _empty_analysis(record: dict[str, Any]) -> bool:
 
 
 def curate(loaded: inputs.Inputs, execution: dict[str, dict[str, Any]], pillars: set[str],
-           analysis: dict[str, Any] | None = None) -> dict[str, Any]:
+           analysis: dict[str, Any] | None = None, *, promote_tier: bool = True) -> dict[str, Any]:
     """Pure: the kept records per split (sorted by record id, metadata updated) and the selection record."""
     analysis = analysis or integrity.analyse(loaded)
     ledger = {(e["split"], e["line"]): e for e in analysis["ledger"]}
@@ -206,7 +220,7 @@ def curate(loaded: inputs.Inputs, execution: dict[str, dict[str, Any]], pillars:
         if reasons[key]:
             continue
         rec = dict(r.record)
-        if evidence[rec["family_id"]]["tier"] != rec["tier"]:
+        if promote_tier and evidence[rec["family_id"]]["tier"] != rec["tier"]:
             rec["tier"] = evidence[rec["family_id"]]["tier"]
             changed["tier_promoted_to_A_by_newer_execution_evidence"] += 1
         if rec["pair_id"] is not None and len(pair_members[rec["pair_id"]]) != 2:
@@ -243,20 +257,48 @@ def _summary(result: dict[str, Any], loaded: inputs.Inputs) -> dict[str, Any]:
             "records_by_reason_only": dict(sorted(only.items())), "metadata_changes": result["changed"]}
 
 
-def render(paths: inputs.Paths = inputs.Paths()) -> dict[str, bytes]:
-    """The export files, the manifest and the selection record, byte for byte (deterministic)."""
+def _evidence_levels(result: dict[str, Any]) -> dict[str, Any]:
+    """Kept detection records by the strongest evidence that exists for them, at the level it exists."""
+    out: dict[str, Any] = {}
+    for split, records in result["kept"].items():
+        counts = Counter()
+        for r in (r for r in records if r["task"] == "detection"):
+            e = result["evidence"][r["family_id"]]
+            pair = "finding_or_no_finding" if r["decision"] in ("finding", "no_finding") else "abstain"
+            if e["status"] == "verified_property_difference" and "promotion" not in e:
+                level = "family_fix_execution_verified"
+            elif "promotion" in e:
+                level = "family_fix_verified_pending_review"
+            else:
+                level = "family_static_mechanism_only" if r["tier"] == "B" else f"family_tier_{r['tier']}"
+            counts[f"{level}/{pair}"] += 1
+        out[split] = dict(sorted(counts.items()))
+    out["direct_record_level_verification"] = 0
+    out["note"] = ("execution evidence verifies a fix commit (a test fails before and passes after it), so it supports "
+                   "the family's vulnerable/corrected pair, not each record: no record has a test bound to its own "
+                   "function and rendering. Abstention items rest on their construction (an unchanged caller), which "
+                   "execution does not test.")
+    return out
+
+
+def render(paths: inputs.Paths = inputs.Paths(), profile: str = "baseline") -> dict[str, bytes]:
+    """The export files, the manifest and the selection record of a profile, byte for byte (deterministic)."""
     from sentinel.train import garden_v8
 
+    spec = PROFILES[profile]
     loaded = inputs.load(paths)
-    execution_raw = paths.path(EXECUTION).read_bytes()
-    execution = json.loads(execution_raw)["families"]
-    hierarchy_raw = paths.path(CWE_HIERARCHY).read_bytes()
-    pillars = {cwe for cwe, e in json.loads(hierarchy_raw)["entries"].items() if e.get("abstraction") == "Pillar"}
+    try:
+        execution_raw = paths.path(EXECUTION).read_bytes()
+        execution = strict_json.loads(execution_raw)["families"]
+        hierarchy_raw = paths.path(CWE_HIERARCHY).read_bytes()
+        pillars = {cwe for cwe, e in strict_json.loads(hierarchy_raw)["entries"].items() if e.get("abstraction") == "Pillar"}
+    except strict_json.StrictJSONError as exc:
+        raise CurationError(f"a curation input is not strict JSON: {exc}") from exc
     decision_raw = paths.path(DECISION).read_bytes()
-    result = curate(loaded, execution, pillars)
+    result = curate(loaded, execution, pillars, promote_tier=spec["promote_tier"])
     blobs: dict[str, bytes] = {}
     manifest: dict[str, Any] = {
-        "version": VERSION, "dataset": DATASET, "rules": RULES,
+        "version": VERSION, "dataset": spec["dataset"], "rules": spec["rules"],
         "derived_from_export_manifest_sha256": loaded.manifest_sha256,
         "inputs_sha256": {**loaded.digests, EXECUTION: hashlib.sha256(execution_raw).hexdigest(),
                           CWE_HIERARCHY: hashlib.sha256(hierarchy_raw).hexdigest(),
@@ -273,19 +315,35 @@ def render(paths: inputs.Paths = inputs.Paths()) -> dict[str, bytes]:
             if row["record_id"] in manifest["records"]:
                 raise CurationError(f"{row['record_id']}: record id in both splits")
             manifest["records"][row["record_id"]] = hashlib.sha256(line.encode("utf-8")).hexdigest()
-    selection = {"version": RULES, "dataset": DATASET, "owner_decision": DECISION,
+    selection = {"version": spec["rules"], "dataset": spec["dataset"], "owner_decision": DECISION,
                  "summary": _summary(result, loaded), "excluded": result["excluded"],
                  "family_evidence": {f: e for f, e in sorted(result["evidence"].items())}}
+    if profile != "baseline":  # the baseline's committed record keeps its bytes
+        selection["evidence_levels"] = _evidence_levels(result)
+        selection["compared_with_baseline"] = _against_baseline(paths, manifest)
     blobs["export_manifest.json"] = (json.dumps(manifest, indent=1, sort_keys=True) + "\n").encode("utf-8")
     blobs["selection.json"] = (json.dumps(selection, indent=1, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
     return blobs
 
 
-def identities(paths: inputs.Paths = inputs.Paths()) -> dict[str, Any]:
-    """Read-only audit for the governed training gate: the committed manifest reproduces from its inputs, and the
-    identities of the kept train rows per task (as sentinel.sft.dataset computes them)."""
-    blobs = render(paths)
-    committed = paths.path(MANIFEST).read_bytes()
+def _against_baseline(paths: inputs.Paths, manifest: dict[str, Any]) -> dict[str, Any] | None:
+    """The candidate against the committed baseline manifest: the same record ids, and which lines differ."""
+    path = paths.path(PROFILES["baseline"]["manifest"])
+    if not path.is_file():
+        return None
+    baseline = strict_json.loads(path.read_bytes())
+    ids, base_ids = set(manifest["records"]), set(baseline["records"])
+    return {"baseline_manifest_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "same_record_ids": ids == base_ids, "only_in_candidate": len(ids - base_ids),
+            "only_in_baseline": len(base_ids - ids),
+            "records_whose_line_differs": sum(1 for k in ids & base_ids if manifest["records"][k] != baseline["records"][k])}
+
+
+def identities(paths: inputs.Paths = inputs.Paths(), profile: str = "baseline") -> dict[str, Any]:
+    """Read-only audit for the governed training gate: the committed manifest of the profile reproduces from its
+    inputs, and the identities of the kept train rows per task (as sentinel.sft.dataset computes them)."""
+    blobs = render(paths, profile)
+    committed = paths.path(PROFILES[profile]["manifest"]).read_bytes()
     if blobs["export_manifest.json"] != committed:
         raise CurationError("the curated v8.2 export does not reproduce its committed manifest")
     out: dict[str, Any] = {"manifest_sha256": hashlib.sha256(committed).hexdigest()}
@@ -301,15 +359,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sentinel.garden.v82.curate")
     parser.add_argument("command", choices=("build", "verify", "materialize"))
     parser.add_argument("--replace", action="store_true", help="build: replace a differing committed manifest")
+    parser.add_argument("--profile", choices=sorted(PROFILES), default="baseline")
     parser.add_argument("--root", type=Path, default=None, help=argparse.SUPPRESS)  # tests
     args = parser.parse_args(argv)
     paths = inputs.Paths() if args.root is None else inputs.Paths(root=args.root)
+    spec = PROFILES[args.profile]
     try:
-        blobs = render(paths)
+        blobs = render(paths, args.profile)
     except (inputs.InputError, CurationError, OSError) as exc:
         print(f"curated v8.2 export not built: {exc}", file=sys.stderr)
         return 2
-    manifest, selection = paths.path(MANIFEST), paths.path(SELECTION)
+    manifest, selection = paths.path(spec["manifest"]), paths.path(spec["selection"])
     same = (manifest.is_file() and manifest.read_bytes() == blobs["export_manifest.json"]
             and selection.is_file() and selection.read_bytes() == blobs["selection.json"])
     if args.command == "verify":
@@ -323,7 +383,7 @@ def main(argv: list[str] | None = None) -> int:
         print("refused: a committed curated manifest exists and differs; rebuild with --replace as a new decision",
               file=sys.stderr)
         return 1
-    out = paths.path(EXPORT_DIR)
+    out = paths.path(spec["export_dir"])
     out.mkdir(parents=True, exist_ok=True)
     for name in ("train.jsonl", "validation.jsonl"):
         (out / f".{name}.tmp").write_bytes(blobs[name])

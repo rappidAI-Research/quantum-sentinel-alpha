@@ -18,14 +18,18 @@ Last updated 2026-12-16
   - Not run and not GPU-qualified. See [SFT_PIPELINE.md §§ 11–12](SFT_PIPELINE.md) and [Ergebnisbericht v2.2](ERGEBNISBERICHT_V2_2.md).
   - The owner has since run it too (owner-reported). Neither experiment established superiority over E2 Step 200.
 - **Sentinel Garden v8.2 (2026-12-16):** a data quality, provenance and reliability revision of the frozen Beta-2 export ([GARDEN_V82.md](GARDEN_V82.md), [Ergebnisbericht v2.3](ERGEBNISBERICHT_V2_3.md)). No new rows; v8.1 is unchanged.
-  - Per-record review status and evidence by kind. No annotation is independently human-reviewed, and 10.4 % of training detection labels are execution-verified.
+  - Per-record review status and evidence by kind. No annotation is independently human-reviewed, and 10.4 % of training detection labels belong to a family whose fix is execution-verified (fix-level evidence, not a per-record check).
   - New findings: identical code with contradictory labels across families, and 24 training families whose verifier does not support the label.
   - A proposed exclusion of 268 records, approved by the owner on 2026-12-16 and applied in the curated export below.
   - Five pipeline fixes. The most notable: stale Q1 preregistration metadata in the v8 and SFT evaluation reports, and ambiguous JSON accepted in training data.
 - **Curated Garden v8.2 export (owner decision 2026-12-16, quality over quantity):** [GARDEN_V82.md § 13](GARDEN_V82.md), [Ergebnisbericht v2.4](ERGEBNISBERICHT_V2_4.md).
-  - Only Beta-2 rows with execution or mechanism evidence, and without known label conflicts, verifier contradictions, duplicates or Pillar-CWE targets: 1,864 of 4,104 training detection records, 31.5 % execution-verified (was 12.3 %).
+  - Only Beta-2 rows with execution or mechanism evidence, and without known label conflicts, verifier contradictions, duplicates or Pillar-CWE targets: 1,864 of 4,104 training detection records, 31.5 % from families whose fix is execution-verified (was 12.3 %).
   - Execution evidence was refreshed: the stale v8 register was corrected, and unfinished families are being re-run in the isolated verifier.
   - Two SFT candidates (detection, multi-task) are ready on CPU, governed by `GARDEN_V82_TRAIN_APPROVED`, with Q comparison stages. Not trained.
+- **Final quality and evidence pass (2026-12-16):** [GARDEN_V82.md § 14](GARDEN_V82.md), [Ergebnisbericht v2.5](ERGEBNISBERICHT_V2_5.md). The baseline export and both configurations are unchanged.
+  - No additional eligible record: no direct record-level verification exists, and no overlooked independent evidence was found.
+  - One pipeline defect fixed: the v8.2 ledger applied quarantines bound to another train file.
+  - Candidate r2 (`data/garden/v82/r2/`): the same 4,013 records, without writing family evidence into the record `tier` (224 lines differ). Its training tokens are byte-identical to the baseline's, so it changes no training result; adopting it is the owner's decision.
 
 The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.
 

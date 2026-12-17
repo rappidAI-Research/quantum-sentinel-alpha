@@ -40,20 +40,26 @@ BINDING_APPROVAL = "SENTINEL_SFT_DATA_BINDING"
 PROTECTED_DIRECTORIES = ("data/garden/v81/cohorts", "data/garden/v81/cohorts_v2", "runs/garden_v81/cohorts",
                          "runs/garden_v81/cohorts_v2", "runs/garden_v8/eval")
 GARDEN_MANIFESTS = ("data/garden/v8/export_manifest.json", "data/garden/v81/export_manifest.json")
-# the curated v8.2 export rewrites `tier` and `pair_id` of some records, so its own line hashes count too (when built)
-OPTIONAL_GARDEN_MANIFESTS = ("data/garden/v82/export_manifest.json",)
+# the curated v8.2 exports rewrite `tier` and/or `pair_id` of some records, so their own line hashes count too (when
+# built): the baseline (rules garden-v82-curation-1) and the candidate r2 (garden-v82-curation-2, record tiers kept)
+OPTIONAL_GARDEN_MANIFESTS = ("data/garden/v82/export_manifest.json", "data/garden/v82/r2/export_manifest.json")
 
 
 class ApprovalRequired(PermissionError):
     pass
 
 
-def _v82_manifest_sha256() -> str | None:
+def _v82_manifests() -> dict[str, str]:
+    """sha256 of each committed curated v8.2 manifest -> its curation profile."""
     from sentinel.garden.v82 import curate
     from sentinel.train.config import PROJECT_ROOT
 
-    path = PROJECT_ROOT / curate.MANIFEST
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+    out: dict[str, str] = {}
+    for profile, spec in curate.PROFILES.items():
+        path = PROJECT_ROOT / spec["manifest"]
+        if path.is_file():
+            out[hashlib.sha256(path.read_bytes()).hexdigest()] = profile
+    return out
 
 
 def _governed() -> dict[str, dict[str, Any]]:
@@ -62,12 +68,15 @@ def _governed() -> dict[str, dict[str, Any]]:
     from sentinel.garden.v82 import curate
 
     both = {"detection": "remaining_detection_sha256", "semantic": "remaining_semantic_sha256"}
-    v82 = _v82_manifest_sha256()
-    curated = {} if v82 is None else {v82: {
-        "name": "Garden v8.2 curated", "approval": "GARDEN_V82_TRAIN_APPROVED", "variants": {
-            ("detection",): {"exclusions_sha256": None, "audit": curate.identities,
-                             "identities": {"detection": both["detection"]}},
-            ("detection", "semantic"): {"exclusions_sha256": None, "audit": curate.identities, "identities": both}}}}
+
+    def curated_variant(profile: str, identities: dict[str, str]) -> dict[str, Any]:
+        return {"exclusions_sha256": None, "audit": lambda: curate.identities(profile=profile), "identities": identities}
+
+    curated = {sha: {
+        "name": "Garden v8.2 curated" + ("" if profile == "baseline" else f" {profile}"),
+        "approval": "GARDEN_V82_TRAIN_APPROVED", "variants": {
+            ("detection",): curated_variant(profile, {"detection": both["detection"]}),
+            ("detection", "semantic"): curated_variant(profile, both)}} for sha, profile in _v82_manifests().items()}
     return {**curated, membership.BETA2: {"name": "Garden v8.1 Beta-2", "approval": "GARDEN_V81_TRAIN_APPROVED", "variants": {
         ("detection",): {"exclusions_sha256": quarantine.PIN, "audit": quarantine.audit,
                          "identities": {"detection": "remaining_detection_sha256"}},
@@ -112,7 +121,7 @@ def authorize_training(config: SFTConfig, dataset: Dataset, *, real_foundation: 
     if dataset.manifest_sha256 not in {membership.BETA2, *_governed()} and any(
             e.record_sha256 in garden for e in dataset.train + dataset.validation):
         raise ApprovalRequired("Garden export records train only through a governed manifest (Beta-2 or the curated "
-                               "v8.2 export) and its approvals")
+                               "v8.2 exports) and its approvals")
     if real_foundation and env.get(TRAIN_APPROVAL) != "1":
         raise ApprovalRequired(f"training the pinned foundation needs the owner's GPU approval ({TRAIN_APPROVAL}=1)")
     governed = _governed().get(dataset.manifest_sha256)

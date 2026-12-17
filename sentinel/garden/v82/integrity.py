@@ -365,8 +365,11 @@ def analyse(inputs: Inputs) -> dict[str, Any]:
     near_dup = [(a, b, s) for a, b, s in near_cross_family if s >= NEAR_DUPLICATE]
     cross_split_near = [(a, b, s) for a, b, s in near_cross_family if detection_units[a]["split"] != detection_units[b]["split"]]
 
-    approved_quarantine_lines = {n for q in inputs.quarantines if q["approved"] for g in q["groups"] for n in g}
-    proposed_quarantine_lines = {n for q in inputs.quarantines if not q["approved"] for g in q["groups"] for n in g}
+    # a quarantine names physical lines of one train file: it applies only to the file it is bound to (on any other
+    # file its line numbers point at unrelated records; `quarantines_reverified` then fails)
+    bound = [q for q in inputs.quarantines if q["train_sha256"] == files["train.jsonl"]["sha256"]]
+    approved_quarantine_lines = {n for q in bound if q["approved"] for g in q["groups"] for n in g}
+    proposed_quarantine_lines = {n for q in bound if not q["approved"] for g in q["groups"] for n in g}
     uncovered = [m for members in identical_conflicts for m in members
                  if not (m.split == "train" and m.line in approved_quarantine_lines | proposed_quarantine_lines)]
     check("identical_input_contradictions", "mechanical_validation", not uncovered, {
@@ -472,7 +475,7 @@ def analyse(inputs: Inputs) -> dict[str, Any]:
 
     # --- the ledger --------------------------------------------------------------------------------------------
     quarantine_of: dict[int, dict[str, Any]] = {}
-    for q in sorted(inputs.quarantines, key=lambda q: q["approved"]):  # an approved quarantine wins over a proposal
+    for q in sorted(bound, key=lambda q: q["approved"]):  # an approved quarantine wins over a proposal
         for group in q["groups"]:          # that repeats its lines (the multi-task extension contains quarantine v1)
             for n in group:
                 quarantine_of[n] = q

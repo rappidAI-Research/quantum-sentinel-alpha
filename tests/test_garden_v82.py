@@ -274,3 +274,20 @@ def test_strict_json_refuses_duplicate_keys_and_non_finite_numbers():
                  '[-1e999]'):
         with pytest.raises(strict_json.StrictJSONError):
             strict_json.loads(text)
+
+
+def test_a_quarantine_bound_to_another_train_file_marks_nothing(tmp_path):
+    """Final pass: line numbers of a quarantine mean nothing on another file; applied there they would mark
+    unrelated records (seen when auditing the curated export with the v8.1 quarantines)."""
+    root = fx.make_root(tmp_path)
+    layout = fx.default_layout()
+    layout["quarantines"]["quarantine_v1"] = [[fx.line_of(root, "gv8-a:vulnerable:A_isolated"),
+                                               fx.line_of(root, "gv8-b:vulnerable:A_isolated")]]
+    root = fx.make_root(root, layout)
+    path = root / "data/garden/v81/quarantine_v1.json"
+    doc = json.loads(path.read_text())
+    path.write_text(json.dumps({**doc, "train_sha256": "0" * 64}))  # bound to another train file
+    result = _analyse(root)
+    assert _check(result, "quarantines_reverified")["status"] == "fail"
+    assert all(e["review_status"] != "quarantined" for e in result["ledger"])
+    assert _status(result, "gv8-a:vulnerable:A_isolated")["review_status"] == "mechanically_verified"
