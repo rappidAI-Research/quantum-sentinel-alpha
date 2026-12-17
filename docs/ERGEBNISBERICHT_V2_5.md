@@ -117,9 +117,9 @@ Das Gate verwaltet jetzt beide kuratierten Profile mit derselben Freigabe und ei
 | `curate verify` (Baseline) / `curate verify --profile r2` | beide byte-genau |
 | Readiness beider V8.2-Konfigurationen neu berechnet | identisch mit den committeten Records |
 | r2 gegen die Baseline: `encoding_sha256`, Schritte, Label-Token (Detection und Multi-Task) | identisch |
-| CPU-Preflight beider Konfigurationen | Daten, Governance, Tokenizer, Readiness, Budget ok; Freigaben bewusst blockiert; Git-Check erst nach dem Commit sauber |
+| CPU-Preflight beider Konfigurationen (nach dem Commit) | Daten, Governance, Git, Tokenizer, Readiness, Budget ok; Ergebnis `blocked` nur wegen der fehlenden Owner-Freigaben |
 | Zweiter unabhängiger Code-Review (Stufe high) | keine wichtigen Befunde |
-| CI | Ergebnis des Laufs auf dem Commit dieses Berichts: siehe [STATUS](STATUS.md) |
+| CI auf `07f6352` | `test` (gesamte Suite, dort auch der lokal fehlschlagende V7-Test) und `inference-cpu`: beide grün |
 
 **Nicht durchgeführt:**
 - GPU-Checks und Training (nicht freigegeben).
