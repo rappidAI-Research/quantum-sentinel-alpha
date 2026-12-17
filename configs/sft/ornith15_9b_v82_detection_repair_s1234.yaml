@@ -1,0 +1,63 @@
+# SFT candidate: Ornith-1.5-9B, QLoRA, E2's two tasks on the curated Garden v8.2 data (docs/GARDEN_V82_DETECTION_REPAIR.md).
+# Detection: every detection record of candidate r2 (no semantic record). Repair: E2's patch task (sentinel-patch-v1),
+# one example per curated family, built from the family's own vulnerable/corrected pair. E2's recipe otherwise:
+# foundation, LoRA, learning rate, schedule shape, decision-token weight 10, patch weight 1.0 (the plain mean of the
+# per-example losses), 2 epochs, the full detection targets with their evidence sentence (E2's reply format).
+# Not run. Training needs SENTINEL_SFT_TRAIN_APPROVED=1, GARDEN_V82_REPAIR_TRAIN_APPROVED=1 (its own approval) and
+# SENTINEL_SFT_DATA_BINDING=<binding from `check-data`> (sentinel/sft/gates.py).
+schema_version: sft-1
+run_name: qsa-sft-ornith15-9b-v82-detection-repair-s1234
+output_dir: runs/sft/qsa-sft-ornith15-9b-v82-detection-repair-s1234   # Git-ignored
+
+model:
+  foundation: configs/model/foundation.yaml   # ornith-ai/Ornith-1.5-9B @ 489cb97 with file digests
+  quantization:
+    mode: nf4
+    double_quant: true
+    compute_dtype: bfloat16
+  lora:                                        # as E2 (configs/train/ornith15_9b_linear_modules.txt)
+    rank: 16
+    alpha: 32
+    dropout: 0.05
+    target_modules: '^model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|linear_attn\.(in_proj_qkv|in_proj_z|out_proj)|mlp\.(gate_proj|up_proj|down_proj))$'
+    expected_target_count: 200
+  end_of_turn: "<|im_end|>"
+
+data:
+  manifest: data/garden/v82/dr/export_manifest.json   # detection + repair export (garden-v82-detection-repair-1)
+  directory: runs/garden_v82/export_dr                # private; `python -m sentinel.garden.v82.detection_repair materialize`
+  train_file: train.jsonl
+  validation_file: validation.jsonl
+  task: [detection, patch]                            # E2's tasks; counts: data/sft/<run_name>.json
+  reply:
+    detection: messages                               # E2's reply: decision, CWE, lines and the evidence sentence
+    patch: messages                                   # the reference unified diff (E2's patch contract)
+  label_field: decision
+  group_field: family_id                              # no exclusion file: the curated build applies every exclusion
+  max_seq_len: 4096
+
+training:
+  seed: 1234
+  learning_rate: 1.0e-4
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  num_epochs: 2                 # as E2; 282 steps (data/sft/<run_name>.json), derived from the data, not set
+  max_steps: null
+  micro_batch_size: 1
+  gradient_accumulation_steps: 16
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  decision_token_weight: 10.0   # as E2
+  eval_every_steps: 25          # observation only: the endpoint is the final step, fixed now
+  save_every_steps: 25
+  keep_last_checkpoints: 20
+  logging_every_steps: 1
+
+budget:
+  max_hours: 2.5                # the CPU estimate (1.31 h) plus evaluation and loading, with margin (data/sft/<run_name>.json)
+  hourly_usd: 1.861
+
+evaluation:
+  positive: finding
+  negative: no_finding
+  abstain: abstain

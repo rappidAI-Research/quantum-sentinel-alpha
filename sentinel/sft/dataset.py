@@ -23,12 +23,19 @@ list) adds the `semantic` contract of the Garden v8 analysis records:
 - every semantic record has a kept detection twin (its record id without `:semantic`) in the same split and
   group, with the same label and, for a finding, the same CWE. A semantic record whose twin was excluded is
   therefore refused, never trained.
+
+and the `patch` contract of E2's repair task (sentinel.eval.patch, prompt `sentinel-patch-v1`):
+- the system prompt is E2's patch prompt; the reply is one unified diff for the file shown, inside the excerpt's
+  line numbers, that applies strictly to the excerpt (sentinel.garden.quality.apply_unified_patch);
+- every patch record has a kept `finding` detection twin (its record id without `:patch`) in the same split and
+  group, whose CWE and lines are the ones the patch prompt names. Its label is that twin's (`finding`).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -43,6 +50,7 @@ from sentinel.train.data import DECISION_PREFIX
 VERSION = "sft-dataset-1"
 ROLES = ("system", "user", "assistant")
 SEMANTIC_SUFFIX = ":semantic"
+PATCH_SUFFIX = ":patch"
 SEMANTIC_KEYS = ("security_property", "inputs", "data_flow", "conditions", "safeguards_observed",
                  "safeguards_missing", "decision", "cwe", "locations", "uncertainty")
 
@@ -171,6 +179,8 @@ def _example(config: SFTConfig, number: int, record: dict[str, Any], digest: str
         messages = [*messages[:-1], {"role": "assistant", "content": reply}]
     if task == "semantic":
         return _semantic_example(config, number, record, digest, split, messages)
+    if task == "patch":
+        return _patch_example(config, number, record, digest, split, messages)
     label, group = record.get(d.label_field), record.get(d.group_field)
     if label not in config.labels:
         raise DataIntegrityError(f"{split}:{number} ({rid}): label {label!r} is not one of {config.labels}")
@@ -211,11 +221,57 @@ def _semantic_example(config: SFTConfig, number: int, record: dict[str, Any], di
                    record_sha256=digest, task="semantic")
 
 
+_PATCH_FINDING = re.compile(r"^Vulnerability: (\S+) at lines (\d+)-(\d+)$", re.M)
+
+
+def _patch_parts(messages: list[dict[str, str]]) -> tuple[str, str, tuple[str, int, int]] | None:
+    """(file, excerpt, (cwe, start, end)) of an E2 patch prompt, or None when it is not one."""
+    from sentinel.eval.patch import PATCH_SYSTEM_PROMPT
+
+    user = messages[-2]["content"] if len(messages) >= 2 else ""
+    file = re.search(r"^File: (.*)$", user, re.M)
+    finding = _PATCH_FINDING.search(user)
+    if messages[0] != {"role": "system", "content": PATCH_SYSTEM_PROMPT} or not file or not finding or "\n\nCode:\n" not in user:
+        return None
+    numbered = user.split("\n\nCode:\n", 1)[1]
+    code = "\n".join(re.sub(r"^\s*\d+ \| ?", "", line, count=1) for line in numbered.split("\n"))
+    return file.group(1), code, (finding.group(1), int(finding.group(2)), int(finding.group(3)))
+
+
+def _patch_example(config: SFTConfig, number: int, record: dict[str, Any], digest: str, split: str,
+                   messages: list[dict[str, str]]) -> Example:
+    from sentinel.eval.patch import PatchError, check_coordinates, parse_patch
+    from sentinel.garden.quality import apply_unified_patch
+
+    rid, group = record.get("record_id"), record.get(config.data.group_field)
+    where = f"{split}:{number} ({rid})"
+    if not rid.endswith(PATCH_SUFFIX):
+        raise DataIntegrityError(f"{where}: a patch record id ends with {PATCH_SUFFIX!r}")
+    parts = _patch_parts(messages)
+    if parts is None:
+        raise DataIntegrityError(f"{where}: the prompt is not E2's patch prompt (sentinel-patch-v1)")
+    file, code, _ = parts
+    reply = messages[-1]["content"]
+    try:
+        _, hunks = parse_patch(reply, file)
+        check_coordinates(hunks, len(code.split("\n")))
+    except PatchError as exc:
+        raise DataIntegrityError(f"{where}: the reply is not a patch in the output contract ({exc})") from exc
+    if apply_unified_patch(code, reply) is None:
+        raise DataIntegrityError(f"{where}: the patch does not apply strictly to the excerpt")
+    if not isinstance(group, str) or not group:
+        raise DataIntegrityError(f"{where}: missing group field {config.data.group_field!r}")
+    return Example(record_id=rid, messages=[dict(m) for m in messages], label=config.evaluation.positive, group=group,
+                   line=number, record_sha256=digest, task="patch")
+
+
 def _check_twins(train: list[Example], validation: list[Example], positive: str) -> dict[str, int]:
-    """Every semantic example needs its kept detection twin: same split, group, label and finding CWE."""
+    """Every semantic or patch example needs its kept detection twin: same split, group, label and finding CWE
+    (a patch also the finding's lines)."""
     detection = {e.record_id: (split, e) for split, rows in (("train", train), ("validation", validation))
                  for e in rows if e.task == "detection"}
     paired = set()
+    patched = _check_patch_twins(train, validation, detection, positive)
     for split, rows in (("train", train), ("validation", validation)):
         for e in rows:
             if e.task != "semantic":
@@ -231,7 +287,35 @@ def _check_twins(train: list[Example], validation: list[Example], positive: str)
                     e.label == positive and json.loads(e.messages[-1]["content"])["cwe"] != twin_cwe):
                 raise DataIntegrityError(f"{split} {e.record_id}: group, decision or CWE differs from its detection twin")
             paired.add(twin_id)
-    return {"semantic_with_twin": len(paired), "detection_without_semantic_twin": len(set(detection) - paired)}
+    out = {}
+    if any(e.task == "semantic" for e in train + validation):  # unchanged for every semantic configuration
+        out.update(semantic_with_twin=len(paired), detection_without_semantic_twin=len(set(detection) - paired))
+    if patched is not None:
+        out.update(patch_with_twin=len(patched), finding_without_patch_twin=sum(
+            1 for rid, (_, e) in detection.items() if e.label == positive and rid not in patched))
+    return out
+
+
+def _check_patch_twins(train: list[Example], validation: list[Example], detection: dict[str, tuple[str, Example]],
+                       positive: str) -> set[str] | None:
+    """Every patch example repairs a kept finding: same split and group, and the CWE and lines it names are the
+    finding's. None when there is no patch example."""
+    patches = [(split, e) for split, rows in (("train", train), ("validation", validation)) for e in rows if e.task == "patch"]
+    if not patches:
+        return None
+    paired = set()
+    for split, e in patches:
+        twin_id = e.record_id[:-len(PATCH_SUFFIX)]
+        found = detection.get(twin_id)
+        if found is None or found[0] != split or found[1].label != positive:
+            raise DataIntegrityError(f"{split} {e.record_id}: its finding twin {twin_id} is not a kept {split} "
+                                     f"{positive!r} record (an excluded finding excludes its patch too)")
+        target = json.loads(found[1].messages[-1]["content"])
+        named = _patch_parts(e.messages)[2]
+        if found[1].group != e.group or named != (target.get("cwe"), target.get("start_line"), target.get("end_line")):
+            raise DataIntegrityError(f"{split} {e.record_id}: group, CWE or lines differ from its finding twin")
+        paired.add(twin_id)
+    return paired
 
 
 def _prompt_key(example: Example) -> str:

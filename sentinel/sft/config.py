@@ -22,8 +22,10 @@ COMPUTE_DTYPES = ("bfloat16", "float16", "float32")
 REPLY_SOURCES = ("messages",)  # or the name of a record field holding the assistant reply
 # Task contracts the pipeline knows (sentinel.sft.dataset): `detection` replies start with the label
 # (`{"decision": "...`); `semantic` replies are the Garden v8 analysis object whose `decision` must equal the
-# label of its detection twin (the record id without the `:semantic` suffix).
-TASKS = ("detection", "semantic")
+# label of its detection twin (the record id without the `:semantic` suffix); `patch` replies are E2's repair
+# contract (sentinel.eval.patch, prompt sentinel-patch-v1): one unified diff for the vulnerable excerpt of a kept
+# `finding` detection twin (the record id without the `:patch` suffix).
+TASKS = ("detection", "semantic", "patch")
 
 
 class SFTConfigError(ValueError):
@@ -206,8 +208,8 @@ def _task(value: Any) -> str | tuple[str, ...] | None:
     if value is None:
         return None
     if isinstance(value, str):
-        if value == "semantic":
-            raise SFTConfigError("data.task: semantic records train only together with their detection twins")
+        if value in ("semantic", "patch"):
+            raise SFTConfigError(f"data.task: {value} records train only together with their detection twins")
         return _text(value, "data.task")
     if (not isinstance(value, list) or len(value) < 2 or not all(isinstance(v, str) for v in value)
             or len(set(value)) != len(value) or not all(v in TASKS for v in value)):

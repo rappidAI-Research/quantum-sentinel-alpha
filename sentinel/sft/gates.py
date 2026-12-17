@@ -44,7 +44,9 @@ GARDEN_MANIFESTS = ("data/garden/v8/export_manifest.json", "data/garden/v81/expo
 # built): the baseline (rules garden-v82-curation-1) and the candidate r2 (garden-v82-curation-2, record tiers kept)
 OPTIONAL_GARDEN_MANIFESTS = ("data/garden/v82/export_manifest.json", "data/garden/v82/r2/export_manifest.json",
                              # expansion candidate X1: review-area records, never governed, so never trainable here
-                             "data/garden/x1/review_manifest.json")
+                             "data/garden/x1/review_manifest.json",
+                             # detection + repair: its patch lines are new Garden content
+                             "data/garden/v82/dr/export_manifest.json")
 
 
 class ApprovalRequired(PermissionError):
@@ -64,6 +66,22 @@ def _v82_manifests() -> dict[str, str]:
     return out
 
 
+def _detection_repair() -> dict[str, dict[str, Any]]:
+    """The v8.2 detection + repair export (E2's two tasks), governed like the curated export it is derived from."""
+    from sentinel.garden.v82 import detection_repair
+    from sentinel.train.config import PROJECT_ROOT
+
+    path = PROJECT_ROOT / detection_repair.MANIFEST
+    if not path.is_file():
+        return {}
+    return {hashlib.sha256(path.read_bytes()).hexdigest(): {
+        # its own approval: the owner's v8.2 approval covered the curated export, not the repair records derived here
+        "name": "Garden v8.2 detection+repair", "approval": "GARDEN_V82_REPAIR_TRAIN_APPROVED", "variants": {
+            ("detection", "patch"): {"exclusions_sha256": None, "audit": detection_repair.identities,
+                                     "identities": {"detection": "remaining_detection_sha256",
+                                                    "patch": "remaining_patch_sha256"}}}}}
+
+
 def _governed() -> dict[str, dict[str, Any]]:
     """Per governed manifest: its approval and, per task selection, the exclusion file and its read-only audit."""
     from sentinel.garden.v81 import membership, quarantine, quarantine_multitask
@@ -74,11 +92,11 @@ def _governed() -> dict[str, dict[str, Any]]:
     def curated_variant(profile: str, identities: dict[str, str]) -> dict[str, Any]:
         return {"exclusions_sha256": None, "audit": lambda: curate.identities(profile=profile), "identities": identities}
 
-    curated = {sha: {
+    curated = {**_detection_repair(), **{sha: {
         "name": "Garden v8.2 curated" + ("" if profile == "baseline" else f" {profile}"),
         "approval": "GARDEN_V82_TRAIN_APPROVED", "variants": {
             ("detection",): curated_variant(profile, {"detection": both["detection"]}),
-            ("detection", "semantic"): curated_variant(profile, both)}} for sha, profile in _v82_manifests().items()}
+            ("detection", "semantic"): curated_variant(profile, both)}} for sha, profile in _v82_manifests().items()}}
     return {**curated, membership.BETA2: {"name": "Garden v8.1 Beta-2", "approval": "GARDEN_V81_TRAIN_APPROVED", "variants": {
         ("detection",): {"exclusions_sha256": quarantine.PIN, "audit": quarantine.audit,
                          "identities": {"detection": "remaining_detection_sha256"}},
@@ -132,7 +150,8 @@ def authorize_training(config: SFTConfig, dataset: Dataset, *, real_foundation: 
             raise ApprovalRequired(f"{governed['name']} needs its training approval ({governed['approval']}=1)")
         variant = governed["variants"].get(config.tasks if config.data.task is not None else ())
         if variant is None:
-            raise ApprovalRequired(f"{governed['name']} trains `detection` or `[detection, semantic]`, nothing else")
+            allowed = " or ".join(f"`{list(v) if len(v) > 1 else v[0]}`" for v in governed["variants"])
+            raise ApprovalRequired(f"{governed['name']} trains {allowed}, nothing else")
         if dataset.exclusions_sha256 != variant["exclusions_sha256"]:
             if variant["exclusions_sha256"] is None:
                 raise ApprovalRequired(f"{governed['name']} trains without an exclusion file: its build applies every "

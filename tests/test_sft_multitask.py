@@ -36,7 +36,7 @@ def test_a_multitask_dataset_loads_with_both_contracts_and_twin_pairing(tmp_path
 
 @pytest.mark.parametrize("change, message", [
     ({"task": ["semantic", "detection", "semantic"]}, "distinct"),
-    ({"task": ["semantic", "patch"]}, "at least two distinct tasks"),
+    ({"task": ["semantic", "patch"]}, "includes detection"),
     ({"task": {"detection": 1}}, "at least two distinct tasks"),
     ({"task": 5}, "at least two distinct tasks"),
     ({"task": "semantic"}, "detection twins"),

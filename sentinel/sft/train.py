@@ -83,16 +83,18 @@ def _encode(tokenizer: Any, dataset: Dataset, config: SFTConfig) -> tuple[list, 
 
 
 def _twins_dropped_together(kept: list, dropped: list[str]) -> tuple[list, list[str]]:
-    """A semantic example never trains without its detection twin (dataset.py): when the twin is dropped as
-    overlong, the semantic example goes too, and counts as dropped."""
-    from sentinel.sft.dataset import SEMANTIC_SUFFIX
+    """A semantic or patch example never trains without its detection twin (dataset.py): when the twin is dropped as
+    overlong, the dependent example goes too, and counts as dropped."""
+    from sentinel.sft.dataset import PATCH_SUFFIX, SEMANTIC_SUFFIX
 
     gone = set(dropped)
-    orphans = {e.record_id for e in kept if e.task == "semantic" and e.record_id.removesuffix(SEMANTIC_SUFFIX) in gone}
+    suffix = {"semantic": SEMANTIC_SUFFIX, "patch": PATCH_SUFFIX}
+    orphans = {e.record_id: e.task for e in kept
+               if e.task in suffix and e.record_id.removesuffix(suffix[e.task]) in gone}
     if not orphans:
         return kept, dropped
     return ([e for e in kept if e.record_id not in orphans],
-            dropped + [f"semantic:{rid}" for rid in sorted(orphans)])
+            dropped + [f"{task}:{rid}" for rid, task in sorted(orphans.items())])
 
 
 def load_pinned_tokenizer(config: SFTConfig, *, offline: bool = True) -> tuple[Any, dict[str, str]]:
