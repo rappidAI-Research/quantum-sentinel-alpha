@@ -149,3 +149,15 @@ def test_language_profiles_pick_toolchains_and_never_skip_cgo_silently():
 ])
 def test_failure_kinds(message, kind):
     assert ts.failure_kind(message) == kind
+
+
+def test_go_test_failures_are_test_level_and_mocha_reports_survive_console_output():
+    failed = _go([{"Action": "run", "Package": "p", "Test": "TestDoS"},
+                  {"Action": "output", "Package": "p", "Test": "TestDoS", "Output": "    x_test.go:9: took too long\n"},
+                  {"Action": "fail", "Package": "p", "Test": "TestDoS"}, {"Action": "fail", "Package": "p"}])
+    assert ts.parse_go_json(failed).tests["p.TestDoS"]["kind"] == "assertion"  # t.Error output of any wording
+    noisy = 'console output from a test\n{ "not": "the report" }\n' + json.dumps(
+        {"stats": {"failures": 0}, "tests": [{"fullTitle": "x", "file": "t.js", "err": {}}], "pending": []}, indent=2)
+    report = ts.parse_mocha(noisy)
+    assert report.parsed and report.tests == {"t.js::x": {"status": "passed"}}
+    assert ts.failure_kind("Failed: DID NOT RAISE <class 'ValueError'>") == "assertion"

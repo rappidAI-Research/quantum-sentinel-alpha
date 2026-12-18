@@ -866,12 +866,12 @@ def _setup_py_requirements(text: str) -> list[str]:
     return out
 
 
-def download_wheels(requirements: list[str], dest: Path) -> dict[str, Any]:
+def download_wheels(requirements: list[str], dest: Path, python_version: str = "3.12") -> dict[str, Any]:
     """`pip download` of binary wheels only: no source distribution is built, so no package code runs."""
     started = time.monotonic()
     dest.mkdir(parents=True, exist_ok=True)
     command = ["python3", "-m", "pip", "download", "-q", "--dest", str(dest), "--only-binary=:all:",
-               "--platform", "manylinux2014_x86_64", "--platform", "manylinux_2_28_x86_64", "--python-version", "3.12",
+               "--platform", "manylinux2014_x86_64", "--platform", "manylinux_2_28_x86_64", "--python-version", python_version,
                "--implementation", "cp", *requirements]
     done = subprocess.run(command, capture_output=True, timeout=1800)
     if done.returncode != 0:  # retry without version pins that have no wheels
@@ -952,6 +952,382 @@ def verify_py_family(family: dict[str, Any], out: dict[str, Any], gitdir: Path, 
     if verdict["status"] == "verified_property_difference" and PY_API_ERROR.search(out["vulnerable_run"]["output_tail"]):
         verdict = {"status": "incomplete", "reason": "vulnerable_failure_is_api_error", "poc_kind": "framework"}
     out["verification"] = verdict
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# Runner revision 5: three states (Base, Base+Tests, Gold+Tests) and machine-readable reports
+# (sentinel.garden.v8.three_state). The two-state path above stays as it was for reproducing earlier records.
+# Phases: (1) the host fetches commits and downloads packages without running any code; (2) an isolated
+# build container (no network, no capabilities, read-only tree) builds stale JavaScript entry points into an
+# artifact directory bound by SHA-256; (3) the test container (the same isolation) runs the tests.
+# ---------------------------------------------------------------------------------------------
+RUNNER_REVISION_V5 = "garden-v8-regress-runners-5"
+REPORT_BEGIN, REPORT_END = "@@GV8-REPORT-BEGIN@@", "@@GV8-REPORT-END@@"
+ARTIFACTS_BEGIN, ARTIFACTS_END = "@@GV8-ARTIFACTS-BEGIN@@", "@@GV8-ARTIFACTS-END@@"
+GO_IMAGE_VERSION = "1.27.5"  # `go version` in GO_IMAGE; the image has gcc, so cgo can run
+PY_IMAGES = {  # digest-pinned, the newest version that satisfies requires-python is chosen
+    "3.9": "python:3.9-slim@sha256:2d97f6910b16bd338d3060f261f53f144965f755599aab1acda1e13cf1731b1b",
+    "3.10": "python:3.10-slim@sha256:6ff506466f8b1e981719b468cc0023b8ef000b983cdec0eafe119d01f379e31d",
+    "3.11": "python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34",
+    "3.12": PY_IMAGE,
+}
+STRUCTURED_JS = ("jest", "vitest", "mocha", "esmocha")
+
+
+def report_block(out: bytes, begin: str = REPORT_BEGIN, end: str = REPORT_END) -> str | None:
+    """The runner's machine-readable report printed between markers (never parsed from an output tail)."""
+    text = out.decode(errors="replace")
+    start = text.rfind(begin)
+    stop = text.find(end, start + 1)
+    return None if start < 0 or stop < 0 else text[start + len(begin):stop].strip("\n")
+
+
+def _contained(args: list[str], script: str, limit: int = 900) -> tuple[int | None, bytes, bool]:
+    name = args[args.index("--name") + 1]
+    try:
+        done = subprocess.run(args + ["timeout", "-k", "10", str(limit), "bash", "-c", script], capture_output=True,
+                              timeout=limit + 300, stdin=subprocess.DEVNULL)
+        return done.returncode, done.stdout + b"\n" + done.stderr, done.returncode == 124
+    except subprocess.TimeoutExpired as exc:
+        subprocess.run(["docker", "kill", name], capture_output=True)
+        return None, (exc.stdout or b"") + (exc.stderr or b""), True
+
+
+def _state(parser, code: int | None, out: bytes, timed_out: bool, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    report = parser(report_block(out), exit_code=code, timed_out=timed_out)
+    return {"report": report, "exit_code": code, "timed_out": timed_out,
+            "output_sha256": hashlib.sha256(out).hexdigest(), **(extra or {})}
+
+
+def py_requires_python(root: Path) -> str | None:
+    """`requires-python` (pyproject), `python_requires` (setup.cfg, or a setup.py literal)."""
+    import configparser
+    import tomllib
+
+    try:
+        project = tomllib.loads((root / "pyproject.toml").read_text(errors="replace")).get("project") or {}
+        if project.get("requires-python"):
+            return str(project["requires-python"])
+    except (OSError, ValueError, TypeError):
+        pass
+    cfg = configparser.ConfigParser(interpolation=None)
+    try:
+        cfg.read_string((root / "setup.cfg").read_text(errors="replace"))
+        if cfg.get("options", "python_requires", fallback=None):
+            return cfg.get("options", "python_requires")
+    except (OSError, configparser.Error):
+        pass
+    try:
+        m = re.search(r"python_requires\s*=\s*[\"']([^\"']+)[\"']", (root / "setup.py").read_text(errors="replace"))
+        return m.group(1) if m else None
+    except OSError:
+        return None
+
+
+def py_project_name(root: Path) -> str | None:
+    import tomllib
+
+    try:
+        name = (tomllib.loads((root / "pyproject.toml").read_text(errors="replace")).get("project") or {}).get("name")
+        if name:
+            return str(name)
+    except (OSError, ValueError, TypeError):
+        pass
+    try:
+        m = re.search(r"\bname\s*=\s*[\"']([^\"']+)[\"']", (root / "setup.py").read_text(errors="replace"))
+        return m.group(1) if m else None
+    except OSError:
+        return None
+
+
+def _canonical(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def run_py_state(tree: Path, wheels: Path, project: str, requirements: list[str], files: list[str],
+                 image: str) -> dict[str, Any]:
+    from sentinel.garden.v8 import three_state
+
+    rel = [str(PurePosixPath(f).relative_to(project)) if project != "." else f for f in files]
+    reqs = " ".join("'" + r.replace("'", "") + "'" for r in requirements)
+    target = shlex.join(rel)
+    script = (f"pip install -q --no-index --find-links /wheels {reqs} >/tmp/pip.log 2>&1 || "
+              f"pip install -q --no-index --find-links /wheels pytest >>/tmp/pip.log 2>&1; "
+              f"cp -r /src /tmp/w && cd /tmp/w/{shlex.quote(project)} && PYTHONPATH=.:src python -m pytest -q "
+              f"-p no:cacheprovider -o addopts='' --junitxml=/tmp/report.xml {target}; code=$?; "
+              f"echo '{REPORT_BEGIN}'; cat /tmp/report.xml 2>/dev/null; echo '{REPORT_END}'; exit $code")
+    args = python_container_args(f"gv8-py5-{secrets.token_hex(6)}", tree, wheels)
+    args[-1] = image
+    code, out, timed_out = _contained(args, script)
+    return _state(three_state.parse_junit, code, out, timed_out, {"tests": rel})
+
+
+def go_state(tree: Path, modroot: str, packages: dict[str, list[str]], toolchain: str | None,
+             cgo: bool) -> dict[str, Any]:
+    from sentinel.garden.v8 import three_state
+
+    names = sorted({t for tests in packages.values() for t in tests})
+    regex = "^(" + "|".join(re.escape(n) for n in names) + ")$"
+    pkgs = shlex.join("./" + str(PurePosixPath(d).relative_to(modroot)) if d != modroot else "." for d in sorted(packages))
+    check = 'test "$(go env CGO_ENABLED)" = 1 || { echo CGO_UNAVAILABLE >&2; exit 97; }; ' if cgo else ""
+    script = (f"cp -r /src /tmp/w && cd /tmp/w/{shlex.quote(modroot)} && {check}"
+              f"echo '{REPORT_BEGIN}'; go test -json -count=1 -run '{regex}' {pkgs}; code=$?; echo '{REPORT_END}'; "
+              f"exit $code")
+    args = container_args(f"gv8-go5-{secrets.token_hex(6)}", tree)
+    args = [a.replace("GOTOOLCHAIN=local", f"GOTOOLCHAIN={toolchain or 'local'}") for a in args]
+    args[-1:-1] = ["--env", f"CGO_ENABLED={1 if cgo else 0}"]
+    if (tree / modroot / "vendor" / "modules.txt").is_file():
+        args = [a.replace("GOFLAGS=-mod=mod", "GOFLAGS=-mod=vendor") for a in args]
+        args[-1:-1] = ["--env", "GOWORK=off"]
+    code, out, timed_out = _contained(args, script, limit=600)
+    return _state(three_state.parse_go_json, code, out, timed_out, {"tests": names, "cgo_unavailable": code == 97})
+
+
+def js_state(tree: Path, project: str, runner: str, files: list[str]) -> dict[str, Any]:
+    from sentinel.garden.v8 import three_state
+
+    rel = [str(PurePosixPath(f).relative_to(project)) if project != "." else f for f in files]
+    quoted = shlex.join(rel)
+    commands = {
+        "jest": f"./node_modules/.bin/jest --ci --runInBand --colors=false --json --outputFile=/tmp/report.json {quoted}",
+        "vitest": f"./node_modules/.bin/vitest run --reporter=json --outputFile=/tmp/report.json {quoted}",
+        "mocha": f"./node_modules/.bin/mocha --reporter json {quoted} > /tmp/report.json",
+        "esmocha": f"./node_modules/.bin/esmocha --reporter json {quoted} > /tmp/report.json",
+    }
+    script = (f"cp -r /src /tmp/w && cd /tmp/w/{shlex.quote(project)} && CI=1 NO_COLOR=1 {commands[runner]}; code=$?; "
+              f"echo '{REPORT_BEGIN}'; cat /tmp/report.json 2>/dev/null; echo '{REPORT_END}'; exit $code")
+    code, out, timed_out = _contained(node_container_args(f"gv8-js5-{secrets.token_hex(6)}", tree), script)
+    return _state(three_state.PARSERS[runner], code, out, timed_out, {"tests": rel, "runner": runner})
+
+
+def install_js_v5(tree: Path, install_dir: str) -> dict[str, Any]:
+    """Phase 1 on the host, no lifecycle script runs: npm (`ci`/`install`), pnpm (`--frozen-lockfile`) or yarn
+    (`--frozen-lockfile`; Berry `--immutable --mode=skip-build`), each with scripts disabled."""
+    from sentinel.garden.v8 import three_state
+
+    root = tree / install_dir
+    try:
+        pkg = json.loads((root / "package.json").read_text())
+    except (OSError, ValueError):
+        pkg = None
+    files = {p.name for p in root.iterdir()} if root.is_dir() else set()
+    profile = three_state.js_package_manager(files, pkg)
+    if profile["manager"] in ("npm", "npm-unlocked"):
+        return {**install_js(tree, install_dir), "package_manager": profile}
+    started = time.monotonic()
+    env = {**os.environ, "NODE_EXTRA_CA_CERTS": "/root/.ccr/ca-bundle.crt", "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
+           "npm_config_ignore_scripts": "true", "YARN_ENABLE_SCRIPTS": "false"}
+    if profile["manager"] == "pnpm":
+        command = ["pnpm", "install", "--frozen-lockfile", "--ignore-scripts", "--reporter=silent"]
+    elif (root / ".yarnrc.yml").is_file():
+        command = ["yarn", "install", "--immutable", "--mode=skip-build"]
+    else:
+        command = ["yarn", "install", "--frozen-lockfile", "--ignore-scripts", "--non-interactive", "--silent"]
+    done = subprocess.run(command, cwd=root, capture_output=True, timeout=1800, env=env)
+    return {"ok": done.returncode == 0, "seconds": round(time.monotonic() - started, 1), "package_manager": profile,
+            "error": done.stderr.decode(errors="replace")[-400:] if done.returncode else None}
+
+
+def build_js_artifacts(tree: Path, project: str, entry: str, artifacts: Path) -> dict[str, Any]:
+    """Phase 2: `npm run build` inside the isolated container (repository code runs only there, offline, without
+    capabilities, on a copy of the read-only tree); the build output directory is streamed out as a tar archive,
+    written to an artifact directory and bound by a SHA-256 manifest before it is laid into the tree."""
+    out_dir = entry.split("/", 1)[0]
+    script = (f"cp -r /src /tmp/w && cd /tmp/w/{shlex.quote(project)} && npm run --silent build >/tmp/build.log 2>&1; "
+              f"code=$?; test -d {shlex.quote(out_dir)} || exit 98; echo '{ARTIFACTS_BEGIN}'; "
+              f"tar -C . -cf - {shlex.quote(out_dir)} | base64 -w0; echo; echo '{ARTIFACTS_END}'; exit $code")
+    code, out, timed_out = _contained(node_container_args(f"gv8-build5-{secrets.token_hex(6)}", tree), script)
+    block = report_block(out, ARTIFACTS_BEGIN, ARTIFACTS_END)
+    if code != 0 or timed_out or not block:
+        return {"ok": False, "exit_code": code, "timed_out": timed_out}
+    import base64
+    import io
+
+    raw = base64.b64decode(block)
+    shutil.rmtree(artifacts, ignore_errors=True)
+    artifacts.mkdir(parents=True)
+    manifest = {}
+    with tarfile.open(fileobj=io.BytesIO(raw)) as archive_:
+        for member in archive_.getmembers():
+            if not member.isfile() or member.name.startswith(("/", "..")) or "/../" in member.name:
+                continue
+            data = archive_.extractfile(member).read()
+            target = artifacts / member.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            manifest[member.name] = hashlib.sha256(data).hexdigest()
+    (artifacts / "MANIFEST.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))
+    destination = tree / project / out_dir
+    shutil.rmtree(destination, ignore_errors=True)
+    shutil.copytree(artifacts / out_dir, destination)
+    return {"ok": True, "entry": entry, "files": len(manifest),
+            "manifest_sha256": hashlib.sha256((artifacts / "MANIFEST.json").read_bytes()).hexdigest()}
+
+
+def _overlay(fixed: Path, target: Path, paths: list[str]) -> None:
+    for path in paths:
+        src, dst = fixed / path, target / path
+        if src.is_file():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+            dst.chmod(0o644)
+        elif dst.exists():
+            dst.unlink()
+
+
+def verify_family_v5(family: dict[str, Any], log=print) -> dict[str, Any]:
+    with repository_lock(family["repository_key"]):
+        return _verify_family_v5(family, log)
+
+
+def _verify_family_v5(family: dict[str, Any], log) -> dict[str, Any]:
+    from sentinel.garden.v8 import three_state
+
+    fix, parent = family["fixed_revision"], family["vulnerable_revision"]
+    work = ROOT / "trees-v5" / fix
+    out: dict[str, Any] = {"family_id": family["family_id"], "repository_key": family["repository_key"],
+                           "fixed_revision": fix, "vulnerable_revision": parent, "policy": POLICY["version"],
+                           "runner_revision": RUNNER_REVISION_V5, "contract": three_state.VERSION,
+                           "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    states: dict[str, dict[str, Any]] = {}
+    try:
+        gitdir = fetch(family["repository_key"], fix, parent)
+        files = changed(gitdir, parent, fix)
+        out["changed_files"] = len(files)
+        shutil.rmtree(work, ignore_errors=True)
+        base, base_tests, gold = work / "base", work / "base_tests", work / "gold"
+        for tree, rev in ((base, parent), (base_tests, parent), (gold, fix)):
+            archive(gitdir, rev, tree)
+        fresh, targets = True, None
+        if family["ecosystem"] == "npm":
+            tests = [p for s, p in files if s != "D" and JS_TEST_FILE.search(p) and "node_modules/" not in p]
+            if not tests:
+                out["verification"] = {"status": "no_regression_test", "reason": "fix_changes_no_js_test_file"}
+                return out
+            _overlay(gold, base_tests, [p for s, p in files if JS_TEST_FILE.search(p) or "/fixtures/" in f"/{p}"
+                                        or "/test/" in f"/{p}"])
+            projects = {js_project(gold, t) for t in tests}
+            if None in projects or len(projects) != 1:
+                out["verification"] = {"status": "incomplete", "reason": "test_project_not_unique"}
+                return out
+            project = projects.pop()
+            runner = js_runner(gold, project)
+            out.update(project=project, runner=runner, image=NODE_IMAGE)
+            if runner not in STRUCTURED_JS:
+                out["verification"] = {"status": "incomplete", "reason": f"unstructured_report:{runner}",
+                                       "contract": three_state.VERSION}
+                return out
+            install_dir = ("." if (gold / "package.json").is_file() and (
+                "workspaces" in (gold / "package.json").read_text() or (gold / "pnpm-workspace.yaml").is_file())
+                else project)
+            out["install"] = {name: install_js_v5(tree, install_dir) for name, tree in
+                              (("base", base), ("base_tests", base_tests), ("gold", gold))}
+            if not all(v["ok"] for v in out["install"].values()):
+                out["verification"] = {"status": "incomplete", "reason": "dependency_install_failed"}
+                return out
+            pkg = json.loads((gold / project / "package.json").read_text())
+            entry = three_state.stale_dist(pkg, {str(p.relative_to(gold / project)) for p in (gold / project).rglob("*")
+                                                 if p.is_file() and "node_modules" not in p.parts})
+            if entry:
+                if not (pkg.get("scripts") or {}).get("build"):
+                    fresh = False
+                else:
+                    out["build"] = {name: build_js_artifacts(tree, project, entry, ROOT / "artifacts-v5" / fix / name)
+                                    for name, tree in (("base", base), ("base_tests", base_tests), ("gold", gold))}
+                    fresh = all(b["ok"] for b in out["build"].values())
+            for tree in (base, base_tests, gold):
+                subprocess.run(["chmod", "-R", "a+rX", str(tree)], capture_output=True)
+            probe(gold)
+            existing = [t for t in tests if (base / t).is_file()]
+            states = {"base": js_state(base, project, runner, existing) if existing else None,
+                      "base_tests": js_state(base_tests, project, runner, tests),
+                      "gold_tests": js_state(gold, project, runner, tests)}
+        elif family["ecosystem"] == "PyPI":
+            tests = [p for s, p in files if s != "D" and PY_TEST_FILE.search(p)]
+            if not tests:
+                out["verification"] = {"status": "no_regression_test", "reason": "fix_changes_no_python_test_file"}
+                return out
+            _overlay(gold, base_tests, [p for s, p in files if PY_TEST_FILE.search(p) or "/fixtures/" in f"/{p}"
+                                        or "/testdata/" in f"/{p}"])
+            projects = {py_project(gold, t) for t in tests}
+            if len(projects) != 1:
+                out["verification"] = {"status": "incomplete", "reason": "test_project_not_unique"}
+                return out
+            project = projects.pop()
+            version = three_state.python_version(py_requires_python(gold / project))
+            if version is None:
+                out["verification"] = {"status": "incomplete", "reason": "python_version_outside_matrix",
+                                       "contract": three_state.VERSION}
+                return out
+            requirements = py_requirements(gold / project)
+            own = py_project_name(gold / project)
+            # (iv) the project itself must come from the tree, never from an installed (possibly stale) copy
+            fresh = not (own and any(_canonical(re.split(r"[<>=!~\[ ]", r)[0]) == _canonical(own) for r in requirements))
+            wheels = WHEELS / hashlib.sha256(json.dumps([version, requirements]).encode()).hexdigest()[:16]
+            out.update(project=project, runner="pytest", python=version, image=PY_IMAGES[version],
+                       requirements=len(requirements))
+            out["install"] = {**download_wheels(requirements, wheels, version), "python": version}
+            if not out["install"]["ok"]:
+                out["verification"] = {"status": "incomplete", "reason": "wheel_download_failed"}
+                return out
+            for tree in (base, base_tests, gold, wheels):
+                subprocess.run(["chmod", "-R", "a+rX", str(tree)], capture_output=True)
+            probe(gold)
+            existing = [t for t in tests if (base / t).is_file()]
+            image = PY_IMAGES[version]
+            states = {"base": run_py_state(base, wheels, project, requirements, existing, image) if existing else None,
+                      "base_tests": run_py_state(base_tests, wheels, project, requirements, tests, image),
+                      "gold_tests": run_py_state(gold, wheels, project, requirements, tests, image)}
+        else:
+            packages = changed_go_tests(gitdir, parent, fix, files)
+            if not packages:
+                out["verification"] = {"status": "no_regression_test", "reason": "fix_changes_no_go_test_function"}
+                return out
+            _overlay(gold, base_tests, [p for s, p in files if p.endswith("_test.go") or "/testdata/" in f"/{p}"])
+            for tree in (base, base_tests):
+                for d in [p for p in tree.rglob("*") if p.is_dir()]:
+                    d.chmod(0o755)
+            roots = {module_root(gold, d) for d in packages}
+            if None in roots or len(roots) != 1:
+                out["verification"] = {"status": "incomplete", "reason": "module_root_not_unique"}
+                return out
+            modroot = roots.pop()
+            go_mod = (gold / modroot / "go.mod").read_text(errors="replace")
+            toolchain = three_state.go_toolchain(go_mod, GO_IMAGE_VERSION)
+            sources = {str(p.relative_to(gold)): p.read_text(errors="replace") for d in packages
+                       for p in (gold / d).glob("*.go") if p.is_file()}
+            cgo = bool(three_state.go_requires_cgo(sources))
+            out.update(module_root=modroot, image=GO_IMAGE, toolchain=toolchain, cgo=cgo)
+            out["prefetch"] = {name: prefetch_go(tree, modroot) for name, tree in (("base", base), ("gold", gold))}
+            if not all(v["ok"] for v in out["prefetch"].values()):
+                out["verification"] = {"status": "incomplete", "reason": "dependency_prefetch_failed"}
+                return out
+            if toolchain and not any(GOMODCACHE.glob(f"golang.org/toolchain@v0.0.1-{toolchain}.linux-amd64*")):
+                out["verification"] = {"status": "incomplete", "reason": f"toolchain_unavailable:{toolchain}",
+                                       "contract": three_state.VERSION}
+                return out
+            subprocess.run(["chmod", "-R", "a+rX", str(GOMODCACHE)], capture_output=True)
+            states = {"base": go_state(base, modroot, packages, toolchain, cgo),
+                      "base_tests": go_state(base_tests, modroot, packages, toolchain, cgo),
+                      "gold_tests": go_state(gold, modroot, packages, toolchain, cgo)}
+            if any(s["cgo_unavailable"] for s in states.values()):
+                out["verification"] = {"status": "incomplete", "reason": "cgo_required", "contract": three_state.VERSION}
+                return out
+            targets = {f".{name}" for tests in packages.values() for name in tests}
+        reports = {k: (v["report"] if v else three_state.Report(True)) for k, v in states.items()}
+        out["verification"] = three_state.admit(reports["base"], reports["base_tests"], reports["gold_tests"],
+                                                fresh_artifacts=fresh, target_names=targets)
+    except verify.IsolationUnavailable:
+        raise
+    except Exception as exc:  # noqa: BLE001 - recorded as incomplete, never promoted
+        out["verification"] = {"status": "incomplete", "reason": f"processing_error:{type(exc).__name__}:{exc}"[:300]}
+    finally:
+        out["states"] = {k: (None if v is None else {**{x: v[x] for x in ("exit_code", "timed_out", "output_sha256")},
+                                                    "report": v["report"].as_dict()})
+                         for k, v in states.items()}
+        out["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        shutil.rmtree(work, ignore_errors=True)
     return out
 
 

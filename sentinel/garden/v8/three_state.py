@@ -42,7 +42,8 @@ _KINDS = (
     ("environment", re.compile(r"permission denied|No space left|cannot allocate memory|Killed|"
                                r"getaddrinfo|ENOTFOUND|EAI_AGAIN|Network is unreachable|Temporary failure in name", re.I)),
     ("assertion", re.compile(r"AssertionError|assert |expect\(|expected .+ (?:to|but)|Expected|toBe|toEqual|"
-                             r"\bgot\b.*\bwant\b|\bwant\b.*\bgot\b|should |assertion|Error Trace:|Not equal", re.I)),
+                             r"\bgot\b.*\bwant\b|\bwant\b.*\bgot\b|should |assertion|Error Trace:|Not equal|"
+                             r"DID NOT RAISE|DID NOT WARN|Failed: ", re.I)),
 )
 
 
@@ -141,7 +142,12 @@ def parse_go_json(text: str | None, exit_code: int | None = None, timed_out: boo
             elif action == "skip":
                 report.tests[name] = {"status": "skipped"}
             else:
-                report.tests[name] = _failed("failed", "".join(output.get(name, [])))
+                # a Go test fails through t.Error/t.Fatal (or a panic while it runs); compile errors never reach a
+                # test event. So a failed test is a test-level failure unless its output shows a crash kind.
+                entry = _failed("failed", "".join(output.get(name, [])))
+                if entry["kind"] == "other":
+                    entry["kind"] = "assertion"
+                report.tests[name] = entry
         elif not test and action == "fail":
             failed_packages.add(package)
     if not any_event:
@@ -179,12 +185,27 @@ def parse_jest_vitest(text: str | None, exit_code: int | None = None, timed_out:
     return report
 
 
+def _last_json_object(text: str, key: str) -> Any:
+    """The JSON document a reporter printed after the tests' own console output: the last `{` that opens an
+    object whose first key is `key` and that parses to the end."""
+    for match in reversed(list(re.finditer(r'^\{\s*"' + re.escape(key) + '"', text, re.M))):
+        try:
+            return json.loads(text[match.start():])
+        except ValueError:
+            continue
+    raise ValueError("no report object")
+
+
 def parse_mocha(text: str | None, exit_code: int | None = None, timed_out: bool = False) -> Report:
-    """Mocha `--reporter json`: tests[] with fullTitle and err; pending tests are skipped."""
+    """Mocha `--reporter json`: tests[] with fullTitle and err; pending tests are skipped. Tests that print to
+    stdout precede the report, so the report is the last JSON object that starts with "stats"."""
     try:
         doc = json.loads(text or "")
     except ValueError:
-        return Report(False, exit_code=exit_code, timed_out=timed_out)
+        try:
+            doc = _last_json_object(text or "", "stats")
+        except ValueError:
+            return Report(False, exit_code=exit_code, timed_out=timed_out)
     if not isinstance(doc, dict) or "tests" not in doc:
         return Report(False, exit_code=exit_code, timed_out=timed_out)
     report = Report(True, exit_code=exit_code, timed_out=timed_out)
