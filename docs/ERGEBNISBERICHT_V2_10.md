@@ -90,7 +90,17 @@ export SENTINEL_SFT_TRAIN_APPROVED=1 GARDEN_V82_REPAIR_TRAIN_APPROVED=1 SENTINEL
 SENTINEL_SFT_EVAL_APPROVED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -m sentinel.eval.q eval --stage sft-ornith-v82-detection-repair
 ```
 
-## 4. Was hier nicht geprüft werden kann
+## 4. Prüfungen (auf `cd870dd`)
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Baseline, r2, r3, r4, r5, Detection+Repair v4, Tier-B-Audit `verify` | byte-genau reproduzierbar; Baseline bis r4 unverändert |
+| Version 4 gegen Version 3 | zeilengleich bis auf die 22 neuen Zeilen der 3 Familien |
+| Gesamte Suite (lokal) | 2.706 bestanden, 31 übersprungen; ausgenommen der vorbestehende V7-Test (lokal rot, in CI grün) |
+| CPU-Preflight ohne Freigaben | `BLOCKED` (Exit 4), nur wegen der fehlenden Freigaben |
+| CPU-Preflight mit den Variablen aus Schritt 4 | **`READY` (Exit 0)**; Paketreferenz-Warnung (erst auf dem GPU-Host) |
+
+## 5. Was hier nicht geprüft werden kann
 
 - **GPU-Preflight:** Dieser Host hat keine GPU. Geprüft sind nur die CPU-Checks: Daten, Governance, Git, Tokenizer, Readiness und Budget.
 - **Beta-2-Export auf AWS:** Laut letztem Stand ist er dort nicht vollständig nachverifiziert. Schritt 2 klärt das in einer Minute.
