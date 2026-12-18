@@ -69,6 +69,26 @@ def test_a_vitest_assertion_match_is_recorded_but_does_not_promote(tmp_path):
     assert selection["family_evidence"]["gv81-c"]["promotion"] == "pending review against the property"
 
 
+def test_r5_admits_a_vitest_match_only_after_the_owner_accepted_it_against_the_property(tmp_path):
+    pending = {"gv81-c": {"status": "verified_property_difference", "reason": "matched_vitest_assertion_difference"}}
+    root = _root(tmp_path, execution=pending)
+    (root / curate.PROFILES["r5"]["execution"]).write_text(json.dumps({"families": pending}))
+    (root / curate.PROFILES["r5"]["symbol_review"]).write_text(json.dumps({"families": {}}))
+    review = root / curate.PROFILES["r5"]["property_review"]
+    for decision, kept in (("rejected", False), ("accepted", True)):
+        review.write_text(json.dumps({"families": {"gv81-c": {"decision": decision}}}))
+        _, rows, selection = _render_profile(root, "r5")
+        assert ("gv81-c" in _families(rows)) is kept
+        evidence = selection["family_evidence"]["gv81-c"]
+        assert ("property_review" in evidence) is kept and ("promotion" in evidence) is not kept
+    assert all(r["tier"] == "C" for r in rows["train"] if r["family_id"] == "gv81-c")  # the record tier stays
+    assert any(k.startswith("family_fix_verified_owner_reviewed_property/") for k in selection["evidence_levels"]["train"])
+    manifest = json.loads(curate.render(inputs.Paths(root=root), "r5")["export_manifest.json"])
+    assert curate.PROFILES["r5"]["property_review"] in manifest["inputs_sha256"]  # the review is bound
+    _, rows, _ = _render_profile(root, "r4")
+    assert "gv81-c" not in _families(rows)  # r4 has no review: still pending
+
+
 def test_a_pillar_cwe_family_leaves(tmp_path):
     _, rows, selection = _render(_root(tmp_path, pillars=("CWE-0",)))
     assert rows["train"] == [] and "pillar_cwe" in _reasons(selection, "gv8-a:vulnerable:A_isolated")
@@ -437,7 +457,7 @@ def test_r3_readmits_only_tier_c_families_with_a_reviewed_symbol_and_is_not_gove
     import sentinel.train.config as train_config
 
     monkeypatch.setattr(train_config, "PROJECT_ROOT", root)
-    for profile in ("r3", "r4"):  # r4 (r3 on the re-run evidence) trains only through the dr export, as r3 did
+    for profile in ("r3", "r4", "r5"):  # r4 and r5 train only through the dr export, as r3 did
         (root / curate.PROFILES[profile]["manifest"]).parent.mkdir(parents=True, exist_ok=True)
         (root / curate.PROFILES[profile]["manifest"]).write_text("{}")
         assert profile not in gates._v82_manifests().values()

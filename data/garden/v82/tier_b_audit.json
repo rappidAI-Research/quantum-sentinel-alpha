@@ -451,7 +451,7 @@
  "candidate_detection_records_by_family_tier": {
   "A": 482,
   "B": 1336,
-  "C": 131
+  "C": 147
  },
  "caveats": [
   "only families with a test or PoC can be gold: not a random sample of Tier B",

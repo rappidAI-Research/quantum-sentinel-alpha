@@ -77,6 +77,15 @@ PROFILES = {
            "selection": "data/garden/v82/r4/selection.json", "promote_tier": False,
            "symbol_review": "data/garden/v82/symbol_review.json", "execution": "data/garden/v82/execution_v2.json",
            "governed": False},
+    # r5: r4 plus the owner's review against the property of matched Vitest assertion differences
+    # (data/garden/v82/property_review_2026-12-18.json): an accepted family counts as execution-verified, with its own
+    # evidence level. An owner review, not an independent label review (docs/GARDEN_V82.md § 12). Not governed on
+    # its own, like r3 and r4.
+    "r5": {"rules": "garden-v82-curation-5", "dataset": "sentinel-garden-v82-curated-r5",
+           "export_dir": "runs/garden_v82/export_r5", "manifest": "data/garden/v82/r5/export_manifest.json",
+           "selection": "data/garden/v82/r5/selection.json", "promote_tier": False,
+           "symbol_review": "data/garden/v82/symbol_review.json", "execution": "data/garden/v82/execution_v2.json",
+           "property_review": "data/garden/v82/property_review_2026-12-18.json", "governed": False},
 }
 RULES, DATASET = PROFILES["baseline"]["rules"], PROFILES["baseline"]["dataset"]  # the baseline's names (unchanged)
 EXPORT_DIR, MANIFEST, SELECTION = (PROFILES["baseline"][k] for k in ("export_dir", "manifest", "selection"))
@@ -108,7 +117,7 @@ def _empty_analysis(record: dict[str, Any]) -> bool:
 
 def curate(loaded: inputs.Inputs, execution: dict[str, dict[str, Any]], pillars: set[str],
            analysis: dict[str, Any] | None = None, *, promote_tier: bool = True,
-           reviewed_symbols: set[str] = frozenset()) -> dict[str, Any]:
+           reviewed_symbols: set[str] = frozenset(), property_reviewed: set[str] = frozenset()) -> dict[str, Any]:
     """Pure: the kept records per split (sorted by record id, metadata updated) and the selection record."""
     analysis = analysis or integrity.analyse(loaded)
     ledger = {(e["split"], e["line"]): e for e in analysis["ledger"]}
@@ -133,11 +142,12 @@ def curate(loaded: inputs.Inputs, execution: dict[str, dict[str, Any]], pillars:
         reg = loaded.families.get(fid) or {}
         latest = execution.get(fid) or {"status": (reg.get("execution") or {}).get("status")}
         tier = members[0].record["tier"]
-        verified = (latest.get("status") == "verified_property_difference"
-                    and latest.get("reason") not in PENDING_REVIEW_REASONS)
+        pending = latest.get("reason") in PENDING_REVIEW_REASONS
+        reviewed = pending and fid in property_reviewed  # the owner accepted it against the property
+        verified = latest.get("status") == "verified_property_difference" and (not pending or reviewed)
         evidence[fid] = {"tier": "A" if verified else tier, "status": latest.get("status"),
-                         **({"promotion": "pending review against the property"}
-                            if latest.get("reason") in PENDING_REVIEW_REASONS else {})}
+                         **({"property_review": "owner_accepted_against_the_property"} if reviewed else
+                            {"promotion": "pending review against the property"} if pending else {})}
         if (reg.get("rights") or {}).get("status") != "owner_approved":
             family_reasons[fid].add("rights_not_owner_approved")
         if latest.get("status") == "unsupported_or_disputed":
@@ -283,7 +293,9 @@ def _evidence_levels(result: dict[str, Any]) -> dict[str, Any]:
         for r in (r for r in records if r["task"] == "detection"):
             e = result["evidence"][r["family_id"]]
             pair = "finding_or_no_finding" if r["decision"] in ("finding", "no_finding") else "abstain"
-            if e["status"] == "verified_property_difference" and "promotion" not in e:
+            if "property_review" in e:
+                level = "family_fix_verified_owner_reviewed_property"
+            elif e["status"] == "verified_property_difference" and "promotion" not in e:
                 level = "family_fix_execution_verified"
             elif "promotion" in e:
                 level = "family_fix_verified_pending_review"
@@ -323,7 +335,17 @@ def render(paths: inputs.Paths = inputs.Paths(), profile: str = "baseline") -> d
             reviewed = set(strict_json.loads(review_raw)["families"])
         except strict_json.StrictJSONError as exc:
             raise CurationError(f"a curation input is not strict JSON: {exc}") from exc
-    result = curate(loaded, execution, pillars, promote_tier=spec["promote_tier"], reviewed_symbols=reviewed)
+    property_raw = b""
+    property_reviewed: set[str] = set()
+    if spec.get("property_review"):
+        try:
+            property_raw = paths.path(spec["property_review"]).read_bytes()
+            property_reviewed = {f for f, d in strict_json.loads(property_raw)["families"].items()
+                                 if d.get("decision") == "accepted"}
+        except strict_json.StrictJSONError as exc:
+            raise CurationError(f"a curation input is not strict JSON: {exc}") from exc
+    result = curate(loaded, execution, pillars, promote_tier=spec["promote_tier"], reviewed_symbols=reviewed,
+                    property_reviewed=property_reviewed)
     blobs: dict[str, bytes] = {}
     manifest: dict[str, Any] = {
         "version": VERSION, "dataset": spec["dataset"], "rules": spec["rules"],
@@ -331,7 +353,9 @@ def render(paths: inputs.Paths = inputs.Paths(), profile: str = "baseline") -> d
         "inputs_sha256": {**loaded.digests, spec.get("execution", EXECUTION): hashlib.sha256(execution_raw).hexdigest(),
                           CWE_HIERARCHY: hashlib.sha256(hierarchy_raw).hexdigest(),
                           DECISION: hashlib.sha256(decision_raw).hexdigest(),
-                          **({spec["symbol_review"]: hashlib.sha256(review_raw).hexdigest()} if spec.get("symbol_review") else {})},
+                          **({spec["symbol_review"]: hashlib.sha256(review_raw).hexdigest()} if spec.get("symbol_review") else {}),
+                          **({spec["property_review"]: hashlib.sha256(property_raw).hexdigest()}
+                             if spec.get("property_review") else {})},
         "files": {}, "records": {}}
     for split in ("train", "validation"):
         rows = result["kept"][split]

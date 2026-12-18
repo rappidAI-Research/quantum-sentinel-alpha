@@ -2399,6 +2399,56 @@
    "family_id": "gv8-rt-10fb77265dc23f30",
    "split": "train"
   },
+  "gv8-rt-11743571b29f2e8b/A_isolated": {
+   "changed_lines": 2,
+   "condition": "A_isolated",
+   "evidence": "fix_verified_owner_reviewed_property",
+   "family_id": "gv8-rt-11743571b29f2e8b",
+   "fix_commits": [
+    "bb6c4f945d8023902cf387391d2b2209261044ab"
+   ],
+   "record_id": "gv8-rt-11743571b29f2e8b:vulnerable:A_isolated:patch",
+   "repository": "octokit/plugin-paginate-rest.js",
+   "rights": {
+    "approval_file": "data/garden/approvals.yaml",
+    "fix_commits": [
+     "bb6c4f945d8023902cf387391d2b2209261044ab"
+    ],
+    "license_file": "LICENSE",
+    "license_spdx": "MIT",
+    "matches_at": [
+     "bb6c4f945d8023902cf387391d2b2209261044ab",
+     "d9c1e8faa6517e5294dedce6525f0d6677d3dffd"
+    ],
+    "status": "bound"
+   },
+   "split": "train"
+  },
+  "gv8-rt-11743571b29f2e8b/B_context": {
+   "changed_lines": 2,
+   "condition": "B_context",
+   "evidence": "fix_verified_owner_reviewed_property",
+   "family_id": "gv8-rt-11743571b29f2e8b",
+   "fix_commits": [
+    "bb6c4f945d8023902cf387391d2b2209261044ab"
+   ],
+   "record_id": "gv8-rt-11743571b29f2e8b:vulnerable:B_context:patch",
+   "repository": "octokit/plugin-paginate-rest.js",
+   "rights": {
+    "approval_file": "data/garden/approvals.yaml",
+    "fix_commits": [
+     "bb6c4f945d8023902cf387391d2b2209261044ab"
+    ],
+    "license_file": "LICENSE",
+    "license_spdx": "MIT",
+    "matches_at": [
+     "bb6c4f945d8023902cf387391d2b2209261044ab",
+     "d9c1e8faa6517e5294dedce6525f0d6677d3dffd"
+    ],
+    "status": "bound"
+   },
+   "split": "train"
+  },
   "gv8-rt-11bda46052201941/A_isolated": {
    "changed_lines": 6,
    "condition": "A_isolated",
@@ -7524,6 +7574,56 @@
    },
    "split": "train"
   },
+  "gv8-rt-5f21f84cff9caa26/A_isolated": {
+   "changed_lines": 2,
+   "condition": "A_isolated",
+   "evidence": "fix_verified_owner_reviewed_property",
+   "family_id": "gv8-rt-5f21f84cff9caa26",
+   "fix_commits": [
+    "607b226a356cb61a239ffaba2fb3db1c9dea4bac"
+   ],
+   "record_id": "gv8-rt-5f21f84cff9caa26:vulnerable:A_isolated:patch",
+   "repository": "geelen/mcp-remote",
+   "rights": {
+    "approval_file": "data/garden/approvals.yaml",
+    "fix_commits": [
+     "607b226a356cb61a239ffaba2fb3db1c9dea4bac"
+    ],
+    "license_file": "LICENSE",
+    "license_spdx": "MIT",
+    "matches_at": [
+     "3ad0fc047653e15b29b01d122848a729feb4ec78",
+     "607b226a356cb61a239ffaba2fb3db1c9dea4bac"
+    ],
+    "status": "bound"
+   },
+   "split": "train"
+  },
+  "gv8-rt-5f21f84cff9caa26/B_context": {
+   "changed_lines": 2,
+   "condition": "B_context",
+   "evidence": "fix_verified_owner_reviewed_property",
+   "family_id": "gv8-rt-5f21f84cff9caa26",
+   "fix_commits": [
+    "607b226a356cb61a239ffaba2fb3db1c9dea4bac"
+   ],
+   "record_id": "gv8-rt-5f21f84cff9caa26:vulnerable:B_context:patch",
+   "repository": "geelen/mcp-remote",
+   "rights": {
+    "approval_file": "data/garden/approvals.yaml",
+    "fix_commits": [
+     "607b226a356cb61a239ffaba2fb3db1c9dea4bac"
+    ],
+    "license_file": "LICENSE",
+    "license_spdx": "MIT",
+    "matches_at": [
+     "3ad0fc047653e15b29b01d122848a729feb4ec78",
+     "607b226a356cb61a239ffaba2fb3db1c9dea4bac"
+    ],
+    "status": "bound"
+   },
+   "split": "train"
+  },
   "gv8-rt-5f81a57ed55f2a08/A_isolated": {
    "changed_lines": 2,
    "condition": "A_isolated",
@@ -11435,6 +11535,56 @@
     "matches_at": [
      "5ce8afdd1671b08c774ce106b000605ba8fccf78",
      "837a3cc7b1ef111d4597eb58aa5b7a9b91b665b6"
+    ],
+    "status": "bound"
+   },
+   "split": "train"
+  },
+  "gv8-rt-9f4b66ea237ce2dd/A_isolated": {
+   "changed_lines": 2,
+   "condition": "A_isolated",
+   "evidence": "fix_verified_owner_reviewed_property",
+   "family_id": "gv8-rt-9f4b66ea237ce2dd",
+   "fix_commits": [
+    "d558320874a4bc8d356babf1079e6f0056a59b9e"
+   ],
+   "record_id": "gv8-rt-9f4b66ea237ce2dd:vulnerable:A_isolated:patch",
+   "repository": "octokit/request-error.js",
+   "rights": {
+    "approval_file": "data/garden/approvals.yaml",
+    "fix_commits": [
+     "d558320874a4bc8d356babf1079e6f0056a59b9e"
+    ],
+    "license_file": "LICENSE",
+    "license_spdx": "MIT",
+    "matches_at": [
+     "5046116f2e0b3feea55ac7e722742541b0fbc7f3",
+     "d558320874a4bc8d356babf1079e6f0056a59b9e"
+    ],
+    "status": "bound"
+   },
+   "split": "train"
+  },
+  "gv8-rt-9f4b66ea237ce2dd/B_context": {
+   "changed_lines": 2,
+   "condition": "B_context",
+   "evidence": "fix_verified_owner_reviewed_property",
+   "family_id": "gv8-rt-9f4b66ea237ce2dd",
+   "fix_commits": [
+    "d558320874a4bc8d356babf1079e6f0056a59b9e"
+   ],
+   "record_id": "gv8-rt-9f4b66ea237ce2dd:vulnerable:B_context:patch",
+   "repository": "octokit/request-error.js",
+   "rights": {
+    "approval_file": "data/garden/approvals.yaml",
+    "fix_commits": [
+     "d558320874a4bc8d356babf1079e6f0056a59b9e"
+    ],
+    "license_file": "LICENSE",
+    "license_spdx": "MIT",
+    "matches_at": [
+     "5046116f2e0b3feea55ac7e722742541b0fbc7f3",
+     "d558320874a4bc8d356babf1079e6f0056a59b9e"
     ],
     "status": "bound"
    },
@@ -19129,19 +19279,20 @@
  "summary": {
   "train": {
    "detection": {
-    "abstain": 435,
-    "finding": 755,
-    "no_finding": 759
+    "abstain": 439,
+    "finding": 761,
+    "no_finding": 765
    },
-   "families": 425,
-   "repair": 735,
+   "families": 428,
+   "repair": 741,
    "repair_by_condition": {
-    "A_isolated": 332,
-    "B_context": 403
+    "A_isolated": 335,
+    "B_context": 406
    },
    "repair_by_evidence": {
     "fix_execution_verified_partial_change": 76,
     "fix_execution_verified_whole_change": 137,
+    "fix_verified_owner_reviewed_property": 6,
     "fix_verified_pending_review": 2,
     "human_reviewed_vulnerable_function": 31,
     "static_mechanism_in_function": 489
@@ -19150,12 +19301,12 @@
     "go": 280,
     "javascript": 135,
     "python": 230,
-    "typescript": 90
+    "typescript": 96
    },
    "repair_by_tier": {
     "A": 171,
     "B": 513,
-    "C": 51
+    "C": 57
    },
    "repair_excluded": {
     "pair_incomplete": 16,
@@ -19163,7 +19314,7 @@
     "revision_unconfirmed": 4,
     "rights_unverifiable": 2
    },
-   "repair_families": 405
+   "repair_families": 408
   },
   "validation": {
    "detection": {
@@ -19195,5 +19346,5 @@
    "repair_families": 3
   }
  },
- "version": "garden-v82-detection-repair-3"
+ "version": "garden-v82-detection-repair-4"
 }

@@ -2,34 +2,34 @@
  "composition": {
   "detection": {
    "supervised_mean": 48.3,
-   "train": 1949,
-   "train_mean_tokens": 1446.6,
+   "train": 1965,
+   "train_mean_tokens": 1442.0,
    "validation": 167
   },
   "patch": {
-   "supervised_mean": 180.8,
-   "train": 735,
-   "train_mean_tokens": 1430.4,
+   "supervised_mean": 180.5,
+   "train": 741,
+   "train_mean_tokens": 1425.9,
    "validation": 4
   }
  },
- "config_sha256": "04e785dc8c5712c22031bf87faaa04dc25b68f56d40609354cd9e55b05d081cc",
+ "config_sha256": "6f1855f0b3c00df88c4d21fb7a9f2bcc08c1487de4c5c48369d42857f588b358",
  "data": {
   "examples": {
-   "train": 2684,
+   "train": 2706,
    "validation": 171
   },
   "excluded_lines": [],
   "exclusions_sha256": null,
   "groups": {
-   "train": 425,
+   "train": 428,
    "validation": 36
   },
   "labels": {
    "train": {
-    "abstain": 435,
-    "finding": 1490,
-    "no_finding": 759
+    "abstain": 439,
+    "finding": 1502,
+    "no_finding": 765
    },
    "validation": {
     "abstain": 39,
@@ -38,22 +38,22 @@
    }
   },
   "largest_train_group_share": 0.003,
-  "manifest_sha256": "83c9d9fc56311cb3fd84cee2fb3dc966ff184c806ab7e5e92bc770146657e277",
+  "manifest_sha256": "ec035476e2b16a31e7acce5caf54fbbeb2cf62193b7dcadb0010e01f847c4b66",
   "train_exact_repeats": 0
  },
- "data_binding_sha256": "7ce4488c9ff07e4fb86810f44adc6a00aa6e0934adf1d4608d5a607ecf1ff6cd",
+ "data_binding_sha256": "4395655302f8ba7e42643b2ce805f408dce7582a74745fdffc115babb00488a0",
  "dropped_overlength": {
   "train": 0,
   "validation": 0
  },
  "encoding_sha256": {
-  "train": "2f4292052443952df5317c6c728be91bee050d1ad79faed1bff3436e5e7bad3c",
+  "train": "063bbccfbddcad1e0f3cd2200e2aa91d5f41c0250e1165334e8666b3155a82e6",
   "validation": "60bbfc842f1a3480e49ec442cc2ee05cd102c6c3a56dd46794afd43a223a3cc3"
  },
  "estimate": {
   "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example; evaluation not included",
-  "hours": 1.48,
-  "usd": 2.75
+  "hours": 1.49,
+  "usd": 2.78
  },
  "label_token_ids": {
   "abstain": 365,
@@ -62,9 +62,9 @@
  },
  "run_name": "qsa-sft-ornith15-9b-v82-detection-repair-s1234",
  "schedule": {
-  "micro_batches_per_epoch": 2684,
-  "steps_per_epoch": 168,
-  "total_steps": 336
+  "micro_batches_per_epoch": 2706,
+  "steps_per_epoch": 170,
+  "total_steps": 340
  },
  "tasks": [
   "detection",
@@ -78,14 +78,14 @@
   "vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
  },
  "tokens": {
-  "supervised_mean": 84.6,
+  "supervised_mean": 84.5,
   "train_max": 3859,
-  "train_mean": 1442.1
+  "train_mean": 1437.6
  },
  "train_identity_by_task": {
-  "detection": "5d2dda7a6f70085dee27f55b9c96ae711d86ad5ab68c762b5749a2116da4d16e",
-  "patch": "e1c34fca9678dbcc36aafd6b2c504ce2a6fd668819834357386182ecb12fcbfb"
+  "detection": "59750620d32bc294a04f8c17d0ca0e2e3da779580db05943e3b1b47d3a8d53a9",
+  "patch": "b311fecdfc1f4d6e4557dfbd50d63169b20353c56268d5db492fa0f48923cd4a"
  },
- "train_identity_sha256": "2e5dedd682c2d037bbf3530211dcecdf00199efcdae0b8f9995c51a57ea495c5",
+ "train_identity_sha256": "94a938c99c5d07f5c0be0912f3172de909067e8d7d396040248923fc34fb5361",
  "version": "sft-readiness-1"
 }

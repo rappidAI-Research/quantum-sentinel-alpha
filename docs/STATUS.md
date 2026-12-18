@@ -35,11 +35,11 @@ Last updated 2026-12-16
   - 312 SVEN pairs (624 detection records) sit in a review area. They are re-traced to the upstream commit and contract-valid. None is training-approved: the gate counts them as Garden content.
   - Supporting function-level evidence for 47 curated Go families. No tier changes.
   - Owner decisions open: the source, per-repository rights (140 pairs have no license file), and a human label sample.
-- **Detection + repair candidate (2026-12-17, version 3 2026-12-18):** [GARDEN_V82_DETECTION_REPAIR.md](GARDEN_V82_DETECTION_REPAIR.md), [Ergebnisbericht v2.7](ERGEBNISBERICHT_V2_7.md), [v2.8](ERGEBNISBERICHT_V2_8.md), [v2.9](ERGEBNISBERICHT_V2_9.md).
-  - E2's two tasks on the curated v8.2 data: the r4 detection records (r2 plus 17 Tier C families with a reviewed Go vulndb symbol, plus 1 family verified by the re-runs) and 735 repair examples (405 independent fixes, both context conditions) in E2's patch contract. No semantic task.
+- **Detection + repair candidate (2026-12-17; version 4, owner-approved for training, 2026-12-18):** [GARDEN_V82_DETECTION_REPAIR.md](GARDEN_V82_DETECTION_REPAIR.md), [Ergebnisbericht v2.7](ERGEBNISBERICHT_V2_7.md), [v2.8](ERGEBNISBERICHT_V2_8.md), [v2.9](ERGEBNISBERICHT_V2_9.md), [v2.10 (launch)](ERGEBNISBERICHT_V2_10.md).
+  - E2's two tasks on the curated v8.2 data: the r5 detection records (r2 plus 17 Tier C families with a reviewed Go vulndb symbol, 1 family verified by the re-runs, 3 matched Vitest families the owner accepted against the property) and 741 repair examples (408 independent fixes, both context conditions) in E2's patch contract. No semantic task.
   - Rights are checked at the fix commit and its parent. Evidence is recorded per patch.
-  - One configuration, `configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml`: 2,684 train examples (E2: 2,758), 336 steps, binding `7ce4488c…`.
-  - Re-runs of the 167 unfinished Tier C families (64 re-run; runner revision 4 fixes three dependency-extraction defects): 1 newly verified (pyopenssl), 3 verified pending human review (Vitest), 163 still unfinished.
+  - One configuration, `configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml`: 2,706 train examples (E2: 2,758), 340 steps, binding `4395655…`. The owner approved training and the Q stage on 2026-12-18 (`data/garden/v82/owner_decision_2026-12-18.json`); the GPU approvals are set at launch on the AWS host. Not trained yet.
+  - Re-runs of the 167 unfinished Tier C families (64 re-run; runner revision 4 fixes three dependency-extraction defects): 1 newly verified (pyopenssl), 3 matched Vitest differences (accepted by the owner against the property), 163 still unfinished.
   - Tier B audit (`data/garden/v82/tier_b_audit.json`): agreement with execution B 17/30, C 15/33. Static mechanism evidence is not shown to be more reliable than the advisory alone. No data was removed; a human label sample would settle it.
   - Q stage `sft-ornith-v82-detection-repair` against E2 Step 200 and both multi-task candidates. Not trained; GPU qualification open.
 

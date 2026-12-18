@@ -10,7 +10,7 @@
 
 **Unchanged.** V8.2 (baseline), r2, their manifests and configurations, and every completed run.
 
-**Version 3 (current, § 10).** Detection comes from curation r4 (r3 on the evidence of the isolated re-runs), and repair covers both pair conditions. §§ 2–4 give the numbers of version 1, § 8 those of version 2, § 10 the current ones.
+**Version 4 (current, § 11; owner-approved for training).** Detection comes from curation r5 (r3 on the evidence of the isolated re-runs, plus the owner's property review), and repair covers both pair conditions. §§ 2–4 give the numbers of version 1, § 8 of version 2, § 10 of version 3, § 11 the current ones.
 
 ## 1. E2, reconstructed from the code
 
@@ -136,7 +136,7 @@ HF_HUB_OFFLINE=1 .venv/bin/python -m sentinel.sft preflight configs/sft/ornith15
 ```
 
 ```bash
-SENTINEL_SFT_TRAIN_APPROVED=1 GARDEN_V82_REPAIR_TRAIN_APPROVED=1 SENTINEL_SFT_DATA_BINDING=7ce4488c9ff07e4fb86810f44adc6a00aa6e0934adf1d4608d5a607ecf1ff6cd HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -m sentinel.sft train configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml
+SENTINEL_SFT_TRAIN_APPROVED=1 GARDEN_V82_REPAIR_TRAIN_APPROVED=1 SENTINEL_SFT_DATA_BINDING=4395655302f8ba7e42643b2ce805f408dce7582a74745fdffc115babb00488a0 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -m sentinel.sft train configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml
 ```
 
 ```bash
@@ -237,7 +237,7 @@ The record is `data/garden/v82/tier_b_audit.json` (`build` / `verify`, byte for 
 - B and C do not differ significantly, with or without the sensitivity correction. Tier B's static evidence is **not shown to make a label more reliable** than the advisory alone.
 - Agreement follows language and origin (Go, v8.1 intake) at least as much as the tier.
 - Only execution evidence (Tier A) is a measured strong signal.
-- The weakest group, Tier B from the v8 register (3 / 14), is also the largest in the training candidate: 239 of 425 training families and 1,100 of 1,949 detection records. Eleven of its 14 gold families disagree:
+- The weakest group, Tier B from the v8 register (3 / 14), is also the largest in the training candidate: 239 of 428 training families and 1,100 of 1,965 detection records. Eleven of its 14 gold families disagree:
   - 6 of them are `reference_fix_fails_poc`;
   - 5 are `poc_passes_on_vulnerable_tree`, where the fix's own test also passes before the fix.
 
@@ -303,6 +303,40 @@ In total, 64 distinct families were re-run. The other 103 have classes that a re
 | Validation | 171 | 171 |
 | Steps | 336 | 336 |
 
-Readiness: binding `7ce4488c9ff07e4fb86810f44adc6a00aa6e0934adf1d4608d5a607ecf1ff6cd`, 0 dropped, CPU estimate unchanged.
+Readiness: binding `7ce4488c9ff07e4fb86810f44adc6a00aa6e0934adf1d4608d5a607ecf1ff6cd` (version 3, superseded by § 11), 0 dropped, CPU estimate unchanged.
 
 **Also fixed.** The patch scorer's Python syntax check (`sentinel.eval.patch.syntax_errors`) ignores `SyntaxWarning`. Under `python -W error`, valid code with an invalid escape (as in the new excerpt) had counted as a syntax error.
+
+## 11. Version 4: the owner's review and training approval (2026-12-18)
+
+**Owner decision** (`data/garden/v82/owner_decision_2026-12-18.json`). After Ergebnisbericht v2.9 the owner wrote: "Ich habe alles geprüft, passt alles, trag alles so ein, mach bitte alles ready für den Trainingsstart. [...] gib alles frei". Recorded as:
+- **Property review** (`data/garden/v82/property_review_2026-12-18.json`): the three matched Vitest assertion differences of § 10 are accepted against the property. This is an owner review, not an independent label review: no record's review status changes (docs/GARDEN_V82.md § 12). The three older matched Vitest outcomes of `execution.json` were not listed to the owner and stay pending.
+- **Training** of this configuration on binding `4395655302f8ba7e42643b2ce805f408dce7582a74745fdffc115babb00488a0`, and the Q evaluation stage.
+- **Tier B** stays as it is for this run.
+
+The GPU approvals stay run-time environment variables, as the project's governance requires. The launch command below carries their values.
+
+**Curation r5** (`curate --profile r5`, `data/garden/v82/r5/`). It is r4 plus the accepted review:
+- an accepted family counts as execution-verified with its own evidence level, `family_fix_verified_owner_reviewed_property`;
+- a family with no review, or a rejected one, stays pending.
+
+Against r4, r5 adds 3 train families and 16 detection records. It is not governed on its own.
+
+**Export version 4** (`garden-v82-detection-repair-4`, base r5). The three families' rights are bound (MIT, `LICENSE` identical at each fix and its parent). Their 6 repair examples carry the evidence `fix_verified_owner_reviewed_property`.
+
+| | Version 3 | **Version 4** |
+| --- | ---: | ---: |
+| Detection (training) finding / no_finding / abstain | 755 / 759 / 435 (1,949) | **761 / 765 / 439 (1,965)** |
+| Repair (training) | 735 | **741** |
+| Detection families / independent fixes | 425 / 405 | **428 / 408** |
+| **Training examples** | 2,684 | **2,706** (E2: 2,758) |
+| Validation | 171 | 171 |
+| Steps (2 epochs) | 336 | **340** (E2: 346) |
+
+**Readiness:**
+- binding `4395655302f8ba7e42643b2ce805f408dce7582a74745fdffc115babb00488a0`;
+- 0 dropped;
+- CPU estimate 1.49 GPU-h, budget 2.5 h;
+- config `6f1855f0…`, export manifest `ec035476…`.
+
+**Launch on the AWS host:** Ergebnisbericht v2.10 gives the whole sequence. The Beta-2 export (`runs/garden_v81/export`) must verify first, otherwise materialization refuses.

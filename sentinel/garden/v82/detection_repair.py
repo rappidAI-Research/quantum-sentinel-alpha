@@ -1,6 +1,6 @@
 """Garden v8.2 detection + repair export (`dr`): E2's two tasks on the curated v8.2 data, nothing else.
 
-Detection: every detection record of the curated candidate BASE_PROFILE (r4, garden-v82-curation-4), byte for byte.
+Detection: every detection record of the curated candidate BASE_PROFILE (r5, garden-v82-curation-5), byte for byte.
 No semantic record. Execution evidence stays family-level (r2 to r4 never write it into a record's tier).
 
 Repair (task `patch`, E2's name and contract, sentinel.eval.patch, prompt `sentinel-patch-v1`): one example per
@@ -33,7 +33,8 @@ An example is kept only if, in order (the first failing check is recorded):
 Evidence is recorded per example, never transferred to it: `fix_execution_verified_whole_change` (the executed fix
 changes no code outside this function, so the verified change is this patch up to blanked comments),
 `fix_execution_verified_partial_change` (the fix changes code elsewhere too: the execution does not cover this
-patch alone), `fix_verified_pending_review`, `static_mechanism_in_function` (Tier B: a catalogued safeguard added in
+patch alone), `fix_verified_pending_review`, `fix_verified_owner_reviewed_property` (matched Vitest assertions the
+owner accepted against the property), `static_mechanism_in_function` (Tier B: a catalogued safeguard added in
 this function). No patch here is shown to remove the vulnerability (security_verified stays false, as in E2).
 
     python -m sentinel.garden.v82.detection_repair rights [--replace]  check the license files upstream (network);
@@ -66,10 +67,10 @@ from sentinel.garden import quality
 from sentinel.garden.gitsource import GitError, UpstreamRepo
 from sentinel.garden.v82 import curate, inputs
 
-VERSION = "garden-v82-detection-repair-3"
+VERSION = "garden-v82-detection-repair-4"
 DATASET = "sentinel-garden-v82-detection-repair"
-BASE_PROFILE = "r4"  # r3 (r2 plus the Tier C families with a reviewed Go vulndb symbol) on the re-run evidence
-                    # of data/garden/v82/execution_v2.json (curate.PROFILES)
+BASE_PROFILE = "r5"  # r3 (r2 plus the Tier C families with a reviewed Go vulndb symbol) on the re-run evidence
+                    # of data/garden/v82/execution_v2.json, plus the owner's property review (curate.PROFILES)
 EXPORT_DIR = "runs/garden_v82/export_dr"
 MANIFEST = "data/garden/v82/dr/export_manifest.json"
 SELECTION = "data/garden/v82/dr/selection.json"
@@ -317,6 +318,8 @@ def evidence(meta: dict[str, Any], e: dict[str, Any]) -> str:
     """The evidence for the patch itself: the curated family evidence and how much of the fix the patch is."""
     if "promotion" in e:
         return "fix_verified_pending_review"
+    if "property_review" in e:  # matched Vitest assertions, accepted against the property by the owner
+        return "fix_verified_owner_reviewed_property"
     if e.get("status") == "verified_property_difference":
         outside = ((meta.get("target") or {}).get("changed_lines_outside_target")) or {}
         return "fix_execution_verified_partial_change" if outside else "fix_execution_verified_whole_change"

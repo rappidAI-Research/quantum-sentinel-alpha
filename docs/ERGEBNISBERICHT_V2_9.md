@@ -2,6 +2,8 @@
 
 Stand: 18.12.2026. Ausgangsstand `271c522`. Technische Details: [GARDEN_V82_DETECTION_REPAIR.md § 9 und § 10](GARDEN_V82_DETECTION_REPAIR.md).
 
+> **Überholt durch [Ergebnisbericht v2.10](ERGEBNISBERICHT_V2_10.md):** Version 4 des Kandidaten (2.706 Trainingsbeispiele, Binding `4395655…`), deine Freigabe und der Startbefehl stehen dort. Dieser Bericht beschreibt Version 3 (unverändert als Historie).
+
 ## 1. Kurzfassung
 
 - **Schritt 1, Re-Runs der unfertigen Tier-C-Familien:** 64 von 167 Familien wurden isoliert neu ausgeführt.
