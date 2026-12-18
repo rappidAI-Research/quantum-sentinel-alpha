@@ -122,7 +122,8 @@ Binding: `7ce4488c9ff07e4fb86810f44adc6a00aa6e0934adf1d4608d5a607ecf1ff6cd`
 | Readiness | 2.684 / 171 Beispiele, 0 verworfen, 336 Schritte, Schätzung 1,48 GPU-h |
 | Neue Regressionstests | Extraktor-Defekte, Evidenz-Record, r4-Governance, Tier-B-Audit, Scorer-Warnung |
 | Gesamte Suite (lokal) | 2.705 bestanden, 31 übersprungen; ausgenommen der vorbestehende V7-Test, lokal rot und in CI grün |
-| CPU-Preflight | vor dem Commit nur am Git-Check gescheitert (ungespeicherte Änderungen); Daten, Governance, Tokenizer, Readiness und Budget ok; blockiert nur durch die Owner-Freigaben |
+| CPU-Preflight auf `a2f889d` | `blocked` nur wegen fehlender Owner-Freigaben; Daten, Governance, Git, Tokenizer, Readiness und Budget ok; Paketreferenz-Warnung (erst auf dem GPU-Host) |
+| CI auf `a2f889d` | `test` und `inference-cpu` grün |
 | GPU-Preflight | offen: auf diesem Host gibt es keine GPU |
 
 ## 7. Befehle auf dem AWS-Host
