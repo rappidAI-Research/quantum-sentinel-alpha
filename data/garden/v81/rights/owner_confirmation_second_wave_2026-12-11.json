@@ -1,0 +1,52 @@
+{
+ "approvals_sha256_after": "4797a832e56890801e2e7bde32ff56b8ac40adbe15dae93830821fdc1f639dc6",
+ "approvals_sha256_before": "2fa277bd95b553cf9d8af16a1e2afa3e6913f3e3109518cc46242cfd5b6738df",
+ "approved_advisories": 233,
+ "approved_by_category": {
+  "permissive": 135,
+  "strong_copyleft": 23,
+  "weak_copyleft": 5
+ },
+ "approved_repositories": 163,
+ "basis": "data/garden/v81/rights/REVIEW_PACKAGE.md",
+ "blocked_advisories": 515,
+ "blocked_repositories": 16,
+ "date": "2026-12-11",
+ "decided_by": "project owner",
+ "excluded": {
+  "license_file_differs_between_fix_commits": [
+   "ansible/ansible",
+   "apache/airflow",
+   "backstage/backstage",
+   "containous/traefik",
+   "ethereum/go-ethereum",
+   "openzeppelin/openzeppelin-contracts",
+   "python-pillow/pillow",
+   "tensorflow/tensorflow",
+   "tryghost/ghost",
+   "websockets/ws"
+  ],
+  "unrecognized_license": [
+   "budibase/budibase",
+   "bugsink/bugsink",
+   "lobehub/lobehub",
+   "n8n-io/n8n",
+   "nocodb/nocodb",
+   "pgadmin-org/pgadmin4",
+   "python-pillow/pillow"
+  ]
+ },
+ "statement": "Ich bestätige die zweite Welle wieder komplett. Ich habe alles geprüft. Wir machen es wie vorher. Trag alles ein. Mach es. Die 7 mit nicht erkannter Lizenz lässt du raus. Und die 10 anderen, wo die Lizenzdatei sich ändert, lässt du auch raus.",
+ "unchanged_without_entry": [
+  "bekacru/better-call",
+  "connectbot/sshlib",
+  "evilpacket/marked",
+  "flitbit/json-ptr",
+  "seal773/openclaw-claude-bridge",
+  "simpleledger/slp-validate",
+  "simpleledger/slp-validate.js",
+  "th30d4y/openlearnx",
+  "vadimdemedes/secure-compare"
+ ],
+ "version": "sentinel-garden-v81-rights-1"
+}

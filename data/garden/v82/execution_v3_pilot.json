@@ -1,0 +1,621 @@
+{
+ "counts": {
+  "negative_control:held_back": 10,
+  "negative_control:not_run": 31,
+  "negative_control:promoted_pending_review": 1,
+  "reference:not_reproduced": 7,
+  "reference:not_run": 81,
+  "reference:reproduced": 29
+ },
+ "false_promotions": 0,
+ "families": {
+  "gv8-rt-0061555a3d0aae5f": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-02466af686bdc56c": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 2,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-04365e7ee734e291": {
+   "result": "not_reproduced",
+   "role": "reference",
+   "v2": {
+    "reason": "matched_vitest_assertion_difference",
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "dependency_install_failed",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-04548e03eb41918c": {
+   "result": "held_back",
+   "role": "negative_control",
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "base_does_not_start:other",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-063854e16c31c647": {
+   "result": "held_back",
+   "role": "negative_control",
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "unstructured_report",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-078ae30c1236033c": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 2,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-08c49b21b05a2aa7": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-09dc1a3e9ce30bc4": {
+   "result": "held_back",
+   "role": "negative_control",
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "base_does_not_start:other",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-09fdb7d05df8372a": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-0a638c6eb4e5503a": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 3,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-0bef842fd00bfc3b": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-0fcd55e3d6ada7f5": {
+   "result": "held_back",
+   "role": "negative_control",
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "unstructured_report",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-11743571b29f2e8b": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": "matched_vitest_assertion_difference",
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-13b365e96149ecaa": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 2,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-179756ed07a34fe7": {
+   "result": "not_reproduced",
+   "role": "reference",
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "unstructured_report:tape",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-1abee497b6f456af": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-1d1bce44f156a304": {
+   "result": "not_reproduced",
+   "role": "reference",
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "unstructured_report",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-20c8ece201c074a0": {
+   "result": "promoted_pending_review",
+   "role": "negative_control",
+   "targets": 1,
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-21948d72043ce807": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 2,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-22fd5e7f11cf0951": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-2334bd33503d4e57": {
+   "result": "not_reproduced",
+   "role": "reference",
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "gold_tests_collection_failure:other",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-274207a4e08a72a6": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 9,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-2881873605508854": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-2be3bc8d6b3dba63": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-313ccbec36a47783": {
+   "result": "held_back",
+   "role": "negative_control",
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "unstructured_report",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-34e83a1d03213cdc": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-3561194b23013387": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-36fd18f63974db4e": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 3,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-37a89430dfde45cf": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 2,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-37cf73251d638009": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-38eaf06d222b6861": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-3be95cb1ba086907": {
+   "result": "held_back",
+   "role": "negative_control",
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "unstructured_report:tape",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-3f4084f0a77561dd": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 5,
+   "v2": {
+    "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-3ff18d2733140be1": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-40236968de1e80bc": {
+   "result": "held_back",
+   "role": "negative_control",
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "unstructured_report",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-415fb4722e5f314b": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-47f795149b717a96": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 2,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-490732cb73719f5e": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-4e954eadf65a98d0": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 1,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-4fc32ed90f637f04": {
+   "result": "held_back",
+   "role": "negative_control",
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "unstructured_report",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-517e6af756d8426f": {
+   "result": "not_reproduced",
+   "role": "reference",
+   "v2": {
+    "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "dependency_install_failed",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-52956be3c60e48f3": {
+   "result": "held_back",
+   "role": "negative_control",
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "unstructured_report",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-562334ca61d8b7fa": {
+   "result": "not_reproduced",
+   "role": "reference",
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "unstructured_report:node-test",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-585dcaf0a01039ed": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 2,
+   "v2": {
+    "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-5b97ff18f171e746": {
+   "result": "not_reproduced",
+   "role": "reference",
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "dependency_install_failed",
+    "status": "incomplete"
+   }
+  },
+  "gv8-rt-5be61e77ee5c4c2d": {
+   "result": "reproduced",
+   "role": "reference",
+   "targets": 5,
+   "v2": {
+    "reason": null,
+    "status": "verified_property_difference"
+   },
+   "v3": {
+    "reason": "three_state_target_tests",
+    "status": "verified_property_difference"
+   }
+  },
+  "gv8-rt-5d342ad5cfe9deb3": {
+   "result": "held_back",
+   "role": "negative_control",
+   "v2": {
+    "reason": "vulnerable_failure_not_test_level",
+    "status": "incomplete"
+   },
+   "v3": {
+    "reason": "unstructured_report",
+    "status": "incomplete"
+   }
+  }
+ },
+ "not_reproduced_by_reason": {
+  "dependency_install_failed": 3,
+  "gold_tests_collection_failure": 1,
+  "unstructured_report": 3
+ },
+ "out_of_scope": "PatchEval-verified families run in PatchEval's own images, not in this harness",
+ "promoted_negative_controls_note": "a negative control the contract verifies from its structured report (a named test fails at an assertion before the fix and passes after it, the base starts) is listed for review: v2 refused it from its output-tail heuristic. It enters no data.",
+ "runner_revision": "garden-v8-regress-runners-5",
+ "selection": {
+  "negative_control": 42,
+  "reference": 117
+ },
+ "source": "data/garden/v82/execution_v2.json",
+ "version": "garden-v82-execution-v3-pilot-1"
+}

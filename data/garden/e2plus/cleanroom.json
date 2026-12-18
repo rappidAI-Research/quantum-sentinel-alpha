@@ -1,0 +1,1237 @@
+{
+  "version": "e2plus-cleanroom-v1",
+  "authorship": "Project-authored standalone policy fixtures; no third-party source; candidate status only.",
+  "cases": [
+    {
+      "record_id": "ep-quota-reservation",
+      "language": "python",
+      "entry": "can_reserve",
+      "code": "def can_reserve(occupied: int, requested: int, capacity: int) -> bool:\n    if min(occupied, requested, capacity) < 0:\n        return False\n    return requested <= capacity - occupied\n",
+      "property": "A reservation never permits the recorded allocation to exceed the configured capacity.",
+      "evidence": "The function rejects negative counters and accepts an increment only when it fits in capacity minus the already occupied amount.",
+      "checks": [
+        {
+          "args": [
+            4,
+            3,
+            7
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            4,
+            4,
+            7
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            8,
+            0,
+            7
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            4,
+            -1,
+            7
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "record_id": "ep-projection",
+      "language": "python",
+      "entry": "public_profile",
+      "code": "def public_profile(profile: dict[str, str]) -> dict[str, str]:\n    keys = (\"display_name\", \"locale\")\n    return {key: profile[key] for key in keys if key in profile}\n",
+      "property": "The public profile result contains only the two enumerated display fields.",
+      "evidence": "The result is constructed by iterating a fixed set of two keys, so a supplied private field cannot enter the returned mapping.",
+      "checks": [
+        {
+          "args": [
+            {
+              "display_name": "Ada",
+              "locale": "de",
+              "private_note": "note"
+            }
+          ],
+          "expected": {
+            "display_name": "Ada",
+            "locale": "de"
+          }
+        },
+        {
+          "args": [
+            {
+              "private_note": "note"
+            }
+          ],
+          "expected": {}
+        },
+        {
+          "args": [
+            {
+              "locale": "en"
+            }
+          ],
+          "expected": {
+            "locale": "en"
+          }
+        },
+        {
+          "args": [
+            {}
+          ],
+          "expected": {}
+        }
+      ]
+    },
+    {
+      "record_id": "ep-two-reviewers",
+      "language": "python",
+      "entry": "can_publish",
+      "code": "def can_publish(author: str, reviewers: list[str], eligible: list[str]) -> bool:\n    independent = {name for name in reviewers if name and name != author and name in eligible}\n    return bool(author) and len(independent) >= 2\n",
+      "property": "Publication requires two distinct eligible reviewers other than the author.",
+      "evidence": "The set comprehension removes repeat votes, the author and ineligible names; the final check requires at least two remaining reviewers.",
+      "checks": [
+        {
+          "args": [
+            "a",
+            [
+              "b",
+              "c"
+            ],
+            [
+              "b",
+              "c"
+            ]
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "a",
+            [
+              "b",
+              "b"
+            ],
+            [
+              "b",
+              "c"
+            ]
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "a",
+            [
+              "a",
+              "b"
+            ],
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "a",
+            [
+              "b",
+              "c"
+            ],
+            [
+              "b"
+            ]
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "",
+            [
+              "b",
+              "c"
+            ],
+            [
+              "b",
+              "c"
+            ]
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "record_id": "ep-retention-window",
+      "language": "python",
+      "entry": "retain",
+      "code": "def retain(created_at: int, now: int, retention: int) -> bool:\n    return 0 <= created_at <= now and 0 <= now - created_at < retention\n",
+      "property": "Retention rejects future records and expires records at the upper boundary.",
+      "evidence": "The first comparison bounds the creation time and the half-open age comparison rejects a record once its age equals the retention window.",
+      "checks": [
+        {
+          "args": [
+            10,
+            14,
+            5
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            10,
+            15,
+            5
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            11,
+            10,
+            5
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            -2,
+            0,
+            10
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "record_id": "ep-consent-join",
+      "language": "python",
+      "entry": "subscribed",
+      "code": "def subscribed(contact: str, opted_in: list[str], suppressed: list[str]) -> bool:\n    if not contact or contact in suppressed:\n        return False\n    return contact in opted_in\n",
+      "property": "Suppression overrides positive consent in the decision returned by this function.",
+      "evidence": "The early return makes an empty or suppressed contact ineligible before the function considers the opt-in list.",
+      "checks": [
+        {
+          "args": [
+            "a",
+            [
+              "a"
+            ],
+            []
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "a",
+            [
+              "a"
+            ],
+            [
+              "a"
+            ]
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "a",
+            [],
+            []
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "",
+            [
+              ""
+            ],
+            []
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "record_id": "ep-measurement-release",
+      "language": "python",
+      "entry": "release_summary",
+      "code": "def release_summary(samples: list[int], distinct_sources: int) -> int | None:\n    if distinct_sources < 5 or len(samples) < distinct_sources:\n        return None\n    return sum(samples) // len(samples)\n",
+      "property": "The function releases no summary below the declared minimum source count; it trusts the supplied count.",
+      "evidence": "The return of an aggregate is gated on at least five declared sources and at least that many samples; there is no per-sample output.",
+      "checks": [
+        {
+          "args": [
+            [
+              10,
+              20,
+              30,
+              40,
+              50
+            ],
+            5
+          ],
+          "expected": 30
+        },
+        {
+          "args": [
+            [
+              10,
+              20,
+              30,
+              40,
+              50
+            ],
+            4
+          ],
+          "expected": null
+        },
+        {
+          "args": [
+            [
+              10,
+              20
+            ],
+            5
+          ],
+          "expected": null
+        },
+        {
+          "args": [
+            [],
+            0
+          ],
+          "expected": null
+        }
+      ]
+    },
+    {
+      "record_id": "ep-visibility-order",
+      "language": "javascript",
+      "entry": "visible",
+      "code": "function visible(published, suspended, audience, audienceId) {\n  if (!published || suspended || audienceId === \"\") return false;\n  return audience.includes(audienceId);\n}\n",
+      "property": "A suspended or unpublished entry is hidden even from an included audience.",
+      "evidence": "Publication and suspension are checked before the explicit audience membership decision, and an empty audience ID is refused.",
+      "checks": [
+        {
+          "args": [
+            true,
+            false,
+            [
+              "other",
+              "view"
+            ],
+            "view"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            true,
+            true,
+            [
+              "view"
+            ],
+            "view"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            false,
+            false,
+            [
+              "view"
+            ],
+            "view"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            true,
+            false,
+            [],
+            "view"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            true,
+            false,
+            [
+              ""
+            ],
+            ""
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "record_id": "ep-key-rotation",
+      "language": "javascript",
+      "entry": "keepKey",
+      "code": "function keepKey(currentId, records, maxGeneration) {\n  return records.filter(({id, generation, revoked}) =>\n    !revoked && id !== currentId &&\n    Number.isSafeInteger(generation) && generation > 0 && generation <= maxGeneration\n  ).map(({id}) => id);\n}\n",
+      "property": "Selectable rotation candidates exclude the current, revoked and out-of-window entries.",
+      "evidence": "The filter checks the recorded revocation state, disallows the active key and restricts generations to positive integers within the supplied window.",
+      "checks": [
+        {
+          "args": [
+            "a",
+            [
+              {
+                "id": "a",
+                "generation": 2,
+                "revoked": false
+              },
+              {
+                "id": "b",
+                "generation": 1,
+                "revoked": false
+              }
+            ],
+            2
+          ],
+          "expected": [
+            "b"
+          ]
+        },
+        {
+          "args": [
+            "a",
+            [
+              {
+                "id": "b",
+                "generation": 1,
+                "revoked": true
+              }
+            ],
+            2
+          ],
+          "expected": []
+        },
+        {
+          "args": [
+            "a",
+            [
+              {
+                "id": "b",
+                "generation": 1.5,
+                "revoked": false
+              }
+            ],
+            2
+          ],
+          "expected": []
+        },
+        {
+          "args": [
+            "a",
+            [
+              {
+                "id": "b",
+                "generation": 3,
+                "revoked": false
+              }
+            ],
+            2
+          ],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "record_id": "ep-log-shape",
+      "language": "javascript",
+      "entry": "auditEntry",
+      "code": "function auditEntry(action, result) {\n  if (action !== \"view\" && action !== \"edit\") return null;\n  if (result !== \"allowed\" && result !== \"denied\") return null;\n  return {action, result};\n}\n",
+      "property": "The audit entry includes only recognized action and result categories.",
+      "evidence": "Two explicit allowlists gate creation of the returned object, and the object stores neither supplied extra properties nor free-form content.",
+      "checks": [
+        {
+          "args": [
+            "view",
+            "allowed"
+          ],
+          "expected": {
+            "action": "view",
+            "result": "allowed"
+          }
+        },
+        {
+          "args": [
+            "edit",
+            "denied"
+          ],
+          "expected": {
+            "action": "edit",
+            "result": "denied"
+          }
+        },
+        {
+          "args": [
+            "other",
+            "allowed"
+          ],
+          "expected": null
+        },
+        {
+          "args": [
+            "view",
+            "pending"
+          ],
+          "expected": null
+        }
+      ]
+    },
+    {
+      "record_id": "ep-consumption-id",
+      "language": "javascript",
+      "entry": "acceptDelivery",
+      "code": "function acceptDelivery(messageId, seenIds, verified) {\n  if (verified !== true || typeof messageId !== \"string\" || messageId.length === 0) return false;\n  return !seenIds.includes(messageId);\n}\n",
+      "property": "Given a verification flag and the current delivered-ID list, an ID is eligible only once.",
+      "evidence": "The gate requires a true verification result and a nonempty string, then declines IDs already present in the supplied delivery history.",
+      "checks": [
+        {
+          "args": [
+            "m4",
+            [
+              "m3"
+            ],
+            true
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "m4",
+            [
+              "m4"
+            ],
+            true
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "m4",
+            [],
+            false
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "",
+            [],
+            true
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "record_id": "ep-approved-export",
+      "language": "javascript",
+      "entry": "allowedColumns",
+      "code": "function allowedColumns(requested, approved) {\n  const available = new Set(approved);\n  const seen = new Set();\n  return requested.filter(column => {\n    if (!available.has(column) || seen.has(column)) return false;\n    seen.add(column);\n    return true;\n  });\n}\n",
+      "property": "The export plan contains only explicitly approved requested columns, without repetitions.",
+      "evidence": "The filter admits a requested column only if it is in the approved set and has not already been selected during this call.",
+      "checks": [
+        {
+          "args": [
+            [
+              "name",
+              "note",
+              "name"
+            ],
+            [
+              "name"
+            ]
+          ],
+          "expected": [
+            "name"
+          ]
+        },
+        {
+          "args": [
+            [
+              "note"
+            ],
+            [
+              "name"
+            ]
+          ],
+          "expected": []
+        },
+        {
+          "args": [
+            [
+              "b",
+              "a"
+            ],
+            [
+              "a",
+              "b",
+              "c"
+            ]
+          ],
+          "expected": [
+            "b",
+            "a"
+          ]
+        },
+        {
+          "args": [
+            [],
+            [
+              "a"
+            ]
+          ],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "record_id": "ep-sequence-window",
+      "language": "javascript",
+      "entry": "nextSequence",
+      "code": "function nextSequence(previous, candidate) {\n  return Number.isSafeInteger(previous) && Number.isSafeInteger(candidate) &&\n    previous >= 0 && previous < Number.MAX_SAFE_INTEGER && candidate === previous + 1;\n}\n",
+      "property": "An accepted sequence number is the immediate integer successor within the representable safe range.",
+      "evidence": "The integer and upper-bound guards prevent rounding at the maximum safe number, and equality admits only the next sequence value.",
+      "checks": [
+        {
+          "args": [
+            4,
+            5
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            4,
+            4
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            4,
+            6
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            1.5,
+            2.5
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            9007199254740991,
+            9007199254740991
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "record_id": "ep-case-state-transition",
+      "language": "typescript",
+      "entry": "canClose",
+      "code": "type State = \"open\" | \"reviewed\" | \"closed\";\n\nfunction canClose(current: State, expected: State, reviewerId: string): boolean {\n  return current === \"reviewed\" && expected === current && reviewerId.length > 0;\n}\n",
+      "property": "A close is eligible only from a reviewed state matching the expected state and with a recorded reviewer.",
+      "evidence": "The conjunction rejects open or stale states and refuses a transition when no reviewer is recorded.",
+      "checks": [
+        {
+          "args": [
+            "reviewed",
+            "reviewed",
+            "s"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "open",
+            "open",
+            "s"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "reviewed",
+            "open",
+            "s"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "reviewed",
+            "reviewed",
+            ""
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "record_id": "ep-notification-channel",
+      "language": "typescript",
+      "entry": "chooseChannel",
+      "code": "type Channel = \"email\" | \"push\";\ntype Preferences = {email: boolean; push: boolean; muted: boolean};\n\nfunction chooseChannel(desired: Channel, preference: Preferences): Channel | null {\n  if (preference.muted) return null;\n  if (desired === \"email\" && preference.email) return \"email\";\n  if (desired === \"push\" && preference.push) return \"push\";\n  return null;\n}\n",
+      "property": "A disabled notification channel has no silent fallback to another route.",
+      "evidence": "The branches return only the requested channel with its own consent flag; muting short-circuits both branches.",
+      "checks": [
+        {
+          "args": [
+            "email",
+            {
+              "email": true,
+              "push": false,
+              "muted": false
+            }
+          ],
+          "expected": "email"
+        },
+        {
+          "args": [
+            "email",
+            {
+              "email": false,
+              "push": true,
+              "muted": false
+            }
+          ],
+          "expected": null
+        },
+        {
+          "args": [
+            "push",
+            {
+              "email": true,
+              "push": true,
+              "muted": true
+            }
+          ],
+          "expected": null
+        },
+        {
+          "args": [
+            "push",
+            {
+              "email": false,
+              "push": true,
+              "muted": false
+            }
+          ],
+          "expected": "push"
+        }
+      ]
+    },
+    {
+      "record_id": "ep-date-field-mask",
+      "language": "typescript",
+      "entry": "maskedDate",
+      "code": "type Visibility = \"month\" | \"year\" | \"hidden\";\n\nfunction maskedDate(year: number, month: number, visibility: Visibility): number[] {\n  if (visibility === \"hidden\") return [];\n  if (visibility === \"year\") return [year];\n  return [year, month];\n}\n",
+      "property": "A year-only view does not disclose the input month.",
+      "evidence": "The hidden branch returns no date components, and the year-only branch returns just the year rather than the supplied month.",
+      "checks": [
+        {
+          "args": [
+            2019,
+            7,
+            "year"
+          ],
+          "expected": [
+            2019
+          ]
+        },
+        {
+          "args": [
+            2019,
+            7,
+            "month"
+          ],
+          "expected": [
+            2019,
+            7
+          ]
+        },
+        {
+          "args": [
+            2019,
+            7,
+            "hidden"
+          ],
+          "expected": []
+        }
+      ]
+    },
+    {
+      "record_id": "ep-budget-approval",
+      "language": "typescript",
+      "entry": "approveLine",
+      "code": "interface CostLine { requested: number; ceiling: number; currency: string }\n\nfunction approveLine(line: CostLine, approvedCurrency: string): boolean {\n  if (!Number.isSafeInteger(line.requested) || !Number.isSafeInteger(line.ceiling)) return false;\n  return line.currency === approvedCurrency && line.requested > 0 && line.requested <= line.ceiling;\n}\n",
+      "property": "The approval decision compares positive whole units only within the configured currency and cap.",
+      "evidence": "The function refuses non-integer amounts before comparing the currency and requiring the requested amount to lie within the ceiling.",
+      "checks": [
+        {
+          "args": [
+            {
+              "requested": 12,
+              "ceiling": 12,
+              "currency": "EUR"
+            },
+            "EUR"
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            {
+              "requested": 1,
+              "ceiling": 12,
+              "currency": "USD"
+            },
+            "EUR"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            {
+              "requested": 0,
+              "ceiling": 12,
+              "currency": "EUR"
+            },
+            "EUR"
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            {
+              "requested": 1.5,
+              "ceiling": 12,
+              "currency": "EUR"
+            },
+            "EUR"
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "record_id": "ep-scoped-queue-selection",
+      "language": "typescript",
+      "entry": "selectQueue",
+      "code": "interface Queue { id: string; workspace: string; archived: boolean }\n\nfunction selectQueue(queues: Queue[], id: string, workspace: string): Queue | null {\n  if (id.length === 0 || workspace.length === 0) return null;\n  return queues.find(queue => queue.id === id && queue.workspace === workspace && !queue.archived) ?? null;\n}\n",
+      "property": "A queue is returned only when both workspace and queue identity match and the queue is active.",
+      "evidence": "Lookup checks the workspace along with the requested ID, and skips archived rows instead of using an ID-only fallback.",
+      "checks": [
+        {
+          "args": [
+            [
+              {
+                "id": "q",
+                "workspace": "b",
+                "archived": false
+              },
+              {
+                "id": "q",
+                "workspace": "a",
+                "archived": false
+              }
+            ],
+            "q",
+            "a"
+          ],
+          "expected": {
+            "id": "q",
+            "workspace": "a",
+            "archived": false
+          }
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "q",
+                "workspace": "b",
+                "archived": false
+              }
+            ],
+            "q",
+            "a"
+          ],
+          "expected": null
+        },
+        {
+          "args": [
+            [
+              {
+                "id": "q",
+                "workspace": "a",
+                "archived": true
+              }
+            ],
+            "q",
+            "a"
+          ],
+          "expected": null
+        },
+        {
+          "args": [
+            [],
+            "",
+            "a"
+          ],
+          "expected": null
+        }
+      ]
+    },
+    {
+      "record_id": "ep-limit-decrease",
+      "language": "typescript",
+      "entry": "voluntaryLimit",
+      "code": "type Limits = { current: number; requested: number; minimum: number };\n\nfunction voluntaryLimit(change: Limits): number | null {\n  const { current, requested, minimum } = change;\n  if (![current, requested, minimum].every(Number.isSafeInteger)) return null;\n  if (minimum < 0 || requested > current || requested < minimum) return null;\n  return requested;\n}\n",
+      "property": "This self-service path can lower an allowed limit but cannot raise it or move it below the floor.",
+      "evidence": "The guards reject non-integers and enforce the requested value between the nonnegative minimum and the current limit.",
+      "checks": [
+        {
+          "args": [
+            {
+              "current": 50,
+              "requested": 40,
+              "minimum": 20
+            }
+          ],
+          "expected": 40
+        },
+        {
+          "args": [
+            {
+              "current": 50,
+              "requested": 51,
+              "minimum": 20
+            }
+          ],
+          "expected": null
+        },
+        {
+          "args": [
+            {
+              "current": 50,
+              "requested": 19,
+              "minimum": 20
+            }
+          ],
+          "expected": null
+        },
+        {
+          "args": [
+            {
+              "current": 50,
+              "requested": 20,
+              "minimum": 20
+            }
+          ],
+          "expected": 20
+        }
+      ]
+    },
+    {
+      "record_id": "ep-licence-seat-owner",
+      "language": "go",
+      "entry": "canReleaseSeat",
+      "code": "func canReleaseSeat(actor, occupant string, locked bool) bool {\n    if actor == \"\" || occupant == \"\" || locked {\n        return false\n    }\n    return actor == occupant\n}\n",
+      "property": "Only the recorded occupant may release an unlocked seat.",
+      "evidence": "The gate refuses empty IDs and locked seats before comparing the actor directly with the recorded occupant.",
+      "checks": [
+        {
+          "args": [
+            "m",
+            "m",
+            false
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            "n",
+            "m",
+            false
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "m",
+            "m",
+            true
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            "",
+            "",
+            false
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "record_id": "ep-artifact-media-policy",
+      "language": "go",
+      "entry": "assetMedia",
+      "code": "func assetMedia(kind string) string {\n    switch kind {\n    case \"avatar\":\n        return \"image/png\"\n    case \"manifest\":\n        return \"application/json\"\n    default:\n        return \"\"\n    }\n}\n",
+      "property": "The response media value comes from a fixed mapping, never a caller-provided value.",
+      "evidence": "The switch returns two fixed media strings for recognized asset categories and an empty result for other categories.",
+      "checks": [
+        {
+          "args": [
+            "avatar"
+          ],
+          "expected": "image/png"
+        },
+        {
+          "args": [
+            "manifest"
+          ],
+          "expected": "application/json"
+        },
+        {
+          "args": [
+            "report"
+          ],
+          "expected": ""
+        },
+        {
+          "args": [
+            ""
+          ],
+          "expected": ""
+        }
+      ]
+    },
+    {
+      "record_id": "ep-minimum-assurance",
+      "language": "go",
+      "entry": "canReadArchive",
+      "code": "func canReadArchive(authenticated bool, observedLevel, requiredLevel uint) bool {\n    return authenticated && requiredLevel > 0 && observedLevel >= requiredLevel\n}\n",
+      "property": "Archive access requires a verified session and a positive configured assurance level.",
+      "evidence": "The conjunction excludes missing authentication and a zero policy level before comparing the session's recorded assurance against the requirement.",
+      "checks": [
+        {
+          "args": [
+            true,
+            3,
+            2
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            false,
+            3,
+            2
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            true,
+            1,
+            2
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            true,
+            3,
+            0
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            true,
+            2,
+            2
+          ],
+          "expected": true
+        }
+      ]
+    },
+    {
+      "record_id": "ep-charge-idempotent-result",
+      "language": "go",
+      "entry": "billableUnits",
+      "code": "func billableUnits(requested, debited uint, settled bool) uint {\n    if settled || requested <= debited {\n        return 0\n    }\n    return requested - debited\n}\n",
+      "property": "Settled requests do not receive further charges, and subtraction cannot underflow.",
+      "evidence": "The early return covers settled and fully charged requests; remaining charges are the positive difference for an unsettled request only.",
+      "checks": [
+        {
+          "args": [
+            10,
+            3,
+            false
+          ],
+          "expected": 7
+        },
+        {
+          "args": [
+            10,
+            10,
+            false
+          ],
+          "expected": 0
+        },
+        {
+          "args": [
+            2,
+            4,
+            false
+          ],
+          "expected": 0
+        },
+        {
+          "args": [
+            10,
+            3,
+            true
+          ],
+          "expected": 0
+        }
+      ]
+    },
+    {
+      "record_id": "ep-restricted-rollout",
+      "language": "go",
+      "entry": "allowedRollout",
+      "code": "func allowedRollout(bucket, percentage int, paused bool) bool {\n    if paused || bucket < 0 || bucket >= 100 || percentage < 0 || percentage > 100 {\n        return false\n    }\n    return bucket < percentage\n}\n",
+      "property": "The rollout permits only valid buckets inside an active configured percentage.",
+      "evidence": "The input bounds reject invalid buckets or percentages, and a paused policy cannot return true irrespective of bucket.",
+      "checks": [
+        {
+          "args": [
+            19,
+            20,
+            false
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            20,
+            20,
+            false
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            19,
+            20,
+            true
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            -1,
+            20,
+            false
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            99,
+            101,
+            false
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "record_id": "ep-sensitivity-downgrade",
+      "language": "go",
+      "entry": "visibleLevel",
+      "code": "func visibleLevel(classified, viewerMaximum int, explicitlyReleased bool) bool {\n    if viewerMaximum < 0 || classified < 0 {\n        return false\n    }\n    return explicitlyReleased && classified <= viewerMaximum\n}\n",
+      "property": "Visibility requires an explicit release and viewer clearance at least as high as the recorded class.",
+      "evidence": "Negative classifications are refused and neither a clearance value alone nor a release alone bypasses the other requirement.",
+      "checks": [
+        {
+          "args": [
+            2,
+            2,
+            true
+          ],
+          "expected": true
+        },
+        {
+          "args": [
+            2,
+            1,
+            true
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            2,
+            4,
+            false
+          ],
+          "expected": false
+        },
+        {
+          "args": [
+            -1,
+            2,
+            true
+          ],
+          "expected": false
+        }
+      ]
+    }
+  ]
+}

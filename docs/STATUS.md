@@ -1,12 +1,177 @@
 # Quantum Sentinel Alpha Status
 
-Last updated: 2026-12-01
+Last updated 2026-12-16
 
 ## Current phase
+
+**Direction change (2026-12-14): conventional SFT.** [`sentinel.sft`](SFT_PIPELINE.md) is a small, tested SFT pipeline with separate components for configuration, data and integrity, model, training, checkpoints, budget, evaluation, reporting and approvals. It reuses the historical building blocks, and the historical code paths stay unchanged.
+
+- **Verified on CPU** with a tiny model and a benign synthetic task: learning, reproducibility, bit-exact resume after a crash, refusals and budget stop.
+- **Candidate:** `configs/sft/ornith15_9b_beta2_detection_s1234.yaml` (Ornith-1.5-9B, QLoRA, Beta-2 detection after quarantine v1). Its readiness is verified on the real data and the pinned tokenizer: 4,098 / 308 examples, 0 conflicts, 0 leakage, 514 steps.
+- **Comparable evaluation with E2:** Q stage `sft-ornith`.
+- **Not run at the time of v2.0**; the owner has since run it (below). No improvement over E2 is claimed. Report: [Ergebnisbericht v2.0](ERGEBNISBERICHT_V2_0.md).
+- **Final quality pass (2026-12-14):** nine defects found, reproduced, fixed and covered by regression tests, plus seven findings from a second independent review. The most serious: a non-finite gradient used to end as `completed` with NaN weights. The real path now has the historical trainer's GPU, package and clean-checkout checks. See [SFT_PIPELINE.md § 9–10](SFT_PIPELINE.md) and [Ergebnisbericht v2.1](ERGEBNISBERICHT_V2_1.md). The infrastructure is CPU-verified; the first approved GPU run is also its qualification.
+- **Detection run (owner-reported, 2026-12-14):** 514 steps completed on the GPU. Against E2 Step 200: accuracy 53.14 % vs 60.25 %, recall 28.32 % vs 41.59 %, FPR 13.13 % vs 15.15 %, ROC-AUC 0.7186 vs 0.7290. The research objective was not achieved. The run's artifacts are not in this repository and are preserved unchanged.
+- **Multi-task candidate (2026-12-14):** `configs/sft/ornith15_9b_beta2_multitask_s1234.yaml` adds the eligible Beta-2 semantic records, the analysis twins of the detection rows. The data are qualified on CPU: 8,196 / 616 examples, 0 conflicts, 0 leakage, 1,026 steps, binding `42f239e0…`.
+  - It needs the proposed quarantine extension (the 6 semantic siblings of quarantine v1), which the owner approves by signing off that binding.
+  - New operator tools: `preflight` and `verify`. `budget-extend` now takes `--add-hours` or `--new-total-hours`; a bare `--hours` is refused as ambiguous.
+  - Not run and not GPU-qualified. See [SFT_PIPELINE.md §§ 11–12](SFT_PIPELINE.md) and [Ergebnisbericht v2.2](ERGEBNISBERICHT_V2_2.md).
+  - The owner has since run it too (owner-reported). Neither experiment established superiority over E2 Step 200.
+- **Sentinel Garden v8.2 (2026-12-16):** a data quality, provenance and reliability revision of the frozen Beta-2 export ([GARDEN_V82.md](GARDEN_V82.md), [Ergebnisbericht v2.3](ERGEBNISBERICHT_V2_3.md)). No new rows; v8.1 is unchanged.
+  - Per-record review status and evidence by kind. No annotation is independently human-reviewed, and 10.4 % of training detection labels belong to a family whose fix is execution-verified (fix-level evidence, not a per-record check).
+  - New findings: identical code with contradictory labels across families, and 24 training families whose verifier does not support the label.
+  - A proposed exclusion of 268 records, approved by the owner on 2026-12-16 and applied in the curated export below.
+  - Five pipeline fixes. The most notable: stale Q1 preregistration metadata in the v8 and SFT evaluation reports, and ambiguous JSON accepted in training data.
+- **Curated Garden v8.2 export (owner decision 2026-12-16, quality over quantity):** [GARDEN_V82.md § 13](GARDEN_V82.md), [Ergebnisbericht v2.4](ERGEBNISBERICHT_V2_4.md).
+  - Only Beta-2 rows with execution or mechanism evidence, and without known label conflicts, verifier contradictions, duplicates or Pillar-CWE targets: 1,864 of 4,104 training detection records, 31.5 % from families whose fix is execution-verified (was 12.3 %).
+  - Execution evidence was refreshed: the stale v8 register was corrected, and unfinished families are being re-run in the isolated verifier.
+  - Two SFT candidates (detection, multi-task) are ready on CPU, governed by `GARDEN_V82_TRAIN_APPROVED`, with Q comparison stages. Not trained.
+- **Final quality and evidence pass (2026-12-16):** [GARDEN_V82.md § 14](GARDEN_V82.md), [Ergebnisbericht v2.5](ERGEBNISBERICHT_V2_5.md). The baseline export and both configurations are unchanged.
+  - No additional eligible record: no direct record-level verification exists, and no overlooked independent evidence was found.
+  - One pipeline defect fixed: the v8.2 ledger applied quarantines bound to another train file.
+  - Candidate r2 (`data/garden/v82/r2/`): the same 4,013 records, without writing family evidence into the record `tier` (224 lines differ). Its training tokens are byte-identical to the baseline's, so it changes no training result; adopting it is the owner's decision.
+- **Garden expansion candidate X1 (2026-12-17):** [GARDEN_X1.md](GARDEN_X1.md), [Ergebnisbericht v2.6](ERGEBNISBERICHT_V2_6.md). Garden v8.2 is unchanged.
+  - 26 external sources surveyed (registry `data/garden/x1/sources.json`). Two were adopted: SVEN's manually curated Python fixes, and the Go vulndb's reviewed symbols.
+  - 312 SVEN pairs (624 detection records) sit in a review area. They are re-traced to the upstream commit and contract-valid. None is training-approved: the gate counts them as Garden content.
+  - Supporting function-level evidence for 47 curated Go families. No tier changes.
+  - Owner decisions open: the source, per-repository rights (140 pairs have no license file), and a human label sample.
+- **Evaluation, Tier B audit, Tier A reserves and the three-state harness (AP-1 to AP-3, 2026-12-18):** [GARDEN_V82_AP123.md](GARDEN_V82_AP123.md), [Ergebnisbericht v2.11](ERGEBNISBERICHT_V2_11.md). Two-arm Q stage `sft-ornith-v82-detection-repair-vs-e2`, validation sweep and CPU diagnostics; Tier B audit v2 and a blind 120-family audit packet; rights backlog of 43 PatchEval Tier A families and 483 vulndb candidates; runner revision 5 (three states, structured reports) with a pilot; executable repair evaluation. The running candidate and every locked record are unchanged; the owner stop point holds (no new GPU run, no export v5).
+- **Detection + repair candidate (2026-12-17; version 4, owner-approved for training, 2026-12-18):** [GARDEN_V82_DETECTION_REPAIR.md](GARDEN_V82_DETECTION_REPAIR.md), [Ergebnisbericht v2.7](ERGEBNISBERICHT_V2_7.md), [v2.8](ERGEBNISBERICHT_V2_8.md), [v2.9](ERGEBNISBERICHT_V2_9.md), [v2.10 (launch)](ERGEBNISBERICHT_V2_10.md).
+  - E2's two tasks on the curated v8.2 data: the r5 detection records (r2 plus 17 Tier C families with a reviewed Go vulndb symbol, 1 family verified by the re-runs, 3 matched Vitest families the owner accepted against the property) and 741 repair examples (408 independent fixes, both context conditions) in E2's patch contract. No semantic task.
+  - Rights are checked at the fix commit and its parent. Evidence is recorded per patch.
+  - One configuration, `configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml`: 2,706 train examples (E2: 2,758), 340 steps, binding `4395655…`. The owner approved training and the Q stage on 2026-12-18 (`data/garden/v82/owner_decision_2026-12-18.json`); the GPU approvals are set at launch on the AWS host. Not trained yet.
+  - Re-runs of the 167 unfinished Tier C families (64 re-run; runner revision 4 fixes three dependency-extraction defects): 1 newly verified (pyopenssl), 3 matched Vitest differences (accepted by the owner against the property), 163 still unfinished.
+  - Tier B audit (`data/garden/v82/tier_b_audit.json`): agreement with execution B 17/30, C 15/33. Static mechanism evidence is not shown to be more reliable than the advisory alone. No data was removed; a human label sample would settle it.
+  - Q stage `sft-ornith-v82-detection-repair` against E2 Step 200 and both multi-task candidates. Not trained; GPU qualification open.
+
+The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.
+
+Garden v8.1 CPU recovery, PR #27. Beta-2 is frozen at 887 families. The clean-checkout membership test uses committed metadata. The keyed cohort remains unsealed and unqualified. The separate repair index has 594 eligible pairs. No D4 training or GPU validation has taken place. See [report v1.9](ERGEBNISBERICHT_V1_9.md), [masterplan v2.13](MASTERPLAN_V2_13.md) and [handoff v2.13](HANDOFF_V2_13.md).
+
+## Historical baseline
 
 Phase 0 → 1. Completed milestones: QuickEval + real model runner + bake-off readiness (PR #2), pre-bake-off hardening, **foundation finalization (Qwen3.5-9B)** and **Sentinel Garden** (PR #4), the **QLoRA training pipeline** (PR #5, not run), the **Sentinel Garden seed over the full advisory population** with a quality audit and a rights review queue (PR #6), the **training-readiness hardening** of November 2026 (target integrity, no invented confidence, patch supervision, independent-review packages, checkpoint trust boundary; coding sandbox in a separate PR), the **pilot rights review** (PR #9), **Sentinel Garden v2 with the training-cohort rights review** (PR #10), the **training authorization** (PR #12) and **Sentinel Garden v3** (PR #13) and the **Ornith-1.5-9B foundation integration** (this milestone). The data work for the first training run is complete and **authorized** (`docs/TRAINING_AUTHORIZATION.md`, decisions of 2026-11-15 and 2026-11-24): Garden v3 holds 1,464 training-approved records from 533 repositories, i.e. 1,871 training and 187 validation examples (detection + patch), and `python -m sentinel.train --dry-run` passes. What remains is approved GPU time. No model has been run or trained. The training foundation is now **`ornith-ai/Ornith-1.5-9B@489cb97…`** (docs/FOUNDATION.md), integrated and checked offline against its real files; the GPU procedure is docs/GPU_RUNBOOK.md.
 
 ## Completed
+
+### Garden v8.1 final research readiness: final results, cohort v2, gates, strategy (2026-12-12, CPU only, nothing trained)
+
+`docs/GARDEN_V81_STRATEGY.md`, `docs/GARDEN_V81_DATASET.md` §§ 3d and 5b, `docs/GARDEN_V81_ENGINEERING.md` § 3b; owner documents `docs/MASTERPLAN_V2_12.md`, `docs/ERGEBNISBERICHT_V1_9.md`, `docs/HANDOFF_V2_12.md`.
+- **Final results:** `data/garden/v8/results/q_v8.json`; checksum verified, 14/14 claims matched. The analysis is in `data/garden/v81/audit/final_results_analysis.json`:
+  - discrimination plateaued at 0.713–0.722 validation cross-pair AUC across seven arms;
+  - Ornith equals Qwen at matched data;
+  - v8 lost repair (patches applied 0.35–0.37 vs 0.59–0.71);
+  - the weak CWE families are not data-starved.
+- **Evaluation bottleneck:**
+  - the keyed cohort v2 is built from Garden v6 candidates no D1 arm used (3,554 advisories, 1,916 repositories);
+  - measured yield 26 %;
+  - projected 476–579 confirmation families (MDE 0.028–0.026) after evaluation-only rights and a training reservation. These are owner decisions.
+  - Owner-key partition, so real confidentiality (v1 gives integrity only).
+- **Freeze gates:** MDE, design effect, largest repository, repositories, negatives, languages.
+- **Exploratory screening protocol:** consumes no confirmation cohort.
+- **Smoke review:** one combined 2-h budget, stop at the first failure, state-level resume checks, pinned revisions, runtime-reference check.
+- **Tier A runner fixes:** vendored Go builds and npm peer dependencies. cilium is newly verified; the rest is in docs/GARDEN_V81_DATASET.md § 3d.
+- **Strategy:** smoke, then G1, then one exploratory screen (default: repair retention). D2 and D3 are dropped, and no full D1 now.
+
+### Garden v8.1 training readiness: cohorts, A2, smoke mode, Tier A (2026-12-12, CPU only, nothing trained)
+
+`docs/GARDEN_V81_DATASET.md` §§ 3d and 5, `docs/GARDEN_V81_ENGINEERING.md`; owner documents `docs/MASTERPLAN_V2_11.md`,
+`docs/ERGEBNISBERICHT_V1_8.md`, `docs/HANDOFF_V2_11.md`.
+- **A2 in force** (owner approval): at most 12 families per repository, cohort and role; the primary D1 interval is the repository-cluster bootstrap.
+- **C1/C2 builder:**
+  - rights before any fetch: a recorded approval, or the new evaluation-only approval, which never admits training;
+  - the A2 cap;
+  - deduplication against training, development and each other;
+  - calibration materialized; confirmation counted and committed by SHA-256 only;
+  - materialization only through `unseal`, on an identical rebuild.
+- **Built on the approved subset:** 62 confirmation and 22 calibration families.
+- **Power:**
+  - MDE 0.080 (ICC 0) and 0.093 (ICC 0.1);
+  - even with every licensed cohort repository approved, about 170 families (MDE about 0.05).
+  - H1 is declared underpowered, and the **study plan is not frozen**.
+- **Cohort rights package:** 247 undecided repositories, 694 advisories; no decision recorded.
+- **Smoke mode:**
+  - 2-step scratch training per foundation, with its own approval, directory and binding;
+  - a SIGKILL and resume comparison, the dtype record, and an evaluation reproduction.
+- **Evaluation entry:**
+  - `--cases c_calibration / c_confirmation`; confirmation only for the frozen plan's arms;
+  - `report --cases d1`.
+- **D1 arms** train only under a frozen plan bound to their configuration, export and cohort build.
+- **Tier A:** the sandboxed verifier ran on the 166 new families. 16 are verified (Go 14, npm 2), which gives 16 execution-verified negatives. The export is unchanged.
+
+### Garden v8.1 Beta-2: second wave (2026-12-11, CPU only, nothing trained)
+
+`docs/GARDEN_V81_DATASET.md` § 3c; decision in `docs/TRAINING_AUTHORIZATION.md` (2026-12-11, later).
+- **Owner decision:** the second wave is confirmed. 163 repositories and 233 advisories are approved. 16 repositories are blocked: the 7 with an unrecognized license and the 10 whose license file differs between fix commits.
+- **Intake:**
+  - 105 new families from 82 repositories;
+  - 45 % of processed candidates, 65 % of localized ones;
+  - the 16 unavailable sources are abbreviated commit SHAs in OSV.
+- **Beta-2 export:**
+  - 887 train families (721 v8 + 61 first wave + 105 second wave) from 621 repositories;
+  - manifest `d6ac478a…`, verified byte for byte;
+  - Beta-1 is archived in `data/garden/v81/beta1/` and still verifies;
+  - CPU plans regenerated for Beta-2: 842 steps and 3.43–3.56 estimated GPU-h per arm.
+- **Still open before D1:**
+  - C1/C2 item builder and cohort build (at least 300 confirmation families);
+  - pre-registration amendment A2;
+  - study-plan freeze;
+  - GPU smoke test.
+
+### Garden v8.1 Beta: dataset, training and evaluation infrastructure (2026-12-11, CPU only, nothing trained)
+
+`docs/GARDEN_V81_ENGINEERING.md` (status per deliverable), `docs/GARDEN_V81_DATASET.md` § 3b; owner documents
+`docs/MASTERPLAN_V2_10.md`, `docs/ERGEBNISBERICHT_V1_7.md`, `docs/HANDOFF_V2_10.md`.
+- **Beta export:** 782 train families (721 v8 + 61 new) from 539 repositories.
+  - Frozen as manifest `f8ff6880…`.
+  - Byte-identical across hash seeds, after replay, and after re-fetching 12 candidates from GitHub.
+- **Measured intake yield:** 54 % of reachable candidates (uncapped first run); 43 % of processed candidates with the diversity caps (at most 40 processed and 12 accepted per repository).
+- **Negatives:** verification v2 (AST) verified 10 property-scoped negatives. They are excluded from the global SFT.
+- **Trainer:** five v8.1 arms at 842 matched steps, with a separate approval.
+  - CPU plans committed in `data/garden/v81/plans/`: 3.43–3.51 estimated GPU-h per arm.
+  - The preflight compares a host's data and tokenization with them.
+- **Evaluation:**
+  - scoring contract and repository-cluster bootstrap;
+  - fail-closed seal, single-use unseal bound to completed training.
+- **Foundations:** Ornith and Qwen are compatible on every CPU-checkable property; 48 tensor dtypes differ (GPU smoke-test item).
+- **Lifecycle:**
+  - intake `--replay` from the recorded candidate list;
+  - `build --verify` never writes;
+  - `--materialize` writes only on a byte-identical match;
+  - frozen manifests cannot be overwritten silently.
+- **Open:**
+  - C1/C2 item builder;
+  - second wave (owner confirmation via the review package);
+  - pre-registration amendment A2 (repository concentration: 44 % of C1 calibration from one repository);
+  - GPU smoke test (needs a trainer scratch mode);
+  - `Garden-V8-Final-Results.json`.
+  - D1 is not started: its preconditions are unmet.
+
+### Garden v8.1 Phase A–C: root-cause analysis, v8.1 data pipeline, sealed cohorts (2026-12-11, CPU only, nothing trained)
+
+`docs/GARDEN_V81_RCA.md`, `docs/GARDEN_V81_DATASET.md`, `docs/GARDEN_V81_PREREGISTRATION.md`; owner documents
+`docs/MASTERPLAN_V2_9.md`, `docs/ERGEBNISBERICHT_V1_6.md`, `docs/HANDOFF_V2_9.md`.
+- **Audit:** all 16 central v8 numbers verified from the committed result files. No pre-registered contrast survives
+  Holm in either cohort, and arm orderings do not replicate (Spearman ≈ 0). The minimum detectable effect is 0.077
+  cross-pair AUC; +0.03 needs about 440 families.
+- **Forensics:**
+  - matched-pair metrics are length-confounded (surface baselines 0.75–0.81); cross-pair AUC is not (≤ 0.63)
+  - no independent negatives
+  - templated evidence
+  - semantic targets 100 % redundant with the detection labels
+  - 29–45 % abstract CWE labels
+  - no leakage
+- **New tools:**
+  - code-free case-matrix export for the AWS artifacts
+  - ESS C/D diagnostic case set (reuses A/B)
+  - structurally verified hard-negative miner
+  - v8.1 export builder with leakage and shortcut gates
+  - OSV pool sizing and sealed C1/C2 cohorts (705 confirmation advisories committed by SHA-256)
+- **Owner decision 2026-12-11** (docs/TRAINING_AUTHORIZATION.md):
+  - G0 and G1 are approved; G2 is approved subject to its pre-registered preconditions.
+  - Rights for 179 of 188 new repositories are bound to their license files (`data/garden/v81/approvals_v81.yaml`).
+  - 9 repositories without a root license file stay pending.
+- **Next:** G0 (CPU: case export, cohort build, data expansion) and G1 on the AWS host. D1 training only after G0.
 
 ### Evaluation infrastructure: inference cache, checkpoints, progress, preflight (2026-12-01, no GPU run)
 

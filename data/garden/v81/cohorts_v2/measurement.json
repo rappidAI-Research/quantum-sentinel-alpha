@@ -1,0 +1,88 @@
+{
+ "accepted": 59,
+ "approvals_sha256": {
+  "approvals.yaml": "5943894b7ce06728da695ff51a07acc42602983cc98729c5d551f914c30a5d07",
+  "approvals_v81.yaml": "4797a832e56890801e2e7bde32ff56b8ac40adbe15dae93830821fdc1f639dc6"
+ },
+ "cluster_sizes": {
+  "c1_ext": [
+   3,
+   1,
+   1
+  ],
+  "c2_ext": [
+   8,
+   3,
+   2,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "c3_reserved": [
+   5,
+   3,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ "note": "role-free and label-free; no item, cache or tree persisted; before any v2 seal",
+ "pool_sha256": "af11b56b1fea4969af33343488794927983e23f319d2f7d99d3c20d43eda9aa7",
+ "processed": 226,
+ "stages": {
+  "c1_ext": {
+   "accepted": 5,
+   "acquire_or_localize:no_function_level_change_in_family_language": 3,
+   "build:decisive_change_outside_visible_input": 2,
+   "build:target_region_not_changed_by_verified_fix": 1,
+   "pool": 502,
+   "rights:repository_not_owner_approved": 491
+  },
+  "c2_ext": {
+   "accepted": 21,
+   "acquire_or_localize:fix_committed_before_cutoff": 21,
+   "acquire_or_localize:no_function_level_change_in_family_language": 12,
+   "acquire_or_localize:root_commit_without_parent": 10,
+   "build:corrected_target_exceeds_150_lines": 3,
+   "build:decisive_change_outside_visible_input": 12,
+   "pool": 654,
+   "rights:owner_blocked_repository": 63,
+   "rights:repository_not_owner_approved": 512
+  },
+  "c3_reserved": {
+   "accepted": 33,
+   "acquire_or_localize:no_function_level_change_in_family_language": 50,
+   "acquire_or_localize:root_commit_without_parent": 4,
+   "acquire_or_localize:source_unavailable": 3,
+   "build:corrected_target_exceeds_150_lines": 1,
+   "build:decisive_change_outside_visible_input": 30,
+   "build:no_cwe_label": 3,
+   "build:target_region_not_changed_by_verified_fix": 1,
+   "pool": 2398,
+   "rights:approved_license_file_differs_at_used_revision": 11,
+   "rights:owner_blocked_repository": 141,
+   "rights:repository_not_owner_approved": 2121
+  }
+ },
+ "version": "sentinel-garden-v81-cohorts-2",
+ "yield": 0.2611
+}

@@ -817,3 +817,985 @@ scripts/dso1_gpu.sh x2-controlled --approve-full --gpu-budget-usd 25 --max-hours
 Rerun the same approved command to resume after a recoverable interruption. A cutoff returns exit 75 with the checkpoint and stop reason. For a budget stop, the ledger counts prior worker time; raise the total allowance only after reviewing the estimate. A failed gate does not write a full comparison. Reported spend is an estimate and the EC2 instance continues billing until stopped in AWS.
 
 To resume the original X2′ instead, switch back to the commit in its checkpoint manifest, match its recorded environment, and use `scripts/dso1_gpu.sh x2`. The new controlled workflow does not use or overwrite those checkpoints. See [protocol, failure audit and recovery](RESEARCH_RELIABILITY.md).
+
+## 21. DSO1 G1 region-first
+
+This section covers the separate full-cohort protocol. The owner's approved reduced experiment uses § 22.
+
+Use a clean detached checkout of the reviewed G1 commit. The stages assume the existing pinned Ornith cache, AWS environment, Garden v6 exports and E2/X-S artifacts. See [the frozen G1 protocol](DSO1_G1_PROTOCOL.md) for what each stage verifies.
+
+```bash
+cd ~/quantum-sentinel-alpha
+git fetch origin research/dso1-g1-preflight
+git switch --detach FETCH_HEAD
+. .venv/bin/activate
+scripts/dso1_gpu.sh g1 audit
+```
+
+The audit is read-only and prints no source. Run the review command in a private interactive AWS terminal with the same virtual environment active.
+
+```bash
+bash scripts/dso1_gpu.sh g1 review
+```
+
+Provide your reviewer identity. Use `a` to select a suggestion when available or `r` to enter inclusive excerpt ranges such as `12-15,18` and choose a basis. Type `confirm` only after verifying that the visible lines support the review. Use `s` to leave a case unresolved and give a reason, or `q` to pause. Confirmations are saved immediately in the private `artifacts/g1/region-reviews.json` ledger. Run the same command to continue. Add `--case <record-id>` to revisit one unresolved record.
+
+The audit command below checks the remaining counts and reasons after at least one confirmation is saved.
+
+```bash
+G1_REGION_REVIEWS=artifacts/g1/region-reviews.json bash scripts/dso1_gpu.sh g1 audit --review-queue
+```
+
+If step-200 references are missing, recover the original score and checkpoint files from your backup. The scores are available at `runs/eval/to1/decision_w10/{dev-bf16,cal-bf16}/` and `runs/eval/dso1/seed2/{dev-bf16,cal-bf16}/`. Preserve the original X-S run instead of repeating it. Any unresolved record continues to block the full cohort.
+
+```bash
+export G1_REGION_REVIEWS=artifacts/g1/region-reviews.json
+scripts/dso1_gpu.sh g1 preflight 1234
+scripts/dso1_gpu.sh g1 tokens 1234
+scripts/dso1_gpu.sh g1 tokens 2
+scripts/dso1_gpu.sh g1 references
+```
+
+Run the following GPU stages separately only after owner approval. Smoke tests the pinned NF4 base, optimized kernels, device placement and a finite forward/backward pass on the longest example of each task. It writes a local receipt with zero optimizer steps. Training rechecks the approved data and references. Add `--resume` to the same training command to recover from the last durable optimizer checkpoint, including when a hard stop left no `run.json`. An interrupted partial optimizer window is replayed. If there is no durable checkpoint and a failed `run.json` exists, archive that seed's output directory before a fresh attempt. Keep the same data, receipt, config and execution environment.
+
+```bash
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 smoke 1234
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 train 1234
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 1234 validation
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 1234 development
+
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 train 2
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 2 validation
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 2 development
+
+scripts/dso1_gpu.sh g1 report
+```
+
+Optional validation-only calibration and calibrated development generation use the same verified checkpoint.
+
+```bash
+scripts/dso1_gpu.sh g1 evaluate 1234 calibrate
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 1234 calibrated
+scripts/dso1_gpu.sh g1 evaluate 2 calibrate
+G1_GPU_APPROVED=1 scripts/dso1_gpu.sh g1 evaluate 2 calibrated
+```
+
+The report and evaluation checkpoints are under `runs/eval/dso1/g1/`; adapters are under the separate seed directories in `runs/train/`. Each evaluation split has a one-hour soft wall budget by default, carries per-case checkpoints, and accepts `--max-wall-hours` and `--max-generated-tokens`. An interrupted split resumes with the same command. The wrapper sends Ctrl+C at `G1_SMOKE_TIMEOUT` (15 minutes), `G1_TRAIN_TIMEOUT` (4 hours), or `G1_EVAL_TIMEOUT` (75 minutes), then sends a hard stop after 60 seconds. A case or optimizer window already running can finish during that grace period. Set a longer ceiling explicitly if the measured run needs it. Estimated spend uses `GPU_HOURLY_USD`, historically 1.861 USD/hour. The command deadline does not stop AWS billing.
+
+Planning estimates for the verified L40S are 10–15 minutes for smoke, 3–3.5 hours of training per seed, and roughly 0.5–1 hour of raw evaluation per seed assuming most replies use fewer than 200 generated tokens. Optional calibrated dev adds roughly 15–40 minutes per seed. The two-seed core plan is roughly 7–9.25 GPU-hours (USD 13–17.25 at the historical rate), before retries and optional calibration. Recalculate from measured G1 latency and token use; the two-stage decode and the cases reaching both caps can run longer.
+
+## 22. DSO1 G1 matched reduced cohort
+
+Use the reviewed PR branch commit from a clean detached checkout with the existing virtual environment active and the original authorized AWS exports in place. The single CPU command derives the exact exclusions and runs the compatibility audit for the training and evaluation path.
+
+```bash
+bash scripts/dso1_gpu.sh g1 reduced preflight
+```
+
+The command writes `exclusions.json` and `compatibility.json` in `runs/eval/dso1/g1-reduced-v1/`. The diagnostic lists region and answer maxima, counts above the old phase caps, and complete sequence maxima and overlength counts for both arms and both in-scope splits. It checks tokenizer and parser boundaries, evaluation prompt space, the pinned foundation cache and installed package metadata. Cache verification streams the existing weight files to check their hashes. It does not instantiate the model or use CUDA. An optional `--tokenizer-dir <pinned-snapshot>` uses an existing local pinned tokenizer and still checks the model cache.
+
+The preflight freezes the measured two-phase budget in `readiness.json` only after every CPU gate passes. A failed gate leaves the diagnostic available and names the blocker. Preflight reruns preserve a different existing readiness receipt. Smoke tests require the same receipt and verify the live training encodings against it. They remain necessary for device placement, GPU kernels, memory and forward/backward execution.
+
+Each later GPU invocation requires separate operator approval. Set `G1_GPU_APPROVED=1` for the individual invocation only after approval. Run the E2 and G1 zero-step smoke stages independently. Each smoke receipt applies to the matching arm on the same live environment across both seeds.
+
+```bash
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced smoke e2 1234
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced smoke g1 1234
+```
+
+The four training invocations each run 340 optimizer steps. Add `--resume` after a recoverable interruption.
+
+```bash
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced train e2 1234
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced train e2 2
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced train g1 1234
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced train g1 2
+```
+
+For each seed `1234` and `2`, and each split `validation` and `development`, run the corresponding invocations separately after the arm's completed training. Set `seed` and `split` to those values.
+
+```bash
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced score "$seed" "$split" --step 200
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced evaluate "$seed" "$split" --step 200
+```
+
+The first invocation scores the new E2 checkpoint in BF16. The second runs the independently resumable G1 generation and boundary scoring. A completed E2 score file is committed atomically. Rerunning an interrupted E2 split scores that split again. Defaults are 20 minutes for each E2 score split, 75 minutes hard and 60 minutes soft for G1 evaluation, 15 minutes for smoke, and four hours per training invocation. After all eight split files are available, run the CPU comparison.
+
+```bash
+bash scripts/dso1_gpu.sh g1 reduced report
+```
+
+The adoption result is `runs/eval/dso1/g1-reduced-v1/adoption.json`. Optional G1 calibration uses the same `reduced evaluate` stage with `calibrate` followed by separately approved `calibrated` for a seed. Adoption always uses the uncalibrated scores.
+
+Use the existing `readiness.json`, `exclusions.json` and trained checkpoints after deploying the EOS compatibility fix. The reduced evaluation compares the effective stop IDs with the receipt and prints the inherited EOS, the applied stops and the verified decision IDs. With the pinned Ornith tokenizer the effective stops are `[248046, 248044]`. The historical Transformers load path can report inherited stops `[248046]`. If a failed older G1 evaluation created a `seed<seed>-<split>.json.checkpoint` under `runs/eval/dso1/g1-reduced-v1/`, a git incompatibility can block the retry. Preserve that evaluation checkpoint directory under a separate name before retrying. Keep the training checkpoints under `runs/train/` and the readiness receipt in place.
+
+For optional step-340 evaluation, run these independently approved commands for the same two splits. The example uses seed 1234.
+
+```bash
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced score 1234 validation --step 340
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced evaluate 1234 validation --step 340
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced score 1234 development --step 340
+G1_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g1 reduced evaluate 1234 development --step 340
+bash scripts/dso1_gpu.sh g1 reduced exploratory-report 1234
+```
+
+Step 340 uses `checkpoints/step-000340/adapter` and writes scores, generation results, resume state and `seed1234-summary.json` under `runs/eval/dso1/g1-reduced-v1/exploratory-step-000340/`. The summary reports descriptive metrics. The primary adoption report requires both seeds at step 200. Budget for an extra two E2 score splits and two G1 evaluation splits for each exploratory seed.
+
+The L40S planning estimate is based on the observed E2 schedule and prior G1 estimates. Actual G1 generation time depends on token use.
+
+| Work | Estimated GPU hours |
+|---|---:|
+| Two E2 training runs | 5.4–6.0 |
+| Two G1 training runs | 6.0–7.0 |
+| Two smoke runs | 0.33–0.5 |
+| Four E2 score splits at step 200 | 0.2–0.4 |
+| Four G1 generation splits at step 200 | 1.0–2.0 |
+| **Total** | **about 13–16** |
+
+At the prior rate of USD 1.861/hour, the listed planning scenario costs about **USD 24–30**. The previously estimated generation time is provisional. The CPU audit reports the reserved output budget and worst-case G1 token count per split. Use the actual caps and measured L40S throughput to revise the generation allowance. The model can stop well before a cap, and longer completions can require resume. Retries, optional calibration and the EC2 instance's idle time are additional. Timeouts bound the command invocation. EC2 billing continues until the instance is stopped.
+
+
+## 24. DSO2 independent CPU failure analysis
+
+G1 seed 1234 failed its original primary adoption criteria; step 340 is exploratory. G0, G2 and seed 2 remain suspended. Keep the original calibrated E2 step 200 as the standalone reference.
+
+After checking out the reviewed PR #27 commit on AWS, run exactly one command from the repository root with its existing environment:
+
+```bash
+CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2
+```
+
+This verifies governance, the frozen original/reduced data, receipts, four checkpoints and eight matched artifacts; it computes failure distributions, paired comparisons, shortcut probes, region geometry and available historical evidence. It does not load a model, initialize CUDA, reconstruct exports, alter artifacts or start another stage. New private atomic reports go to `runs/eval/dso2/diagnostic-*`. Share only `shareable.json`; `private.json` contains case details and errors and stays on AWS. A nonzero exit preserves independent results and identifies missing/rejected evidence. Do not replace readiness receipts to obtain a pass.
+
+[Technical checks, test limits and handoff](DSO2_REVIEW.md) · [Evidence register](DSO2_EVIDENCE.md) · [Primary literature and foundation assessment](DSO2_LITERATURE.md) · [Proposed pilots and budgets](DSO2_ROADMAP.md). No GPU action is authorized by this command or by a passing diagnostic. Assess the CPU report before choosing a direction.
+
+
+## 25. DSO2-P1: CPU freeze, then separately approved mechanism inference
+
+**Historical workflow: P1 is now complete.** Preserve its outputs and budget ledger. [The final research record](DSO2_P1_RESULTS.md) gives all measured contrasts and the decision not to tune the tested region policy further. The commands below remain for reproducibility/recovery; the current next action is **section 26**, not another P1 run.
+
+The owner-run DSO2 CPU report verified all eight matched evaluations and four checkpoints. Historical `decision_scores` v1 files omit `git`; CLI calibration files add a `scores` source link. The corrected readers distinguish these formats, verify existing hashes, and label absent evaluation-code provenance explicitly. Rejected optional history stays visible and does not veto verified matched evidence.
+
+From the reviewed, clean detached checkout with the **existing** AWS environment:
+
+```bash
+CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p1 preflight
+```
+
+This single CPU command reruns historical diagnostics, verifies both G1 checkpoints and all eight matched evaluations, freezes outcome-blind validation selection and all six interventions, checks the pinned cached tokenizer/budgets, tests isolated static proposal availability, and estimates total time before any GPU load. Share only the printed DSO2 `shareable.json` and `runs/eval/dso2/p1-region-mechanism-v1/preflight-shareable.json`. No source, raw response or case-level file should leave AWS.
+
+The nominal ceiling is three hours **total**, including both checkpoint loads, all draws/conditions and resumed attempts. Default planning cost is USD 5.583 at the historical USD 1.861/hour rate; use `--hourly-usd` with the actual instance rate at preflight. Existing Docker/pinned sandbox image is used if available; missing isolation becomes explicit static noncoverage, never host execution or an automatic install. Missing static evidence limits production conclusions.
+
+Only after owner approval of the frozen plan and its feasible estimate:
+
+```bash
+DSO2_P1_GPU_APPROVED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p1 run
+```
+
+This command resumes completed outputs using the same immutable plan, environment and remaining budget. Do not delete the ledger or change a receipt to recover. It writes `runs/eval/dso2/p1-region-mechanism-v1/shareable.json`; the optional CPU `report` stage reconstructs an interrupted aggregate without GPU work. A technical/coverage/budget stop is operational and does not falsify G1. The software does not stop AWS billing.
+
+[Exact frozen protocol, controls, denominators, limitations and stopping rules](DSO2_P1_PROTOCOL.md). Step 200 stays primary, step 340 exploratory. No training or full generated-answer evaluation is included. G0, G2, G1 seed 2 and PR merging remain suspended.
+
+## 26. DSO2-P2: original E2 semantic-context feasibility
+
+**Historical compatibility correction:** if the previous preflight failed with `score source differs from verified cases`, deploy the reviewed correction and run the consolidated read-only diagnosis first:
+
+```bash
+CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p2 diagnose
+```
+
+This verifies all independent CPU gates and reports dependent checks as blocked. It never activates/replaces a plan or rewrites history. Share only the printed `diagnostics/<digest>/shareable.json`. Early TO1 v1 scores omitted both `source` and `by_source`; later v1 writers added them. The diagnostic distinguishes the exact old layout from null/mixed/contradictory claims. [Writer reconstruction, strict compatibility rules and gate-by-gate audit](DSO2_P2_COMPATIBILITY.md). Do not edit historical JSON or recalibrate to make the check pass.
+
+P2 uses the **original full-cohort E2 seed-1234 step-200 adapter**, original calibration and BF16; it does not retrain or substitute the reduced control. Start from the reviewed PR commit in the existing AWS checkout and environment. Do not reinstall dependencies, rebuild datasets, delete receipts or acquire source/model files to force a pass.
+
+After the diagnostic has been reviewed, the normal CPU-only freeze uses the same checks:
+
+```bash
+CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p2 preflight
+```
+
+This verifies the original training/checkpoint/data identity, original validation calibration and actual cached tokenizer; selects the frozen validation cases; checks authorized same-repository/revision/file context and the exact license bytes; runs isolated read-only definition extraction; builds exact same-language token-matched irrelevant controls; audits full prompt/decision boundaries and estimates the total two-hour GPU budget. Historical authorized development artifacts are read only to validate a timing proxy; no development case is selected for P2 inference. Protected exports are not opened. No model weights or CUDA are initialized. Missing cache objects are not fetched. Source code is never executed.
+
+Every attempt writes an immutable content-addressed diagnostic under `runs/eval/dso2/p2-semantic-context-v1/preflights/<digest>/`. Share only its **`shareable.json`**. `private-plan.json`, context bodies, source identities, license details and errors stay on AWS. A passed preflight freezes `runs/eval/dso2/p2-semantic-context-v1/plan.json`; a differing existing plan is refused. A blocked preflight preserves the evidence and returns nonzero. No empty context, current-excerpt rephrasing, privilege-derived hint or replacement case is inserted to obtain a pass.
+
+Read the reported blockers before proceeding. The minimum joint relevant/control coverage is 52/64 overall and 20/24 in each binary class. Missing approved source/verified license bytes needs a separately reviewed cache-remediation decision; another source file/revision or network fetch is not an implicit fallback. Unsupported syntax or missing external definitions remains explicit limited scope. No exact-length irrelevant match is a control-design gap. Original prompt overflow is refused without truncation. Missing trustworthy timing evidence or an estimate above two hours blocks GPU approval; do not infer forward-pass runtime from generation tokens/second alone.
+
+The default USD 1.861/hour is the **historical planning rate**, not a current AWS price quotation. Append `--hourly-usd <actual-rate>` to the CPU command if needed; that value becomes part of the frozen plan. The two-hour ceiling is USD 3.72 at the historical rate. Account for independent instance billing outside the worker; software budgets do not stop EC2 billing.
+
+Only after the owner has reviewed the real CPU report and **separately approved** GPU inference:
+
+```bash
+DSO2_P2_GPU_APPROVED=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.eval.dso2_p2 run
+```
+
+Do not run this second command as part of the current CPU handoff. Its approval flag records an explicit owner decision; merely setting it is not permission. The same command safely resumes using the same immutable plan, verified environment and remaining cumulative budget. One ledger covers loading, all three conditions and every resume. Never delete or reset it to extend the ceiling. Each completed score is checkpointed; interruption and watchdog recovery preserve committed work. A technical or budget stop is an incomplete pilot, not a scientific negative result.
+
+The final aggregate is `runs/eval/dso2/p2-semantic-context-v1/shareable.json`; CPU `report` reconstruction loads no model. P2's 192 observations are **teacher-forced decision scores**, not complete generated security replies. Report recall, FPR, precision, abstention, AUC, pair ordering, coverage and paired uncertainty; generated strict recall stays unavailable. With 24 positives/24 negatives, the frozen +10-point recall / <=2-point FPR proposal requires at least three net extra TPs and no net extra FPs against **both** controls, plus paired recall intervals above zero and complete scores. A passed pilot only supports independent confirmation, never automatic training or model adoption.
+
+[Frozen protocol, statistical limitations and conditional Garden v7 strategy](DSO2_P2_PROTOCOL.md). Until the real AWS preflight is reviewed, actual context coverage and GPU feasibility remain unverified. G0, G2, G1 seed 2, new training and merging PR #27 remain suspended.
+
+## 27. Garden v7 semantic candidate preparation (CPU only)
+
+Original P2 is suspended after the real 14/64 context/control coverage result. E2
+full-cohort step 200 calibrated remains the reference. No new training or GPU inference
+is authorized. Read [Garden v7](GARDEN_V7.md) and its
+[prospective protocol](GARDEN_V7_PROTOCOL.md) before interpreting this readiness report.
+
+From the existing AWS repository and its existing environment, run one command:
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.garden.v7 preflight
+```
+
+The command uses the exact original governed v6 export, the cached SHA-pinned tokenizer
+and the existing pinned offline sandbox. It does not install dependencies, fetch source
+or weights, execute scanned code, alter v6, load CUDA or touch historical adapters.
+It aggregates independent errors instead of hiding later checks behind the first one.
+Missing tokenizer or sandbox is a visible dependency blocker, never a fallback to an
+unverified tokenizer or host execution. All original tasks are tokenized with exact
+boundaries and masks; semantic views are tested only after qualified review exists.
+It prints each independent gate, its dependency status and a fixed remediation
+message. Response/EOT and total-sequence budgets are checked separately, including
+per-task/class maxima and affected counts; no overflow silently removes an example.
+
+Outputs are immutable private files under
+`runs/garden/v7-semantic-v1/preflights/<digest>/`. The terminal prints the exact path to
+`shareable.json`: this aggregate file alone is suitable to share. Private candidates,
+numbered source review packages, original labels, error details and token records stay
+on AWS. Exit code 2 is expected while review/authorization gates are pending, even
+when all available engineering checks pass. No receipt is replaced on rerun.
+
+After the real AWS preflight at `42f18eda5fe6bd4936964df2568ea2ef7ed47101`, the
+single next command is the focused **training annotation pilot**:
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.garden.v7_drafts pilot prepare
+```
+
+It verifies the unique original preflight/package, retains only its already-selected
+training members, and writes private individual worksheets and blank first-pass forms
+under `runs/garden/v7-semantic-v1/annotations/initial-stage-a/`. It prints the actual
+training denominator and validation cases not exported. The sampler for the reported
+83 cases considers both splits; do not annotate any validation members for training or
+replace them. No source is sent to any model or external service. Ambiguous preflight
+selection requires an explicit original `--preflight` path; existing outputs require
+a new `--output`, never overwrite. Its `shareable.json` alone is safe to share.
+
+Follow the [local annotation procedure](GARDEN_V7_ANNOTATION.md) for sealed first-pass
+assessment, label reconciliation, draft import, adversarial checks where authorized,
+qualified independent human review and measured quality/pair-yield reporting. The
+optional context extension remains outside Stage A; its four source-identity refusals
+are preserved. This command does not rerun context extraction, acquire sources,
+load weights, start GPU work or create human approvals.
+
+**Owner-authorized ChatGPT annotation handoff (2026-12-05):** the owner has now
+explicitly permitted this conversation to analyze the selected governed training
+cases. To prepare the narrowly scoped first-pass packet in one step:
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.garden.v7_drafts pilot export-chatgpt --allow-chatgpt
+```
+
+It prepares/verifies the pilot, reloads governance and writes only the selected
+training worksheets and blank first-pass form to
+`runs/garden/v7-semantic-v1/annotations/garden-v7-chatgpt-review.json`. Download that
+file and attach it only to the authorized ChatGPT conversation. Unlike `shareable.json`,
+this file contains private source; it is not for GitHub or public distribution. No
+automatic upload, validation/protected source, original labels/advisory/sibling
+metadata, model weights or human approval is included. ChatGPT-returned drafts are
+explicitly marked `chatgpt_ai` and require this exact bound packet on import; the
+[handoff instructions](GARDEN_V7_ANNOTATION.md#authorized-chatgpt-handoff-2026-12-05)
+give the subsequent command. No SSH credentials need to be shared.
+
+**The real 77-case return is now prepared.** It contains 28 pending drafts and
+explicit unresolved/disputed dispositions, not a human-approved training cohort.
+See [actual annotation results](GARDEN_V7_ANNOTATION_RESULTS.md). After placing the
+private returned JSON on AWS, use one CPU-only command (choose a new output path):
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+.venv/bin/python -B -m sentinel.garden.v7_drafts pilot import-chatgpt \
+  --pilot runs/garden/v7-semantic-v1/annotations/initial-stage-a \
+  --chatgpt-export runs/garden/v7-semantic-v1/annotations/garden-v7-chatgpt-review.json \
+  --returned private/garden-v7-annotation-return.json \
+  --output private/garden-v7-annotation-import-1
+```
+
+This verifies the original governed pilot, every returned alias/source/label and
+actual candidate-bound AI check, then writes a new sealed session and pending report.
+No historical artifacts are overwritten, no human approval is supplied or inferred,
+and no tokenizer/model/GPU is loaded. On refusal, preserve the input and existing
+outputs; the error is a constant code. The resulting `report/shareable.json` is the
+code-free aggregate; all other returned/report files are private. Human reviewers
+use the existing bound `report/review-forms/` and qualified ledger workflow below.
+Final semantic token checks and separate training authorization remain required.
+
+The older direct **local authoring and human review** interface remains available
+for compatibility. Prefer the pilot above to preserve blind-first-pass evidence and
+quality accounting. Direct replacements are now restricted to training records;
+validation sidecar rows remain untouched. The original private directory
+contains `candidate-drafts.json`. Copy it to an editable file; leave unchanged cases
+at `keep`, explicitly set a case to `replace`, and fill its blank claim roles from
+the numbered source and bound fact IDs. Do not copy advisory/fix conclusions into
+visible-code claims. Empty placeholders cannot pass validation. With private paths
+substituted, the separate authoring actions are:
+
+```bash
+.venv/bin/python -B -m sentinel.garden.v7_drafts --sidecar private/candidates.json --drafts private/edited-drafts.json --output private/candidates-v2.json
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -B -m sentinel.garden.v7 preflight --sidecar private/candidates-v2.json
+.venv/bin/python -B -m sentinel.garden.v7_review --sidecar private/candidates-v2.json --export-form RECORD_ID --output private/blank-review.json
+```
+
+Only a qualified independent human fills that blank form. Import a completed copy
+with `--review-input private/completed-review.json --output private/reviews-v1.json`
+instead of `--export-form`. Later imports also supply `--reviews` pointing to the
+previous ledger and a new output filename. Rerun preflight with the exact `--sidecar`
+and `--reviews` paths. Every import reloads current governance; outputs refuse
+overwrite. Version-1 sidecars are preserved but cannot be treated as version-2
+annotations. Any change to claims, assumptions or references requires new bound
+review, not reused signatures. The initial CPU command above needs none of these
+manual steps to produce its complete diagnostic package.
+
+The initial cohort contains **zero approved semantic training examples**. Review the
+stratified package locally with a qualified independent reviewer; do not approve its
+mechanical fact inventory as a semantic explanation. Use the `v7_review` module's
+one-form immutable ledger workflow, then the same preflight with the bound sidecar
+and ledger paths. Final semantic counts, exclusions, tokens and optimizer steps are
+reported before owner freeze. Newly prepared control/candidate YAMLs are gated
+prospective configurations, not executable authorization. There is intentionally no
+GPU execution command in this handoff. CPU/GPU process termination does not stop AWS
+instance billing.
+
+### Garden v7: corrected future training-only annotation tranche
+
+Use the [targeted quality follow-up](GARDEN_V7_HARDENING.md) after checking out the
+reviewed PR revision. The original 77-case pilot and returned JSON remain separate.
+One command runs the existing CPU gates and writes a new local pilot:
+
+```bash
+CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+.venv/bin/python -B -m sentinel.garden.v7 preflight \
+  --fact-version garden-v7-visible-ast-v2 \
+  --review-policy training-balanced-v2 \
+  --annotation-output runs/garden/v7-semantic-v1/annotations/balanced-stage-a-v2
+```
+
+This explicitly selects corrected syntax facts and a prospective balanced training
+draw, with separate producer-bound identity. It reuses `pilot reconcile` and `pilot
+report`; no external upload, AI inference, human approval or training is performed.
+The new output directory must not exist. Source stays local; only its `shareable.json`
+is suitable for sharing. Review-pending exit code 2 is expected and does not erase
+completed outputs. Existing sidecars keep their recorded extractor automatically;
+do not force v2 when rechecking v1 claims or carry their reviews across versions.
+
+## DSO3 — G0 evidence ablation
+
+[Frozen single-seed protocol](DSO3_G0_PROTOCOL.md). Use the existing L40S environment,
+private Garden v6 exports, original E2 checkpoints and TO1 results. Do not regenerate data
+or substitute E2 Reduced. Keep the instance's pinned foundation and coding sandbox cache.
+
+**1. Pin the reviewed PR revision** on the AWS checkout. The command resolves the
+fetched revision once and detaches there. Confirm the printed SHA against the handoff,
+and keep that exact checkout for preflight, training, resume and evaluation.
+
+```bash
+cd ~/quantum-sentinel-alpha &&
+git fetch origin research/dso1-g1-preflight &&
+git checkout --detach "$(git rev-parse --verify 'FETCH_HEAD^{commit}')" &&
+git rev-parse HEAD
+```
+
+**2. CPU preflight and command preview.** The first command checks the full governed
+cohort, masks, real tokenizer, original calibrated E2 reference, development patch pairing,
+local model cache integrity, checkpoint space and existing coding sandbox isolation.
+It hashes cached files without loading weights into a model or accessing CUDA. It writes
+`runs/eval/dso3/dso3-g0-step200-v1/readiness.json` only after all checks pass. The preview
+commands only print commands; they do not train or evaluate.
+
+```bash
+bash scripts/dso1_gpu.sh g0 preflight &&
+.venv/bin/python -B -m sentinel.train --config configs/train/qlora_ornith15_9b_v6_dso3_g0.yaml --dry-run &&
+DRY_RUN=1 bash scripts/dso1_gpu.sh g0 train &&
+DRY_RUN=1 bash scripts/dso1_gpu.sh g0 evaluate
+```
+
+Recover missing original inputs from the approved private backup, including the two
+`runs/eval/to1/decision_w10/{dev-bf16,cal-bf16}/` step-200 scores, the matching
+`calibration/` file and `runs/qsa-qlora-ornith15-9b-v6-to1-decision_w10__step-000200-calibrated.json`
+under the same TO1 directory. Use the existing Docker setup above if the isolation probe fails.
+Do not edit a score, calibration, export or readiness receipt to force compatibility.
+
+**3. Training**, only after preflight passes and the operator approves:
+
+```bash
+G0_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g0 train
+```
+
+G0 writes a fresh adapter to `runs/train/qsa-qlora-ornith15-9b-v6-dso3-g0`.
+If interrupted, rerun with `g0 train --resume` and the same approval flag, commit and receipt.
+The latest complete optimizer checkpoint is retained; work since it may be replayed.
+The full two-epoch schedule is required; the primary comparison always uses its retained step 200.
+An attempt with no usable checkpoint requires preserving and archiving that attempt before a fresh start.
+
+**4. Evaluation**, separately approved after the training run completes:
+
+```bash
+G0_GPU_APPROVED=1 bash scripts/dso1_gpu.sh g0 evaluate
+```
+
+This writes raw validation/development score artifacts, a validation-only calibration,
+checkpointed calibrated development answers and both patch/coding controls. The aggregate
+`runs/eval/dso3/dso3-g0-step200-v1/shareable.json` excludes source and individual responses.
+Rerun the same evaluation command to reuse validated completed stages and resume development generation.
+An unfinished score, patch or coding stage must restart that stage. Original E2 and V7 files are read-only.
+
+**5. Budget and stops.** On the historical L40S, E2 took 2.78 h; plan **3–3.5 h training**
+and **1–2.5 h evaluation** (385 scoring forwards, 239 generations with E2's cache mode,
+184 patch and 32 coding generations including controls). These are estimates, not measured G0
+throughput. At the historical **USD 1.861/h**, plan about **USD 7.45–11.17**, excluding idle time,
+CPU preparation on the rented instance and retries. The default deadlines are 4 h training plus
+2.5 h evaluation per invocation (~USD 12.10 combined) with a 60-second hard-stop grace each.
+Use the actual rate for cost tracking (`GPU_HOURLY_USD`). Shorter operator limits can be set with
+`G0_TRAIN_LIMIT_SECONDS` and `G0_EVAL_LIMIT_SECONDS`; account for earlier attempts before resuming.
+
+Stop on failed readiness, unverified model/adapter/dtype/tokens, CPU offloading, non-finite loss,
+OOM, corruption, missing isolation, calibration infeasibility or exhausted budget. A timeout,
+failed stage or missing artifact is incomplete, not evidence against G0. Do not reduce the cohort
+or change the precision, calibration or checkpoint to get a pass. Command deadlines do not stop AWS billing.
+
+## E2+ — Targeted training data pilot
+
+See [E2+ protocol](E2PLUS_PROTOCOL.md). From the exact reviewed detached PR
+commit on AWS, use only the existing v6 exports and pinned tokenizer cache.
+CPU intake and preflight load no weights, open no protected cases and do not
+fetch any upstream repository. `E2PLUS_TOKENIZER_DIR` can explicitly name
+the existing pinned tokenizer snapshot.
+
+```bash
+cd ~/quantum-sentinel-alpha
+bash scripts/e2plus_aws.sh preflight
+bash scripts/e2plus_aws.sh prepare --out runs/garden/e2plus/review-initial.json
+```
+
+Preparation produces a private source rights/cache queue and the available
+records with a blank ledger. When qualified reviews and explicit rights are
+available, supply the existing-schema supplemental approvals file and prepare
+a new private package. Check source-license mismatches at both revisions;
+do not change manifest hashes. Copy the package's `ledger` into a separate
+private `reviews.json`, with the actual decisions described in the protocol.
+Freeze refuses empty or partial pairs, an unbalanced cleanroom share,
+duplicate content, and anything that cannot be encoded intact. Until that
+stage passes there is no runnable approved training cohort.
+
+```bash
+E2PLUS_DIR=runs/garden/e2plus
+bash scripts/e2plus_aws.sh prepare --rights "$E2PLUS_DIR/rights.yaml" \
+  --out "$E2PLUS_DIR/review-rights-cleared.json"
+# After genuine human review, use the separate rights and ledger files:
+bash scripts/e2plus_aws.sh freeze --rights "$E2PLUS_DIR/rights.yaml" \
+  --reviews "$E2PLUS_DIR/reviews.json" --out "$E2PLUS_DIR/readiness.json"
+E2PLUS_SHA=$(sha256sum "$E2PLUS_DIR/readiness.json" | cut -d' ' -f1)
+bash scripts/e2plus_aws.sh dry-run --arm control \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA"
+bash scripts/e2plus_aws.sh dry-run --arm data \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA"
+```
+
+After **separate GPU approval**, run each arm independently. Use the same
+receipt, branch revision and L40S environment; a resume adds `--resume`.
+Reuse the existing technical GPU checks before a full run. The objective
+arm is deliberately omitted from this launch sequence and requires its own
+`E2PLUS_OBJECTIVE_APPROVED=1` after the data-only comparison.
+
+```bash
+E2PLUS_GPU_APPROVED=1 bash scripts/e2plus_aws.sh train --arm control \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA"
+
+E2PLUS_GPU_APPROVED=1 bash scripts/e2plus_aws.sh train --arm data \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA"
+```
+
+The consolidated CPU evaluation preflight verifies the two matched Step-200
+adapters, all hashes in the training checkpoints, the existing development and
+validation inputs, tokenizer/stop contract and the offline coding sandbox.
+Use the same budget arguments for preflight, evaluation and every resume. Only
+after separate evaluation approval, run the second command:
+
+```bash
+bash scripts/e2plus_aws.sh eval-preflight \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA" \
+  --hourly-usd 1.861 --max-hours 5 --max-usd 9.305
+
+E2PLUS_EVAL_APPROVED=1 bash scripts/e2plus_aws.sh evaluate \
+  --readiness "$E2PLUS_DIR/readiness.json" --readiness-sha256 "$E2PLUS_SHA" \
+  --hourly-usd 1.861 --max-hours 5 --max-usd 9.305
+```
+
+Per-case checkpointing covers decision scores, generated responses and patches.
+The 16-task coding stage restarts if interrupted while incomplete. Run the
+same evaluation command to resume. Both arms share one persistent budget
+ledger (maximum 5 hours, also bounded by the chosen dollar cap). A timeout
+ends the supervisor worker, not the AWS instance. Output is written privately
+under `runs/eval/e2plus-v2/primary/$E2PLUS_SHA/`. Only `shareable.json`
+contains the validated aggregate comparison; do not share case output.
+A software pause does not extend the budget or establish a failed scientific
+result.
+
+Both arms score the unchanged 146 validation and 239 development cases in
+native BF16, using the E2 non-thinking/greedy contract and identical stop
+and generation caps (384 for detection/coding, 1024 for patch), with a single
+matching execution environment and native cache on. Calibration is learned
+on validation separately per adapter. The report includes raw-ranking
+cross-pair AUC, pair ordering, and recall at an identical interpolated 15% FPR
+using decision scores. The latter uses labels as a diagnostic only, never
+for the deployed bias. Generated metrics (including strict recall, CWE/span,
+abstention and validity), patch/coding results and paired uncertainty
+remain separate. No protected files are opened.
+
+Predeclare advancement (pilot only): at least +8 pp development recall
+and a paired 95% recall-difference interval above zero; development FPR
+no more than +2 pp and at most 20%; no strict-recall loss; cross-pair AUC
+at most 0.01 lower and strict pair ordering at most 3 pp lower on each
+split; at most 2% invalid; at most one lost coding task and at most
+5 pp patch application loss. Patch application does not prove security.
+On 113 positives +8 pp needs at least 10 net detections; 99 negatives
+mean that +2 pp permits at most one net additional false positive.
+These are E2+ pilot gates, not changes to any historical adoption
+or release threshold. A passing seed does not authorize deployment.
+
+Historical E2 ran in 2.78 hours on the L40S. As a planning envelope, reserve
+3–3.5 hours of training and 1–2.5 hours of evaluation per arm, or 8–12 GPU
+hours for the matched data pilot (~USD 14.89–22.33 at the historical USD
+1.861/h, excluding idle time and reruns). These are not E2+ measurements or
+current prices. The training wrapper defaults to a 4-hour wall limit per
+invocation with 60 seconds to exit. Track total time across attempts.
+Stop on readiness or provenance mismatch, GPU offloading or missing optimized
+kernels, memory exhaustion, non-finite loss, or incomplete evaluation.
+Keep receipts/checkpoints, do not relax gates, and remember that stopping the
+process does not stop AWS billing.
+
+
+### E2+ v2 candidate and rights review
+
+Start here before trying a freeze. Read [the authored candidate protocol](E2PLUS_AUTHORED_V2.md).
+The consolidated package only inspects the existing cache, original committed
+metadata and pinned local tokenizer. It preserves current artifacts. Use a
+new output name for each version, and send only sanitized aggregates outside AWS.
+
+```bash
+cd ~/quantum-sentinel-alpha
+bash scripts/e2plus_aws.sh review --out runs/garden/e2plus/review-v2.json
+```
+
+Its repository groups include committed hashes, existing rights evidence,
+actual cached license witnesses if available, source status and unresolved
+per-file scope. After genuine rights review, supply the existing-schema
+`--rights runs/garden/e2plus/rights.yaml` and another `--out`. The same
+package contains a pending v1 ledger for verified source excerpts. Export its
+ledger object locally and record the actual qualified decisions; only that
+ledger and the reviewed supplemental rights file are inputs to the existing
+v1 freeze. A training refusal is correct when either is missing. Do not
+substitute other file revisions or invent a hash/approval.
+
+The authored suite is independent, contains no third-party source and can
+also be reproduced on a compatible Linux host with the existing pinned image
+and Node/Go toolchains:
+
+```bash
+bash scripts/e2plus_aws.sh authored-verify --out runs/garden/e2plus/authored-v2-verification.json
+```
+
+The public root-license check for this priority tier obtained 272 distinct
+revision/path witnesses across 84 repositories. All returned bytes matched
+the corresponding frozen hashes. The local offline cache had zero of the
+upstream repositories. The 226 unreviewed and eight conflicting priority
+records still require per-file rights decisions and exact governed excerpts
+before semantic approval. Keep the v1 objective arm behind the original
+primary advancement and approval requirements.
+
+### E2+ authored-v2 qualification and matched training
+
+From the exact clean reviewed checkout on AWS, use the existing pinned
+container image, Node/Go toolchains and cached Ornith tokenizer. The first
+two commands prepare a private worksheet for the 32 candidate families.
+See the [review and authorization fields](E2PLUS_AUTHORED_V2.md#family-review-and-authorization).
+
+```bash
+cd ~/quantum-sentinel-alpha
+umask 077
+E2PLUS_AUTHORED_DIR=runs/garden/e2plus/authored-v2
+mkdir -p "$E2PLUS_AUTHORED_DIR"
+bash scripts/e2plus_aws.sh authored-verify \
+  --out "$E2PLUS_AUTHORED_DIR/properties.json"
+bash scripts/e2plus_aws.sh authored-prepare \
+  --verification "$E2PLUS_AUTHORED_DIR/properties.json" \
+  --out "$E2PLUS_AUTHORED_DIR/candidates.json"
+
+python3 - "$E2PLUS_AUTHORED_DIR" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+directory = Path(sys.argv[1])
+package = json.loads((directory / "candidates.json").read_text())
+with (directory / "family-reviews.json").open("x") as stream:
+    json.dump(package["ledger"], stream, indent=2)
+    stream.write("\n")
+PY
+```
+
+After the qualified family reviews, compute the ledger hash. The owner
+uses the recorded bindings and this hash to complete the separate
+`owner-authorization.json`. Both files stay private. The following
+commands require a qualified cohort and the exact private E2 exports.
+Use a new receipt path after any approved revision to the review inputs.
+
+```bash
+sha256sum "$E2PLUS_AUTHORED_DIR/family-reviews.json"
+bash scripts/e2plus_aws.sh authored-freeze \
+  --verification "$E2PLUS_AUTHORED_DIR/properties.json" \
+  --reviews "$E2PLUS_AUTHORED_DIR/family-reviews.json" \
+  --authorization "$E2PLUS_AUTHORED_DIR/owner-authorization.json" \
+  --out "$E2PLUS_AUTHORED_DIR/readiness.json"
+E2PLUS_READINESS="$E2PLUS_AUTHORED_DIR/readiness.json"
+E2PLUS_SHA=$(sha256sum "$E2PLUS_READINESS" | cut -d' ' -f1)
+for arm in control data; do
+  bash scripts/e2plus_aws.sh dry-run --authored-v2 --arm "$arm" \
+    --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+done
+```
+
+After separate GPU approval, apply the same endpoint to both arms.
+`--stop-at-step 200` stops after the scheduled validation at Step 200 and
+leaves the checksummed optimizer, scheduler and RNG states. The cosine
+schedule is computed for 346 updates with 10 warmup updates. A paused
+arm is eligible for the primary comparison. A full successful continuation
+retains the same Step-200 checkpoint identity. For continuation use the
+same command for that arm with `--resume` in place of
+`--stop-at-step 200`. To recover an interrupted attempt that was targeting
+Step 200, use both flags while the last verified checkpoint is at or below
+Step 200. Evaluation accepts a deliberately paused or completed run.
+This endpoint is also available for the existing v1 matched trial.
+
+```bash
+for arm in control data; do
+  E2PLUS_GPU_APPROVED=1 bash scripts/e2plus_aws.sh train --authored-v2 \
+    --arm "$arm" --stop-at-step 200 \
+    --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+done
+
+bash scripts/e2plus_aws.sh eval-preflight \
+  --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+E2PLUS_EVAL_APPROVED=1 bash scripts/e2plus_aws.sh evaluate \
+  --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+```
+
+Use the evaluation invocation only after its separate GPU approval. The
+evaluation budget is shared and resumable using the same receipt and
+budget arguments. The authored evaluation-only families stay outside the
+primary comparison and calibration.
+
+### E2+ authored-v2 Step-346 exploratory evaluation
+
+Step 200 is the only primary endpoint. Its completed evaluation and failed
+gate remain authoritative. This separate protocol
+(`e2plus-step346-exploratory-evaluation-v1`) evaluates the final Step-346
+checkpoints of the same completed control and data runs. It does not
+replace the primary gate or authorize the objective arm. Development
+diagnostics are exploratory, and every threshold is selected only on each
+checkpoint's own Validation scores.
+
+The final checkpoint is selected explicitly as `checkpoints/step-000346`.
+Its checksums, provenance, `state.json` step and adapter
+`training_run.json` step, configuration, data, readiness, prompt and
+objective must match. The run must be completed through its 346-step
+schedule. The frozen readiness receipt is never rewritten. Its commit stays
+the training provenance and must equal the commit in each `run.json`.
+Every other receipt field must reproduce exactly from the current clean
+checkout. The frozen commit must be a clean ancestor of that checkout,
+so the evaluation needs the complete branch history. The plan records
+`training_git` and the evaluation `git` separately.
+
+The CPU preflight re-verifies all Step-200 artifacts read-only. The full
+primary report must reproduce from them, including the gate result. It
+also verifies the historical E2 Step-200 scores, calibration and generation
+with the G0 reference verifier. Cohorts, patch and coding suites, prompt,
+tokenizer, stops, runtime, decoding and the validation-only calibration cap
+must equal the primary plan. Run from the same checkout directory as the
+Step-200 evaluation, because the case-file paths are bound. The preflight
+writes `plan.json` and the Step-200 diagnostics, including the Control
+versus historical E2 recall decomposition, without GPU work.
+
+```bash
+cd ~/quantum-sentinel-alpha
+git fetch origin research/dso1-g1-preflight
+git checkout research/dso1-g1-preflight
+git merge --ff-only FETCH_HEAD
+test -z "$(git status --porcelain)"
+E2PLUS_READINESS=runs/garden/e2plus/authored-v2/readiness.json
+E2PLUS_SHA=$(sha256sum "$E2PLUS_READINESS" | cut -d' ' -f1)
+bash scripts/e2plus_aws.sh step346-preflight \
+  --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+```
+
+After separate GPU approval, run the evaluation in a persistent terminal.
+It has its own directory, plan and budget ledger under
+`runs/eval/e2plus-v2/exploratory-step346/$E2PLUS_SHA/`. The default
+ceiling is 5 h at 1.861 USD/h across both arms and all attempts. The
+primary approval variable does not cover this run. A stopped run resumes
+with the same command and budget arguments.
+
+```bash
+E2PLUS_STEP346_APPROVED=1 bash scripts/e2plus_aws.sh step346-evaluate \
+  --readiness "$E2PLUS_READINESS" --readiness-sha256 "$E2PLUS_SHA"
+```
+
+Share only `shareable.json`, plus `step200-diagnostics.json` if useful.
+Both contain aggregates and no source or case-level outputs. Score files,
+generated replies, patches and checkpoints stay on AWS. If the code changes
+after a CPU preflight but before the GPU run, the immutable plan is
+refused. In that case, rename the unused directory and keep it. Never
+delete or edit a Step-200 or historical artifact.
+
+## E3 — Discriminative Reasoning Training
+
+The [protocol](E3_PROTOCOL.md) defines E3. Only E3-A/B runs now. E3-C and E3-D wait for E3-A/B review and
+their own approvals. All stages read the governed Garden v6 export and the historical E2 Step-200
+artifacts in place. They write only under `runs/eval/e3/` and `runs/train/e3c/`.
+
+```bash
+cd ~/quantum-sentinel-alpha
+git fetch origin research/dso1-g1-preflight
+git checkout research/dso1-g1-preflight
+git merge --ff-only FETCH_HEAD
+test -z "$(git status --porcelain --untracked-files=no)"
+bash scripts/e3_aws.sh ab-preflight
+```
+
+The CPU preflight verifies the governed data, both cohorts and the historical E2 scores, calibration and
+generation. It also renders and tokenizes every prompt with the pinned tokenizer, locates the code span,
+builds the group-disjoint folds and writes `runs/eval/e3/ab-v1/plan.json`. It then prints the folds and a
+runtime and cost estimate from the real token counts. Run the GPU stage in a persistent terminal and only
+after approval:
+
+```bash
+E3_GPU_APPROVED=1 bash scripts/e3_aws.sh ab-run
+```
+
+The default budget is 3 h at 1.861 USD/h, with a ceiling of 4 h. Pass the same `--max-hours`, `--max-usd`
+and `--hourly-usd` to preflight and run.
+
+- **Interrupt:** Ctrl-C or `kill -INT <pid>`.
+- **Resume:** repeat the same command. Completed feature shards and cross-validation results are reused.
+- **After extraction:** if the CPU analysis alone was interrupted, `bash scripts/e3_aws.sh ab-report`
+  finishes it without the GPU.
+
+The selection is frozen in `selection.json` before Development is scored. Share only
+`runs/eval/e3/ab-v1/shareable.json`. Features, heads and score files stay on AWS.
+
+E3-C and E3-D are prepared but not approved:
+
+```bash
+bash scripts/e3_aws.sh c-preflight --arm classification --e3ab-shareable-sha256 "$(sha256sum runs/eval/e3/ab-v1/shareable.json | cut -d' ' -f1)"
+bash scripts/e3_aws.sh d-preflight
+```
+
+### E3-D2 extended thinking
+
+E3-D2 runs after a completed E3-D in `runs/eval/e3/d-v1/`. It reads E3-D only and writes under
+`runs/eval/e3/d2-v1/`. The CPU preflight checks four things:
+
+- the E3-D prompt, its 256/256 budgets and its bindings
+- the native thinking transition
+- that every prompt fits the context with 1024 + 256 tokens
+- a worst-case runtime estimate per split, from E3-D's measured throughput
+
+```bash
+bash scripts/e3_aws.sh d2-preflight
+```
+
+Validation first, after approval, in a persistent terminal:
+
+```bash
+E3D2_GPU_APPROVED=1 bash scripts/e3_aws.sh d2-run --split validation
+```
+
+That run writes `validation-shareable.json` and `continuation.json`. Development is refused unless
+`justified` is true:
+
+```bash
+E3D2_GPU_APPROVED=1 bash scripts/e3_aws.sh d2-run --split development
+```
+
+- **Stop:** Ctrl-C or `pkill -INT -f "sentinel.eval.e3d2 run"`.
+- **Resume:** repeat the same command. Completed cases are reused, and `--max-hours` (at most 4) raises
+  a split's cap without losing them.
+- **Share:** only `validation-shareable.json`, `continuation.json` and `shareable.json`.
+
+## Q0/Q1 — Foundation transfer
+
+See [the protocol](Q_PROTOCOL.md). All stages write under `runs/q/` and `runs/train/qsa-qlora-qwen35-9b-v6-q1-decision_w10/`. Ornith caches, checkpoints and artifacts are only read.
+
+1. Download the pinned Qwen files and verify them. This is the only stage that uses the network; it fetches the 11 loaded files and the LICENSE (about 19.3 GB) and no README or preprocessor files.
+2. Run the CPU preflight. It hashes every Qwen file against the pin and compares the config, tensor layout, chat template and tokens with Ornith. It then freezes the Q1 readiness (every example encoded with both tokenizers) and the Q0 plan, and prints storage, GPU-memory, runtime and cost estimates.
+
+```bash
+bash scripts/q_aws.sh download
+```
+
+```bash
+bash scripts/q_aws.sh preflight
+```
+
+Each GPU stage needs its own approval. Each runs under a persistent wall-time and cost ledger (`budget.json`) that spans every resumed attempt; `--max-hours` raises the cap up to the stage ceiling.
+
+| Stage | Default | Ceiling |
+| --- | --- | --- |
+| Q0 | 3 h | 4 h |
+| Training to Step 200 | 6 h | 8 h |
+| Training to Step 346 | 4 h | 6 h |
+| Evaluation at Step 200 | 3 h | 4 h |
+| Evaluation at Step 346 | 2 h | 3 h |
+
+```bash
+Q0_GPU_APPROVED=1 bash scripts/q_aws.sh q0
+```
+
+```bash
+Q1_TRAIN_APPROVED=1 bash scripts/q_aws.sh train --until 200
+```
+
+```bash
+Q1_EVAL_APPROVED=1 bash scripts/q_aws.sh eval --stage q1-step200
+```
+
+```bash
+Q1_TRAIN_APPROVED=1 bash scripts/q_aws.sh train --until 346
+```
+
+```bash
+Q1_EVAL_APPROVED=1 bash scripts/q_aws.sh eval --stage q1-step346
+```
+
+```bash
+bash scripts/q_aws.sh export
+```
+
+- **Stop:** Ctrl-C, or `pkill -INT -f "sentinel.eval.q"`.
+- **Resume:** repeat the same command. Evaluations resume per case. Training resumes from the last 10-step checkpoint and stops itself shortly before the budget limit.
+- **Code changes during a stage:** a commit between the preflight and a GPU stage changes that stage's frozen plan. Rename the unused stage directory; never delete results.
+- **Share:** `runs/q/shareable.json`, which holds aggregates only.
+
+## ESS-0/ESS-1 — Executable semantic supervision (pilot and context utility)
+
+See [the protocol](ESS_PROTOCOL.md). The pilot corpus is committed as metadata under `data/ess/pilot_v1/`; code is rebuilt on the host from digest-pinned PatchEval images. Nothing in a PatchEval image is ever started: `materialize` only creates and exports containers. The pure-Python patch applier rebuilds the corrected trees, and every file is checked against the frozen hashes. Docker is needed for the pull and export only.
+
+1. Rebuild the model-visible inputs and prove that they match the frozen manifest. This is CPU only, uses the network for the dataset and images, and peaks at about 3 GB of disk because each image is removed after export.
+
+```bash
+bash scripts/ess_aws.sh materialize
+```
+
+2. Run the threshold-free length and lexical baselines (CPU).
+
+```bash
+bash scripts/ess_aws.sh baselines
+```
+
+3. Run each arm. Each needs its own approval and runs under a persistent wall-time and cost ledger: default cap 3 h, ceiling 5 h per arm, resumable per item. The Q1 arms need the Q1 checkpoints.
+
+```bash
+ESS1_GPU_APPROVED=1 bash scripts/ess_aws.sh run --arm ornith_e2_step200
+```
+
+```bash
+ESS1_GPU_APPROVED=1 bash scripts/ess_aws.sh run --arm qwen_q1_step200
+```
+
+```bash
+ESS1_GPU_APPROVED=1 bash scripts/ess_aws.sh run --arm qwen_q1_step346
+```
+
+4. Write the aggregate report, which contains no code and no inputs.
+
+```bash
+bash scripts/ess_aws.sh report
+```
+
+- **Teacher arm:** prepared only. `bash scripts/ess_aws.sh teacher-requests` writes the prompts locally and prints a cost estimate. Sending them needs `ESS1_TEACHER_APPROVED=1` and a separately approved provider and model; Garden code never enters these requests.
+- **Share:** `runs/ess/ess1/shareable.json`.
+
+## Sentinel Garden v8 — verified dataset and detection-first training
+
+See [the dataset](GARDEN_V8.md), [the training architecture](GARDEN_V8_TRAINING.md) and [the final QA pass](GARDEN_V8_QA.md).
+
+1. Rebuild the code-bearing export from the committed metadata. This uses git by commit SHA, PatchEval images by digest (export only, never started) and the pure-Python patch applier, and must reproduce `data/garden/v8/export_manifest.json` byte for byte. It also materializes the frozen v8 validation families as evaluation items and checks them against `data/garden/v8/eval_inputs_manifest.json`. CPU-only; needs Docker for the image export and `ESS_TOKENIZER_JSON` (the pinned foundation `tokenizer.json`).
+
+```bash
+bash scripts/garden_v8_aws.sh materialize
+```
+
+2. Plan both arms and the matched-control report (CPU). Both arms must show the same optimizer steps and no overlength drops.
+
+```bash
+bash scripts/garden_v8_aws.sh plan --arm primary
+```
+
+```bash
+bash scripts/garden_v8_aws.sh plan --arm control
+```
+
+```bash
+bash scripts/garden_v8_aws.sh compare
+```
+
+3. Train after separate owner approval. Each arm runs under its own wall-time and cost ledger (default 8 h, ceiling 12 h) and resumes from the last checkpoint. Checkpoints are saved every 50 steps and at the final step.
+
+```bash
+GARDEN_V8_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh train --arm primary
+```
+
+```bash
+GARDEN_V8_TRAIN_APPROVED=1 bash scripts/garden_v8_aws.sh train --arm control
+```
+
+4. Evaluate after separate approval, with the pre-registered checkpoints only (final step = primary endpoint, Step 200 = secondary). The governed Garden v6 cohorts (validation, development, patch and coding regression) for E2 Step 200, Q1 Step 200/346 and both v8 arms in one runtime:
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval --stage v8
+```
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval --stage v8-step200
+```
+
+Before any case-set run, resolve every arm and see what is already complete (CPU, read only; exits non-zero
+if an arm does not resolve or an existing artifact belongs to another adapter):
+
+```bash
+bash scripts/garden_v8_aws.sh eval-check
+```
+
+5. The frozen v8 validation families, every arm (repeat with each of `ornith_e2_step200`, `qwen_q1_step200`, `qwen_q1_step346`, `qwen_v8_primary`, `qwen_v8_control`, `qwen_v8_primary_step200`, `qwen_v8_control_step200`):
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 bash scripts/garden_v8_aws.sh eval-cases --arm qwen_v8_primary --cases v8_validation
+```
+
+6. The ESS corpus, reported separately (also needs the ESS approval):
+
+```bash
+GARDEN_V8_EVAL_APPROVED=1 ESS1_GPU_APPROVED=1 bash scripts/garden_v8_aws.sh eval-cases --arm qwen_v8_primary --cases ess
+```
+
+7. Reports (CPU): paired family-cluster intervals per comparison and condition, and the Q export.
+
+```bash
+bash scripts/garden_v8_aws.sh report
+```
+
+## Garden v8.1 — diagnostics and continuation
+
+Use the [v2.13 operator sequence](HANDOFF_V2_13.md) for CPU verification, the two-foundation smoke, ESS C/D, case export and the separate keyed evaluation host. This sequence supersedes the earlier D1-first instructions. The default training preflight requires a frozen plan for D1. The dedicated scratch preflight uses `--smoke` and grants no training authorization. Freeze the runtime only on the first successful GPU check.
+
+The [D4 protocol](GARDEN_V81_PREREGISTRATION.md) is exploratory. The code-free review command is `python -m sentinel.eval.v81_repair outcomes.json`. The historic Q exports alone lack functional and property outcomes. Do not infer either from applicability or substitute zero for missing evidence.

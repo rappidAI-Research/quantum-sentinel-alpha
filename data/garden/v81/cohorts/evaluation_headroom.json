@@ -1,0 +1,31 @@
+{
+ "advisories": {
+  "already_used_by_garden_or_ess": 9229,
+  "independent: train bucket after the cutoff, no CWE (C2-like)": 19,
+  "independent: train-bucket repository without any training family": 152,
+  "independent: validation bucket, no CWE (C1-like)": 22,
+  "not independent: repository with training families, before the cutoff": 51,
+  "protected_holdout_bucket (never read)": 274,
+  "sealed_c1_c2_pool": 1006,
+  "v81_training_intake": 1264
+ },
+ "independent_unused_advisories": 193,
+ "note": "the projection assumes owner approval of every repository; a new cohort from these advisories is a new, separately versioned seal (the sealed v1 pools are unchanged)",
+ "osv_snapshots_sha256": {
+  "Go": "74a940798a7ad1621372767cdddb9617dfca308afd6c85fd87da3a3b34777404",
+  "PyPI": "8231f097a55da1ff43da2110f7f07c45c4cf8844d2dcdddd9673ddecb22d3ec0",
+  "npm": "1d7dd64c29d09dfffbffd0d3e232a9463afa3d6fe2032c9027a2e2d9cd5d6c13"
+ },
+ "projected_families_at_measured_yield": 72,
+ "repositories": {
+  "independent: train bucket after the cutoff, no CWE (C2-like)": 16,
+  "independent: train-bucket repository without any training family": 119,
+  "independent: validation bucket, no CWE (C1-like)": 16,
+  "not independent: repository with training families, before the cutoff": 31,
+  "protected_holdout_bucket (never read)": 76,
+  "sealed_c1_c2_pool": 324,
+  "v81_training_intake": 234
+ },
+ "version": "sentinel-garden-v81-cohorts-1",
+ "yield_rate": 0.373
+}

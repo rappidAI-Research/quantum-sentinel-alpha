@@ -39,8 +39,10 @@
           "decision": {
             "enum": [
               "approved_for_training",
+              "approved_for_evaluation",
               "blocked"
-            ]
+            ],
+            "description": "approved_for_evaluation: the reviewed code may be used as evaluation items only (never training); only approved_for_training admits training use"
           },
           "license_spdx": {
             "type": "string",

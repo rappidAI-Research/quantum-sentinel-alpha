@@ -28,7 +28,9 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from sentinel.data.registry import load_registry, validate_registry
+from sentinel.eval import g1_contract
 from sentinel.eval.prompt import PROMPT_VERSION
+from sentinel.garden import g1_regions
 from sentinel.garden import render, supervision
 from sentinel.garden.governance import gate, load_approvals
 from sentinel.garden.pipeline import PROJECT_ROOT, load_config
@@ -42,6 +44,15 @@ class GovernanceError(RuntimeError):
 
 
 TASKS = ("detection", "patch")
+
+
+@dataclass(frozen=True)
+class VerifiedRecords:
+    train: list[dict[str, Any]]
+    validation: list[dict[str, Any]]
+    manifest: dict[str, dict[str, Any]]
+    manifest_sha256: str
+    validation_export_sha256: str
 
 
 @dataclass(frozen=True)
@@ -60,6 +71,16 @@ class TrainingData:
     # DSO1 learning curve: the share of training advisories kept (1.0 = all) and the seed that chose them
     train_fraction: float = 1.0
     subset_seed: int = 0
+    supervision_layer: dict[str, Any] | None = None
+    verified_records: VerifiedRecords | None = field(default=None, repr=False, compare=False)
+    cohort: dict[str, Any] | None = None
+    region_budget: g1_contract.GenerationBudget | None = None
+    readiness_sha256: str | None = None
+    encoding_digests: dict[str, str] | None = None
+    activation_sha256: str | None = None
+    e2plus: dict[str, Any] | None = None
+    q1: dict[str, Any] | None = None  # Q1 foundation transfer: the bound Qwen readiness (sentinel.train.q1)
+    garden_v8: dict[str, Any] | None = None  # Garden v8: the bound export, arm and matched schedule
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -94,6 +115,13 @@ def load_training_data(
     tasks: tuple[str, ...] = ("detection",),
     train_fraction: float = 1.0,
     subset_seed: int = 0,
+    *,
+    supervision_layer: str | None = None,
+    region_reviews: Path | None = None,
+    retain_records: bool = False,
+    semantic_sidecar: Path | None = None,
+    semantic_reviews: Path | None = None,
+    semantic_arm: str | None = None,
 ) -> TrainingData:
     """The approved training and validation examples. With `train_fraction` < 1 (DSO1 learning curve) the full,
     verified set is loaded first; only then are whole training advisories dropped. Validation is never subsampled."""
@@ -102,9 +130,52 @@ def load_training_data(
     unknown = set(tasks) - set(TASKS)
     if not tasks or unknown or "detection" not in tasks:
         raise GovernanceError(f"tasks must include 'detection' and only use {TASKS}, got {tasks}")
+    region_first = supervision_layer == g1_contract.SUPERVISION_LAYER
+    from sentinel.train.config import G0_LAYER, SEMANTIC_LAYER
+
+    g0 = supervision_layer == G0_LAYER
+    semantic = supervision_layer == SEMANTIC_LAYER
+    if supervision_layer is not None and not region_first and not semantic and not g0:
+        raise GovernanceError(f"unknown supervision layer: {supervision_layer}")
+    if semantic and (semantic_sidecar is None or semantic_reviews is None or semantic_arm not in {"control", "candidate"}):
+        raise GovernanceError("semantic layer requires sidecar, review ledger and explicit arm")
+    if not semantic and any(v is not None for v in (semantic_sidecar, semantic_reviews, semantic_arm)):
+        raise GovernanceError("semantic inputs require the semantic layer")
+    if semantic:
+        from sentinel.garden.v7_semantics import safe_local_path
+
+        garden_config_path = safe_local_path(garden_config_path)
+        semantic_sidecar = safe_local_path(semantic_sidecar)
+        semantic_reviews = safe_local_path(semantic_reviews)
+        retain_records = True
+    if region_reviews is not None and not region_first:
+        raise GovernanceError("region reviews require the Garden v7 region-first layer")
+    if (region_first or semantic or g0) and (train_fraction != 1.0 or tasks != ("detection", "patch")):
+        raise GovernanceError("derived supervision requires the full authorized E2 cohort and both tasks")
+    if g0:
+        retain_records = True
     config = load_config(garden_config_path)
+    if semantic:
+        safe_local_path(config.workdir)
+        safe_local_path(config.committed_dir)
     workdir = config.workdir
-    manifest = {row["record_id"]: row for row in _read_jsonl(config.committed_dir / "manifest.jsonl")}
+    manifest_path = config.committed_dir / "manifest.jsonl"
+    if region_first or retain_records:
+        for path in (manifest_path, *(workdir / name for name in (
+            "train.jsonl", "validation.jsonl", "train.chat.jsonl", "train.patch.chat.jsonl", "SHA256SUMS",
+        ))):
+            parts = (*path.parts, *path.resolve().parts)
+            if any(mark in part.lower() for mark in ("final_test", "final-test", "holdout", "quarantine") for part in parts):
+                raise GovernanceError(f"protected path refused before opening {path.name}")
+            if path.resolve() != path.parent.resolve() / path.name:
+                raise GovernanceError(f"unexpected symlink for {path.name}")
+    if not manifest_path.is_file():
+        raise GovernanceError(f"missing committed manifest {manifest_path}")
+    manifest_bytes = manifest_path.read_bytes()
+    manifest_rows = [json.loads(line) for line in manifest_bytes.decode("utf-8").splitlines() if line.strip()]
+    manifest = {row["record_id"]: row for row in manifest_rows}
+    if len(manifest) != len(manifest_rows):
+        raise GovernanceError("committed manifest contains duplicate records")
     registry = load_registry()
     validate_registry(registry)
     sources = {s["source_id"]: s for s in registry["sources"]}
@@ -249,7 +320,7 @@ def load_training_data(
     # the full set hashes exactly as before; a subset adds its parameters (and holds other examples)
     canonical = json.dumps({"tasks": list(tasks), "train": train_examples, "validation": validation_examples, **subset}, sort_keys=True, ensure_ascii=False)
     pairs = {**complete_pairs(train_records), **complete_pairs(validation_records)}
-    return TrainingData(
+    data = TrainingData(
         train=train_examples,
         validation=validation_examples,
         sha256=hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
@@ -264,6 +335,57 @@ def load_training_data(
         train_fraction=train_fraction,
         subset_seed=subset_seed if train_fraction < 1.0 else 0,
     )
+    if region_first or retain_records:
+        bundle = VerifiedRecords(train_records, validation_records, manifest, hashlib.sha256(manifest_bytes).hexdigest(),
+                                 hashlib.sha256((workdir / "validation.jsonl").read_bytes()).hexdigest())
+        if region_first:
+            data = _apply_regions(data, bundle, region_reviews)
+        if retain_records:
+            data = replace(data, verified_records=bundle)
+    if semantic:
+        from sentinel.train.semantic import apply_semantic_layer
+
+        for path in (semantic_sidecar, semantic_reviews):
+            safe_local_path(path)
+        data = apply_semantic_layer(data, json.loads(semantic_sidecar.read_text()), json.loads(semantic_reviews.read_text()), semantic_arm)
+    if g0:
+        from sentinel.train.g0 import derive
+
+        data = derive(data)
+    return data
+
+
+def _apply_regions(data: TrainingData, records: VerifiedRecords, path: Path | None) -> TrainingData:
+    base_sha = data.cohort["base_data_sha256"] if data.cohort else data.sha256
+    if base_sha != g1_regions.BASE_DATA_SHA256 or records.manifest_sha256 != g1_regions.BASE_MANIFEST_SHA256:
+        raise GovernanceError("authorized Garden v6 content or manifest differs from the frozen E2 data identity")
+    try:
+        reviews = g1_regions.load_reviews(path, data.sha256, records.manifest_sha256)
+        rendered, targets, used = {}, {}, set()
+        for split, rows in (("train", records.train), ("validation", records.validation)):
+            candidates, _, applied = g1_regions.derive_regions(rows, records.manifest, reviews)
+            used.update(applied)
+            targets[split] = {key: {"ranges": value.ranges, "source": value.source} for key, value in candidates.items()}
+            rendered[split] = {row["record_id"]: g1_regions.to_region_example(row, candidates[row["record_id"]]) for row in rows}
+        if set(reviews) != used:
+            raise g1_regions.RegionTargetError("review ledger refers to unknown or automatically resolved records")
+    except (ValueError, OSError) as exc:
+        raise GovernanceError(f"Garden v7 region supervision refused: {exc}") from exc
+
+    def replace_detection(examples: list[dict[str, Any]], split: str) -> list[dict[str, Any]]:
+        return [rendered[split][e["record_id"]] if e["task"] == "detection" else e for e in examples]
+
+    train = replace_detection(data.train, "train")
+    validation = replace_detection(data.validation, "validation")
+    provenance = {
+        "layer": g1_contract.SUPERVISION_LAYER, "prompt_version": g1_contract.PROMPT_VERSION,
+        "base_data_sha256": base_sha, "manifest_sha256": records.manifest_sha256,
+        "targets_sha256": supervision.canonical_sha256(targets),
+        "review_sha256": supervision.canonical_sha256(reviews), "reviewed_records": len(used),
+        **({"cohort": data.cohort} if data.cohort else {}),
+    }
+    digest = supervision.canonical_sha256({"layer": provenance, "tasks": data.tasks, "train": train, "validation": validation})
+    return replace(data, train=train, validation=validation, sha256=digest, supervision_layer=provenance)
 
 
 def complete_pairs(records: list[dict[str, Any]]) -> dict[str, str]:
@@ -300,6 +422,31 @@ class EncodedExample:
     decision_index: int | None = None
     # detection only: the vulnerable/fixed pair this example belongs to (TrainingData.pairs), else None
     pair_id: str | None = None
+    legacy_supervised_tokens: int | None = None  # G1 only: same E2 target, without the region
+    prompt_tokens: int = 0
+    # field-mean-v1 only: one group per input token; prompt positions are None.
+    loss_groups: tuple[str | None, ...] | None = None
+    # Garden v8: per-example exposure weight on the example's normalized loss (1.0 = every earlier run)
+    weight: float = 1.0
+
+    @property
+    def region_first_lengths(self) -> tuple[int, int] | None:
+        if self.legacy_supervised_tokens is None or self.decision_index is None:
+            return None
+        return self.decision_index - self.prompt_tokens, len(self.input_ids) - self.decision_index
+
+
+def encoding_sha256(examples: list[EncodedExample]) -> str:
+    """Bind the example order, token IDs, loss-mask boundary and weighted decision position."""
+    digest = hashlib.sha256()
+    for example in examples:
+        payload = [example.task, example.record_id, example.prompt_tokens, example.decision_index, example.input_ids]
+        if example.loss_groups is not None:
+            payload.append({"loss_groups": example.loss_groups, "labels": example.labels})
+        if example.weight != 1.0:  # only weighted (Garden v8) encodings bind the weight; earlier digests are unchanged
+            payload.append({"weight": example.weight})
+        digest.update((json.dumps(payload, separators=(",", ":")) + "\n").encode())
+    return digest.hexdigest()
 
 
 def with_pairs(examples: list[EncodedExample], pairs: dict[str, str]) -> list[EncodedExample]:
@@ -312,12 +459,9 @@ def with_pairs(examples: list[EncodedExample], pairs: dict[str, str]) -> list[En
     return [replace(e, pair_id=None) if e.pair_id and sizes[e.pair_id] != 2 else e for e in tagged]
 
 
-def encode_example(tokenizer: ChatTokenizer, example: dict[str, Any], max_seq_len: int, end_of_turn: str) -> EncodedExample | None:
-    """Prompt rendered exactly as at evaluation time; loss only on the assistant reply + end of turn.
-
-    Returns None when the example does not fit: examples are dropped, never truncated, so a
-    truncated code excerpt can never be paired with its full label.
-    """
+def encode_target(tokenizer: ChatTokenizer, example: dict[str, Any], end_of_turn: str, *,
+                  verify_boundary: bool = False, normalized: bool = False) -> EncodedExample:
+    """Encode the complete target so CPU diagnostics can measure it before applying limits."""
     *prompt_messages, reply = example["messages"]
     if reply["role"] != "assistant":
         raise ValueError(f"{example['record_id']}: last message must be the assistant reply")
@@ -329,38 +473,120 @@ def encode_example(tokenizer: ChatTokenizer, example: dict[str, Any], max_seq_le
         raise ValueError("chat template ignored enable_thinking=False (generation prompt ends inside <think>)")
     prompt_ids = list(tokenizer(prompt_text, add_special_tokens=False)["input_ids"])
     reply_ids = list(tokenizer(reply["content"] + end_of_turn, add_special_tokens=False)["input_ids"])
-    if len(prompt_ids) + len(reply_ids) > max_seq_len:
-        return None
+    region_first = example.get("prompt_version") == g1_contract.PROMPT_VERSION
+    if region_first or verify_boundary or normalized:
+        joint = tokenizer(prompt_text + reply["content"] + end_of_turn, add_special_tokens=False)["input_ids"]
+        if list(joint) != prompt_ids + reply_ids:
+            raise ValueError("tokenization merges the assistant boundary")
     task = example.get("task", "detection")
-    decision = decision_index = None
+    decision = decision_index = legacy_tokens = None
     if task == "detection":
-        decision = str(json.loads(reply["content"])["decision"])
-        prefix = list(tokenizer(DECISION_PREFIX, add_special_tokens=False)["input_ids"])
-        if reply_ids[: len(prefix)] == prefix and len(reply_ids) > len(prefix):
+        payload = json.loads(reply["content"])
+        decision = str(payload["decision"])
+        if region_first:
+            boundary = g1_contract.decision_boundary(reply["content"])
+            if boundary is None:
+                raise ValueError("G1 target does not have a region-first decision boundary")
+            stem, _ = boundary
+            prefix = list(tokenizer(stem, add_special_tokens=False)["input_ids"])
+            ids = g1_contract.decision_tokens(tokenizer, stem, prefix)
+            if (reply_ids[:len(prefix)] != prefix or len(reply_ids) <= len(prefix)
+                    or reply_ids[len(prefix)] != ids[decision]):
+                raise ValueError("G1 target's first decision token does not match the proven boundary")
             decision_index = len(prompt_ids) + len(prefix)
+            del payload["region"]
+            legacy_reply = json.dumps(payload, ensure_ascii=False) + end_of_turn
+            legacy_tokens = len(tokenizer(legacy_reply, add_special_tokens=False)["input_ids"])
+        else:
+            prefix = list(tokenizer(DECISION_PREFIX, add_special_tokens=False)["input_ids"])
+            if reply_ids[:len(prefix)] == prefix and len(reply_ids) > len(prefix):
+                decision_index = len(prompt_ids) + len(prefix)
+    groups = None
+    if normalized:
+        from sentinel.train.field_objective import token_groups
+
+        stop = tokenizer.convert_tokens_to_ids(end_of_turn)
+        eos = getattr(tokenizer, "eos_token_id", None)
+        stops = {stop, *(eos if isinstance(eos, list) else [eos])} - {None}
+        if not reply_ids or reply_ids[-1] != stop or any(token in stops for token in reply_ids[:-1]):
+            raise ValueError("normalized target has a missing or premature end-of-turn token")
+        # Text can round-trip while carrying active chat/control tokens. The
+        # semantic protocol permits only its terminal EOT in supervised output;
+        # prompts retain the exact original untrusted code unchanged.
+        if set(reply_ids[:-1]).intersection(getattr(tokenizer, "all_special_ids", ())):
+            raise ValueError("normalized_target_contains_control_special_token")
+        if not hasattr(tokenizer, "decode") or tokenizer.decode(reply_ids[:-1], skip_special_tokens=False, clean_up_tokenization_spaces=False) != reply["content"]:
+            raise ValueError("normalized target does not round-trip through the tokenizer")
+        if region_first:
+            raise ValueError("field-mean-v1 requires the decision-first contract")
+        groups = (None,) * len(prompt_ids) + token_groups(tokenizer, reply["content"], end_of_turn, reply_ids, task,
+                                                        None if decision_index is None else decision_index - len(prompt_ids))
+    weight = example.get("weight", 1.0)
+    if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not 0.0 < float(weight) <= 10.0:
+        raise ValueError(f"{example['record_id']}: example weight must be a number in (0, 10]")
     return EncodedExample(
         record_id=example["record_id"],
+        weight=float(weight),
         input_ids=prompt_ids + reply_ids,
         labels=[IGNORE_INDEX] * len(prompt_ids) + reply_ids,
         task=task,
         decision=decision,
         decision_index=decision_index,
+        legacy_supervised_tokens=legacy_tokens,
+        prompt_tokens=len(prompt_ids),
+        loss_groups=groups,
     )
 
 
-def encode_all(tokenizer: ChatTokenizer, examples: list[dict[str, Any]], max_seq_len: int, end_of_turn: str) -> tuple[list[EncodedExample], list[str]]:
+def encode_example(tokenizer: ChatTokenizer, example: dict[str, Any], max_seq_len: int, end_of_turn: str, *,
+                   region_budget: g1_contract.GenerationBudget | None = None, normalized: bool = False) -> EncodedExample | None:
+    """Mask the prompt and retain a complete sequence or refuse it."""
+    encoded = encode_target(tokenizer, example, end_of_turn, verify_boundary=region_budget is not None, normalized=normalized)
+    if len(encoded.input_ids) > max_seq_len:
+        return None
+    if encoded.region_first_lengths is not None:
+        region, answer = encoded.region_first_lengths
+        max_region = region_budget.region_tokens if region_budget else g1_contract.REGION_TOKEN_LIMIT
+        max_answer = region_budget.answer_tokens if region_budget else g1_contract.ANSWER_TOKEN_LIMIT
+        if region > max_region or answer > max_answer:
+            raise ValueError(f"{encoded.record_id}: G1 target needs region {region}/{max_region} and answer {answer}/{max_answer} tokens")
+    return encoded
+
+
+def encode_all(tokenizer: ChatTokenizer, examples: list[dict[str, Any]], max_seq_len: int, end_of_turn: str, *,
+               region_budget: g1_contract.GenerationBudget | None = None, normalized: bool = False) -> tuple[list[EncodedExample], list[str]]:
     eot = tokenizer.convert_tokens_to_ids(end_of_turn)
     if eot is None or (isinstance(eot, int) and eot < 0) or isinstance(eot, list):
         raise ValueError(f"end-of-turn marker {end_of_turn!r} is not a single token of this tokenizer")
     kept, dropped = [], []
     for example in examples:
-        encoded = encode_example(tokenizer, example, max_seq_len, end_of_turn)
+        encoded = encode_example(tokenizer, example, max_seq_len, end_of_turn, region_budget=region_budget, normalized=normalized)
         if encoded is None:
             task = example.get("task", "detection")
             dropped.append(example["record_id"] if task == "detection" else f"{task}:{example['record_id']}")
         else:
             kept.append(encoded)
     return kept, dropped
+
+
+def region_weight_report(examples: list[EncodedExample], weight: float) -> dict[str, Any]:
+    """The decision's normalized coefficient for the same reply with and without the region."""
+    from statistics import mean, median
+
+    report = {}
+    for label in g1_contract.DECISIONS:
+        rows = [e for e in examples if e.decision == label and e.legacy_supervised_tokens is not None]
+        if not rows:
+            continue
+        old = [e.legacy_supervised_tokens for e in rows]
+        new = [sum(t != IGNORE_INDEX for t in e.labels) for e in rows]
+        report[label] = {
+            "examples": len(rows),
+            "median_added_supervised_tokens": median(n - o for n, o in zip(new, old)),
+            "e2_mean_decision_weight_share": mean(weight / (o - 1 + weight) for o in old),
+            "g1_mean_decision_weight_share": mean(weight / (n - 1 + weight) for n in new),
+        }
+    return report
 
 
 def pair_batches(examples: list[EncodedExample], epoch: int, seed: int) -> list[list[EncodedExample]]:

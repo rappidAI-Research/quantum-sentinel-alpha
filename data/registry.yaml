@@ -38,6 +38,28 @@ sources:
       Aggregation and version-resolution candidate. Upstream dataset and repository
       rights remain separate gates.
 
+  - source_id: patcheval-verified
+    role: eval_only
+    revision: "huggingface ByteDance/PatchEval@edb26a207545fcc416c03151f90464670bfc906e (patcheval_verified.json sha256 3def4303176d4d7e323a47345546121c03be6499354f85cb90a782afe74b9224); github bytedance/PatchEval@b43285cdde80cc04608d5f1178a330b740c91c2d; 230 ghcr.io images pinned by digest in data/ess/patcheval_images.json"
+    license: Apache-2.0 (benchmark metadata, PoC tests and harness); upstream code under each repository's own license
+    license_status: unreviewed
+    terms_status: review_required
+    redistribution_status: not_redistributed
+    removal_status: ready
+    pii_risk: low
+    production_approved: false
+    owner: rappidAI Research
+    reviewer: null
+    evidence_urls:
+      - https://huggingface.co/datasets/ByteDance/PatchEval
+      - https://github.com/bytedance/PatchEval
+    notes: >-
+      ESS-0 diagnostic pilot source (sentinel.ess). The benchmark license does not grant rights to the upstream
+      repositories; per-family repository licenses are detected from the pinned images (automated detection only,
+      not a legal review). Only identifiers, hashes, line maps, verification outcomes and evidence references are
+      committed; code is rebuilt locally from digest-pinned images and never redistributed. Pilot families are
+      excluded from ESS training and final evaluation (data/ess/pilot_v1/exclusions.json). Not approved for training.
+
   - source_id: vulnbench
     role: eval_only
     revision: null

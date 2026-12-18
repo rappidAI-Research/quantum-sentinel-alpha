@@ -1,0 +1,62 @@
+# SFT candidate: Ornith-1.5-9B, QLoRA, Garden v8.1 Beta-2 detection after quarantine v1 (sentinel.sft).
+# The E2 recipe (foundation, LoRA, learning rate, schedule shape, decision-token weight 10) on the post-quarantine
+# Beta-2 detection records with their minimal targets (the v8 control's `control_target`). E2 also trained the
+# patch task on Garden v6; a comparison with E2 therefore measures the total difference, not a data effect.
+# Not run. Training needs SENTINEL_SFT_TRAIN_APPROVED=1, GARDEN_V81_TRAIN_APPROVED=1 and
+# SENTINEL_SFT_DATA_BINDING=<binding from `check-data`> (sentinel/sft/gates.py); docs/SFT_PIPELINE.md.
+schema_version: sft-1
+run_name: qsa-sft-ornith15-9b-beta2-detection-s1234
+output_dir: runs/sft/qsa-sft-ornith15-9b-beta2-detection-s1234   # Git-ignored
+
+model:
+  foundation: configs/model/foundation.yaml   # ornith-ai/Ornith-1.5-9B @ 489cb97 with file digests
+  quantization:
+    mode: nf4
+    double_quant: true
+    compute_dtype: bfloat16
+  lora:                                        # as E2 (configs/train/ornith15_9b_linear_modules.txt)
+    rank: 16
+    alpha: 32
+    dropout: 0.05
+    target_modules: '^model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|linear_attn\.(in_proj_qkv|in_proj_z|out_proj)|mlp\.(gate_proj|up_proj|down_proj))$'
+    expected_target_count: 200
+  end_of_turn: "<|im_end|>"
+
+data:
+  manifest: data/garden/v81/export_manifest.json      # Beta-2, frozen (d6ac478a…); the files stay unchanged
+  directory: runs/garden_v81/export                   # private export, materialized by `scripts/garden_v8_aws.sh v81-build`
+  train_file: train.jsonl
+  validation_file: validation.jsonl
+  task: detection                                     # 4,104 train / 308 validation detection records
+  reply: control_target                               # minimal targets (the best measured v8 arm on development AUC)
+  label_field: decision
+  group_field: family_id
+  exclusions: data/garden/v81/quarantine_v1.json      # owner-approved symmetric exclusion of 6 contradictory rows
+  exclusions_sha256: 23ddb4f29a88a8c2725bf3612db570fa2480326aa47df4855ba2296d5acceb12
+  max_seq_len: 4096
+
+training:
+  seed: 1234
+  learning_rate: 1.0e-4
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  num_epochs: 2                 # 4,098 examples / 16 per step = 257 steps per epoch, 514 in total
+  max_steps: null
+  micro_batch_size: 1
+  gradient_accumulation_steps: 16
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  decision_token_weight: 10.0   # as E2
+  eval_every_steps: 50          # observation only: the endpoint is the final step, fixed now
+  save_every_steps: 50
+  keep_last_checkpoints: 20
+  logging_every_steps: 1
+
+budget:
+  max_hours: 3.0                # estimate about 2.4 GPU-h on the L40S (15 s per step from the Ornith D2 plan + evaluation)
+  hourly_usd: 1.861
+
+evaluation:
+  positive: finding
+  negative: no_finding
+  abstain: abstain

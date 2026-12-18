@@ -1,0 +1,30 @@
+{
+ "channel": "the owner's instruction in the implementation session after Ergebnisbericht v2.9 listed these three families for review: \"Ich habe alles geprüft, passt alles, trag alles so ein\"",
+ "decided_at": "2026-12-18",
+ "decided_by": "owner",
+ "evidence_record": "data/garden/v82/execution_v2.json",
+ "families": {
+  "gv8-rt-11743571b29f2e8b": {
+   "advisory": "CVE-2025-25288",
+   "cwe": "CWE-1333",
+   "decision": "accepted",
+   "repository": "octokit/plugin-paginate-rest.js"
+  },
+  "gv8-rt-5f21f84cff9caa26": {
+   "advisory": "CVE-2025-6514",
+   "cwe": "CWE-78",
+   "decision": "accepted",
+   "repository": "geelen/mcp-remote"
+  },
+  "gv8-rt-9f4b66ea237ce2dd": {
+   "advisory": "CVE-2025-25289",
+   "cwe": "CWE-1333",
+   "decision": "accepted",
+   "repository": "octokit/request-error.js"
+  }
+ },
+ "kind": "review against the advisory's property of a matched Vitest assertion difference (curate.PENDING_REVIEW_REASONS, docs/GARDEN_V81_DATASET.md § 3d)",
+ "not": "an independent label review: no record's review status changes (docs/GARDEN_V82.md § 12)",
+ "still_pending": "the three matched Vitest outcomes of data/garden/v82/execution.json (gv8-rt-04365e7ee734e291, gv8-rt-8c29a748b5b67abf, gv8-rt-9f78b1eb4bd6498f) were not listed to the owner and stay pending",
+ "version": "garden-v82-property-review-1"
+}

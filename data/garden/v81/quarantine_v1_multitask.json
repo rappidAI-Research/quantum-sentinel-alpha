@@ -1,0 +1,37 @@
+{
+  "version": "beta2-quarantine-1-multitask",
+  "decision": "PROPOSED 2026-12-14, not approved: extends the owner-approved quarantine v1 to the semantic siblings of its six detection rows. The owner approves it only by signing off the multi-task data binding (SENTINEL_SFT_DATA_BINDING); no file grants it.",
+  "base_policy_sha256": "23ddb4f29a88a8c2725bf3612db570fa2480326aa47df4855ba2296d5acceb12",
+  "scope": "train.jsonl detection and semantic, one-based physical lines",
+  "reason": "quarantine v1's rule applied to the sibling task: the semantic records of the six quarantined detection rows carry the same contradictory decisions for identical inputs (they are exactly the three semantic conflict groups the v1 audit counts outside its scope)",
+  "export_manifest_sha256": "d6ac478a53ad28b5ecda5319f2e60673f09c8b18d33073ac0d49963e6ec03ec0",
+  "train_sha256": "07c8b602423bda0658eb0deb609556ec8a61268967fc64675ceab029e847bd7e",
+  "expected_groups": [
+    [
+      821,
+      7189
+    ],
+    [
+      1109,
+      8041
+    ],
+    [
+      1111,
+      8043
+    ],
+    [
+      822,
+      7190
+    ],
+    [
+      1110,
+      8042
+    ],
+    [
+      1112,
+      8044
+    ]
+  ],
+  "requires_private_verification": true,
+  "training_approved": false
+}

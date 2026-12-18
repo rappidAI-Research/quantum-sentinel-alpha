@@ -1,0 +1,473 @@
+{
+ "version": "garden-x1-sources-1",
+ "surveyed": "2026-12-17",
+ "earlier_survey": "docs/GARDEN_V8_SOURCES.md (36 sources, 2026-12-09) and docs/GARDEN_V6.md § 1; their decisions stand unless listed here",
+ "rule": "a dataset license never grants rights to the upstream code it copies; upstream code needs the repository-level owner approval",
+ "sources": [
+  {
+   "id": "go-vulndb",
+   "name": "Go vulnerability database (golang/vulndb)",
+   "url": "https://github.com/golang/vulndb",
+   "pin": "f764e30d5e27e614a783fcc8692f29c18c7a55e5",
+   "license": "reports CC-BY-4.0 (data/LICENSE at pin); code BSD-3-Clause (LICENSE)",
+   "license_verified": true,
+   "annotation": "Go security team; REVIEWED reports carry hand-checked versions, packages and symbols (doc/format.md). `vulnreport symbols` may propose the functions changed by the fix (doc/triage.md)",
+   "size": "4,999 reports at pin: REVIEWED 1,373, UNREVIEWED 3,592, NEEDS_REVIEW 34",
+   "languages": [
+    "go"
+   ],
+   "verification": "human review of symbols (REVIEWED only); no execution",
+   "duplication": "mostly aliases of GHSA; 85 reviewed reports with symbols are already v8 families",
+   "decision": "integrated_as_supporting_evidence",
+   "reason": "independent human review at function level for 47 of 157 curated v8.2 Go families; partly correlated with Garden's changed-function rule, so supporting evidence only"
+  },
+  {
+   "id": "ghsa-vulnerable-functions",
+   "name": "GitHub Advisory Database vulnerable_functions (REST API)",
+   "url": "https://docs.github.com/rest/security-advisories/global-advisories",
+   "pin": "advisory-database f047bf4b00c5f2691c86a5726aeec110fa52ea21 (no such field in the repository's OSV files)",
+   "license": "CC-BY-4.0 (advisory database)",
+   "license_verified": true,
+   "annotation": "GitHub curators (field present only in the REST API)",
+   "size": "not measured",
+   "languages": [
+    "python",
+    "javascript",
+    "go"
+   ],
+   "verification": "not measured",
+   "duplication": "same advisories as Garden's GHSA source",
+   "decision": "blocked",
+   "reason": "the API path is refused from this environment; the 38,632 reviewed advisory files at the pin carry no function field"
+  },
+  {
+   "id": "sven",
+   "name": "SVEN training data (He & Vechev, CCS 2023)",
+   "url": "https://github.com/eth-sri/sven",
+   "pin": "e8449a0d54a5ae0bbdc6bb236330b8c7ec71df57",
+   "license": "MIT (LICENSE.txt at pin) for the compilation; upstream code keeps each repository's license",
+   "license_verified": true,
+   "annotation": "manual inspection by the authors of CrossVul, Big-Vul and VUDENC commits, keeping true security fixes (paper § 4)",
+   "size": "1,606 programs (803 pairs); Python 380 pairs: CWE-89 204, CWE-78 102, CWE-79 41, CWE-22 33",
+   "languages": [
+    "python",
+    "c",
+    "cpp"
+   ],
+   "verification": "record-level manual curation by a third party; no execution; no inter-annotator agreement reported",
+   "duplication": "148 Python commits in 141 repositories; 1 commit is a Garden v8 family, 15 pairs are Garden v6 candidates",
+   "decision": "integrated_into_review_area",
+   "reason": "the only openly licensed, record-level human-curated source in a Garden language; upstream rights are per repository"
+  },
+  {
+   "id": "safecoder",
+   "name": "SafeCoder security data (He et al., ICML 2024)",
+   "url": "https://github.com/eth-sri/SafeCoder",
+   "pin": "1bf9d57b42b785ca1bf5454c040cc9d2d27c4ab5",
+   "license": "MIT (LICENSE.txt at pin) for the compilation; upstream code per repository",
+   "license_verified": true,
+   "annotation": "automatic: commit-message keywords, then CodeQL alerts non-empty before and empty after the commit; every function the commit changes becomes a pair (paper § 5)",
+   "size": "sec-new-desc 421 train / 44 val: Python 146, JavaScript 106, Go 45 (plus Ruby, C, Java); sec-desc is SVEN-derived",
+   "languages": [
+    "python",
+    "javascript",
+    "go",
+    "ruby",
+    "c",
+    "java"
+   ],
+   "verification": "static analysis at commit level; function-level label inferred",
+   "duplication": "not measured",
+   "decision": "deferred",
+   "reason": "evidence is commit-level static analysis with inferred functions (weaker than SVEN); a later step can screen it like MoreFixes"
+  },
+  {
+   "id": "pysecdb",
+   "name": "PySecDB (Sun et al., ICSME 2023)",
+   "url": "https://github.com/SunLab-GMU/PySecDB",
+   "pin": null,
+   "license": "request form; research, non-commercial, no redistribution",
+   "license_verified": true,
+   "annotation": "three security experts verified 1,258 security and 2,791 non-security commits",
+   "size": "commit level",
+   "languages": [
+    "python"
+   ],
+   "verification": "manual, commit level",
+   "duplication": "not measured",
+   "decision": "rejected",
+   "reason": "non-commercial, request-only terms"
+  },
+  {
+   "id": "pyvul",
+   "name": "PyVul (arXiv 2509.04260)",
+   "url": "https://github.com/billquan/PyVul",
+   "pin": null,
+   "license": "no license file (Garden v6)",
+   "license_verified": false,
+   "annotation": "LLM-assisted cleansing; 94 % sampled function-level accuracy (abstract)",
+   "size": "1,157 vulnerabilities",
+   "languages": [
+    "python"
+   ],
+   "verification": "sampled",
+   "duplication": "v6: 1,025 commits already candidates",
+   "decision": "rejected",
+   "reason": "no license (unchanged from v6)"
+  },
+  {
+   "id": "jsvul",
+   "name": "JsVul / function-level JS/TS dataset (arXiv 2609.38012)",
+   "url": "https://arxiv.org/abs/2609.38012",
+   "pin": "Zenodo 18195839 (v6)",
+   "license": "CC-BY-4.0 (Zenodo, v6)",
+   "license_verified": false,
+   "annotation": "automated cleaning plus targeted manual verification (paper); v6 found change-in-fix labels and no CWE in the function export",
+   "size": "21,901 functions, 2,039 vulnerable (v6)",
+   "languages": [
+    "javascript",
+    "typescript"
+   ],
+   "verification": "partial manual (paper)",
+   "duplication": "aggregates NVD, OSV, CVEfixes, CrossVul, OSSF, SecBench.js (v6)",
+   "decision": "re_review_recommended",
+   "reason": "the paper's manual-verification claim post-dates the v6 decision; not re-measured here"
+  },
+  {
+   "id": "crossvul",
+   "name": "CrossVul (FSE 2021)",
+   "url": "https://zenodo.org/records/4734050",
+   "pin": "v2.0 (2021-05-03)",
+   "license": "not confirmed",
+   "license_verified": false,
+   "annotation": "files changed by NVD-referenced commits",
+   "size": "5,877 commits, 48 file extensions",
+   "languages": [
+    "many"
+   ],
+   "verification": "none; ~51 % label accuracy in a later audit",
+   "duplication": "NVD/GHSA-derived",
+   "decision": "rejected",
+   "reason": "automatic file-level labels; license unconfirmed"
+  },
+  {
+   "id": "vudenc",
+   "name": "VUDENC (Wartschinski et al.)",
+   "url": "https://doi.org/10.1016/j.infsof.2021.106809",
+   "pin": null,
+   "license": "not checked",
+   "license_verified": false,
+   "annotation": "keyword matching on commit messages (SVEN shows false positives)",
+   "size": "Python, 7 weakness types",
+   "languages": [
+    "python"
+   ],
+   "verification": "none",
+   "duplication": "SVEN curates its usable part",
+   "decision": "rejected",
+   "reason": "heuristic labels; SVEN's curated subset is used instead"
+  },
+  {
+   "id": "project-kb",
+   "name": "SAP Project KB",
+   "url": "https://github.com/SAP/project-kb",
+   "pin": "3f7ce8ceb90e0f57d900edf5213b1bad5fc7f465",
+   "license": "Apache-2.0 (LICENSE.txt at pin)",
+   "license_verified": true,
+   "annotation": "manually curated vulnerability statements with fix commits",
+   "size": "not measured here",
+   "languages": [
+    "not measured here"
+   ],
+   "verification": "manual, commit level",
+   "duplication": "not measured",
+   "decision": "deferred",
+   "reason": "fix-commit level only (like GHSA); languages and overlap to be measured before use"
+  },
+  {
+   "id": "vulncode-db",
+   "name": "Google VulnCode-DB",
+   "url": "https://github.com/google/vulncode-db",
+   "pin": "d7ca0bda764c4011e49a1d88a89b31d2f9aa32c8",
+   "license": "Apache-2.0 (code)",
+   "license_verified": true,
+   "annotation": "crowd annotations of vulnerable lines (project archived)",
+   "size": "no data snapshot located",
+   "languages": [
+    "many"
+   ],
+   "verification": "unknown",
+   "duplication": "unknown",
+   "decision": "rejected",
+   "reason": "archived; no data snapshot found"
+  },
+  {
+   "id": "codeql-qhelp",
+   "name": "CodeQL query help examples",
+   "url": "https://github.com/github/codeql",
+   "pin": "7ead81fc229a55862ffef8f861de558e0ad487f7",
+   "license": "MIT (LICENSE at pin); github/codeql is owner-approved (data/garden/approvals.yaml)",
+   "license_verified": true,
+   "annotation": "expert-written good/bad examples per security query, with prose",
+   "size": "qhelp files: Python 54, JavaScript 120, Go 40; example files: 50 / 196 / 12",
+   "languages": [
+    "python",
+    "javascript",
+    "typescript",
+    "go"
+   ],
+   "verification": "none (documentation, not executed)",
+   "duplication": "often mirrored by the CodeQL query tests already in Garden v6",
+   "decision": "accepted_next_candidate",
+   "reason": "rule-scoped educational pairs; needs good/bad pairing and localization; not built in this round"
+  },
+  {
+   "id": "cwe-demonstrative-examples",
+   "name": "MITRE CWE demonstrative examples",
+   "url": "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip",
+   "pin": "CWE 5.1 (2026-12-16)",
+   "license": "CWE Terms of Use (free for research and commercial use)",
+   "license_verified": false,
+   "annotation": "MITRE-curated example code marked Bad / Good / Attack",
+   "size": "Python 36 bad / 16 good; JavaScript 12 / 10 (+10 attack); Go 5 / 2",
+   "languages": [
+    "python",
+    "javascript",
+    "go"
+   ],
+   "verification": "none",
+   "duplication": "widely copied (e.g. into SecurityEval)",
+   "decision": "rejected_for_training",
+   "reason": "few examples, mostly fragments; attack examples excluded; useful as review reference"
+  },
+  {
+   "id": "juice-shop-codefixes",
+   "name": "OWASP Juice Shop coding challenges",
+   "url": "https://github.com/juice-shop/juice-shop",
+   "pin": "e8f71c9cd6d9d800c7eebe8880484cdd06fc75d4",
+   "license": "MIT (LICENSE at pin)",
+   "license_verified": true,
+   "annotation": "maintainer-authored vulnerable snippets with fix options (data/static/codefixes)",
+   "size": "168 files at pin",
+   "languages": [
+    "typescript",
+    "javascript"
+   ],
+   "verification": "none",
+   "duplication": "one application",
+   "decision": "evaluation_only",
+   "reason": "one repository (split leakage); v8 survey reserved Juice Shop for evaluation"
+  },
+  {
+   "id": "owasp-cheatsheets",
+   "name": "OWASP Cheat Sheet Series",
+   "url": "https://github.com/OWASP/CheatSheetSeries",
+   "pin": "6cd86047a32bb846a14979906475462cecd7cb7e",
+   "license": "CC-BY-SA-4.0 (LICENSE.md at pin)",
+   "license_verified": true,
+   "annotation": "expert prose with code snippets",
+   "size": "not measured",
+   "languages": [
+    "many"
+   ],
+   "verification": "none",
+   "duplication": "n/a",
+   "decision": "rejected_for_training",
+   "reason": "share-alike terms need an owner/legal decision; prose, not labelled records"
+  },
+  {
+   "id": "sonar-rspec",
+   "name": "SonarSource rule descriptions (RSPEC)",
+   "url": "https://github.com/SonarSource/rspec",
+   "pin": null,
+   "license": "not verified (repository not reachable)",
+   "license_verified": false,
+   "annotation": "compliant / noncompliant examples per rule",
+   "size": "not measured",
+   "languages": [
+    "many"
+   ],
+   "verification": "none",
+   "duplication": "n/a",
+   "decision": "rejected",
+   "reason": "terms not verifiable from here"
+  },
+  {
+   "id": "pysa-tests",
+   "name": "Pysa (pyre-check) taint tests",
+   "url": "https://github.com/facebook/pyre-check",
+   "pin": "d5614e0a75f539443225fce3c3c55a77cfbfb72c",
+   "license": "MIT (LICENSE at pin)",
+   "license_verified": true,
+   "annotation": "rule-scoped taint fixtures",
+   "size": "not measured",
+   "languages": [
+    "python"
+   ],
+   "verification": "analyzer test expectations",
+   "duplication": "same kind as the CodeQL tool tests (v6)",
+   "decision": "deferred",
+   "reason": "rule-scoped fixtures add little beyond CodeQL's"
+  },
+  {
+   "id": "eslint-plugin-security",
+   "name": "eslint-plugin-security rule tests",
+   "url": "https://github.com/eslint-community/eslint-plugin-security",
+   "pin": "7c5b9cd51a70862b598d6125e50aae8af885d963",
+   "license": "Apache-2.0 (LICENSE at pin)",
+   "license_verified": true,
+   "annotation": "API-pattern rule tests (valid / invalid)",
+   "size": "not measured",
+   "languages": [
+    "javascript"
+   ],
+   "verification": "linter test expectations",
+   "duplication": "n/a",
+   "decision": "rejected",
+   "reason": "API-pattern expectations, as Bandit/gosec in v6"
+  },
+  {
+   "id": "dvna-dvpwa",
+   "name": "DVNA / DVPWA",
+   "url": "https://github.com/appsecco/dvna",
+   "pin": "dvna 9ba473add536f66ac9007966acb2a775dd31277a; dvpwa 4a8f4a43fafcc1b304f1b97d0f0a8dea755a7756",
+   "license": "MIT (both, at pin)",
+   "license_verified": true,
+   "annotation": "intentionally vulnerable single apps with attack walkthroughs",
+   "size": "one app each",
+   "languages": [
+    "javascript",
+    "python"
+   ],
+   "verification": "none",
+   "duplication": "n/a",
+   "decision": "rejected",
+   "reason": "single repositories, exploit-oriented documentation"
+  },
+  {
+   "id": "securityeval",
+   "name": "SecurityEval",
+   "url": "https://github.com/s2e-lab/SecurityEval",
+   "pin": "6f4fb70f782c6d47b02ea24341e8ef8c1eb04a6a",
+   "license": "no LICENSE file at pin",
+   "license_verified": false,
+   "annotation": "prompts collected from CWE, CodeQL and Sonar documentation",
+   "size": "Python prompts",
+   "languages": [
+    "python"
+   ],
+   "verification": "none",
+   "duplication": "shares material with CWE and CodeQL examples",
+   "decision": "evaluation_only",
+   "reason": "a generation benchmark; no license; keep as a contamination screen"
+  },
+  {
+   "id": "cweval",
+   "name": "CWEval",
+   "url": "https://github.com/Co1lin/CWEval",
+   "pin": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+   "license": "Apache-2.0 (LICENSE at pin)",
+   "license_verified": true,
+   "annotation": "tasks with functional and security tests",
+   "size": "not measured",
+   "languages": [
+    "c",
+    "cpp",
+    "python",
+    "javascript",
+    "go"
+   ],
+   "verification": "tests",
+   "duplication": "n/a",
+   "decision": "evaluation_only",
+   "reason": "a benchmark; training on it would contaminate it"
+  },
+  {
+   "id": "baxbench",
+   "name": "BaxBench",
+   "url": "https://github.com/logic-star-ai/baxbench",
+   "pin": "de885cd93d561682e203a5a0d57c33b08aac6f5e",
+   "license": "MIT (LICENSE at pin)",
+   "license_verified": true,
+   "annotation": "backend tasks checked by security exploits",
+   "size": "not measured",
+   "languages": [
+    "many"
+   ],
+   "verification": "exploits",
+   "duplication": "n/a",
+   "decision": "rejected",
+   "reason": "exploit-based benchmark"
+  },
+  {
+   "id": "cyberseceval",
+   "name": "CyberSecEval (PurpleLlama)",
+   "url": "https://github.com/meta-llama/PurpleLlama",
+   "pin": "ecde23d7cf4b21946bdcaed73bb3a8c46c6798b9",
+   "license": "root LICENSE is the Llama 3.2 Community License",
+   "license_verified": true,
+   "annotation": "benchmark suites",
+   "size": "not measured",
+   "languages": [
+    "many"
+   ],
+   "verification": "tooling",
+   "duplication": "n/a",
+   "decision": "rejected",
+   "reason": "a benchmark under model-license terms"
+  },
+  {
+   "id": "secllmholmes",
+   "name": "SecLLMHolmes",
+   "url": "https://github.com/ai4cloudops/SecLLMHolmes",
+   "pin": "9421928845d1f1f907946d7a70a6a57d62a163d8",
+   "license": "GPL-3.0 (LICENSE at pin)",
+   "license_verified": true,
+   "annotation": "hand-written and CVE scenarios",
+   "size": "228 scenarios (paper)",
+   "languages": [
+    "c",
+    "python"
+   ],
+   "verification": "none",
+   "duplication": "n/a",
+   "decision": "rejected",
+   "reason": "GPL-3.0 and an evaluation benchmark"
+  },
+  {
+   "id": "cybernative-dpo",
+   "name": "CyberNative Code_Vulnerability_Security_DPO (Hugging Face)",
+   "url": "https://huggingface.co/datasets/CyberNative/Code_Vulnerability_Security_DPO",
+   "pin": null,
+   "license": "not checked",
+   "license_verified": false,
+   "annotation": "LLM-generated",
+   "size": "not measured",
+   "languages": [
+    "many"
+   ],
+   "verification": "none",
+   "duplication": "n/a",
+   "decision": "rejected",
+   "reason": "generated annotations without verification"
+  },
+  {
+   "id": "ossf-cve-benchmark",
+   "name": "OpenSSF CVE Benchmark",
+   "url": "https://github.com/ossf-cve-benchmark/ossf-cve-benchmark",
+   "pin": "91c59fd54b2b768c0f310bb0027d2ac59cdf74d4",
+   "license": "MIT (LICENSE at pin)",
+   "license_verified": true,
+   "annotation": "manually annotated weakness locations",
+   "size": "223 JS/TS CVEs (v6)",
+   "languages": [
+    "javascript",
+    "typescript"
+   ],
+   "verification": "manual locations",
+   "duplication": "reserved",
+   "decision": "evaluation_only",
+   "reason": "already reserved as external_benchmark (unchanged)"
+  }
+ ]
+}

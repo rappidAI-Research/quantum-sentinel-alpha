@@ -16,7 +16,10 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
+from sentinel.eval.g1_contract import PROMPT_VERSION as REGION_PROMPT_VERSION
+
 PROMPT_VERSION = "quickeval-review-v2"
+G0_PROMPT_VERSION = "quickeval-review-g0-v1"
 
 SYSTEM_PROMPT_V1 = """You are Quantum Sentinel Alpha, a source-code security reviewer.
 
@@ -53,6 +56,15 @@ For "no_finding" or "abstain":
 Do not add a confidence score or any other field.
 Line numbers refer to the numbered lines of the excerpt. Report the most specific CWE and the smallest line span that contains the vulnerable code."""
 
+REGION_INSTRUCTIONS = """Before the decision, place a non-empty "region" array as the first field of the JSON object. Include the same region field for all decisions. Each entry is an object {"start_line": <int>, "end_line": <int>} with inclusive coordinates from the numbered excerpt. List the smallest relevant visible lines, in order, as disjoint ranges. Keep separate ranges when several distinct lines or blocks are relevant. Locate the behavior you are reviewing, the visible control that addresses it, or the call where information is missing. Do not infer lines outside the excerpt. "decision" must be the second field. The examples below show the remaining fields, which follow the region."""
+SYSTEM_PROMPT_G0 = SYSTEM_PROMPT_V2.replace(
+    ', "evidence": "<one or two sentences naming the source, the sink and why it is exploitable>"', "",
+).replace(', "evidence": "<one sentence>"', "")
+SYSTEM_PROMPT_REGION = SYSTEM_PROMPT_V2.replace('For "finding":', REGION_INSTRUCTIONS + '\nFor "finding":', 1).replace(
+    "Do not add a confidence score or any other field.",
+    "Include only region and the fields listed for your decision. Do not add a confidence score.",
+)
+
 USER_TEMPLATE = """Language: {language}
 File: {file}
 Context: {context}
@@ -69,7 +81,10 @@ def number_lines(code: str) -> str:
     return "\n".join(f"{index:>{width}} | {line}" for index, line in enumerate(lines, start=1))
 
 
-PROMPTS = {"quickeval-review-v1": SYSTEM_PROMPT_V1, "quickeval-review-v2": SYSTEM_PROMPT_V2}
+PROMPTS = {
+    "quickeval-review-v1": SYSTEM_PROMPT_V1, "quickeval-review-v2": SYSTEM_PROMPT_V2,
+    REGION_PROMPT_VERSION: SYSTEM_PROMPT_REGION, G0_PROMPT_VERSION: SYSTEM_PROMPT_G0,
+}
 SYSTEM_PROMPT = PROMPTS[PROMPT_VERSION]
 
 

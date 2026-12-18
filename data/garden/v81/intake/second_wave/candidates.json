@@ -1,0 +1,7693 @@
+[
+ {
+  "candidate_id": "Go:GHSA-22qq-3xwm-r5x4",
+  "family_id": "gv81-rt-ab20f6a4b6d3fbfc",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-26cm-qrc6-mfgj",
+  "family_id": "gv81-rt-7934d043b3d07b32",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-26gq-grmh-6xm6",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-29v9-frvh-c426",
+  "family_id": "gv81-rt-84a3c0c227a82ba1",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-2c6v-8r3v-gh6p",
+  "family_id": "gv81-rt-1b33ecaa242ab94f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-2gw9-c2r2-f5qf",
+  "family_id": "gv81-rt-589c5f767dfbea6b",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-2h2p-mvfx-868w",
+  "family_id": "gv81-rt-03a4a40e2125cf80",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-2m4x-4q9j-w97g",
+  "family_id": "gv81-rt-546aedd4a70c2df1",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-33vj-92qq-66hc",
+  "family_id": "gv81-rt-b3635850ac8f18e8",
+  "reason": "target_region_not_changed_by_verified_fix",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-38pp-6gcp-rqvm",
+  "family_id": "gv81-rt-31f021f40189624f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-393c-qgvj-3xph",
+  "family_id": "gv81-rt-51a47c96c8928382",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-3g8v-8r37-cgjm",
+  "family_id": "gv81-rt-ff278e515b8457d2",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-3g9h-9hp4-654v",
+  "family_id": "gv81-rt-41126a83acf4968c",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-3j9f-7w24-pcqg",
+  "family_id": "gv81-rt-fb29669204a75d68",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-3qq3-668m-v9mj",
+  "family_id": "gv81-rt-ba9674e20c7c3c24",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-44qj-cghf-9p97",
+  "family_id": "gv81-rt-baf3cd58f1ce502f",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-4565-r4x7-hg8j",
+  "family_id": "gv81-rt-5f1ef483c22d0f75",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-45m3-398w-m2m9",
+  "family_id": "gv81-rt-9d2bbf8edd96b779",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-465p-v42x-3fmj",
+  "family_id": "gv81-rt-e42f32c8af07e67e",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-465w-gg5p-85c9",
+  "family_id": "gv81-rt-ccfe92db59ec7518",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-46xp-26xh-hpqh",
+  "family_id": "gv81-rt-37640ef9fe2d9d37",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-494h-9924-xww9",
+  "family_id": "gv81-rt-545bee6e15bead71",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-4cwh-8w4g-jxxh",
+  "family_id": "gv81-rt-6210b8a1b2cf8b2e",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-4j3x-hhg2-fm2x",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-4mx9-3c2h-hwhg",
+  "family_id": "gv81-rt-b39b56f91a39d2be",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-4qgr-4h56-8895",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-4vc8-wvhw-m5gv",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-4xx9-vc8v-87hv",
+  "family_id": "gv81-rt-683808dd1828713e",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-56cv-c5p2-j2wg",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-5cgx-vhfp-6cf9",
+  "family_id": "gv81-rt-7cddf1786aff20c8",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-5fxq-qcf3-244w",
+  "family_id": "gv81-rt-8f3da92a58dc3731",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-5gjh-5j4f-cpwv",
+  "family_id": "gv81-rt-8178b5f991f0cc7e",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-644v-xv3j-xgqg",
+  "family_id": "gv81-rt-404661cec9a554f3",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-69v6-xc2j-r2jf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-6gvq-jcmp-8959",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-6hvv-j432-23cv",
+  "family_id": "gv81-rt-6805c4401eb00e68",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-6hwc-9h8r-3vmf",
+  "family_id": "gv81-rt-f19024927975c87a",
+  "reason": "target_region_not_changed_by_verified_fix",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-6p9m-q3jp-47h4",
+  "family_id": "gv81-rt-a4119d552f618c40",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-6qq8-5wq3-86rp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-6r4j-4rjc-8vw5",
+  "family_id": "gv81-rt-1f723b40d81ca2e5",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-7f33-f4f5-xwgw",
+  "family_id": "gv81-rt-984a118b86ceab2e",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-7fw3-x4r2-g7wc",
+  "family_id": "gv81-rt-f2f6cfb3957fba24",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-7h3j-592v-jcrp",
+  "family_id": "gv81-rt-c76fea02fa892bd5",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-7v5r-r995-q2x2",
+  "family_id": "gv81-rt-cc179c451c5439d2",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-7x23-j8gv-v54x",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-82hx-w2r5-c2wq",
+  "family_id": "gv81-rt-2a216de6c94d365e",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-82mm-ffjr-h86c",
+  "family_id": "gv81-rt-20b271e7f6eed187",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-84xv-jfrm-h4gm",
+  "family_id": "gv81-rt-1de6031f34e0835d",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-89mr-xqfv-758m",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-8jcj-g9f4-qx42",
+  "family_id": "gv81-rt-86ee8826c94ecb12",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-8p44-g572-557h",
+  "family_id": "gv81-rt-86ee8826c94ecb12",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-8pxw-9c75-6w56",
+  "family_id": "gv81-rt-1f4005e445dbc300",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-8vrh-3pm2-v4v6",
+  "family_id": "gv81-rt-653e8646e834a32c",
+  "reason": "target_region_not_changed_by_verified_fix",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-8wcj-mfrc-jx5q",
+  "family_id": "gv81-rt-762a1af45c9ccca1",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-99m2-qwx6-2w6f",
+  "family_id": "gv81-rt-86ee8826c94ecb12",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-9h6h-9g78-86f7",
+  "family_id": "gv81-rt-496ff655d136186e",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-9hxg-w7qf-hh93",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-9m94-w2vq-hcf9",
+  "family_id": "gv81-rt-faee7d9f75c2d306",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-9mjw-79r6-c9m8",
+  "family_id": "gv81-rt-4a7e6fbd52124f27",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-c32p-wcqj-j677",
+  "family_id": "gv81-rt-404bf6509799a915",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-c4jr-5q7w-f6r9",
+  "family_id": "gv81-rt-883062e568d903dc",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-c52f-pq47-2r9j",
+  "family_id": "gv81-rt-6d94bf4e43a4e318",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-c9w5-qp6m-m395",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-cgm6-wvp9-4g5h",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-cqpq-2fgr-8mvc",
+  "family_id": "gv81-rt-767289d08f86f0d3",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-cv22-72px-f4gh",
+  "family_id": "gv81-rt-25f24488e9588974",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-cv54-7wv7-qxcw",
+  "family_id": "gv81-rt-d908c0680bcd1c0a",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-cvcx-g7wh-x8rf",
+  "family_id": "gv81-rt-eafc3ab38f3e8297",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-cvxm-645q-p574",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-f2g3-hh2r-cwgc",
+  "family_id": "gv81-rt-c45be7e2fc1674ef",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-f6hc-9g49-xmx7",
+  "family_id": "gv81-rt-5a4895c527f9a2b1",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-f72r-2h5j-7639",
+  "family_id": "gv81-rt-24e081e12bc3d505",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-f9gq-prrc-hrhc",
+  "family_id": "gv81-rt-e11d2e180ea3c8d2",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-fc3h-92p8-h36f",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-fcxq-v2r3-cc8h",
+  "family_id": "gv81-rt-2afd67a27a6dc35a",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-fg3x-rwq9-74cw",
+  "family_id": "gv81-rt-978ee6f468ad145e",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-fgm3-q9r5-43v9",
+  "family_id": "gv81-rt-c36b4718caa2b20d",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-fq2j-j8hc-8vw8",
+  "family_id": "gv81-rt-2834cbed97b7ef7a",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-g4r8-mp7g-85fq",
+  "family_id": "gv81-rt-aa6217d02a7f45d8",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-g53w-w6mj-hrpp",
+  "family_id": "gv81-rt-3984a221686b182a",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-g9f6-9775-hffm",
+  "family_id": "gv81-rt-bdd23f3455d427c3",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-ggp9-c99x-54gp",
+  "family_id": "gv81-rt-b109ca9b880b3560",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-gxhx-2686-5h9g",
+  "family_id": "gv81-rt-225bcf776a61b37a",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-h2rp-8vpx-q9r4",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-h4fh-pc4w-8w27",
+  "family_id": "gv81-rt-257b7c8ed971b026",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-h6c8-cww8-35hf",
+  "family_id": "gv81-rt-20bc80e2cdd20888",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-hcw3-j74m-qc58",
+  "family_id": "gv81-rt-0e7ac5cea527351c",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-hgr3-x44x-33hx",
+  "family_id": "gv81-rt-683808dd1828713e",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-hmgp-w9jm-vp95",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-hpc8-7wpm-889w",
+  "family_id": "gv81-rt-ccd6ed9534015725",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-hxm7-9q36-c77f",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-j6xf-jwrj-v5qp",
+  "family_id": "gv81-rt-a16f71793a21d371",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-j7hp-h8jx-5ppr",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-j93g-rp6m-j32m",
+  "family_id": "gv81-rt-ca6da17e21e03c51",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-jc6w-wmfc-fh33",
+  "family_id": "gv81-rt-9ddde6b1af83c801",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-jcqq-g64v-gcm7",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-jm5c-rv3w-w83m",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-jrpc-w85r-hgqx",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-jrq5-hg6x-j6g3",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-jvp4-q659-95mj",
+  "family_id": "gv81-rt-5a984ca6c14cc948",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-m67g-87rx-v42c",
+  "family_id": "gv81-rt-80cd7171a9b173f3",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-m68q-4hqr-mc6f",
+  "family_id": "gv81-rt-18998aedd606a68f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-m6wg-2mwg-4rfq",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-m836-gxwq-j2pm",
+  "family_id": "gv81-rt-ac623cc240e67fcd",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-m98w-cqp3-qcqr",
+  "family_id": "gv81-rt-bc8c2e7eeb99f418",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-mg56-wc4q-rw4w",
+  "family_id": "gv81-rt-86ee8826c94ecb12",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-mgq6-4x29-88r3",
+  "family_id": "gv81-rt-a35075e6a8c8cbb5",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-mh98-763h-m9v4",
+  "family_id": "gv81-rt-958102cad20ba90b",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-mpwr-8vm7-h73f",
+  "family_id": "gv81-rt-b78c97226448e67b",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-mq8m-42gh-wq7r",
+  "family_id": "gv81-rt-33f77bea64d6342b",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-mrph-w4hh-gx3g",
+  "family_id": "gv81-rt-665070c9247d8ad0",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-mv73-f69x-444p",
+  "family_id": "gv81-rt-2a1ac19bb867bf81",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-mvff-h3cj-wj9c",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-mw24-f3xh-j3qv",
+  "family_id": "gv81-rt-8b01043a5faf252c",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-p2j4-c4g6-rpf5",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-p2pf-g8cq-3gq5",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-p3w2-64xm-833j",
+  "family_id": "gv81-rt-ec398d5397451b45",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-p7c4-8x34-8j8f",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-p9mg-74mg-cwwr",
+  "family_id": "gv81-rt-854a61ec6c86d200",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-phqm-jgc3-qf8g",
+  "family_id": "gv81-rt-f9892db0ef83942d",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-pjcq-xvwq-hhpj",
+  "family_id": "gv81-rt-3ceee1530c132404",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-pmc3-p9hx-jq96",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-px5r-fqj6-r2f8",
+  "family_id": "gv81-rt-bbc1ca391a50b97c",
+  "reason": "target_region_not_changed_by_verified_fix",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-q382-vc8q-7jhj",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-qf5v-rp47-55gg",
+  "family_id": "gv81-rt-173d64519996e1f2",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-qjh3-4j3h-vmwp",
+  "family_id": "gv81-rt-baf2d0149e01173c",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-qmg5-v42x-qqhq",
+  "family_id": "gv81-rt-c1e11f56efd6c521",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-qvvf-q994-x79v",
+  "family_id": "gv81-rt-4d1e2ea296b954b5",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-qw24-gh76-8rvv",
+  "family_id": "gv81-rt-cea42b8aeb7bf1e7",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-qx32-f6g6-fcfr",
+  "family_id": "gv81-rt-47c403339849f66f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-r3xh-3r3w-47gp",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-r5hm-mp3j-285g",
+  "family_id": "gv81-rt-1aa65a1be13766be",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-r65v-xgwc-g56j",
+  "family_id": "gv81-rt-6f06de5cebef2b37",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-r7j8-5h9c-f6fx",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-r92c-9c7f-3pj8",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-rc6v-5rmx-w5mv",
+  "family_id": "gv81-rt-c8e0ec5f790baa51",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-rgh6-rfwx-v388",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-rpgq-m5fp-32wr",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-rrmm-9v76-h3p4",
+  "family_id": "gv81-rt-b926a6f5e9a6fa45",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-rxrq-fv76-26pr",
+  "family_id": "gv81-rt-42e9a33749f9f80f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-v592-xf75-856p",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-vm69-h85x-8p85",
+  "family_id": "gv81-rt-bb0ed4fe901d3d11",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-wmfg-5p4h-5fw3",
+  "family_id": "gv81-rt-7f0ffa371badf07f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-wxg7-w2v3-w38g",
+  "family_id": "gv81-rt-455df2da85aba471",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-xgx4-4h9w-53pv",
+  "family_id": "gv81-rt-0d776dd8432cb8e8",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-xq4v-vrp9-vcf2",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-xrcr-gmf5-2r8j",
+  "family_id": "gv81-rt-2b66d4406658459f",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-xrqc-7xgx-c9vh",
+  "family_id": "gv81-rt-1f37c586deeabf98",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-xw37-57qp-9mm4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-xx8c-m748-xr4j",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-23hm-7w47-xw72",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2475-53vw-vp25",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-248m-82v9-q6g6",
+  "family_id": "gv81-rt-07b316dbff797bfb",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-24p2-j2jr-386w",
+  "family_id": "gv81-rt-52bb3d4d92a77128",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-24x4-6qmh-88qg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-24x6-8c7m-hv3f",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2522-mrjc-m688",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-269x-pg5c-5xgm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-26j7-6w8w-7922",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-273c-4g26-4jpm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-278g-rq84-9hmg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-27rc-728f-x5w2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2cpx-427x-q2c6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2gfx-95x2-5v3x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2h84-3crq-vgfj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2jq4-q6vv-4cp3",
+  "family_id": "gv81-rt-517e9245830aa005",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2jv5-9r88-3w3p",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2p25-55c9-h58q",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2qfp-q593-8484",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2r2f-g8mw-9gvr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2r8p-fg3c-wcj4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2vv3-56qg-g2cf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2xgj-xhgf-ggjv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-329j-jfvr-rhr6",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-34f9-hjfq-rr8j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-35m5-8cvj-8783",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-365w-hqf6-vxfg",
+  "family_id": "gv81-rt-ed16a8b4ec8cf5b7",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-368v-7v32-52fx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-36vm-xw34-x4pj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-374m-jm66-3vj8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-37jf-mjv6-xfqw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-397c-5g2j-qxpv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3c5c-7235-994j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3crg-w4f6-42mx",
+  "family_id": "gv81-rt-60ad6a5bf038101b",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3f63-hfp8-52jq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3ff2-r28g-w7h9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3g2f-4rjg-9385",
+  "family_id": "gv81-rt-a9038701201e1364",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3h8m-483j-7xxm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3hxh-8cp2-g4hg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3jr7-6hqp-x679",
+  "family_id": "gv81-rt-3174955aa5fa1d34",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3mp7-vp6j-2mxx",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3mw4-6rj6-74g5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3q8r-f3pj-3gc4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3qgw-p4fm-x7gf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3qxp-qjq7-w4hf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3vgw-585j-4m45",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3w67-q784-6w7c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3xv8-3j54-hgrp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-3xxv-p78r-4fc6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4278-2v5v-65r4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-43jf-985q-588j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-43q8-3fv7-pr5x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-44qp-9wwf-734r",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-44wm-f244-xhp3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-452g-f7fp-9jf7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-49rq-hwc3-x77w",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-49rx-x2rw-pc6f",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4c4g-crqm-xrxw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4f99-p9c2-3j8x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4fg4-p75j-w5xj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4fg5-j4mm-wfpg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4fx9-vc88-q2xc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4g62-mfwx-4q48",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4g9f-63rx-5cw4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4hvf-hxvg-f67v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4hvv-7x94-7vq8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4j82-5ccr-4r8v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4p4p-www8-8fv9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4pc4-m9mj-v2r9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4pwq-fj89-6rjc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4pxv-j86v-mhcw",
+  "family_id": "gv81-rt-df0a6ddaf02ed48d",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4q5v-7g7x-j79w",
+  "family_id": "gv81-rt-a6d52e87b5a9865f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4qq5-mxxx-m6gg",
+  "family_id": "gv81-rt-5a383ceb76242783",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4rhg-h8f2-v4jm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4rqf-8pfm-p36r",
+  "family_id": "gv81-rt-9ad0a133ef530063",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4v5p-v5h9-6xjx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4vf2-4xcg-65cx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4vrf-ff7v-hpgr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4vwq-x64q-j4cj",
+  "family_id": "gv81-rt-4d43052bcda5b05a",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4w68-4x85-mjj9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4x5p-f36r-mxxr",
+  "family_id": "gv81-rt-132dd5f5e2c34cb7",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4xfp-4pfp-89wg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-538c-55jv-c5g9",
+  "family_id": "gv81-rt-1a85c7f80135b19f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-545v-42p7-98fq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-54ch-gjq5-4976",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-54pp-c6pp-7fpx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-555p-6grf-mh7f",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-558h-mq8x-7q9g",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-57h3-9rgr-c24m",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-57wx-m983-2f88",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5938-79hg-xh3q",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-59p9-h35m-wg4g",
+  "family_id": "gv81-rt-3aa6b89f2b52eb7f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-59q2-x2qc-4c97",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5crj-c72x-m7gq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5cvj-7rg6-jggj",
+  "family_id": "gv81-rt-52fd78b36c1bd474",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5f2r-qp73-37mr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5f35-pq34-c87q",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5gm3-px64-rw72",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5gqf-456p-4836",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5hj3-vjjf-f5m7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5hx2-qx8j-qjqm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5jqp-885w-xj32",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5qw5-89mw-wcg2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5rp4-749p-vx26",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5v77-j66x-4c4g",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5w96-866f-6rm8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5wpj-c6f7-24x8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5xmw-vc9v-4wf2",
+  "family_id": "gv81-rt-06fe723bc136b43c",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5xvc-vgmp-jgc3",
+  "family_id": "gv81-rt-59521840b04ed706",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5xwc-mrhx-5g3m",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6269-cqxg-mhhv",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-627q-g293-49q7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-62gx-355r-9fhg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-63xm-rx5p-xvqr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6445-fm66-fvq2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-647v-r7qq-24fh",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-64jg-wjww-7c5w",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-67pf-62xr-q35m",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-689c-r7h2-fv9v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-68v3-g9cm-rmm6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-68wv-rjrm-576p",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6f84-42vf-ppwp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6f89-8j54-29xf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6g85-3hm8-83f9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6gmv-pjp9-p8w8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6gvq-jcmp-8959",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6hg6-5c2q-7rcr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6hpv-v2rx-c5g6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6j9c-grc6-5m6g",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6m9r-7wrx-xmr6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6p5r-g9mq-ggh2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6pw3-8h9w-32gc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6qgm-fv6v-rfpv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6r3p-fcvm-xh7c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6v6w-h8m6-7mv2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6wfh-89q8-44jq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6x99-gv2v-q76v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-6xwf-xvf3-v459",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-72w7-mf9g-733p",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-75cw-5cgv-g853",
+  "family_id": "gv81-rt-b7a5df0f0813175c",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-75f6-78jr-4656",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-762h-vpvw-3rcx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-772j-h9xw-ffp5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-772p-x54p-hjrv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-77g3-3j5w-64w4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-77gc-v2xv-rvvh",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-77rc-x84q-pv4f",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-785x-qw4v-6872",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-786j-5qwq-r36x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-79fv-9865-4qcv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7cqx-92hp-x6wh",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7fvx-3jfc-2cpc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7ghq-fvr3-pj2x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7j3m-8g3c-9qqq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7j69-qfc3-2fq9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7jvm-xxmr-v5cw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7mx5-x372-xh87",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7pxj-m4jf-r6h2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7r3h-4ph8-w38g",
+  "family_id": "gv81-rt-d81d9aa84ee0a1f0",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7r7m-5h27-29hp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7r87-cj48-wj45",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7r94-xv9v-63jw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7v94-64hj-m82h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7vrm-3jc8-5wwm",
+  "family_id": "gv81-rt-1a76b47a03bd29ae",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7x4v-9gxg-9hwj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7xwj-5r4v-429p",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-828c-5j5q-vrjq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-828x-qc2p-wprq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-82fw-ch24-j34w",
+  "family_id": "gv81-rt-fc99f783d5f74ecc",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-844w-j86r-4x2j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-84jm-4cf3-9jfm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-84mw-34w6-2q43",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-85pf-r4c7-3j9r",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-86hp-cj9j-33vv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-86vp-x3pr-79rx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-87v6-crgm-2gfj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8843-m7mw-mxqm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-887c-mr87-cxwp",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8c89-2vwr-chcq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8cxv-76p7-jxwr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8fg4-j562-mjrc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8fvv-46hw-vpg3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8fxw-76px-3rxv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8g72-gq68-6gqh",
+  "family_id": "gv81-rt-eb29153a8540aea2",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8ghj-p4vj-mr35",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8h46-5m9h-7553",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8jj7-5vxc-pg2q",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8p7v-2jvj-v54r",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8pmx-p244-g88h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8rcj-c8pj-v3m3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8rh6-h94m-vj54",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8rm6-75mf-7r7r",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8wwm-6264-x792",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-8xjv-v9xq-m5h9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9296-v3fr-j92j",
+  "family_id": "gv81-rt-a5e91e160fbb8878",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-92mr-v722-f48m",
+  "family_id": "gv81-rt-67e0577226aae934",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-92xg-gmrq-5c3w",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-93vr-9q9m-pj8p",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-94jq-q5v2-76wj",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-94mm-g2mv-8p7r",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-94v7-wxj6-r2q5",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-95xm-g58g-3p88",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9697-98pf-4rw7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9766-v29c-4vm7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-976r-qfjj-c24w",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-977j-xj7q-2jr9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-97f8-7cmv-76j2",
+  "family_id": "gv81-rt-8bc8b39bea4dd84f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-97fv-22hc-mrgj",
+  "family_id": "gv81-rt-a9e95b4b069aa034",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-97p7-w86h-vcf9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-97wf-p777-86jq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-984m-rj28-8c6x",
+  "family_id": "gv81-rt-02ab14b0fdb2c056",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-98j8-c9q4-r38g",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-98p5-x8x4-c9m5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9942-r22v-78cp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9c78-vcq7-7vxq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9c84-4hx6-xmm4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9c8h-2mv3-49ww",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9cr2-8pwr-fhfq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9crf-c6qr-r273",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9fpg-838v-wpv7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9gwq-6cwj-47h3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9hg3-hmmf-c3gr",
+  "family_id": "gv81-rt-cec0800e12c50532",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9hxf-ppjv-w6rq",
+  "family_id": "gv81-rt-6c076e359e75c275",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9j4v-pp28-mxv7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9j59-75qj-795w",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9jcq-jf57-c62c",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9jjw-hf72-3mxw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9m86-7pmv-2852",
+  "family_id": "gv81-rt-7a375851563b6b3f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9mqp-7v2h-2382",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9mvc-8737-8j8h",
+  "family_id": "gv81-rt-c14d98a0331561c8",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9p77-mmrw-69c7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9px9-73fg-3fqp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9r5j-7r2x-rv4g",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9rpc-5v9q-5r7f",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9v8w-xmr4-wgxp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9v9h-cgj8-h64p",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9vpm-rcf4-9wqw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9vqj-64pv-w55c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9w2p-5mgw-p94c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9xh4-23q4-v6wr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-9xpj-62mm-24h2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-c3c6-f2ww-xfr2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-c45w-2wxr-pp53",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-c4rh-4376-gff4",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-c545-c4f9-rf6v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-c582-c96p-r5cq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-c6fh-56w7-fvjw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-c94w-c95p-phf8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-c968-pq7h-7fxv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-c9f3-9wfr-wgh7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-c9qf-r67m-p7cg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cff3-5qrp-hqx7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cfpj-3q4c-jhvr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cfx7-2xpc-8w4h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cg88-rpvp-cjv5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cgfm-62j4-v4rf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cgx2-rrmr-jx43",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-ch4f-829c-v5pw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cjc7-49v2-jp64",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cm5x-837x-jf3c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cmgw-8vpc-rc59",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cpf4-wx82-gxp6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cq76-mxrc-vchh",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cqhg-xjhh-p8hf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cqv6-3phm-hcwx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-crch-j389-5f84",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cv2p-32v3-vhwq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cv5c-mh6j-wvp9",
+  "family_id": "gv81-rt-cd340920ad129cd9",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cvgx-3v3q-m36c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cvpc-8phh-8f45",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cwpm-f78v-7m5c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cwv3-863g-39vx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-cxw7-85xm-3xrc",
+  "family_id": "gv81-rt-77808c58b99ca2aa",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f2vv-v9cg-qhh7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f2w8-jw48-fr7j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f4rr-5m7v-wxcw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f4w6-h4f5-wx45",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f54p-f6jp-4rhr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f637-vh3r-vfh2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f78g-q7r4-9wcv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f798-qm4r-23r5",
+  "family_id": "gv81-rt-1a809ff63e95311f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f7r5-q7cx-h668",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f82m-w3p3-cgp3",
+  "family_id": "gv81-rt-8f792b02a987f7fd",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f865-m6cq-j9vx",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f9fq-78ch-4wmj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fc2v-vcwj-269v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fcwc-p4fc-c5cc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-ffjm-4qwc-7cmf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-ffw3-6mp6-jmvj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fh37-cx83-q542",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fh64-r2vc-xvhr",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fhfc-2q7x-929f",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fhpf-pp6p-55qc",
+  "family_id": "gv81-rt-ec7bcfb5bd7ee802",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fj35-m94r-9h4c",
+  "family_id": "gv81-rt-0e38a9079f90a5ac",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fpcp-9h7m-ffpx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fphq-gw9m-ghrv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fpxx-xv4c-gxqp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fq6p-6334-8gr4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fq86-3f29-px2c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fqm2-gh8w-gr68",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fqxc-pvf8-2w9v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fr77-rrx3-cp7g",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-frqp-wp83-qggv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fv25-wrff-wf86",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fv43-93gv-vm8f",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fvw2-2pf7-77vw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fx5c-h9f6-rv7c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fxgc-95xx-grvq",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fxqh-cfjm-fp93",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g25h-jr74-qp5j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g283-w6fp-c4fc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g35r-369w-3fqp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g468-qj8g-vcjc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g4m4-9q4c-mfw6",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g4mq-6fp5-qwcf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g5hv-r743-v8pm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g7p5-5759-qv46",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g9fm-r5mm-rf9f",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g9h5-vr8m-x2h4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-g9v5-gjwf-9rwx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gcvh-66ff-4mwm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gf2j-f278-xh4v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gf88-j2mg-cc82",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gf97-q72m-7579",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gfc2-9qmw-w7vh",
+  "family_id": "gv81-rt-02076c67f1f6b327",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gh6x-4whr-2qv4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gh8h-7j2j-qv4f",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gjh7-xx4r-x345",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gjqc-q9g6-q2j3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gpfh-jvf9-7wg5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gv26-jpj9-c8gq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gvm4-h8j3-rjrq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gw97-ff7c-9v96",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gwcx-jrx4-92w2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-gwr8-5j83-483c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h246-cgh4-7475",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h2wq-prv9-2f56",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h48f-q7rw-hvr7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h4pc-gx2w-f2xv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h5g4-ppwx-48q2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h5vq-gw2c-pq47",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h63r-9xxf-f2c7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h67m-xg8f-fxcf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h6fg-mjxg-hqq4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h6g5-wqqr-3mw3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h6jh-7gv5-28vg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h6q3-vv32-2cq5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h88f-r7cw-8fv3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h98h-8mxr-m8gx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-h9px-9vqg-222h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hc2f-7r5r-r2hg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hc6c-75p4-hmq4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hggx-3h72-49ww",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hhvc-g5hv-48c6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hhx9-p69v-cx2j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hjmq-236j-8m87",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hmg3-c7xj-6qwm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hp84-p2gq-6fvr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hpv4-7p9c-mvfr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hq88-wg7q-gp4g",
+  "family_id": "gv81-rt-b88f33507ddec350",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hqmh-ppp3-xvm7",
+  "family_id": "gv81-rt-b327dd183b01d22d",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hr4r-fwpv-c95j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hr84-fqvp-48mm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hrg5-737c-2p56",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hv99-mxm5-q397",
+  "family_id": "gv81-rt-468cdb398390b96e",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hv9p-2pqf-r5w3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hvr8-466p-75rh",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hwr7-8gxx-fj5p",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hx2x-85gr-wrpq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hx9q-2mx4-m4pg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hxwh-jpp2-84pm",
+  "family_id": "gv81-rt-42da6f6557674df8",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j35x-w4gj-pf7w",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j3f7-7rmc-6wqj",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j3mj-fhpq-qqjj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j47f-4232-hvv8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j4v3-wwwx-5gqv",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j59j-h3g7-cpmf",
+  "family_id": "gv81-rt-1b9114acc18ff433",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j5w9-hmfh-4cr6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j74f-g7vx-fh4x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j7hp-h8jx-5ppr",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j7mj-748x-7p78",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j7rm-8ww4-xx2g",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j86v-p27c-73fm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j8c8-67vp-6mx7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j8qc-5fqr-52fp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-j8qh-3xrq-c825",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jchm-fm4q-c2fp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jf7h-7m85-w2v2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jfp7-4j67-8r3q",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jfq2-rj7f-9gvf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jfx9-29x2-rv3j",
+  "family_id": "gv81-rt-01f39813c9edad62",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jhq9-wm9m-cf89",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jjgh-m322-fjx6",
+  "family_id": "gv81-rt-e6e2de1a359be96a",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jjph-296x-mrcr",
+  "family_id": "gv81-rt-83c8032a22cf4554",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jjr8-m8g8-p6wv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jpcj-7wfg-mqxv",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jqm7-m5q7-3hm5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jrm6-h9cq-8gqw",
+  "family_id": "gv81-rt-685f610bb4fad848",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jvhc-5hhr-w3v5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-jwf9-w5xm-f437",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m342-ff57-4jcc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m34j-p8rj-wjxq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m35w-xx8c-6xc7",
+  "family_id": "gv81-rt-b72144440a8e88f4",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m3f9-w3p3-p669",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m429-fhmv-c6q2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m539-j985-hcr8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m54h-vhf9-3w3m",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m648-33qf-v3gp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m6cv-4fmf-66xf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m6h2-jx9v-58w6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m6vp-8q9j-whx4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-m7fm-4jfh-jrg6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mfg7-x5m7-6p8w",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mg66-qvc5-rm93",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mgmh-g2v6-mqw5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mh3m-62v7-68xg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mhhc-q96p-mfm9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mjqh-v5f2-g2mw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mmq6-q8r3-48fm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mq4v-6vg4-796c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mq5c-prh3-3f3h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mqh2-9wrp-vx84",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mv77-9g28-cwg3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mv78-g7wq-mhp4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mv8m-8x97-937q",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mvg9-xffr-p774",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mw6j-hh29-h379",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mw6v-crh8-8533",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-mxjj-953w-2c2v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p2cq-cprg-frvm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p2xf-8hgm-hpw5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p3f3-5ccg-83xq",
+  "family_id": "gv81-rt-624ab237b46ed6c3",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p3v3-229h-mc63",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p43w-g3c5-g5mq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p45v-v4pw-77jr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p49h-hjvm-jg3h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p4jx-q62p-x5jr",
+  "family_id": "gv81-rt-f4b2d193a5c60837",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p58c-q354-6c4f",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p62g-jhg6-v3rq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p6p2-qq95-vq5h",
+  "family_id": "gv81-rt-74a9e8b6daf20d72",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p7hr-f446-x6qf",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p9rc-rmr5-529j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pf36-r9c6-h97j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pgcq-h79j-2f69",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-ph87-fvjr-v33w",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pm48-cvv2-29q5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pm87-24wq-r8w9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pmpr-55fj-r229",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pq5p-34cr-23v9",
+  "family_id": "gv81-rt-880833f7771e289e",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pqhm-4wvf-2jg8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pqrv-8r2f-7278",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-prcg-wp5q-rv7p",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pvrc-hg3f-58r6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pw3c-h7wp-cvhx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pxrr-hq57-q35p",
+  "family_id": "gv81-rt-515d4981c46a0d1f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pxrw-j2fv-hx3h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pxxv-rv32-2qgv",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q263-fvxm-m5mw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q2wp-rjmx-x6x9",
+  "family_id": "gv81-rt-83c8032a22cf4554",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q326-jhw3-699g",
+  "family_id": "gv81-rt-bdccc21cf5846307",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q34m-jh98-gwm2",
+  "family_id": "gv81-rt-f326df268e039d37",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q3g3-h9r4-prrc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q3p4-gw7r-wqjc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q492-f7gr-27rp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q4mp-jvh2-76fj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q4qf-3fc6-8x34",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q57w-826p-46jr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q5hq-fp76-qmrc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q5jv-m6qw-5g37",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q5vh-6whw-x745",
+  "family_id": "gv81-rt-5c700078f46ce34b",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q85f-69q7-55h2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q8gv-q7wr-9jf8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q8h9-pqcx-59hw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-q8qj-fc9q-cphr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qfpc-5pjr-mh26",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qg48-85hg-mqc5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qh2x-hpf9-cf2g",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qh32-6jjc-qprm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qh6x-j82h-vpf9",
+  "family_id": "gv81-rt-6d214ff969319d9c",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qhw4-wwr7-gjc5",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qhxx-j73r-qpm2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qjj8-32p7-h289",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qjqc-vqcf-5qvj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qmgc-5h2g-mvrw",
+  "family_id": "gv81-rt-515b1a3f9a91d202",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qr82-2c78-4m8h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qw5h-7f53-xrp6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qx2v-j445-g354",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qx3f-p745-w4hr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qx5f-ghc2-7g5c",
+  "family_id": "gv81-rt-84e88597fccca2ac",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qxpx-j395-pw36",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r253-r9jw-qg44",
+  "family_id": "gv81-rt-517e9245830aa005",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r35g-4525-29fq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r4c4-5fpq-56wg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r4pj-74mg-8868",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r4v4-w9pv-6fph",
+  "family_id": "gv81-rt-ddc292a57f5615f0",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r5m9-wm49-959f",
+  "family_id": "gv81-rt-2dbf76d39aea314b",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r6pg-pjwc-j585",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r73j-pqj5-w3x7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r7rm-8j6h-r933",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r7x6-xfcm-3mxv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rc9w-5c64-9vqq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rcf8-g8jv-vg6p",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rf3h-xgv5-2q39",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rg3m-hqc5-344v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rg94-84xj-7gq3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rgrf-6mf5-m882",
+  "family_id": "gv81-rt-f992cb0c1cc5278a",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rgvq-pcvf-hx75",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rhrq-64mq-hf9h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rjjg-hgv6-h69v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rjrp-m2jw-pv9c",
+  "family_id": "gv81-rt-6d32e5f3871625fb",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rjx6-v474-2ch9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rm76-4mrf-v9r8",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rmg2-f698-wq35",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rrfp-j2mp-hq9c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rrqf-w74j-24ff",
+  "family_id": "gv81-rt-7db02dd2fdda8345",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rrx2-r989-2c43",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rv5f-ccpm-xjj4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rvhj-8chj-8v3c",
+  "family_id": "gv81-rt-e4e293f24a1c7b40",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rvmq-4x66-q7j3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rvp7-w75q-9fv2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rwv7-3v45-hg29",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rww7-2gpw-fv6j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-v2wp-frmc-5q3v",
+  "family_id": "gv81-rt-62f1ff8b9988ae59",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-v3f7-j968-4h5f",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-v52p-hfjf-wg88",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-v5xg-3q2c-c2r4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-v6h3-348g-6h5x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-v6r6-84gr-92rm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-v768-w7m9-2vmm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-v7vw-577f-vp8x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-v82p-hv3v-p6qp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vcg8-98q8-g7mj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vcjj-9vg7-vf68",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vf94-36g5-69v8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vfr4-x8j2-3rf9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vgvh-2pf4-jr2x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vj42-xq3r-hr3r",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vj45-x3pj-f4w4",
+  "family_id": "gv81-rt-290b4528dbe62b8d",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vjg4-v33c-ggc4",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vm5m-qmrx-fw8w",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vm7x-4qhj-rrcq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vp9j-rghq-8jhh",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vq2r-5xvm-3hc3",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vq36-27g6-p492",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vqcj-wrf2-7v73",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vqj2-4v8m-8vrq",
+  "family_id": "gv81-rt-1a630dd8f83b2e29",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vqw6-72r7-fgw7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vvfc-fp59-m92g",
+  "family_id": "gv81-rt-dbe1ee7b8498d80d",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vvg4-vgrv-xfr7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vwhq-49r4-gj9v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vwmf-pq79-vjvx",
+  "family_id": "gv81-rt-82b9ded0446be934",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vxv8-r8q2-63xw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w4xf-2pqw-5mq7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w58w-79xv-6vcj",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w5gh-2wr2-pm6g",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w5xq-c4pf-ghq7",
+  "family_id": "gv81-rt-2dbf76d39aea314b",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w62h-8xjm-fv49",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w74j-v8xh-3w5h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w76h-q7c6-jpjp",
+  "family_id": "gv81-rt-b097f9e0cddd4eab",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w7cp-g8v7-r54m",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w7rc-q6cm-f5gm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w853-jp5j-5j7f",
+  "family_id": "gv81-rt-4a1b9c49eb25c720",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w9jx-4g6g-rp7x",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wccx-j62j-r448",
+  "family_id": "gv81-rt-fce55f4deeab1c8f",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wcv5-qrj6-9pfm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wcv5-vrvr-3rx2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wf5p-c75w-w3wh",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-whj4-6x5x-4v2j",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-whr9-vfh2-7hm6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wjcc-cq79-p63f",
+  "family_id": "gv81-rt-210f288052632882",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wm69-2pc3-rmmf",
+  "family_id": "gv81-rt-517e9245830aa005",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wm93-f238-7v37",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wmg4-8cp2-hpg9",
+  "family_id": "gv81-rt-7355d835a3c3f658",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wp3c-xw9g-gpcg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wp72-7hj9-5265",
+  "family_id": "gv81-rt-7a0d4b20c1e7faa9",
+  "reason": "target_region_not_changed_by_verified_fix",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wp77-4gmm-7cq8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wpg8-mf6h-gm92",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wq6q-6m32-9rv9",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wqmc-pm8c-2jhc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wqp7-x3pw-xc5r",
+  "family_id": "gv81-rt-1b3967625c8825a7",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wvjw-p9f5-vq28",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wvpx-g427-q9wc",
+  "family_id": "gv81-rt-fe4071a788c46350",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wxjj-cgcx-r3vq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-x2mh-8fmc-rqgh",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-x3v8-c8qx-3j3r",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-x4g7-fvjj-prg8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-x83m-p7pv-ch8v",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-x8h6-xgqx-jqgp",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-x989-q2pq-4q5x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-x9j7-x98r-r4w2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xccp-97wp-3gjg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xcwj-wfcm-m23c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xg8h-j46f-w952",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xgc3-m89p-vr3x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xm2v-8rrw-w9pm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xmq7-7fxm-rr79",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xqfj-cr6q-pc8w",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xrcv-f9gm-v42c",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xrp2-fhq4-4q3w",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xrqm-fpgr-6hhx",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xvjm-fvxx-q3hv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xvw9-3mhm-xjqq",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xvwp-h6jv-7472",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-xw93-v57j-fcgh",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-25gx-x37c-7pph",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-25pw-4h6w-qwvm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2767-2q9v-9326",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2858-xg23-26fp",
+  "family_id": "gv81-rt-be3763fba795bb81",
+  "reason": "repository_family_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2ch6-x3g4-7759",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2cq5-mf3v-mx44",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2f7j-rp58-mr42",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2fc9-xpp8-2g9h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2fgq-7j6h-9rm4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2hm8-rqrm-xfjq",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2j2x-hqr9-3h42",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2mc2-g238-722j",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2pr2-hcv6-7gwv",
+  "family_id": "gv81-rt-a0750ea72944efce",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2qj5-gwg2-xwc4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2qrv-rc5x-2g2h",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2r2c-g63r-vccr",
+  "family_id": "gv81-rt-7f02a6191630bd23",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2rgf-hm63-5qph",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2w79-r9g8-wmcr",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2ww6-868g-2c56",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2x4x-cc5g-qmmg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2xcp-x87w-q377",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-33hm-cq8r-wc49",
+  "family_id": "gv81-rt-79e19c4af20e1543",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-33rq-m5x2-fvgf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-353f-5xf4-qw67",
+  "family_id": "gv81-rt-8e6e7594da38da0f",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-354r-7mfh-7rh2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-35mw-5vvr-vrxc",
+  "family_id": "gv81-rt-07edca4e9c7b8419",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-36h3-7c54-j27r",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-379q-355j-w6rj",
+  "family_id": "gv81-rt-ebcdf224de38c476",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-37v6-fxx8-xjmx",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-39mp-545q-w789",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-39p2-8hq9-fwj6",
+  "family_id": "gv81-rt-e57cdc5dd48f31c3",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-39pp-xp36-q6mg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3c6h-g97w-fg78",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3cvx-236h-m9fj",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3cw3-5vxw-g2h3",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3h2q-j2v4-6w5r",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3h52-cx59-c456",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3hcm-ggvf-rch5",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3jx4-q2m7-r496",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3m3q-x3gj-f79x",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3pm9-5j7m-59vc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3pxq-f3cp-jmxp",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3q42-xmxv-9vfr",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3w6x-gv34-mqpf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3x3q-ghcp-whf7",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3x3x-h76w-hp98",
+  "family_id": "gv81-rt-0363a477c51e5529",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3xfw-4pmr-4xc5",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3xv9-89fm-7h4r",
+  "family_id": "gv81-rt-123ced680ea0c7df",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-42mx-vp8m-j7qh",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-43x4-g22p-3hrq",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4564-pvr2-qq4h",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-45cg-2683-gfmq",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-45rp-9p97-h852",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4685-c5cp-vp95",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-474h-prjg-mmw3",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-47p6-69vm-vw6v",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-47q7-97xp-m272",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-48wf-g7cp-gr3m",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-49cg-279w-m73x",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4cqv-h74h-93j4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4g5x-2jfc-xm98",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4gc7-qcvf-38wg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4hg8-92x6-h2f3",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4mv4-gmmf-q382",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4p4f-fc8q-84m3",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4qwc-c7g9-4xcw",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4rj2-gpmh-qq5x",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4x6g-3cmx-w76r",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-525j-hqq2-66r4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-527m-976r-jf79",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-52q4-3xjc-6778",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-52vj-fvrv-7q82",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-534w-2vm4-89xr",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-536q-mj95-h29h",
+  "family_id": "gv81-rt-134ed51236b3e4d8",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-53vx-pmqw-863c",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-54vw-f4xf-f92j",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-553v-f69r-656j",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-55cf-xx38-4p9p",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-56f2-hvwg-5743",
+  "family_id": "gv81-rt-d130a6686a0ef422",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-56pc-6hvp-4gv4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-56r6-ccm5-8hg3",
+  "family_id": "gv81-rt-9a4c5863f84652d2",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-57gh-m6rq-54cf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-57r2-h2wj-g887",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5847-rm3g-23mw",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-58q2-7r52-jq62",
+  "family_id": "gv81-rt-d19ab1ac18f82fab",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5f9p-f3w2-fwch",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5ghc-98wh-gwwf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5gj7-jf77-q2q2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5gjc-grvm-m88j",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5h2c-8v84-qpvr",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5h2w-qmfp-ggp6",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5h3x-9wvq-w4m2",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5hff-46vh-rxmw",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5jvj-hxmh-6h6j",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5m9r-p9g7-679c",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5mwj-v5jw-5c97",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5mx2-2mgw-x8rm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5r8f-96gm-5j6g",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5wcw-8jjv-m286",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5xfq-5mr7-426q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-62f6-mrcj-v8h5",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6336-qqw9-v6x6",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-63f5-hhc7-cx6p",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-63mg-xp9j-jfcm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-64qx-vpxx-mvqf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-659f-22xc-98f2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-65h8-27jh-q8wv",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-66r7-m7xm-v49h",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-68f8-9mhj-h2mp",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-68v4-hmwv-f43h",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-699g-q6qh-q4v8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6c9j-x93c-rw6j",
+  "family_id": "gv81-rt-0363a477c51e5529",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6cf6-8hvr-r68w",
+  "family_id": "gv81-rt-75ed687eb03047ac",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-6fg3-hvw7-2fwq",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6g25-pc82-vfwp",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6gvq-jcmp-8959",
+  "family_id": "gv81-rt-17a2bcae5e46da67",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-6hf3-mhgc-cm65",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6hwc-9h8r-3vmf",
+  "family_id": "gv81-rt-f19024927975c87a",
+  "reason": "target_region_not_changed_by_verified_fix",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6j27-pc5c-m8w8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6mgf-v5j7-45cr",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6mqc-jqh6-x8fc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6pfc-6m7w-m8fx",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6pfh-p556-v868",
+  "family_id": "gv81-rt-2c1e0057d8e22afc",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-6rmx-gvvg-vh6j",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6w62-83g6-rfhj",
+  "family_id": "gv81-rt-a6047f1f6e517fbe",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6x2m-hqfw-hvpj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6xg4-82hv-cp6f",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-72q8-jcmc-97wx",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-736r-jwj6-4w23",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-74wf-h43j-vvmj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-767m-xrhc-fxm7",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-77hf-7fqf-f227",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-77w2-crqv-cmv3",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-782p-5fr5-7fj8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7899-w6c4-vqc4",
+  "family_id": "gv81-rt-9a7b675ec18b9504",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-792q-qw95-f446",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-796m-2973-wc5q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7f4q-9rqh-x36p",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7fcc-cw49-xm78",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7ff8-xjh3-mgh6",
+  "family_id": "gv81-rt-218a7072d19d0d08",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-7g8c-cfr3-vqqr",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7ggg-pvrf-458v",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7jm2-g593-4qrc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7jp6-r74r-995q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7jx5-9fjg-hp4m",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7p5m-v798-f8vv",
+  "family_id": "gv81-rt-daa6df033ac8b926",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7q2j-c4q5-rm27",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7qf6-h84j-8fq4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7rcp-mxpq-72pj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7vwx-582j-j332",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7wv4-cc7p-jhxc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7xhj-55q9-pc3m",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-82g8-464f-2mv7",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-82qx-6vj7-p8m2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8372-7vhw-cm6q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8398-gmmx-564h",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-83f3-hh45-vfw9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-846p-hgpv-vphc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-84fq-6626-w5fg",
+  "family_id": "gv81-rt-7212bbc1b3804cfe",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-8689-gm9g-jgr6",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-877v-w3f5-3pcq",
+  "family_id": "gv81-rt-8ff22c6c113e2137",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-878m-3g6q-594q",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8883-9w57-vwv6",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-89r3-6x4j-v7wf",
+  "family_id": "gv81-rt-43c89a4f56a33505",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-8cp7-rp8r-mg77",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8fmp-37rc-p5g7",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8g75-q649-6pv6",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8g7g-hmwm-6rv2",
+  "family_id": "gv81-rt-a918186cf89ca4bb",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8gw3-rxh4-v6jx",
+  "family_id": "gv81-rt-c45300e7fd9449b6",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-8jpq-5h99-ff5r",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8mf7-vv8w-hjr2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8mh7-phf8-xgfm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8mhj-rffc-rcvw",
+  "family_id": "gv81-rt-47384349721b0e0e",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-8mvx-p2r9-r375",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8rh7-6779-cjqq",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8vch-m3f4-q8jf",
+  "family_id": "gv81-rt-82094eb3cf519c5c",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-92jp-89mq-4374",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9329-mxxw-qwf8",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-939r-rj45-g2rj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-93rg-2xm5-2p9v",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-943q-mwmv-hhvh",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-94jq-q5v2-76wj",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9528-x887-j2fp",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-96hv-2xvq-fx4p",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-97jv-c342-5xhc",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9868-vxmx-w862",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-98ch-45wp-ch47",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-98hh-7ghg-x6rq",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9f72-qcpw-2hxc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9fgx-q25h-jxrg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9gp8-hjxr-6f34",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9gqj-5w7c-vx47",
+  "family_id": "gv81-rt-96b1a520dd981409",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9hjh-fr4f-gxc4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9jgg-88mc-972h",
+  "family_id": "gv81-rt-5dffe63d160dd8e6",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-9jpj-g8vv-j5mf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9jr9-8ff3-m894",
+  "family_id": "gv81-rt-eb19f7cb5bed144a",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-9mph-4f7v-fmvh",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9p38-94jf-hgjj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9p3r-hh9g-5cmg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9p8x-f768-wp2g",
+  "family_id": "gv81-rt-2f1648825e1ef85f",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9p93-7j67-5pc2",
+  "family_id": "gv81-rt-a2f146a02ffc1837",
+  "reason": "repository_family_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9q2p-vc84-2rwm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9q36-67vc-rrwg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9q7v-8mr7-g23p",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9qxr-qj54-h672",
+  "family_id": "gv81-rt-4b03e6706de41d83",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-9vx6-7xxf-x967",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9wqx-g2cw-vc7r",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9x9p-qf8f-mvjg",
+  "family_id": "gv81-rt-74b6171066b15b45",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-c28g-vh7m-fm7v",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c37p-4qqg-3p76",
+  "family_id": "gv81-rt-c0f00ce59f4720f0",
+  "reason": "repository_family_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c4qg-j8jg-42q5",
+  "family_id": "gv81-rt-ef075693789a99c0",
+  "reason": "repository_family_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c4qm-58hj-j6pj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c4rh-4376-gff4",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c6hr-w26q-c636",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c9h3-5p7r-mrjh",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-ccg8-46r6-9qgj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cfp9-w5v9-3q4h",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cfvj-7rx7-fc7c",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cg6c-q2hx-69h7",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cg7q-fg22-4g98",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-chf7-jq6g-qrwv",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-chfm-xgc4-47rj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cjv3-m589-v3rx",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cmwh-pvxp-8882",
+  "family_id": "gv81-rt-fa02782a797d3a5c",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cqgw-44wg-44rf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cv7m-c9jx-vg7q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cwf8-44x6-32c2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cwj3-vqpp-pmxr",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cwq8-6f96-g3q4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cx3j-qqxj-9597",
+  "family_id": "gv81-rt-6a8f08375b8de17c",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-cxmw-p77q-wchg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cxpw-2g23-2vgw",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f29h-pxvx-f335",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f44p-c7w9-7xr7",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f693-58pc-2gfr",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f6h3-846h-2r8w",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f7ww-2725-qvw2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f825-f98c-gj3g",
+  "family_id": "gv81-rt-f025add2c7766d12",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f8mp-vj46-cq8v",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f934-5rqf-xx47",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-ff98-w8hj-qrxf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fg3m-vhrr-8gj6",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fh32-73r9-rgh5",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fh3f-q9qw-93j9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fhvm-j76f-qmjv",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fqcm-97m6-w7rm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fqrj-m88p-qf3v",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fqw4-mph7-2vr8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fvx6-pj3r-5q4q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fwjq-xwfj-gv75",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g27f-9qjv-22pm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g29v-q6h7-76wh",
+  "family_id": "gv81-rt-b5cc39fe32d25d7b",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-g34w-4xqq-h79m",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g375-h3v6-4873",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g4jq-h2w9-997c",
+  "family_id": "gv81-rt-dceb953fd26d29ee",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-g5cg-8x5w-7jpm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g75x-8qqm-2vxp",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g7cr-9h7q-4qxq",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g86v-f9qv-rh6m",
+  "family_id": "gv81-rt-7bc3640e59d5b462",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-g8xp-qx39-9jq9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g9hg-qhmf-q45m",
+  "family_id": "gv81-rt-8f0c7c4a60c6185c",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gc9r-867r-j85f",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gcj7-r3hg-m7w6",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gfg9-5357-hv4c",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gg9v-mgcp-v6m7",
+  "family_id": "gv81-rt-05ab931010ec3bf7",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-gh4j-gqv2-49f6",
+  "reason": "fix_committed_after_cutoff",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gj9q-8w99-mp8j",
+  "family_id": "gv81-rt-91b2b2f7aacfd21d",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gjm7-hw8f-73rq",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gp3q-wpq4-5c5h",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gq83-8q7q-9hfx",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gq9c-wg68-gwj2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gv46-4xfq-jv58",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gv5r-9gxr-v74w",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gv8f-wpm2-m5wr",
+  "family_id": "gv81-rt-bcbde4acb96a9891",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gw85-xp4q-5gp9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gwqp-86q6-w47g",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h2vw-ph2c-jvwf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h3f9-mjwj-w476",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h43v-27wg-5mf9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h4jx-hjr3-fhgc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h5hg-h7rr-gpf3",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h656-5vcf-cm23",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h89v-j3x9-8wqj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h97f-6pqj-q452",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h9xm-j4qg-fvpg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hc5h-pmr3-3497",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hf68-49fm-59cq",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hff7-ccv5-52f8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hfpr-jhpq-x4rm",
+  "family_id": "gv81-rt-f1aedd1f62186044",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hgpf-97c5-74fc",
+  "family_id": "gv81-rt-e7e07050e81d08e2",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-hhff-fj5f-qg48",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hhfx-5x8j-f5f6",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hhq4-97c2-p447",
+  "family_id": "gv81-rt-a5b821203bbc987b",
+  "reason": "repository_family_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hjvp-qhm6-wrh2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hr8g-2q7x-3f4w",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hrpp-f84w-xhfg",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hv93-r4j3-q65f",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hvxg-77mg-vrvp",
+  "family_id": "gv81-rt-d54edebc8720add9",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-hwpq-rrpf-pgcq",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j27p-hq53-9wgc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j3f7-7rmc-6wqj",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j3rh-8vwq-wh84",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j425-whc4-4jgc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j4c5-89f5-f3pm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j4c9-w69r-cw33",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j4xf-96qf-rx69",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j6c7-3h5x-99g9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j7hp-h8jx-5ppr",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j7p2-qcwm-94v4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j9pv-rrcj-6pfx",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jccr-rrw2-vc8h",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jf25-7968-h2h5",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jfv4-h8mc-jcp8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jh8h-6c9q-7gmw",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jhpv-5j76-m56h",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jj6q-rrrf-h66h",
+  "family_id": "gv81-rt-434b51a781cff382",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jj82-76v6-933r",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jjw7-3vjf-fg5j",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jmm5-fvh5-gf4p",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jmmg-jqc7-5qf4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jp4j-q5fc-58gv",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jq3f-vjww-8rq7",
+  "family_id": "gv81-rt-9179a16e86695826",
+  "reason": "repository_family_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jqpq-mgvm-f9r6",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jrvc-8ff5-2f9f",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jv6r-27ww-4gw4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jwrq-8g5x-5fhm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jxrq-8fm4-9p58",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jxx9-px88-pj69",
+  "family_id": "gv81-rt-77a55101930e0b91",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-m34q-h93w-vg5x",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-m69h-jm2f-2pv8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-m7x8-2w3w-pr42",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-m866-6qv5-p2fg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-m8v2-6wwh-r4gc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mc68-q9jw-2h3v",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mf5g-6r6f-ghhm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mfg5-7q5g-f37j",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mgrq-9f93-wpp5",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mhgq-xpfq-6r66",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mhr7-2xmv-4c4q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mj59-h3q9-ghfh",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mj5r-hh7j-4gxf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mjf5-7g4m-gx5w",
+  "family_id": "gv81-rt-6affea1d812957e7",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-mp5h-m6qj-6292",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mp66-rf4f-mhh8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mpj8-q39x-wq5h",
+  "family_id": "gv81-rt-38821c8223338c9e",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-mpm8-cx2p-626q",
+  "family_id": "gv81-rt-daa6df033ac8b926",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mpp2-x7wv-38hv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mqpw-46fh-299h",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mqr9-vqhq-3jxw",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mr32-vwc2-5j6h",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mr34-9552-qr95",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mv9j-6xhh-g383",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mw7w-g3mg-xqm7",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mwcg-wfq3-4gjc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mwxv-35wr-4vvj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mx8q-jqwm-85mv",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-p25h-9q54-ffvw",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-p464-m8x6-vhv8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-p4wh-cr8m-gm6c",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-p4x4-2r7f-wjxg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-p536-vvpp-9mc8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-p9x3-w98f-7j3q",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-pchc-86f6-8758",
+  "family_id": "gv81-rt-5b2d6d8f030c193c",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-pf55-fj96-xf37",
+  "family_id": "gv81-rt-88379962bcfedcf1",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-pfv7-rr5m-qmv6",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-pg2v-8xwh-qhcc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-pgf8-28gg-vpr6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-pj5x-38rw-6fph",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-pjvx-rx66-r3fg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-ppwq-6v66-5m6j",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-pw7h-9g6p-c378",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-q2qc-744p-66r2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-q6qf-4p5j-r25g",
+  "family_id": "gv81-rt-ac0fc5f3ece53a9e",
+  "reason": "repository_family_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-q8ff-7ffm-m3r9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-q9w8-cf67-r238",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qc4v-xq2m-65wc",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qcc3-jqwp-5vh2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qcc4-p59m-p54m",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qf48-qfv4-jjm9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qhrr-grqp-6x2g",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qj22-xqjr-v83v",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qj77-c3c8-9c3q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qm2m-28pf-hgjw",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qm77-8qjp-4vcm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qm9x-v7cx-7rq4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qmv4-jgp7-mf68",
+  "family_id": "gv81-rt-b352c3454fd2f4ed",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qmwg-qprg-3j38",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qp4c-xg64-7c6x",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qr93-8wwf-22g4",
+  "family_id": "gv81-rt-e57cdc5dd48f31c3",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qrp5-gfw2-gxv4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qrq5-wjgg-rvqw",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qvv5-jq5g-4cgg",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qw99-grcx-4pvm",
+  "family_id": "gv81-rt-1ed2176ea5af14fc",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qxgf-hmcj-3xw3",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r294-2894-92j3",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r39h-4c2p-3jxp",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r3j7-x2g5-9gx6",
+  "family_id": "gv81-rt-35bc39ae5ddf2e33",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r54r-wmmq-mh84",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r5fq-947m-xm57",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r5h9-vjqc-hq3r",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r65x-2hqr-j5hf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r6h2-5gqq-v5v6",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r6qf-8968-wj9q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r6xh-pqhr-v4xh",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r77c-2cmr-7p47",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r7vr-gr74-94p8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r9q5-c7qc-p26w",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rchv-x836-w7xp",
+  "family_id": "gv81-rt-0ccfabf5797be7d8",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-rf6h-5gpw-qrgq",
+  "family_id": "gv81-rt-88a9cabf7b7ad687",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rfqg-qgf8-xr9x",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rg8m-3943-vm6q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rhfg-j8jq-7v2h",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rj2p-j66c-mgqh",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rm2p-j3r7-4x4j",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rm59-992w-x2mv",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rm5c-4rmf-vvhw",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rmxw-jxxx-4cpc",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rp9m-7r4c-75qg",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rq6g-px6m-c248",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rqj3-x344-qvxc",
+  "family_id": "gv81-rt-c24e2f0ab297909c",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rqp8-q22p-5j9q",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rqpp-rjj8-7wv8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rqwh-c535-j9hw",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rrc9-gqf8-8rwg",
+  "family_id": "gv81-rt-d2bb600588fd3545",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-rv2q-f2h5-6xmg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rv39-79c4-7459",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rvhr-26g4-p2r8",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rvqr-hrcc-j9vv",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rvvf-6vh3-9j43",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rwj8-p9vq-25gv",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rx3g-mvc3-qfjf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rxmx-g7hr-8mx4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rxxp-482v-7mrh",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v3j7-34xh-6g3w",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v3jv-wrf4-5845",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v6c6-vqqg-w888",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v6x2-2qvm-6gv8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v773-r54f-q32w",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v865-p3gq-hw6m",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v892-hwpg-jwqp",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v8cg-4474-49v8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v8qf-fr4g-28p2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v8wv-jg3q-qwpq",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vcx4-4qxg-mfp4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vffc-f7r7-rx2w",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vfg3-pqpq-93m4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vfp4-8x56-j7c5",
+  "family_id": "gv81-rt-3fd6dfb05ef1c1b8",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-vfw7-6rhc-6xxg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vhwf-4x96-vqx2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vj3g-5px3-gr46",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vjp8-wprm-2jw9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vmqr-rc7x-3446",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vpcf-gvg4-6qwr",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vqx8-9xxw-f2m7",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vr7j-g7jv-h5mp",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vvgp-4c28-m3jm",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vvjh-f6p9-5vcf",
+  "family_id": "gv81-rt-06de604574bcef4b",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vw3h-q6xq-jjm5",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vxvm-qww3-2fh7",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w2cg-vxx6-5xjg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w457-6q6x-cgp9",
+  "family_id": "gv81-rt-030171f67efca93e",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w45g-5746-x9fp",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w5c7-9qqw-6645",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w6wx-jq6j-6mcj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w76h-8m22-hpgh",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w7j5-j98m-w679",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w7jw-789q-3m8p",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w85g-3h6x-4xh2",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w9cg-v44m-4qv8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w9jx-4g6g-rp7x",
+  "family_id": "gv81-rt-4843d944f83adcaa",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wf7x-fh6w-34r6",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wfp2-v9c7-fh79",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wfrj-qqc2-83cm",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wh94-p5m6-mr7j",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wj55-88gf-x564",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wm8r-w8pf-2v6w",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wpc6-37g7-8q4w",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wpph-cjgr-7c39",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wq58-2pvg-5h4f",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wv46-v6xc-2qhf",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-ww6v-v748-x7g9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wwfp-w96m-c6x8",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x22m-j5qq-j49m",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x2cm-hg9c-mf5w",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x2ff-j5c2-ggpr",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x2m8-53h4-6hch",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x3h8-jrgh-p8jx",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x426-x7cc-3fpc",
+  "family_id": "gv81-rt-fdb93504ddfae20f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-x4jg-mjrx-434g",
+  "family_id": "gv81-rt-7f02a6191630bd23",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x4vh-j75g-268g",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x4vp-4235-65hg",
+  "family_id": "gv81-rt-02ad4517df3cb162",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x9cf-3w63-rpq9",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xc7w-v5x6-cc87",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xgf2-vxv2-rrmg",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xh5j-727m-w6gg",
+  "reason": "owner_excluded_repository",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xh72-v6v9-mwhc",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xhq5-45pm-2gjr",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xj9w-5r6q-x6v4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xmq3-q5pm-rp26",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xmv6-r34m-62p4",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xmxx-7p24-h892",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xq8g-hgh6-87hv",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xq94-r468-qwgj",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xvhf-x56f-2hpp",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xvp7-8vm8-xfxx",
+  "family_id": "gv81-rt-95e1cc240f32cafb",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-xw4p-pw82-hqr7",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xwcj-hwhf-h378",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xwcq-pm8m-c4vf",
+  "family_id": "gv81-rt-e3e91f015379103a",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-xwjm-j929-xq7c",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xxvh-5hwj-42pp",
+  "reason": "repository_candidate_cap",
+  "stage": "diversity_cap",
+  "status": "rejected"
+ }
+]

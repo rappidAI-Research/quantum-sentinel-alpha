@@ -429,7 +429,7 @@ def test_biased_decoding_forces_the_decision_only_when_greedy_would_start_a_deci
     assert backend._biased_decision_prefix(prompt) == prefix + [ids["no_finding"]]
 
 
-def test_calibration_uses_the_validation_split_and_never_protected_sets() -> None:
+def test_calibration_uses_the_validation_split_and_never_protected_sets(tmp_path: Path, capsys) -> None:
     record = {
         "record_id": "sg-python-vulnerable-0001",
         "split": "validation",
@@ -447,7 +447,7 @@ def test_calibration_uses_the_validation_split_and_never_protected_sets() -> Non
     }
     cases = ds.calibration_cases([record])
     assert cases[0]["source_kind"] == "calibration" and cases[0]["case_id"] == record["record_id"]
-    for role in ("development", "final_test", "previous_holdout", "external_benchmark"):
+    for role in ("development", "final_test", "previous_holdout", "external_benchmark", "temporal_quarantine"):
         with pytest.raises(ValueError, match="validation"):
             ds.calibration_cases([{**record, "evaluation_role": role}])
     with pytest.raises(ValueError, match="validation"):
@@ -455,6 +455,17 @@ def test_calibration_uses_the_validation_split_and_never_protected_sets() -> Non
     with pytest.raises(ValueError, match="final-test"):
         ds.refuse_protected_cases([{"case_id": "x", "source_kind": "private_holdout"}])
     ds.refuse_protected_cases([{"case_id": "x", "source_kind": "development"}])
+
+    records = tmp_path / "validation.jsonl"
+    records.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    exported = tmp_path / "calibration.eval_cases.jsonl"
+    assert ds.main(["cases", "--records", str(records), "--output", str(exported)]) == 0
+    assert json.loads(exported.read_text(encoding="utf-8"))["source_kind"] == "calibration"
+    with pytest.raises(SystemExit) as exc:
+        ds.main(["score", "--cases", str(exported), "--model", "unused", "--revision", "0" * 40,
+                 "--output", str(tmp_path / "scores.json")])
+    assert exc.value.code == 2
+    assert "calibration scores require --records" in capsys.readouterr().err
 
 
 def test_score_outputs_name_each_checkpoint_and_refuse_collisions(tmp_path: Path) -> None:

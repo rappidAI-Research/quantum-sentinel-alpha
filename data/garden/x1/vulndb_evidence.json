@@ -1,0 +1,969 @@
+{
+ "evidence_level": "supporting, per family: the reviewed symbols name the target function of the vulnerable version. Not verification (the symbols may come from the same changed-function rule); no tier or record changes.",
+ "families": {
+  "gv8-pe-cve-2018-12976": {
+   "class": "no_report",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": null
+  },
+  "gv8-pe-cve-2020-4037": {
+   "class": "no_report",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": null
+  },
+  "gv8-pe-cve-2020-4053": {
+   "class": "no_report",
+   "finding_records": 1,
+   "fix_commit_listed": false,
+   "report": null
+  },
+  "gv8-pe-cve-2021-21411": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3832"
+  },
+  "gv8-pe-cve-2021-22538": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2022-0798"
+  },
+  "gv8-pe-cve-2021-26921": {
+   "class": "no_report",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": null
+  },
+  "gv8-pe-cve-2022-1986": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2022-0556"
+  },
+  "gv8-pe-cve-2022-1992": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2022-0570"
+  },
+  "gv8-pe-cve-2022-2024": {
+   "class": "unreviewed",
+   "finding_records": 0,
+   "fix_commit_listed": false,
+   "report": "GO-2023-1596"
+  },
+  "gv8-pe-cve-2022-4643": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2022-1184"
+  },
+  "gv8-pe-cve-2023-22736": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2023-1512"
+  },
+  "gv8-pe-cve-2023-24623": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2023-1526"
+  },
+  "gv8-pe-cve-2023-25165": {
+   "class": "reviewed_symbols_name_other_functions",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2023-1547"
+  },
+  "gv8-pe-cve-2023-40029": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2023-2049"
+  },
+  "gv8-pe-cve-2023-50726": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2024-2643"
+  },
+  "gv8-pe-cve-2024-10220": {
+   "class": "reviewed_symbol_names_target_other_fix_link",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2024-3286"
+  },
+  "gv8-rt-0061555a3d0aae5f": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2020-0016"
+  },
+  "gv8-rt-02466af686bdc56c": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5297"
+  },
+  "gv8-rt-04548e03eb41918c": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-6063"
+  },
+  "gv8-rt-04bae2eef72acf19": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2023-1611"
+  },
+  "gv8-rt-09aeb49875a645ef": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5511"
+  },
+  "gv8-rt-09fdb7d05df8372a": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-6165"
+  },
+  "gv8-rt-0ac0cd0823e633d2": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3633"
+  },
+  "gv8-rt-107cde42fa75c83c": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-6238"
+  },
+  "gv8-rt-13b365e96149ecaa": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2022-0838"
+  },
+  "gv8-rt-15e944379b97039f": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2023-2351"
+  },
+  "gv8-rt-17482db3c18564cb": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2021-0412"
+  },
+  "gv8-rt-1bc4590a911cdec2": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5089"
+  },
+  "gv8-rt-21948d72043ce807": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-6138"
+  },
+  "gv8-rt-22fd5e7f11cf0951": {
+   "class": "reviewed_symbols_name_other_functions",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3372"
+  },
+  "gv8-rt-2334bd33503d4e57": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-4891"
+  },
+  "gv8-rt-26e2d002c2e0eb70": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3803"
+  },
+  "gv8-rt-274207a4e08a72a6": {
+   "class": "unreviewed",
+   "finding_records": 0,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5773"
+  },
+  "gv8-rt-288b1553ef3ac578": {
+   "class": "no_report",
+   "finding_records": 1,
+   "fix_commit_listed": false,
+   "report": null
+  },
+  "gv8-rt-2d474aa2d5d0e81a": {
+   "class": "no_report",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": null
+  },
+  "gv8-rt-2f1f368d9f63c855": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2021-0106"
+  },
+  "gv8-rt-2ff088e53006fdaa": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2024-3284"
+  },
+  "gv8-rt-307ff06412cd9981": {
+   "class": "reviewed_without_symbols",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-4235"
+  },
+  "gv8-rt-35350a23fc22ac10": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2024-2614"
+  },
+  "gv8-rt-3612b093eea87e52": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3562"
+  },
+  "gv8-rt-37cf73251d638009": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-4742"
+  },
+  "gv8-rt-3f4084f0a77561dd": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-4093"
+  },
+  "gv8-rt-3ff18d2733140be1": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2022-0246"
+  },
+  "gv8-rt-3ffb1eba49b7b9cd": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2022-0962"
+  },
+  "gv8-rt-409db8afe393cbb4": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2020-0048"
+  },
+  "gv8-rt-4ae9676252184532": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2022-1206"
+  },
+  "gv8-rt-4e954eadf65a98d0": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5205"
+  },
+  "gv8-rt-4ec0677297d5d93e": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2024-2432"
+  },
+  "gv8-rt-5070b4cb11623910": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5252"
+  },
+  "gv8-rt-551facec74aa0ce7": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2022-0780"
+  },
+  "gv8-rt-585dcaf0a01039ed": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2023-2355"
+  },
+  "gv8-rt-598e2747655a2aae": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2023-2036"
+  },
+  "gv8-rt-5be61e77ee5c4c2d": {
+   "class": "reviewed_without_symbols",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-4334"
+  },
+  "gv8-rt-5d40d330cab41ea7": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2023-2071"
+  },
+  "gv8-rt-5e3d8e6e99b42ba7": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5866"
+  },
+  "gv8-rt-65db168056fae411": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2026-6361"
+  },
+  "gv8-rt-67fa0613d50f154e": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5602"
+  },
+  "gv8-rt-6b5f1f71cda52524": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5665"
+  },
+  "gv8-rt-6e54af236a712f0a": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-4362"
+  },
+  "gv8-rt-6fd6eafb6fd7d3ef": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2021-0090"
+  },
+  "gv8-rt-715c328350d79172": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-6133"
+  },
+  "gv8-rt-77d0d430303b8007": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2022-0869"
+  },
+  "gv8-rt-793887dfb1258586": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2024-2567"
+  },
+  "gv8-rt-7b2b30d3218ee4be": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-4619"
+  },
+  "gv8-rt-7d1cb3226d1ff43c": {
+   "class": "reviewed_without_symbols",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2020-0003"
+  },
+  "gv8-rt-7e65eaa9b32f6062": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2024-2882"
+  },
+  "gv8-rt-8106db562026415a": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-4409"
+  },
+  "gv8-rt-8144ad0a0a3ef136": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2023-1549"
+  },
+  "gv8-rt-815c4331801a9dc9": {
+   "class": "no_report",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": null
+  },
+  "gv8-rt-81db2e2e5a9473e7": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3873"
+  },
+  "gv8-rt-820b9803c5a460a2": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3631"
+  },
+  "gv8-rt-83c9f0dd464d7e3a": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-6140"
+  },
+  "gv8-rt-872ad3d47cf9e7fc": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3927"
+  },
+  "gv8-rt-899e0fb3515bf214": {
+   "class": "reviewed_symbol_names_target_other_fix_link",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2025-3802"
+  },
+  "gv8-rt-8a534b74c148c273": {
+   "class": "reviewed_without_symbols",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-4399"
+  },
+  "gv8-rt-8c6412815143779e": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3632"
+  },
+  "gv8-rt-8c938f34a4786de5": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5374"
+  },
+  "gv8-rt-90df905d165d4c8d": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2024-2616"
+  },
+  "gv8-rt-913193d2af183ddd": {
+   "class": "reviewed_without_symbols",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2025-3765"
+  },
+  "gv8-rt-958d64c120a48c01": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5124"
+  },
+  "gv8-rt-95dacf611c8c0157": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2024-3077"
+  },
+  "gv8-rt-9870fc64c6bb0332": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5562"
+  },
+  "gv8-rt-98a45a85fec5561f": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5804"
+  },
+  "gv8-rt-98f5692eae78424d": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2022-0251"
+  },
+  "gv8-rt-9941622628fc3b33": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5298"
+  },
+  "gv8-rt-9b4f66345c2b1a74": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2024-2703"
+  },
+  "gv8-rt-9b89bd2de062ea5b": {
+   "class": "reviewed_without_symbols",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3770"
+  },
+  "gv8-rt-9bf2175ac4ac80a7": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-6132"
+  },
+  "gv8-rt-9cae7571518e3ac5": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2020-0042"
+  },
+  "gv8-rt-9d628b8f8619faf9": {
+   "class": "reviewed_symbol_names_target_other_fix_link",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2022-1130"
+  },
+  "gv8-rt-9e197b1daad4cc36": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2020-0023"
+  },
+  "gv8-rt-9e59bc3b9ba544b5": {
+   "class": "reviewed_symbol_names_target_other_fix_link",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5887"
+  },
+  "gv8-rt-a01789685b26b999": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2023-1923"
+  },
+  "gv8-rt-a0362fd4955033c3": {
+   "class": "reviewed_without_symbols",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-4886"
+  },
+  "gv8-rt-a1d9251a621d939c": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3893"
+  },
+  "gv8-rt-a322584619671870": {
+   "class": "no_report",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": null
+  },
+  "gv8-rt-a835977d6dc12fce": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2022-0550"
+  },
+  "gv8-rt-ab423242e978d915": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2022-0987"
+  },
+  "gv8-rt-adcfc6afd0d4fe08": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5547"
+  },
+  "gv8-rt-ae9364b9815ca306": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5703"
+  },
+  "gv8-rt-affc7d0ebb9d2251": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5150"
+  },
+  "gv8-rt-b45d5913103123dd": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2020-0032"
+  },
+  "gv8-rt-bc88aff328cbee55": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2026-4358"
+  },
+  "gv8-rt-bcc6f6af00a74193": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5731"
+  },
+  "gv8-rt-bd252d9869bcf27b": {
+   "class": "reviewed_symbol_names_target_other_fix_link",
+   "finding_records": 1,
+   "fix_commit_listed": false,
+   "report": "GO-2023-1737"
+  },
+  "gv8-rt-bd9e1a6673a73754": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5765"
+  },
+  "gv8-rt-c260c167e587baab": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5637"
+  },
+  "gv8-rt-c4239f8019f49ec4": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2024-2572"
+  },
+  "gv8-rt-c72c644c8cfd20ab": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5289"
+  },
+  "gv8-rt-d2fba862d00ef01a": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2024-2604"
+  },
+  "gv8-rt-d3c37a265903522a": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-4149"
+  },
+  "gv8-rt-d48122095fae5d4f": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2022-0792"
+  },
+  "gv8-rt-d630a3a276520a7a": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2022-1166"
+  },
+  "gv8-rt-d63af3293cc4e4b8": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5564"
+  },
+  "gv8-rt-d775f5e7f2765a35": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-6052"
+  },
+  "gv8-rt-daa48bb856189ceb": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3823"
+  },
+  "gv8-rt-dd2085bfb521d0fa": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-4163"
+  },
+  "gv8-rt-dd26f98f2824d3bd": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-4017"
+  },
+  "gv8-rt-e28a7d6dde069778": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5497"
+  },
+  "gv8-rt-e974d0e5c62038b0": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-4138"
+  },
+  "gv8-rt-ea96813831f138a9": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-4503"
+  },
+  "gv8-rt-ee721b841ed18f49": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3706"
+  },
+  "gv8-rt-eed94f14e5885ace": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2024-3313"
+  },
+  "gv8-rt-f66c846387019b9a": {
+   "class": "no_report",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": null
+  },
+  "gv8-rt-f78e7b1cb1816d21": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5462"
+  },
+  "gv8-rt-f9a97dc37fbc6eed": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-6118"
+  },
+  "gv8-rt-fcc2d2c482333c22": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2026-4344"
+  },
+  "gv8-rt-fe32dc9d9451e420": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-6026"
+  },
+  "gv8-rt-fe7c035aa5ae6f05": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2021-0076"
+  },
+  "gv81-rt-18998aedd606a68f": {
+   "class": "reviewed_without_symbols",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3961"
+  },
+  "gv81-rt-1aa65a1be13766be": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2023-2077"
+  },
+  "gv81-rt-1b33ecaa242ab94f": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-4498"
+  },
+  "gv81-rt-1de6031f34e0835d": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": false,
+   "report": "GO-2024-2576"
+  },
+  "gv81-rt-1f4005e445dbc300": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2025-3918"
+  },
+  "gv81-rt-20bc80e2cdd20888": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2026-4857"
+  },
+  "gv81-rt-225bcf776a61b37a": {
+   "class": "reviewed_symbol_names_target",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5410"
+  },
+  "gv81-rt-37640ef9fe2d9d37": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": false,
+   "report": "GO-2025-4110"
+  },
+  "gv81-rt-3ceee1530c132404": {
+   "class": "reviewed_symbols_name_other_functions",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5543"
+  },
+  "gv81-rt-4a7e6fbd52124f27": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2024-3172"
+  },
+  "gv81-rt-589c5f767dfbea6b": {
+   "class": "reviewed_symbol_names_target_other_fix_link",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-4960"
+  },
+  "gv81-rt-6f06de5cebef2b37": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5609"
+  },
+  "gv81-rt-767289d08f86f0d3": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5333"
+  },
+  "gv81-rt-7934d043b3d07b32": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2022-0939"
+  },
+  "gv81-rt-8178b5f991f0cc7e": {
+   "class": "unreviewed",
+   "finding_records": 0,
+   "fix_commit_listed": false,
+   "report": "GO-2022-0554"
+  },
+  "gv81-rt-854a61ec6c86d200": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5537"
+  },
+  "gv81-rt-8f3da92a58dc3731": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5143"
+  },
+  "gv81-rt-a4119d552f618c40": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5184"
+  },
+  "gv81-rt-b109ca9b880b3560": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": false,
+   "report": "GO-2025-4107"
+  },
+  "gv81-rt-b78c97226448e67b": {
+   "class": "reviewed_symbols_name_other_functions",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5052"
+  },
+  "gv81-rt-b926a6f5e9a6fa45": {
+   "class": "unreviewed",
+   "finding_records": 1,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5639"
+  },
+  "gv81-rt-bc8c2e7eeb99f418": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-4208"
+  },
+  "gv81-rt-c76fea02fa892bd5": {
+   "class": "reviewed_symbols_name_other_functions",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5221"
+  },
+  "gv81-rt-c8e0ec5f790baa51": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5614"
+  },
+  "gv81-rt-ca6da17e21e03c51": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": false,
+   "report": "GO-2026-5457"
+  },
+  "gv81-rt-ec398d5397451b45": {
+   "class": "reviewed_symbols_name_other_functions",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5525"
+  },
+  "gv81-rt-f2f6cfb3957fba24": {
+   "class": "unreviewed",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2026-5217"
+  },
+  "gv81-rt-fb29669204a75d68": {
+   "class": "reviewed_symbols_name_other_functions",
+   "finding_records": 2,
+   "fix_commit_listed": true,
+   "report": "GO-2025-4162"
+  }
+ },
+ "summary": {
+  "families_by_class": {
+   "no_report": 9,
+   "reviewed_symbol_names_target": 41,
+   "reviewed_symbol_names_target_other_fix_link": 6,
+   "reviewed_symbols_name_other_functions": 7,
+   "reviewed_without_symbols": 8,
+   "unreviewed": 86
+  },
+  "finding_records_by_class": {
+   "no_report": 16,
+   "reviewed_symbol_names_target": 75,
+   "reviewed_symbol_names_target_other_fix_link": 11,
+   "reviewed_symbols_name_other_functions": 14,
+   "reviewed_without_symbols": 16,
+   "unreviewed": 151
+  },
+  "go_families": 157
+ },
+ "v82_export_manifest_sha256": "0e746e9c943fe6d2d8e61d720590b90aee6cd3726a23bf304312f35a5e44c21e",
+ "version": "garden-x1-vulndb-evidence-1",
+ "vulndb_commit": "f764e30d5e27e614a783fcc8692f29c18c7a55e5"
+}

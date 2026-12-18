@@ -1,0 +1,3176 @@
+[
+ {
+  "candidate_id": "Go:GHSA-26gq-grmh-6xm6",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-2c6v-8r3v-gh6p",
+  "family_id": "gv81-rt-1b33ecaa242ab94f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-393c-qgvj-3xph",
+  "family_id": "gv81-rt-51a47c96c8928382",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-3qq3-668m-v9mj",
+  "family_id": "gv81-rt-ba9674e20c7c3c24",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-44qj-cghf-9p97",
+  "family_id": "gv81-rt-baf3cd58f1ce502f",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-4565-r4x7-hg8j",
+  "family_id": "gv81-rt-5f1ef483c22d0f75",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-46xp-26xh-hpqh",
+  "family_id": "gv81-rt-37640ef9fe2d9d37",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-4cwh-8w4g-jxxh",
+  "family_id": "gv81-rt-6210b8a1b2cf8b2e",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-4xx9-vc8v-87hv",
+  "family_id": "gv81-rt-683808dd1828713e",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-5gjh-5j4f-cpwv",
+  "family_id": "gv81-rt-8178b5f991f0cc7e",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-644v-xv3j-xgqg",
+  "family_id": "gv81-rt-404661cec9a554f3",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-6p9m-q3jp-47h4",
+  "family_id": "gv81-rt-a4119d552f618c40",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-7v5r-r995-q2x2",
+  "family_id": "gv81-rt-cc179c451c5439d2",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-82hx-w2r5-c2wq",
+  "family_id": "gv81-rt-2a216de6c94d365e",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-82mm-ffjr-h86c",
+  "family_id": "gv81-rt-20b271e7f6eed187",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-89mr-xqfv-758m",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-8jcj-g9f4-qx42",
+  "family_id": "gv81-rt-86ee8826c94ecb12",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-8p44-g572-557h",
+  "family_id": "gv81-rt-86ee8826c94ecb12",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-8pxw-9c75-6w56",
+  "family_id": "gv81-rt-1f4005e445dbc300",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-8vrh-3pm2-v4v6",
+  "family_id": "gv81-rt-653e8646e834a32c",
+  "reason": "target_region_not_changed_by_verified_fix",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-99m2-qwx6-2w6f",
+  "family_id": "gv81-rt-86ee8826c94ecb12",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-9hxg-w7qf-hh93",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-9m94-w2vq-hcf9",
+  "family_id": "gv81-rt-faee7d9f75c2d306",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-c52f-pq47-2r9j",
+  "family_id": "gv81-rt-6d94bf4e43a4e318",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-c9w5-qp6m-m395",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-cgm6-wvp9-4g5h",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-cv22-72px-f4gh",
+  "family_id": "gv81-rt-25f24488e9588974",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-f2g3-hh2r-cwgc",
+  "family_id": "gv81-rt-c45be7e2fc1674ef",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-f9gq-prrc-hrhc",
+  "family_id": "gv81-rt-e11d2e180ea3c8d2",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-fc3h-92p8-h36f",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-fcxq-v2r3-cc8h",
+  "family_id": "gv81-rt-2afd67a27a6dc35a",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-fg3x-rwq9-74cw",
+  "family_id": "gv81-rt-978ee6f468ad145e",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-ggp9-c99x-54gp",
+  "family_id": "gv81-rt-b109ca9b880b3560",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-h4fh-pc4w-8w27",
+  "family_id": "gv81-rt-257b7c8ed971b026",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-hgr3-x44x-33hx",
+  "family_id": "gv81-rt-683808dd1828713e",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-jrpc-w85r-hgqx",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-m67g-87rx-v42c",
+  "family_id": "gv81-rt-80cd7171a9b173f3",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-m68q-4hqr-mc6f",
+  "family_id": "gv81-rt-18998aedd606a68f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-m6wg-2mwg-4rfq",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-mg56-wc4q-rw4w",
+  "family_id": "gv81-rt-86ee8826c94ecb12",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-mq8m-42gh-wq7r",
+  "family_id": "gv81-rt-33f77bea64d6342b",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-mrph-w4hh-gx3g",
+  "family_id": "gv81-rt-665070c9247d8ad0",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-mv73-f69x-444p",
+  "family_id": "gv81-rt-2a1ac19bb867bf81",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-p3w2-64xm-833j",
+  "family_id": "gv81-rt-ec398d5397451b45",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-p9mg-74mg-cwwr",
+  "family_id": "gv81-rt-854a61ec6c86d200",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-pmc3-p9hx-jq96",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-px5r-fqj6-r2f8",
+  "family_id": "gv81-rt-bbc1ca391a50b97c",
+  "reason": "target_region_not_changed_by_verified_fix",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-qf5v-rp47-55gg",
+  "family_id": "gv81-rt-173d64519996e1f2",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-qjh3-4j3h-vmwp",
+  "family_id": "gv81-rt-baf2d0149e01173c",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-qx32-f6g6-fcfr",
+  "family_id": "gv81-rt-47c403339849f66f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "Go:GHSA-r7j8-5h9c-f6fx",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-rxrq-fv76-26pr",
+  "family_id": "gv81-rt-42e9a33749f9f80f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-wmfg-5p4h-5fw3",
+  "family_id": "gv81-rt-7f0ffa371badf07f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "Go:GHSA-xq4v-vrp9-vcf2",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-xrcr-gmf5-2r8j",
+  "family_id": "gv81-rt-2b66d4406658459f",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-xrqc-7xgx-c9vh",
+  "family_id": "gv81-rt-1f37c586deeabf98",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "Go:GHSA-xx8c-m748-xr4j",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-2jv5-9r88-3w3p",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4qq5-mxxx-m6gg",
+  "family_id": "gv81-rt-5a383ceb76242783",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4rqf-8pfm-p36r",
+  "family_id": "gv81-rt-9ad0a133ef530063",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-4x5p-f36r-mxxr",
+  "family_id": "gv81-rt-132dd5f5e2c34cb7",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-5jqp-885w-xj32",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7r3h-4ph8-w38g",
+  "family_id": "gv81-rt-d81d9aa84ee0a1f0",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-7vrm-3jc8-5wwm",
+  "family_id": "gv81-rt-1a76b47a03bd29ae",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-97f8-7cmv-76j2",
+  "family_id": "gv81-rt-8bc8b39bea4dd84f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-97fv-22hc-mrgj",
+  "family_id": "gv81-rt-a9e95b4b069aa034",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f798-qm4r-23r5",
+  "family_id": "gv81-rt-1a809ff63e95311f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-f82m-w3p3-cgp3",
+  "family_id": "gv81-rt-8f792b02a987f7fd",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fh64-r2vc-xvhr",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-fxgc-95xx-grvq",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hq88-wg7q-gp4g",
+  "family_id": "gv81-rt-b88f33507ddec350",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-hxwh-jpp2-84pm",
+  "family_id": "gv81-rt-42da6f6557674df8",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p4jx-q62p-x5jr",
+  "family_id": "gv81-rt-f4b2d193a5c60837",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-p6p2-qq95-vq5h",
+  "family_id": "gv81-rt-74a9e8b6daf20d72",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-pxxv-rv32-2qgv",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qh2x-hpf9-cf2g",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qh6x-j82h-vpf9",
+  "family_id": "gv81-rt-6d214ff969319d9c",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-qx5f-ghc2-7g5c",
+  "family_id": "gv81-rt-84e88597fccca2ac",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r4v4-w9pv-6fph",
+  "family_id": "gv81-rt-ddc292a57f5615f0",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-r5m9-wm49-959f",
+  "family_id": "gv81-rt-2dbf76d39aea314b",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-rvhj-8chj-8v3c",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vqj2-4v8m-8vrq",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vvfc-fp59-m92g",
+  "family_id": "gv81-rt-dbe1ee7b8498d80d",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-vwmf-pq79-vjvx",
+  "family_id": "gv81-rt-82b9ded0446be934",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-w5xq-c4pf-ghq7",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wmg4-8cp2-hpg9",
+  "family_id": "gv81-rt-7355d835a3c3f658",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wp72-7hj9-5265",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wqp7-x3pw-xc5r",
+  "family_id": "gv81-rt-1b3967625c8825a7",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "PyPI:GHSA-wvpx-g427-q9wc",
+  "family_id": "gv81-rt-fe4071a788c46350",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-25gx-x37c-7pph",
+  "family_id": "gv81-rt-0e60bb567b738e7f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-25pw-4h6w-qwvm",
+  "family_id": "gv81-rt-a931e186064da5f4",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2767-2q9v-9326",
+  "family_id": "gv81-rt-825f273eeb02be36",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-2858-xg23-26fp",
+  "family_id": "gv81-rt-be3763fba795bb81",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-2ch6-x3g4-7759",
+  "family_id": "gv81-rt-a56628be90aeaac9",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-2cq5-mf3v-mx44",
+  "family_id": "gv81-rt-2a4e70350261c56f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-2f7j-rp58-mr42",
+  "family_id": "gv81-rt-e9f5895b3c487a07",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-2fgq-7j6h-9rm4",
+  "family_id": "gv81-rt-3903de2fef912729",
+  "reason": "target_region_not_changed_by_verified_fix",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2hm8-rqrm-xfjq",
+  "family_id": "gv81-rt-b73bb52bda6cf799",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-2mc2-g238-722j",
+  "family_id": "gv81-rt-b37ac5beeb393063",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2pr2-hcv6-7gwv",
+  "family_id": "gv81-rt-a0750ea72944efce",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2qj5-gwg2-xwc4",
+  "family_id": "gv81-rt-4382d747a47df3d7",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2qrv-rc5x-2g2h",
+  "family_id": "gv81-rt-0c2af139e4e840c5",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-2rgf-hm63-5qph",
+  "family_id": "gv81-rt-17119a3fe995e650",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-2w79-r9g8-wmcr",
+  "family_id": "gv81-rt-a9346f453471d74b",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-2ww6-868g-2c56",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2x4x-cc5g-qmmg",
+  "family_id": "gv81-rt-f2bd3322b4a2bb9b",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-2xcp-x87w-q377",
+  "family_id": "gv81-rt-34b18082ffd9af64",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-33hm-cq8r-wc49",
+  "family_id": "gv81-rt-79e19c4af20e1543",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-33rq-m5x2-fvgf",
+  "family_id": "gv81-rt-7402b9ca1e6032d5",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-353f-5xf4-qw67",
+  "family_id": "gv81-rt-8e6e7594da38da0f",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-354r-7mfh-7rh2",
+  "family_id": "gv81-rt-91eb01729bed23c7",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-35mw-5vvr-vrxc",
+  "family_id": "gv81-rt-07edca4e9c7b8419",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-36h3-7c54-j27r",
+  "family_id": "gv81-rt-59704ddc52dd1f31",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-379q-355j-w6rj",
+  "family_id": "gv81-rt-ebcdf224de38c476",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-37v6-fxx8-xjmx",
+  "family_id": "gv81-rt-14162d72c561f39e",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-39mp-545q-w789",
+  "family_id": "gv81-rt-9aac7cee53a2c08f",
+  "reason": "target_region_not_changed_by_verified_fix",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-39pp-xp36-q6mg",
+  "family_id": "gv81-rt-739f2030d4877604",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-3c6h-g97w-fg78",
+  "family_id": "gv81-rt-9e9af6754dfa8beb",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-3cvx-236h-m9fj",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3cw3-5vxw-g2h3",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3h2q-j2v4-6w5r",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3h52-cx59-c456",
+  "family_id": "gv81-rt-f5c2d231694f89b2",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-3hcm-ggvf-rch5",
+  "family_id": "gv81-rt-f1f6267c44f89356",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-3jx4-q2m7-r496",
+  "family_id": "gv81-rt-c1e6e984720072c1",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3m3q-x3gj-f79x",
+  "family_id": "gv81-rt-ebe6c22c04d2bd09",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-3pm9-5j7m-59vc",
+  "family_id": "gv81-rt-9b880bc7b6e76610",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3pxq-f3cp-jmxp",
+  "family_id": "gv81-rt-736a7b70b128203a",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3q42-xmxv-9vfr",
+  "family_id": "gv81-rt-6cbc985e82674433",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-3w6x-gv34-mqpf",
+  "family_id": "gv81-rt-d9fbff088b6e8f9a",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-3x3x-h76w-hp98",
+  "family_id": "gv81-rt-0363a477c51e5529",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3xfw-4pmr-4xc5",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-3xv9-89fm-7h4r",
+  "family_id": "gv81-rt-123ced680ea0c7df",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-42mx-vp8m-j7qh",
+  "family_id": "gv81-rt-d3ccdf29805e03fc",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-43x4-g22p-3hrq",
+  "family_id": "gv81-rt-b7f0a4a2b536d33d",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-4564-pvr2-qq4h",
+  "family_id": "gv81-rt-6f55051da448d755",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-45cg-2683-gfmq",
+  "family_id": "gv81-rt-1f86742fd538749f",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-4685-c5cp-vp95",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-474h-prjg-mmw3",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-47q7-97xp-m272",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-48wf-g7cp-gr3m",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-49cg-279w-m73x",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4cqv-h74h-93j4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4g5x-2jfc-xm98",
+  "family_id": "gv81-rt-2168f7af3a1a3a3c",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-4gc7-qcvf-38wg",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4hg8-92x6-h2f3",
+  "family_id": "gv81-rt-ea18789c3a6c973e",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-4mv4-gmmf-q382",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4p4f-fc8q-84m3",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-4qwc-c7g9-4xcw",
+  "family_id": "gv81-rt-ab0ee43687e4cd61",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-4rj2-gpmh-qq5x",
+  "family_id": "gv81-rt-4e712841d1b1eb9b",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-525j-hqq2-66r4",
+  "family_id": "gv81-rt-1b152a2669954194",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-527m-976r-jf79",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-52q4-3xjc-6778",
+  "family_id": "gv81-rt-258a4b4b4f7382bf",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-52vj-fvrv-7q82",
+  "family_id": "gv81-rt-e204be2aa501bd1f",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-534w-2vm4-89xr",
+  "family_id": "gv81-rt-842add63bdcb00a6",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-536q-mj95-h29h",
+  "family_id": "gv81-rt-134ed51236b3e4d8",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-53vx-pmqw-863c",
+  "family_id": "gv81-rt-8a61bfec8a59b983",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-553v-f69r-656j",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-55cf-xx38-4p9p",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-56f2-hvwg-5743",
+  "family_id": "gv81-rt-d130a6686a0ef422",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-56pc-6hvp-4gv4",
+  "family_id": "gv81-rt-1bd099eed94c5df9",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-57gh-m6rq-54cf",
+  "family_id": "gv81-rt-f14f7a22c686bf72",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-57r2-h2wj-g887",
+  "family_id": "gv81-rt-585f40a4742cfd3c",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5847-rm3g-23mw",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-58q2-7r52-jq62",
+  "family_id": "gv81-rt-d19ab1ac18f82fab",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5f9p-f3w2-fwch",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5ghc-98wh-gwwf",
+  "family_id": "gv81-rt-87a112b44393206e",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-5gj7-jf77-q2q2",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5gjc-grvm-m88j",
+  "family_id": "gv81-rt-88bfe9c17172c866",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-5h2c-8v84-qpvr",
+  "family_id": "gv81-rt-9dcf5be0546666f3",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-5h2w-qmfp-ggp6",
+  "family_id": "gv81-rt-a507b270f9c10427",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-5hff-46vh-rxmw",
+  "family_id": "gv81-rt-f87fec442f5a857d",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-5jvj-hxmh-6h6j",
+  "family_id": "gv81-rt-d85f6f515e017684",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5m9r-p9g7-679c",
+  "family_id": "gv81-rt-15b64ba4a03a7646",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-5mx2-2mgw-x8rm",
+  "family_id": "gv81-rt-aef0c31387748940",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-5r8f-96gm-5j6g",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-5wcw-8jjv-m286",
+  "family_id": "gv81-rt-f396d68fe3a7ac7c",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-5xfq-5mr7-426q",
+  "family_id": "gv81-rt-d08b9563ea79292c",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-62f6-mrcj-v8h5",
+  "family_id": "gv81-rt-c7377e445b2126b8",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6336-qqw9-v6x6",
+  "family_id": "gv81-rt-7ada9e32a4de38a0",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-63f5-hhc7-cx6p",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-63mg-xp9j-jfcm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-64qx-vpxx-mvqf",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-659f-22xc-98f2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-65h8-27jh-q8wv",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-66r7-m7xm-v49h",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-68f8-9mhj-h2mp",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-68v4-hmwv-f43h",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6c9j-x93c-rw6j",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6g25-pc82-vfwp",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6hf3-mhgc-cm65",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6j27-pc5c-m8w8",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6mgf-v5j7-45cr",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6mqc-jqh6-x8fc",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6pfc-6m7w-m8fx",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6pfh-p556-v868",
+  "family_id": "gv81-rt-2c1e0057d8e22afc",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-6rmx-gvvg-vh6j",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6x2m-hqfw-hvpj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-6xg4-82hv-cp6f",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-72q8-jcmc-97wx",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-736r-jwj6-4w23",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-74wf-h43j-vvmj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-767m-xrhc-fxm7",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-77hf-7fqf-f227",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-77w2-crqv-cmv3",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-782p-5fr5-7fj8",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-792q-qw95-f446",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-796m-2973-wc5q",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7f4q-9rqh-x36p",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7fcc-cw49-xm78",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7ff8-xjh3-mgh6",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7g8c-cfr3-vqqr",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7ggg-pvrf-458v",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7jm2-g593-4qrc",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7jp6-r74r-995q",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7jx5-9fjg-hp4m",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7q2j-c4q5-rm27",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7qf6-h84j-8fq4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7rcp-mxpq-72pj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7vwx-582j-j332",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7wv4-cc7p-jhxc",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-7xhj-55q9-pc3m",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-82g8-464f-2mv7",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-82qx-6vj7-p8m2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8372-7vhw-cm6q",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-83f3-hh45-vfw9",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-846p-hgpv-vphc",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8689-gm9g-jgr6",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-877v-w3f5-3pcq",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8883-9w57-vwv6",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-89r3-6x4j-v7wf",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8cp7-rp8r-mg77",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8fmp-37rc-p5g7",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8g75-q649-6pv6",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8g7g-hmwm-6rv2",
+  "family_id": "gv81-rt-a918186cf89ca4bb",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8jpq-5h99-ff5r",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8mf7-vv8w-hjr2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8mh7-phf8-xgfm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8mhj-rffc-rcvw",
+  "family_id": "gv81-rt-47384349721b0e0e",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-8mvx-p2r9-r375",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-8rh7-6779-cjqq",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-92jp-89mq-4374",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9329-mxxw-qwf8",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-939r-rj45-g2rj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-93rg-2xm5-2p9v",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-943q-mwmv-hhvh",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9528-x887-j2fp",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9868-vxmx-w862",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-98ch-45wp-ch47",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-98hh-7ghg-x6rq",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9f72-qcpw-2hxc",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9gp8-hjxr-6f34",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9hjh-fr4f-gxc4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9jpj-g8vv-j5mf",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9mph-4f7v-fmvh",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9p38-94jf-hgjj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9p3r-hh9g-5cmg",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9p93-7j67-5pc2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9q2p-vc84-2rwm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9q36-67vc-rrwg",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9q7v-8mr7-g23p",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9wqx-g2cw-vc7r",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-9x9p-qf8f-mvjg",
+  "family_id": "gv81-rt-74b6171066b15b45",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-c28g-vh7m-fm7v",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c37p-4qqg-3p76",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c4qg-j8jg-42q5",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c4qm-58hj-j6pj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c6hr-w26q-c636",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-c9h3-5p7r-mrjh",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-ccg8-46r6-9qgj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cfp9-w5v9-3q4h",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cfvj-7rx7-fc7c",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cg6c-q2hx-69h7",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cg7q-fg22-4g98",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-chf7-jq6g-qrwv",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-chfm-xgc4-47rj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cjv3-m589-v3rx",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cqgw-44wg-44rf",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cv7m-c9jx-vg7q",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cwf8-44x6-32c2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cwj3-vqpp-pmxr",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cwq8-6f96-g3q4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cxmw-p77q-wchg",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-cxpw-2g23-2vgw",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f44p-c7w9-7xr7",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f693-58pc-2gfr",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f6h3-846h-2r8w",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f7ww-2725-qvw2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f825-f98c-gj3g",
+  "family_id": "gv81-rt-f025add2c7766d12",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f8mp-vj46-cq8v",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-f934-5rqf-xx47",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-ff98-w8hj-qrxf",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fg3m-vhrr-8gj6",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fh32-73r9-rgh5",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fh3f-q9qw-93j9",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fhvm-j76f-qmjv",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fqcm-97m6-w7rm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fqrj-m88p-qf3v",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fqw4-mph7-2vr8",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fvx6-pj3r-5q4q",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-fwjq-xwfj-gv75",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g27f-9qjv-22pm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g34w-4xqq-h79m",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g375-h3v6-4873",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g5cg-8x5w-7jpm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g75x-8qqm-2vxp",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g7cr-9h7q-4qxq",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g86v-f9qv-rh6m",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-g8xp-qx39-9jq9",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gc9r-867r-j85f",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gcj7-r3hg-m7w6",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gfg9-5357-hv4c",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gg9v-mgcp-v6m7",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gh4j-gqv2-49f6",
+  "reason": "fix_committed_after_cutoff",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gj9q-8w99-mp8j",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gjm7-hw8f-73rq",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gp3q-wpq4-5c5h",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gq83-8q7q-9hfx",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gq9c-wg68-gwj2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gv46-4xfq-jv58",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gw85-xp4q-5gp9",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-gwqp-86q6-w47g",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h2vw-ph2c-jvwf",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h3f9-mjwj-w476",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h43v-27wg-5mf9",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h4jx-hjr3-fhgc",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h5hg-h7rr-gpf3",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h656-5vcf-cm23",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h89v-j3x9-8wqj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h97f-6pqj-q452",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-h9xm-j4qg-fvpg",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hc5h-pmr3-3497",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hf68-49fm-59cq",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hff7-ccv5-52f8",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hfpr-jhpq-x4rm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hhff-fj5f-qg48",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hhq4-97c2-p447",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hjvp-qhm6-wrh2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hr8g-2q7x-3f4w",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hv93-r4j3-q65f",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-hwpq-rrpf-pgcq",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j27p-hq53-9wgc",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j425-whc4-4jgc",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j4c5-89f5-f3pm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j4c9-w69r-cw33",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j4xf-96qf-rx69",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j6c7-3h5x-99g9",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j7p2-qcwm-94v4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-j9pv-rrcj-6pfx",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jccr-rrw2-vc8h",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jf25-7968-h2h5",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jfv4-h8mc-jcp8",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jhpv-5j76-m56h",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jj6q-rrrf-h66h",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jj82-76v6-933r",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jjw7-3vjf-fg5j",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jmm5-fvh5-gf4p",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jmmg-jqc7-5qf4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jp4j-q5fc-58gv",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jq3f-vjww-8rq7",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jqpq-mgvm-f9r6",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jrvc-8ff5-2f9f",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jv6r-27ww-4gw4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jwrq-8g5x-5fhm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jxrq-8fm4-9p58",
+  "family_id": "gv81-rt-d925a0cf84e07f54",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-jxx9-px88-pj69",
+  "family_id": "gv81-rt-77a55101930e0b91",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-m34q-h93w-vg5x",
+  "family_id": "gv81-rt-4216a6cdf7ece55b",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-m69h-jm2f-2pv8",
+  "family_id": "gv81-rt-e214896a8d1610eb",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-m7x8-2w3w-pr42",
+  "family_id": "gv81-rt-89cc6348a1ad0a2e",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-m866-6qv5-p2fg",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-m8v2-6wwh-r4gc",
+  "family_id": "gv81-rt-40718c5fa0fd4f89",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mc68-q9jw-2h3v",
+  "family_id": "gv81-rt-ea968a24aa67440f",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-mf5g-6r6f-ghhm",
+  "family_id": "gv81-rt-48a8a03ce7b76a06",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mfg5-7q5g-f37j",
+  "family_id": "gv81-rt-098195e75d70b86c",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mgrq-9f93-wpp5",
+  "family_id": "gv81-rt-c23a7e9f0aa405e0",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-mhgq-xpfq-6r66",
+  "family_id": "gv81-rt-e7ec10e685ac9c67",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-mhr7-2xmv-4c4q",
+  "family_id": "gv81-rt-0cabdbfd57548cd6",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mj59-h3q9-ghfh",
+  "family_id": "gv81-rt-11440a5f7007ab62",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-mj5r-hh7j-4gxf",
+  "family_id": "gv81-rt-54ab81a265e9c95a",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mp5h-m6qj-6292",
+  "family_id": "gv81-rt-9e3b851eca63a856",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mp66-rf4f-mhh8",
+  "family_id": "gv81-rt-6ca063e4ff01444b",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-mqpw-46fh-299h",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mqr9-vqhq-3jxw",
+  "family_id": "gv81-rt-094346d00dc68949",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-mr32-vwc2-5j6h",
+  "family_id": "gv81-rt-56d39475c600f27d",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mr34-9552-qr95",
+  "family_id": "gv81-rt-ee9273308ac2da26",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mv9j-6xhh-g383",
+  "family_id": "gv81-rt-df6ad6b02570026b",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-mw7w-g3mg-xqm7",
+  "family_id": "gv81-rt-d1eedd253fc1fbc1",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-mwcg-wfq3-4gjc",
+  "family_id": "gv81-rt-74a82d0a3e70b2f8",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-mwxv-35wr-4vvj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-p25h-9q54-ffvw",
+  "family_id": "gv81-rt-1f93889aa504aeaa",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-p464-m8x6-vhv8",
+  "family_id": "gv81-rt-bc1befb27aba509c",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-p4wh-cr8m-gm6c",
+  "family_id": "gv81-rt-ae8a6cf04ec81f54",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-p4x4-2r7f-wjxg",
+  "family_id": "gv81-rt-04565fa22baf7a59",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-p536-vvpp-9mc8",
+  "family_id": "gv81-rt-167451f24a274944",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-pchc-86f6-8758",
+  "family_id": "gv81-rt-5b2d6d8f030c193c",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-pfv7-rr5m-qmv6",
+  "family_id": "gv81-rt-93d09b3dfc5ad801",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-pg2v-8xwh-qhcc",
+  "family_id": "gv81-rt-93d1f31607ebdf7f",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-pj5x-38rw-6fph",
+  "family_id": "gv81-rt-677440c6baa01165",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-pjvx-rx66-r3fg",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-ppwq-6v66-5m6j",
+  "family_id": "gv81-rt-34a40cc34286a27f",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-pw7h-9g6p-c378",
+  "family_id": "gv81-rt-6b0696df1d7796a2",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-q2qc-744p-66r2",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-q6qf-4p5j-r25g",
+  "family_id": "gv81-rt-ac0fc5f3ece53a9e",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-q8ff-7ffm-m3r9",
+  "family_id": "gv81-rt-529b7b6938161e42",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-q9w8-cf67-r238",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qcc3-jqwp-5vh2",
+  "family_id": "gv81-rt-525de0ca7f1a8ac0",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-qcc4-p59m-p54m",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qf48-qfv4-jjm9",
+  "family_id": "gv81-rt-97ee254abf2fcbb4",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-qhrr-grqp-6x2g",
+  "family_id": "gv81-rt-cc8190136ea98eb1",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-qj22-xqjr-v83v",
+  "family_id": "gv81-rt-da5b65174d677606",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-qj77-c3c8-9c3q",
+  "family_id": "gv81-rt-0ba43019fce36437",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-qm2m-28pf-hgjw",
+  "family_id": "gv81-rt-a185a0a3337390b4",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-qm77-8qjp-4vcm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qm9x-v7cx-7rq4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qmv4-jgp7-mf68",
+  "family_id": "gv81-rt-b352c3454fd2f4ed",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qmwg-qprg-3j38",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qrp5-gfw2-gxv4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qrq5-wjgg-rvqw",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qw99-grcx-4pvm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-qxgf-hmcj-3xw3",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r294-2894-92j3",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r39h-4c2p-3jxp",
+  "family_id": "gv81-rt-97176e4f7ff77b7e",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-r54r-wmmq-mh84",
+  "family_id": "gv81-rt-bba452e708479dcd",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-r5fq-947m-xm57",
+  "family_id": "gv81-rt-be84aa46c6a08441",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-r5h9-vjqc-hq3r",
+  "family_id": "gv81-rt-27fa0e7be392a792",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-r65x-2hqr-j5hf",
+  "family_id": "gv81-rt-f7487d6e819cb608",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-r6h2-5gqq-v5v6",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r6qf-8968-wj9q",
+  "family_id": "gv81-rt-fd10b62ba3505205",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-r6xh-pqhr-v4xh",
+  "family_id": "gv81-rt-444d7aaf4203dbd6",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-r77c-2cmr-7p47",
+  "family_id": "gv81-rt-994afaab72b3bef3",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r7vr-gr74-94p8",
+  "family_id": "gv81-rt-6b8bd9bac859e587",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-r9q5-c7qc-p26w",
+  "family_id": "gv81-rt-f1c7f01b09fc66af",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-rchv-x836-w7xp",
+  "family_id": "gv81-rt-0ccfabf5797be7d8",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-rf6h-5gpw-qrgq",
+  "family_id": "gv81-rt-88a9cabf7b7ad687",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rfqg-qgf8-xr9x",
+  "family_id": "gv81-rt-6f45feff93560400",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-rg8m-3943-vm6q",
+  "family_id": "gv81-rt-147baf397a95aec5",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-rhfg-j8jq-7v2h",
+  "family_id": "gv81-rt-64190ea067a46ff5",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rj2p-j66c-mgqh",
+  "family_id": "gv81-rt-39a86f7514854a12",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rm2p-j3r7-4x4j",
+  "family_id": "gv81-rt-e21c6a11a319e054",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-rm59-992w-x2mv",
+  "family_id": "gv81-rt-3405f77d02a595b7",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-rm5c-4rmf-vvhw",
+  "family_id": "gv81-rt-68050d5cd1e87e9f",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rmxw-jxxx-4cpc",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rq6g-px6m-c248",
+  "family_id": "gv81-rt-ddfda18b322385eb",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-rqp8-q22p-5j9q",
+  "family_id": "gv81-rt-0d1126b9e65d1045",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-rqpp-rjj8-7wv8",
+  "family_id": "gv81-rt-3cb97c0400dcd4fd",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-rv2q-f2h5-6xmg",
+  "reason": "root_commit_without_parent",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rv39-79c4-7459",
+  "family_id": "gv81-rt-f7b71ef84c17e860",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-rvqr-hrcc-j9vv",
+  "family_id": "gv81-rt-66a9c9bd00b6a44b",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rvvf-6vh3-9j43",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-rwj8-p9vq-25gv",
+  "family_id": "gv81-rt-7ed49f1a9058478e",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-rx3g-mvc3-qfjf",
+  "family_id": "gv81-rt-60306f2c0759499e",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-rxmx-g7hr-8mx4",
+  "family_id": "gv81-rt-db51246751dfbeaf",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-rxxp-482v-7mrh",
+  "family_id": "gv81-rt-74d684d5da3cd4d3",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v3j7-34xh-6g3w",
+  "family_id": "gv81-rt-500b72798196057a",
+  "reason": "corrected_target_exceeds_150_lines",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v6c6-vqqg-w888",
+  "family_id": "gv81-rt-7e830d65608716a5",
+  "status": "accepted",
+  "tier": "C"
+ },
+ {
+  "candidate_id": "npm:GHSA-v6x2-2qvm-6gv8",
+  "family_id": "gv81-rt-b845a22c816a9a3f",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v773-r54f-q32w",
+  "reason": "no_function_level_change_in_family_language",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v865-p3gq-hw6m",
+  "family_id": "gv81-rt-09da5e2f1b369bcc",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v892-hwpg-jwqp",
+  "family_id": "gv81-rt-1f93889aa504aeaa",
+  "reason": "near_duplicate_of_existing_family",
+  "stage": "dedup",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-v8cg-4474-49v8",
+  "family_id": "gv81-rt-4934ed5fd71a0bd3",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-v8qf-fr4g-28p2",
+  "family_id": "gv81-rt-2c278544411d2ffc",
+  "status": "accepted",
+  "tier": "B"
+ },
+ {
+  "candidate_id": "npm:GHSA-v8wv-jg3q-qwpq",
+  "family_id": "gv81-rt-fbd313f6c91e594b",
+  "reason": "decisive_change_outside_visible_input",
+  "stage": "build",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vcx4-4qxg-mfp4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vffc-f7r7-rx2w",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vfg3-pqpq-93m4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vfp4-8x56-j7c5",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vfw7-6rhc-6xxg",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vhwf-4x96-vqx2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vj3g-5px3-gr46",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vjp8-wprm-2jw9",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vmqr-rc7x-3446",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vqx8-9xxw-f2m7",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vr7j-g7jv-h5mp",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vvgp-4c28-m3jm",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vvjh-f6p9-5vcf",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-vw3h-q6xq-jjm5",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w2cg-vxx6-5xjg",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w457-6q6x-cgp9",
+  "family_id": "gv81-rt-030171f67efca93e",
+  "reason": "approved_license_file_differs_at_used_revision",
+  "stage": "rights",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w45g-5746-x9fp",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w5c7-9qqw-6645",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w6wx-jq6j-6mcj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w76h-8m22-hpgh",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w7j5-j98m-w679",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w7jw-789q-3m8p",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w85g-3h6x-4xh2",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-w9cg-v44m-4qv8",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wfp2-v9c7-fh79",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wh94-p5m6-mr7j",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wj55-88gf-x564",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wm8r-w8pf-2v6w",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wpc6-37g7-8q4w",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wpph-cjgr-7c39",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wq58-2pvg-5h4f",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wv46-v6xc-2qhf",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-ww6v-v748-x7g9",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-wwfp-w96m-c6x8",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x22m-j5qq-j49m",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x2cm-hg9c-mf5w",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x2ff-j5c2-ggpr",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x2m8-53h4-6hch",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x3h8-jrgh-p8jx",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x4vp-4235-65hg",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-x9cf-3w63-rpq9",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xc7w-v5x6-cc87",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xgf2-vxv2-rrmg",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xh72-v6v9-mwhc",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xhq5-45pm-2gjr",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xj9w-5r6q-x6v4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xmv6-r34m-62p4",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xmxx-7p24-h892",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xq8g-hgh6-87hv",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xq94-r468-qwgj",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xvhf-x56f-2hpp",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xw4p-pw82-hqr7",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xwcj-hwhf-h378",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xwjm-j929-xq7c",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ },
+ {
+  "candidate_id": "npm:GHSA-xxvh-5hwj-42pp",
+  "reason": "source_unavailable:RuntimeError",
+  "stage": "acquire_or_localize",
+  "status": "rejected"
+ }
+]

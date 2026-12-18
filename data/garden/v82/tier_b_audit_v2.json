@@ -1,0 +1,973 @@
+{
+ "by_register_tier": {
+  "A": {
+   "all": {
+    "agree": 119,
+    "gold": 119,
+    "rate": 1.0,
+    "wilson95": [
+     0.969,
+     1.0
+    ]
+   },
+   "all_without_patcheval_poc": {
+    "agree": 78,
+    "gold": 78,
+    "rate": 1.0,
+    "wilson95": [
+     0.953,
+     1.0
+    ]
+   },
+   "kind:consistent_sink": {
+    "agree": 11,
+    "gold": 11,
+    "rate": 1.0,
+    "wilson95": [
+     0.741,
+     1.0
+    ]
+   },
+   "kind:guard": {
+    "agree": 71,
+    "gold": 71,
+    "rate": 1.0,
+    "wilson95": [
+     0.949,
+     1.0
+    ]
+   },
+   "kind:removed_sink": {
+    "agree": 2,
+    "gold": 2,
+    "rate": 1.0,
+    "wilson95": [
+     0.342,
+     1.0
+    ]
+   },
+   "kind:safeguard": {
+    "agree": 24,
+    "gold": 24,
+    "rate": 1.0,
+    "wilson95": [
+     0.862,
+     1.0
+    ]
+   },
+   "language:go": {
+    "agree": 63,
+    "gold": 63,
+    "rate": 1.0,
+    "wilson95": [
+     0.943,
+     1.0
+    ]
+   },
+   "language:javascript": {
+    "agree": 28,
+    "gold": 28,
+    "rate": 1.0,
+    "wilson95": [
+     0.879,
+     1.0
+    ]
+   },
+   "language:python": {
+    "agree": 18,
+    "gold": 18,
+    "rate": 1.0,
+    "wilson95": [
+     0.824,
+     1.0
+    ]
+   },
+   "language:typescript": {
+    "agree": 10,
+    "gold": 10,
+    "rate": 1.0,
+    "wilson95": [
+     0.722,
+     1.0
+    ]
+   },
+   "origin:v8": {
+    "agree": 119,
+    "gold": 119,
+    "rate": 1.0,
+    "wilson95": [
+     0.969,
+     1.0
+    ]
+   },
+   "source:garden-approved-go": {
+    "agree": 46,
+    "gold": 46,
+    "rate": 1.0,
+    "wilson95": [
+     0.923,
+     1.0
+    ]
+   },
+   "source:garden-approved-npm": {
+    "agree": 25,
+    "gold": 25,
+    "rate": 1.0,
+    "wilson95": [
+     0.867,
+     1.0
+    ]
+   },
+   "source:garden-approved-pypi": {
+    "agree": 7,
+    "gold": 7,
+    "rate": 1.0,
+    "wilson95": [
+     0.646,
+     1.0
+    ]
+   },
+   "source:patcheval-verified": {
+    "agree": 41,
+    "gold": 41,
+    "rate": 1.0,
+    "wilson95": [
+     0.914,
+     1.0
+    ]
+   }
+  },
+  "B": {
+   "all": {
+    "agree": 17,
+    "gold": 30,
+    "rate": 0.567,
+    "wilson95": [
+     0.392,
+     0.726
+    ]
+   },
+   "all_without_patcheval_poc": {
+    "agree": 17,
+    "gold": 30,
+    "rate": 0.567,
+    "wilson95": [
+     0.392,
+     0.726
+    ]
+   },
+   "kind:consistent_sink": {
+    "agree": 0,
+    "gold": 1,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.793
+    ]
+   },
+   "kind:guard": {
+    "agree": 17,
+    "gold": 30,
+    "rate": 0.567,
+    "wilson95": [
+     0.392,
+     0.726
+    ]
+   },
+   "kind:removed_sink": {
+    "agree": 0,
+    "gold": 1,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.793
+    ]
+   },
+   "kind:safeguard": {
+    "agree": 2,
+    "gold": 3,
+    "rate": 0.667,
+    "wilson95": [
+     0.208,
+     0.939
+    ]
+   },
+   "language:go": {
+    "agree": 15,
+    "gold": 18,
+    "rate": 0.833,
+    "wilson95": [
+     0.608,
+     0.942
+    ]
+   },
+   "language:javascript": {
+    "agree": 0,
+    "gold": 5,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.434
+    ]
+   },
+   "language:python": {
+    "agree": 0,
+    "gold": 5,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.434
+    ]
+   },
+   "language:typescript": {
+    "agree": 2,
+    "gold": 2,
+    "rate": 1.0,
+    "wilson95": [
+     0.342,
+     1.0
+    ]
+   },
+   "origin:v8": {
+    "agree": 3,
+    "gold": 14,
+    "rate": 0.214,
+    "wilson95": [
+     0.076,
+     0.476
+    ]
+   },
+   "origin:v81": {
+    "agree": 14,
+    "gold": 16,
+    "rate": 0.875,
+    "wilson95": [
+     0.64,
+     0.965
+    ]
+   },
+   "source:garden-approved-go": {
+    "agree": 2,
+    "gold": 5,
+    "rate": 0.4,
+    "wilson95": [
+     0.118,
+     0.769
+    ]
+   },
+   "source:garden-approved-npm": {
+    "agree": 1,
+    "gold": 5,
+    "rate": 0.2,
+    "wilson95": [
+     0.036,
+     0.624
+    ]
+   },
+   "source:garden-approved-pypi": {
+    "agree": 0,
+    "gold": 4,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.49
+    ]
+   },
+   "source:garden-v81-osv-go": {
+    "agree": 13,
+    "gold": 13,
+    "rate": 1.0,
+    "wilson95": [
+     0.772,
+     1.0
+    ]
+   },
+   "source:garden-v81-osv-npm": {
+    "agree": 1,
+    "gold": 2,
+    "rate": 0.5,
+    "wilson95": [
+     0.095,
+     0.905
+    ]
+   },
+   "source:garden-v81-osv-pypi": {
+    "agree": 0,
+    "gold": 1,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.793
+    ]
+   }
+  },
+  "C": {
+   "all": {
+    "agree": 16,
+    "gold": 34,
+    "rate": 0.471,
+    "wilson95": [
+     0.315,
+     0.633
+    ]
+   },
+   "all_without_patcheval_poc": {
+    "agree": 16,
+    "gold": 34,
+    "rate": 0.471,
+    "wilson95": [
+     0.315,
+     0.633
+    ]
+   },
+   "kind:guard": {
+    "agree": 1,
+    "gold": 7,
+    "rate": 0.143,
+    "wilson95": [
+     0.026,
+     0.513
+    ]
+   },
+   "kind:safeguard": {
+    "agree": 2,
+    "gold": 4,
+    "rate": 0.5,
+    "wilson95": [
+     0.15,
+     0.85
+    ]
+   },
+   "language:go": {
+    "agree": 8,
+    "gold": 11,
+    "rate": 0.727,
+    "wilson95": [
+     0.434,
+     0.903
+    ]
+   },
+   "language:javascript": {
+    "agree": 3,
+    "gold": 13,
+    "rate": 0.231,
+    "wilson95": [
+     0.082,
+     0.503
+    ]
+   },
+   "language:python": {
+    "agree": 1,
+    "gold": 3,
+    "rate": 0.333,
+    "wilson95": [
+     0.061,
+     0.792
+    ]
+   },
+   "language:typescript": {
+    "agree": 4,
+    "gold": 7,
+    "rate": 0.571,
+    "wilson95": [
+     0.25,
+     0.842
+    ]
+   },
+   "origin:v8": {
+    "agree": 8,
+    "gold": 23,
+    "rate": 0.348,
+    "wilson95": [
+     0.188,
+     0.551
+    ]
+   },
+   "origin:v81": {
+    "agree": 8,
+    "gold": 11,
+    "rate": 0.727,
+    "wilson95": [
+     0.434,
+     0.903
+    ]
+   },
+   "source:garden-approved-go": {
+    "agree": 4,
+    "gold": 5,
+    "rate": 0.8,
+    "wilson95": [
+     0.376,
+     0.964
+    ]
+   },
+   "source:garden-approved-npm": {
+    "agree": 3,
+    "gold": 16,
+    "rate": 0.188,
+    "wilson95": [
+     0.066,
+     0.43
+    ]
+   },
+   "source:garden-approved-pypi": {
+    "agree": 1,
+    "gold": 2,
+    "rate": 0.5,
+    "wilson95": [
+     0.095,
+     0.905
+    ]
+   },
+   "source:garden-v81-osv-go": {
+    "agree": 4,
+    "gold": 6,
+    "rate": 0.667,
+    "wilson95": [
+     0.3,
+     0.903
+    ]
+   },
+   "source:garden-v81-osv-npm": {
+    "agree": 4,
+    "gold": 4,
+    "rate": 1.0,
+    "wilson95": [
+     0.51,
+     1.0
+    ]
+   },
+   "source:garden-v81-osv-pypi": {
+    "agree": 0,
+    "gold": 1,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.793
+    ]
+   }
+  }
+ },
+ "candidate_detection_records_by_family_tier": {
+  "A": 482,
+  "B": 1336,
+  "C": 147
+ },
+ "caveats": [
+  "only families with a test or PoC can be gold: not a random sample of Tier B",
+  "a disagreement can be a wrong label or a test/PoC that does not exercise the property",
+  "families with a disagreement are already excluded from every curated export",
+  "small samples: read the Wilson intervals, not the point rates"
+ ],
+ "gold": "definitive verifier outcomes of execution_v2.json (agree: verified_property_difference without a review reason; disagree: unsupported_or_disputed); matched Vitest differences are never gold here",
+ "inputs_sha256": {
+  "data/garden/v82/execution_v2.json": "8e9f8bbbfdb251c834cf04603cfe4ff37b966daf8ceb6ba9b76ab89b99d3dfec",
+  "data/garden/v82/property_review_2026-12-18.json": "cc46ae6949c2030a2a0e095649b0fd1deb47d042a32598e742d165cbb2aff719"
+ },
+ "owner_accepted_vitest_not_gold_by_register_tier": {
+  "C": {
+   "families": 3,
+   "ids": [
+    "gv8-rt-11743571b29f2e8b",
+    "gv8-rt-5f21f84cff9caa26",
+    "gv8-rt-9f4b66ea237ce2dd"
+   ]
+  }
+ },
+ "pending_review_not_gold_by_register_tier": {
+  "B": 1,
+  "C": 2
+ },
+ "sample_design": {
+  "eligible_families_by_register_tier": {
+   "A": 119,
+   "B": 349,
+   "C": 487
+  },
+  "gold_families_by_register_tier": {
+   "A": 119,
+   "B": 30,
+   "C": 34
+  },
+  "gold_fraction_by_register_tier": {
+   "A": 1.0,
+   "B": 0.086,
+   "C": 0.0698
+  },
+  "random": false,
+  "statement": "the gold set is every family whose fix came with a test or PoC and whose isolated run finished definitively: a convenience sample, not a random draw from any tier. Families without a regression test (most Tier B) cannot enter it, so its rates do not transfer to them without that caveat; only a random sample with human labels would (human_audit)."
+ },
+ "sensitivity_with_owner_accepted_vitest_as_agreement": {
+  "by_register_tier": {
+   "A": {
+    "all": {
+     "agree": 119,
+     "gold": 119,
+     "rate": 1.0,
+     "wilson95": [
+      0.969,
+      1.0
+     ]
+    }
+   },
+   "B": {
+    "all": {
+     "agree": 17,
+     "gold": 30,
+     "rate": 0.567,
+     "wilson95": [
+      0.392,
+      0.726
+     ]
+    }
+   },
+   "C": {
+    "all": {
+     "agree": 19,
+     "gold": 37,
+     "rate": 0.514,
+     "wilson95": [
+      0.359,
+      0.666
+     ]
+    }
+   }
+  },
+  "note": "the owner's review against the property counted as agreement: an owner review, not execution gold and not an independent label review"
+ },
+ "sensitivity_without_reference_fix_failures": {
+  "by_register_tier": {
+   "A": {
+    "all": {
+     "agree": 119,
+     "gold": 119,
+     "rate": 1.0,
+     "wilson95": [
+      0.969,
+      1.0
+     ]
+    },
+    "all_without_patcheval_poc": {
+     "agree": 78,
+     "gold": 78,
+     "rate": 1.0,
+     "wilson95": [
+      0.953,
+      1.0
+     ]
+    },
+    "kind:consistent_sink": {
+     "agree": 11,
+     "gold": 11,
+     "rate": 1.0,
+     "wilson95": [
+      0.741,
+      1.0
+     ]
+    },
+    "kind:guard": {
+     "agree": 71,
+     "gold": 71,
+     "rate": 1.0,
+     "wilson95": [
+      0.949,
+      1.0
+     ]
+    },
+    "kind:removed_sink": {
+     "agree": 2,
+     "gold": 2,
+     "rate": 1.0,
+     "wilson95": [
+      0.342,
+      1.0
+     ]
+    },
+    "kind:safeguard": {
+     "agree": 24,
+     "gold": 24,
+     "rate": 1.0,
+     "wilson95": [
+      0.862,
+      1.0
+     ]
+    },
+    "language:go": {
+     "agree": 63,
+     "gold": 63,
+     "rate": 1.0,
+     "wilson95": [
+      0.943,
+      1.0
+     ]
+    },
+    "language:javascript": {
+     "agree": 28,
+     "gold": 28,
+     "rate": 1.0,
+     "wilson95": [
+      0.879,
+      1.0
+     ]
+    },
+    "language:python": {
+     "agree": 18,
+     "gold": 18,
+     "rate": 1.0,
+     "wilson95": [
+      0.824,
+      1.0
+     ]
+    },
+    "language:typescript": {
+     "agree": 10,
+     "gold": 10,
+     "rate": 1.0,
+     "wilson95": [
+      0.722,
+      1.0
+     ]
+    },
+    "origin:v8": {
+     "agree": 119,
+     "gold": 119,
+     "rate": 1.0,
+     "wilson95": [
+      0.969,
+      1.0
+     ]
+    },
+    "source:garden-approved-go": {
+     "agree": 46,
+     "gold": 46,
+     "rate": 1.0,
+     "wilson95": [
+      0.923,
+      1.0
+     ]
+    },
+    "source:garden-approved-npm": {
+     "agree": 25,
+     "gold": 25,
+     "rate": 1.0,
+     "wilson95": [
+      0.867,
+      1.0
+     ]
+    },
+    "source:garden-approved-pypi": {
+     "agree": 7,
+     "gold": 7,
+     "rate": 1.0,
+     "wilson95": [
+      0.646,
+      1.0
+     ]
+    },
+    "source:patcheval-verified": {
+     "agree": 41,
+     "gold": 41,
+     "rate": 1.0,
+     "wilson95": [
+      0.914,
+      1.0
+     ]
+    }
+   },
+   "B": {
+    "all": {
+     "agree": 17,
+     "gold": 24,
+     "rate": 0.708,
+     "wilson95": [
+      0.508,
+      0.851
+     ]
+    },
+    "all_without_patcheval_poc": {
+     "agree": 17,
+     "gold": 24,
+     "rate": 0.708,
+     "wilson95": [
+      0.508,
+      0.851
+     ]
+    },
+    "kind:guard": {
+     "agree": 17,
+     "gold": 24,
+     "rate": 0.708,
+     "wilson95": [
+      0.508,
+      0.851
+     ]
+    },
+    "kind:safeguard": {
+     "agree": 2,
+     "gold": 2,
+     "rate": 1.0,
+     "wilson95": [
+      0.342,
+      1.0
+     ]
+    },
+    "language:go": {
+     "agree": 15,
+     "gold": 18,
+     "rate": 0.833,
+     "wilson95": [
+      0.608,
+      0.942
+     ]
+    },
+    "language:javascript": {
+     "agree": 0,
+     "gold": 2,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.658
+     ]
+    },
+    "language:python": {
+     "agree": 0,
+     "gold": 2,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.658
+     ]
+    },
+    "language:typescript": {
+     "agree": 2,
+     "gold": 2,
+     "rate": 1.0,
+     "wilson95": [
+      0.342,
+      1.0
+     ]
+    },
+    "origin:v8": {
+     "agree": 3,
+     "gold": 8,
+     "rate": 0.375,
+     "wilson95": [
+      0.137,
+      0.694
+     ]
+    },
+    "origin:v81": {
+     "agree": 14,
+     "gold": 16,
+     "rate": 0.875,
+     "wilson95": [
+      0.64,
+      0.965
+     ]
+    },
+    "source:garden-approved-go": {
+     "agree": 2,
+     "gold": 5,
+     "rate": 0.4,
+     "wilson95": [
+      0.118,
+      0.769
+     ]
+    },
+    "source:garden-approved-npm": {
+     "agree": 1,
+     "gold": 2,
+     "rate": 0.5,
+     "wilson95": [
+      0.095,
+      0.905
+     ]
+    },
+    "source:garden-approved-pypi": {
+     "agree": 0,
+     "gold": 1,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.793
+     ]
+    },
+    "source:garden-v81-osv-go": {
+     "agree": 13,
+     "gold": 13,
+     "rate": 1.0,
+     "wilson95": [
+      0.772,
+      1.0
+     ]
+    },
+    "source:garden-v81-osv-npm": {
+     "agree": 1,
+     "gold": 2,
+     "rate": 0.5,
+     "wilson95": [
+      0.095,
+      0.905
+     ]
+    },
+    "source:garden-v81-osv-pypi": {
+     "agree": 0,
+     "gold": 1,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.793
+     ]
+    }
+   },
+   "C": {
+    "all": {
+     "agree": 16,
+     "gold": 23,
+     "rate": 0.696,
+     "wilson95": [
+      0.491,
+      0.844
+     ]
+    },
+    "all_without_patcheval_poc": {
+     "agree": 16,
+     "gold": 23,
+     "rate": 0.696,
+     "wilson95": [
+      0.491,
+      0.844
+     ]
+    },
+    "kind:guard": {
+     "agree": 1,
+     "gold": 4,
+     "rate": 0.25,
+     "wilson95": [
+      0.046,
+      0.699
+     ]
+    },
+    "kind:safeguard": {
+     "agree": 2,
+     "gold": 3,
+     "rate": 0.667,
+     "wilson95": [
+      0.208,
+      0.939
+     ]
+    },
+    "language:go": {
+     "agree": 8,
+     "gold": 10,
+     "rate": 0.8,
+     "wilson95": [
+      0.49,
+      0.943
+     ]
+    },
+    "language:javascript": {
+     "agree": 3,
+     "gold": 5,
+     "rate": 0.6,
+     "wilson95": [
+      0.231,
+      0.882
+     ]
+    },
+    "language:python": {
+     "agree": 1,
+     "gold": 2,
+     "rate": 0.5,
+     "wilson95": [
+      0.095,
+      0.905
+     ]
+    },
+    "language:typescript": {
+     "agree": 4,
+     "gold": 6,
+     "rate": 0.667,
+     "wilson95": [
+      0.3,
+      0.903
+     ]
+    },
+    "origin:v8": {
+     "agree": 8,
+     "gold": 12,
+     "rate": 0.667,
+     "wilson95": [
+      0.391,
+      0.862
+     ]
+    },
+    "origin:v81": {
+     "agree": 8,
+     "gold": 11,
+     "rate": 0.727,
+     "wilson95": [
+      0.434,
+      0.903
+     ]
+    },
+    "source:garden-approved-go": {
+     "agree": 4,
+     "gold": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.51,
+      1.0
+     ]
+    },
+    "source:garden-approved-npm": {
+     "agree": 3,
+     "gold": 7,
+     "rate": 0.429,
+     "wilson95": [
+      0.158,
+      0.75
+     ]
+    },
+    "source:garden-approved-pypi": {
+     "agree": 1,
+     "gold": 1,
+     "rate": 1.0,
+     "wilson95": [
+      0.207,
+      1.0
+     ]
+    },
+    "source:garden-v81-osv-go": {
+     "agree": 4,
+     "gold": 6,
+     "rate": 0.667,
+     "wilson95": [
+      0.3,
+      0.903
+     ]
+    },
+    "source:garden-v81-osv-npm": {
+     "agree": 4,
+     "gold": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.51,
+      1.0
+     ]
+    },
+    "source:garden-v81-osv-pypi": {
+     "agree": 0,
+     "gold": 1,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.793
+     ]
+    }
+   }
+  },
+  "note": "without the disagreements `reference_fix_fails_poc`: the test or PoC also fails on the fixed tree, so the run shows a harness or environment failure rather than evidence against the label"
+ },
+ "version": "garden-v82-tier-b-audit-2"
+}

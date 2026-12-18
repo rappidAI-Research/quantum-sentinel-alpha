@@ -1,0 +1,256 @@
+{
+ "approved": {
+  "advisory_identifiers_in_inputs": 0,
+  "comments_blanked": 1025,
+  "cwes": {
+   "CWE-1321": 108,
+   "CWE-1333": 44,
+   "CWE-20": 40,
+   "CWE-200": 51,
+   "CWE-22": 138,
+   "CWE-285": 14,
+   "CWE-287": 35,
+   "CWE-295": 12,
+   "CWE-347": 20,
+   "CWE-352": 16,
+   "CWE-400": 66,
+   "CWE-476": 12,
+   "CWE-522": 12,
+   "CWE-532": 22,
+   "CWE-601": 54,
+   "CWE-74": 16,
+   "CWE-77": 41,
+   "CWE-770": 30,
+   "CWE-78": 31,
+   "CWE-79": 129,
+   "CWE-862": 14,
+   "CWE-863": 16,
+   "CWE-89": 24,
+   "CWE-918": 22,
+   "CWE-94": 38
+  },
+  "decisions": {
+   "abstain": 735,
+   "finding": 1445,
+   "no_finding": 1445
+  },
+  "detection_records": 3625,
+  "evidence_regrounded": 132,
+  "fix_vocabulary_in_comments_mean": {
+   "finding": 0.02629757785467128,
+   "no_finding": 0.02629757785467128
+  },
+  "languages": {
+   "go": 1063,
+   "javascript": 890,
+   "python": 1117,
+   "typescript": 555
+  },
+  "length_bias": {
+   "code_lines_auc_shorter_is_vulnerable": 0.5418388189796578,
+   "prompt_chars_auc_shorter_is_vulnerable": 0.5227880413309227,
+   "within_pair_shorter_is_vulnerable": 0.5
+  },
+  "lexical_baseline_lofo_auc": 0.5487467822463812,
+  "max_families_per_repository": 12,
+  "max_records_per_family": 6,
+  "missing_context_rate": 0.026,
+  "records": 7250,
+  "repositories": 598,
+  "selection": {
+   "excluded:near_duplicate_of": 5,
+   "excluded:same_advisory_as": 17,
+   "kept:": 874,
+   "rejected:contradictory_executable_evidence": 9,
+   "rejected:no_cwe_label": 19,
+   "rejected:not_acquired": 38,
+   "rejected:target_exceeds_150_lines": 3
+  },
+  "tiers": {
+   "A": 466,
+   "B": 1305,
+   "C": 1854
+  }
+ },
+ "approved_validation": {
+  "advisory_identifiers_in_inputs": 0,
+  "comments_blanked": 138,
+  "cwes": {
+   "CWE-116": 4,
+   "CWE-1321": 6,
+   "CWE-1333": 8,
+   "CWE-1336": 2,
+   "CWE-184": 2,
+   "CWE-20": 6,
+   "CWE-203": 4,
+   "CWE-22": 18,
+   "CWE-269": 4,
+   "CWE-287": 6,
+   "CWE-306": 2,
+   "CWE-347": 2,
+   "CWE-352": 2,
+   "CWE-377": 2,
+   "CWE-400": 2,
+   "CWE-476": 4,
+   "CWE-502": 4,
+   "CWE-601": 2,
+   "CWE-639": 2,
+   "CWE-770": 2,
+   "CWE-78": 4,
+   "CWE-79": 10,
+   "CWE-862": 5,
+   "CWE-863": 4,
+   "CWE-94": 8
+  },
+  "decisions": {
+   "abstain": 66,
+   "finding": 135,
+   "no_finding": 135
+  },
+  "detection_records": 336,
+  "evidence_regrounded": 9,
+  "fix_vocabulary_in_comments_mean": {
+   "finding": 0,
+   "no_finding": 0
+  },
+  "languages": {
+   "go": 124,
+   "javascript": 96,
+   "python": 84,
+   "typescript": 32
+  },
+  "length_bias": {
+   "code_lines_auc_shorter_is_vulnerable": 0.5369272976680384,
+   "prompt_chars_auc_shorter_is_vulnerable": 0.5306721536351166,
+   "within_pair_shorter_is_vulnerable": 0.5
+  },
+  "lexical_baseline_lofo_auc": 0.5084224965706448,
+  "max_families_per_repository": 12,
+  "max_records_per_family": 6,
+  "missing_context_rate": 0.012,
+  "records": 672,
+  "repositories": 598,
+  "selection": {
+   "excluded:near_duplicate_of": 5,
+   "excluded:same_advisory_as": 17,
+   "kept:": 874,
+   "rejected:contradictory_executable_evidence": 9,
+   "rejected:no_cwe_label": 19,
+   "rejected:not_acquired": 38,
+   "rejected:target_exceeds_150_lines": 3
+  },
+  "tiers": {
+   "A": 60,
+   "B": 104,
+   "C": 172
+  }
+ },
+ "evidence_regrounded": 153,
+ "pair_balance": {
+  "approved": {
+   "train": {
+    "equal_length": 415,
+    "kept_for_ranking": 591,
+    "pairs": 1445,
+    "vulnerable_longer": 88,
+    "vulnerable_shorter": 942
+   },
+   "validation": {
+    "equal_length": 43,
+    "kept_for_ranking": 63,
+    "pairs": 135,
+    "vulnerable_longer": 10,
+    "vulnerable_shorter": 82
+   }
+  },
+  "rights_pending": {
+   "train": {
+    "equal_length": 44,
+    "kept_for_ranking": 60,
+    "pairs": 136,
+    "vulnerable_longer": 8,
+    "vulnerable_shorter": 84
+   },
+   "validation": {
+    "equal_length": 6,
+    "kept_for_ranking": 6,
+    "pairs": 8,
+    "vulnerable_longer": 0,
+    "vulnerable_shorter": 2
+   }
+  }
+ },
+ "rights_pending": {
+  "advisory_identifiers_in_inputs": 0,
+  "comments_blanked": 168,
+  "cwes": {
+   "CWE-117": 2,
+   "CWE-125": 2,
+   "CWE-20": 10,
+   "CWE-200": 4,
+   "CWE-22": 10,
+   "CWE-276": 2,
+   "CWE-285": 10,
+   "CWE-287": 6,
+   "CWE-352": 2,
+   "CWE-400": 2,
+   "CWE-444": 2,
+   "CWE-522": 4,
+   "CWE-601": 8,
+   "CWE-73": 8,
+   "CWE-74": 4,
+   "CWE-77": 4,
+   "CWE-78": 8,
+   "CWE-79": 6,
+   "CWE-835": 2,
+   "CWE-862": 2,
+   "CWE-863": 4,
+   "CWE-88": 2,
+   "CWE-89": 10,
+   "CWE-918": 4,
+   "CWE-94": 25
+  },
+  "decisions": {
+   "abstain": 65,
+   "finding": 144,
+   "no_finding": 144
+  },
+  "detection_records": 353,
+  "evidence_regrounded": 12,
+  "fix_vocabulary_in_comments_mean": {
+   "finding": 0.041666666666666664,
+   "no_finding": 0.041666666666666664
+  },
+  "languages": {
+   "go": 95,
+   "javascript": 116,
+   "python": 132,
+   "typescript": 10
+  },
+  "length_bias": {
+   "code_lines_auc_shorter_is_vulnerable": 0.5465856481481481,
+   "prompt_chars_auc_shorter_is_vulnerable": 0.5291521990740741,
+   "within_pair_shorter_is_vulnerable": 0.5
+  },
+  "lexical_baseline_lofo_auc": 0.48423032407407407,
+  "max_families_per_repository": 3,
+  "max_records_per_family": 6,
+  "missing_context_rate": 0.028,
+  "records": 706,
+  "repositories": 62,
+  "selection": {
+   "excluded:near_duplicate_of": 5,
+   "excluded:same_advisory_as": 17,
+   "kept:": 874,
+   "rejected:contradictory_executable_evidence": 9,
+   "rejected:no_cwe_label": 19,
+   "rejected:not_acquired": 38,
+   "rejected:target_exceeds_150_lines": 3
+  },
+  "tiers": {
+   "A": 207,
+   "B": 76,
+   "C": 70
+  }
+ }
+}

@@ -17,6 +17,7 @@ from typing import Any, Protocol
 
 from sentinel.eval.baseline import detect
 from sentinel.eval.controlled import OPEN, ReasoningBudget, ThinkingTransition, generate_controlled
+from sentinel.eval.g1_contract import GenerationBudget
 from sentinel.hf_revision import RevisionUnverified, reset_cuda_peak_memory, verify_loaded_revision
 
 # Calibrated decoding: the largest finding bias generation accepts (and calibration may choose).
@@ -104,6 +105,7 @@ class GenerationSettings:
     # development set it is selected on or on a final test (sentinel.eval.decision_scores calibrate).
     finding_logit_bias: float = 0.0
     controlled_reasoning: ReasoningBudget | None = None
+    region_first_budget: GenerationBudget | None = None
 
     def __post_init__(self) -> None:
         if self.max_new_tokens < 1:
@@ -122,6 +124,11 @@ class GenerationSettings:
             or self.max_new_tokens != self.controlled_reasoning.reasoning_tokens + self.controlled_reasoning.final_tokens
         ):
             raise ValueError("controlled reasoning requires sampled thinking and max_new_tokens equal to the two budgets")
+        if self.region_first_budget is not None and (
+            self.do_sample or self.enable_thinking or self.controlled_reasoning is not None
+            or self.max_new_tokens != self.region_first_budget.total
+        ):
+            raise ValueError("G1 phase budgets require greedy non-thinking generation and their exact token sum")
         if self.seed_protocol not in SEED_PROTOCOLS:
             raise ValueError(f"seed_protocol must be one of {SEED_PROTOCOLS}")
 
@@ -129,6 +136,8 @@ class GenerationSettings:
         settings = asdict(self)
         if self.controlled_reasoning is None:
             del settings["controlled_reasoning"]  # preserve native-thinking and non-thinking fingerprints
+        if self.region_first_budget is None:
+            del settings["region_first_budget"]
         if settings["finding_logit_bias"] == 0.0:
             del settings["finding_logit_bias"]  # plain decoding keeps the generation record of every earlier run
         if not self.do_sample:
@@ -167,6 +176,7 @@ class GenerationResult:
     # generation was aborted (SIGTERM / second Ctrl+C): the result is partial and must never be recorded
     interrupted: bool = False
     reasoning: dict[str, Any] | None = None
+    region_generation: dict[str, Any] | None = None
 
 
 class ModelBackend(Protocol):
@@ -307,6 +317,7 @@ def describe_adapter(path: "Path", model_id: str, revision: str | None) -> dict[
 
     config_path = path / "adapter_config.json"
     weights = path / "adapter_model.safetensors"
+    run_file = path / "training_run.json"
     if not config_path.is_file() or not weights.is_file():
         raise ValueError(f"{path} is not a PEFT adapter directory (adapter_config.json + adapter_model.safetensors)")
     config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -317,19 +328,53 @@ def describe_adapter(path: "Path", model_id: str, revision: str | None) -> dict[
     # A training checkpoint (`checkpoints/step-NNNNNN/adapter`) carries checksums.json one level up: the
     # adapter files must still be exactly what the trainer wrote.
     checksums = path.parent / "checksums.json"
-    if path.name == "adapter" and checksums.is_file():
+    parent_checksums_verified = path.name == "adapter" and checksums.is_file()
+    if parent_checksums_verified:
         recorded = json.loads(checksums.read_text(encoding="utf-8"))
-        for name in ("adapter/adapter_model.safetensors", "adapter/adapter_config.json"):
-            actual = hashlib.sha256((path.parent / name).read_bytes()).hexdigest()
-            if recorded.get(name) != actual:
+        names = ["adapter/adapter_model.safetensors", "adapter/adapter_config.json"]
+        if run_file.is_file() or "adapter/training_run.json" in recorded:
+            names.append("adapter/training_run.json")
+        for name in names:
+            file = path.parent / name
+            actual = hashlib.sha256(file.read_bytes()).hexdigest() if file.is_file() else None
+            if actual is None or recorded.get(name) != actual:
                 raise ValueError(f"checkpoint file {name} does not match {checksums}")
-    run_file = path / "training_run.json"
+    run_bytes = run_file.read_bytes() if run_file.is_file() else None
+    training = json.loads(run_bytes) if run_bytes is not None else None
+    if training is not None:
+        if not isinstance(training, dict):
+            raise ValueError("adapter training metadata must be an object")
+        for key, expected in (("base_model", model_id), ("base_revision", revision)):
+            if key in training and training[key] != expected:
+                raise ValueError(f"adapter training metadata {key} disagrees with adapter configuration")
+        layer = training.get("supervision_layer")
+        if layer is not None:
+            from sentinel.eval.g1_contract import PROMPT_VERSION as REGION_PROMPT_VERSION, SUPERVISION_LAYER
+            from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION
+            from sentinel.train.config import G0_LAYER, SEMANTIC_LAYER, supervision_layer_version
+
+            contracts = {SUPERVISION_LAYER: REGION_PROMPT_VERSION, SEMANTIC_LAYER: PROMPT_VERSION, G0_LAYER: G0_PROMPT_VERSION}
+            version = supervision_layer_version(layer)
+            if (training.get("prompt_version") != contracts[version]
+                    or layer.get("prompt_version", contracts[version]) != contracts[version]):
+                raise ValueError("adapter supervision contract disagrees with its prompt version")
+            if version == SEMANTIC_LAYER and layer.get("arm") not in {"control", "candidate"}:
+                raise ValueError("semantic adapter requires an explicit control or candidate arm")
+            if version == SEMANTIC_LAYER:
+                from sentinel.eval.v7_contract import validate_training
+                validate_training(training)
+                if not parent_checksums_verified:
+                    from sentinel.train.trainer import verify_checkpoint_files
+                    # The final adapter carries its own checksums; intermediate adapters
+                    # are covered by the immutable checkpoint above.
+                    verify_checkpoint_files(path)
     return {
         "path": str(path),
         "weights_sha256": hashlib.sha256(weights.read_bytes()).hexdigest(),
         "config_sha256": hashlib.sha256(config_path.read_bytes()).hexdigest(),
         "base_revision": config.get("revision"),
-        "training_run": json.loads(run_file.read_text(encoding="utf-8")) if run_file.is_file() else None,
+        "training_run": training,
+        **({"training_run_sha256": hashlib.sha256(run_bytes).hexdigest()} if run_bytes is not None else {}),
     }
 
 
@@ -431,6 +476,8 @@ class HFBackend:
         self.adapter = adapter
         # Set before loading so a mismatched adapter is refused without downloading the base model.
         self.adapter_info: dict[str, Any] | None = describe_adapter(adapter, model_id, revision) if adapter else None
+        from sentinel.eval.v7_contract import settings
+        settings((self.adapter_info or {}).get("training_run"), generation, runtime)
         self._model: Any = None
         self._tokenizer: Any = None
         self._generation_config: Any = None
@@ -494,6 +541,12 @@ class HFBackend:
         self._parameter_verification = verify_parameters(model.named_parameters(), adapter_tensors)
 
         self._configure_generation(model)
+        from sentinel.eval.v7_contract import semantic
+        training = (self.adapter_info or {}).get("training_run")
+        if semantic(training):
+            from sentinel.eval.decision_scores import decision_token_ids
+            if training["decision_token_ids"] != decision_token_ids(self._tokenizer):
+                raise ValueError("loaded semantic tokenizer differs from the trained decision-token identities")
 
     def _configure_generation(self, model: Any) -> None:
         """The generation config of every case: decoding settings, stop tokens, pad token and inference cache. A copy
@@ -504,7 +557,7 @@ class HFBackend:
         config.temperature = self.generation.temperature
         config.top_p = self.generation.top_p
         config.top_k = self.generation.top_k
-        self._stop_ids = stop_token_ids(self._tokenizer, config.eos_token_id)
+        self._stop_ids = self._resolve_stop_ids(model)
         config.eos_token_id = list(self._stop_ids)
         if config.pad_token_id is None:
             config.pad_token_id = self._tokenizer.pad_token_id if self._tokenizer.pad_token_id is not None else self._stop_ids[0]
@@ -512,6 +565,9 @@ class HFBackend:
         self._generation_config = config
         if self.generation.controlled_reasoning is not None:
             self._thinking_transition = ThinkingTransition.from_tokenizer(self._tokenizer, self._stop_ids)
+
+    def _resolve_stop_ids(self, model: Any) -> list[int]:
+        return stop_token_ids(self._tokenizer, model.generation_config.eos_token_id)
 
     def reseed(self, seed: int) -> None:
         """Seed torch (CPU and every GPU) before a sampled case (seed protocol, sentinel.eval.backends.case_seed)."""
@@ -607,10 +663,19 @@ class HFBackend:
     def _generation_interrupted(self) -> bool:
         return bool(self._abort_requested is not None and self._abort_requested())
 
-    def _generate_sequence(self, inputs: Any, config: Any, token_offset: int = 0) -> Any:
+    def _generate_sequence(self, inputs: Any, config: Any, token_offset: int = 0, *,
+                           stop_after: Any = None, first_token_processor: Any = None) -> Any:
         import torch
 
         hooks = self._generation_hooks(token_offset)
+        if stop_after is not None:
+            from transformers import StoppingCriteriaList
+
+            hooks.setdefault("stopping_criteria", StoppingCriteriaList()).append(stop_after)
+        if first_token_processor is not None:
+            from transformers import LogitsProcessorList
+
+            hooks["logits_processor"] = LogitsProcessorList([first_token_processor])
 
         def run() -> Any:
             with torch.inference_mode():
@@ -626,6 +691,8 @@ class HFBackend:
         rendered = self._tokenizer.apply_chat_template(messages, tokenize=False, **template_kwargs)
         inputs = self._tokenizer(rendered, return_tensors="pt", add_special_tokens=False).to(self._model.device)
         prompt_tokens = int(inputs["input_ids"].shape[1])
+        from sentinel.eval.v7_contract import check_context
+        check_context(self, prompt_tokens)
         if self.generation.controlled_reasoning is not None:
             if not rendered.endswith(f"{OPEN}\n"):
                 raise ValueError("the assistant turn did not open the native Ornith thinking block")

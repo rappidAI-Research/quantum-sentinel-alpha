@@ -1,0 +1,25 @@
+{
+ "version": "garden-v82-owner-decision-1",
+ "decided_at": "2026-12-16",
+ "decided_by": "owner",
+ "channel": "the owner's instruction in the implementation session: \"Ja, ich gebe alles frei\", followed by the instruction to raise training-data quality substantially, accepting fewer examples",
+ "approved": {
+  "v82_exclusion_proposal": {
+   "file": "data/garden/v82/exclusions.json",
+   "sha256": "69ca0e14ef8008264cb8d67fd8fcccc2f64cc61bd4cc5c77d2e58cde64dcd4d7",
+   "section": "proposed_by_v82",
+   "records": 268
+  },
+  "multitask_quarantine_extension": {
+   "file": "data/garden/v81/quarantine_v1_multitask.json",
+   "sha256": "0db97354502574c83bd7a880895f957fb1294f1557728afb9bb32a40b6333b19",
+   "note": "the pinned file keeps its bytes (and its `PROPOSED` text) so that every binding to it stays valid; this record is the approval"
+  },
+  "newer_execution_evidence": "fold the v8.1 Tier-A outcomes and the verifier outcomes newer than the frozen v8 register into a new export version (Garden v8.2 curated)",
+  "quality_over_quantity": "a curated v8.2 export may exclude every record without adequate evidence, even if that removes many examples"
+ },
+ "not_granted_by_any_file": [
+  "GPU training and evaluation: their approvals stay run-time environment variables on the GPU host (SENTINEL_SFT_TRAIN_APPROVED, the dataset's training approval, SENTINEL_SFT_DATA_BINDING, SENTINEL_SFT_EVAL_APPROVED)",
+  "independent human review: an approval is not a review; only an independent person can attest a label (docs/GARDEN_V82.md § 12)"
+ ]
+}

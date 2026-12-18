@@ -1,0 +1,69 @@
+{
+ "config_sha256": "1a7811bf14998c15e7b77314d642bd3fee1e247809118275137e83816d3beb1f",
+ "data": {
+  "examples": {
+   "train": 1864,
+   "validation": 153
+  },
+  "excluded_lines": [],
+  "exclusions_sha256": null,
+  "groups": {
+   "train": 407,
+   "validation": 33
+  },
+  "labels": {
+   "train": {
+    "abstain": 416,
+    "finding": 722,
+    "no_finding": 726
+   },
+   "validation": {
+    "abstain": 37,
+    "finding": 58,
+    "no_finding": 58
+   }
+  },
+  "largest_train_group_share": 0.0032,
+  "manifest_sha256": "0e746e9c943fe6d2d8e61d720590b90aee6cd3726a23bf304312f35a5e44c21e",
+  "train_exact_repeats": 0
+ },
+ "data_binding_sha256": "93bcd894d86dc1b91fbbb4024e40bc86d2ea1c9fadd04812feab347317693a9d",
+ "dropped_overlength": {
+  "train": 0,
+  "validation": 0
+ },
+ "encoding_sha256": {
+  "train": "cb800ebc5271c4b1ebe29c348cece840b5821b1ca854b5b7f358669c182bff8a",
+  "validation": "ad9dedc8e0cf229eb58fe6db5297afccb8ff4520affcefdfbb5b30e29a0423a9"
+ },
+ "estimate": {
+  "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example; evaluation not included",
+  "hours": 1.02,
+  "usd": 1.91
+ },
+ "label_token_ids": {
+  "abstain": 365,
+  "finding": 64919,
+  "no_finding": 2083
+ },
+ "run_name": "qsa-sft-ornith15-9b-v82-detection-s1234",
+ "schedule": {
+  "micro_batches_per_epoch": 1864,
+  "steps_per_epoch": 117,
+  "total_steps": 234
+ },
+ "tokenizer_files_sha256": {
+  "chat_template.jinja": "9dd2fbd270feaa1fbef2d4f634d7887c9c506e3bde140f8e7351c8944e8fd235",
+  "merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+  "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "tokenizer_config.json": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8",
+  "vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+ },
+ "tokens": {
+  "supervised_mean": 28.7,
+  "train_max": 3625,
+  "train_mean": 1434.5
+ },
+ "train_identity_sha256": "75401ecdd9184c9e5e6f497e17d0a23bf910644a67fa973bafeb89597637639f",
+ "version": "sft-readiness-1"
+}

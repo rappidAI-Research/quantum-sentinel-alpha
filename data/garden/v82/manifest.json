@@ -1,0 +1,30 @@
+{
+ "derived_from_export_manifest_sha256": "d6ac478a53ad28b5ecda5319f2e60673f09c8b18d33073ac0d49963e6ec03ec0",
+ "export_files_sha256": {
+  "train.jsonl": "07c8b602423bda0658eb0deb609556ec8a61268967fc64675ceab029e847bd7e",
+  "validation.jsonl": "cf36ec702aab79099a9845a2511b566d286fe409cc3be87af4ac92308189a52b"
+ },
+ "inputs_sha256": {
+  "data/garden/approvals.yaml": "5943894b7ce06728da695ff51a07acc42602983cc98729c5d551f914c30a5d07",
+  "data/garden/seed_v6/manifest.jsonl": "ca7b9cd43c4c99515ecf269d842cb99d4a5f1ab39de3a436eb38febc41ffee54",
+  "data/garden/v8/eval_families.json": "96f53ce9b06d6ad39744d046b7b5b8e26e81e835fed13fcb814b46c4c00faff2",
+  "data/garden/v8/families.jsonl": "890be91f44e343baf3208dfbd7d2990b5e4f530884fc3d36581ae3b5bb2d09ca",
+  "data/garden/v8/qa/review.jsonl": "8ccc64ed0beadeb51ce66c2bda737516c1979ea61b0777c70cac45d67e26bd4a",
+  "data/garden/v81/approvals_v81.yaml": "4797a832e56890801e2e7bde32ff56b8ac40adbe15dae93830821fdc1f639dc6",
+  "data/garden/v81/export_manifest.json": "d6ac478a53ad28b5ecda5319f2e60673f09c8b18d33073ac0d49963e6ec03ec0",
+  "data/garden/v81/intake/second_wave/candidates.json": "2b9e9eabda7676ce9693fb43b4c6e94ed72af187f7bd6f2b2ba4e22da1133b9c",
+  "data/garden/v81/intake/second_wave/discovered.json": "1522b9da38b9abe0e8569d263deb1b79997d719c5fbe0a9f833919ceac285aba",
+  "data/garden/v81/negatives_summary.json": "13886e3723047a2ee46a92f280d3b262f45f11d09cf4bcb430dfde03ebf06314",
+  "data/garden/v81/quarantine_v1.json": "23ddb4f29a88a8c2725bf3612db570fa2480326aa47df4855ba2296d5acceb12",
+  "data/garden/v81/quarantine_v1_multitask.json": "0db97354502574c83bd7a880895f957fb1294f1557728afb9bb32a40b6333b19",
+  "data/garden/v81/tier_a.json": "42421355cb38d82aef61fa498da38e14cf9530da114742fc7b10bbc1520103d0"
+ },
+ "outputs_sha256": {
+  "accounting.json": "6a721d158a2a1d99acf14ac9ce4a3ff8766d772fbb99f46a11ed09a425114eb9",
+  "audit.json": "754893e7c6f2b6d71b078bf9d83e45293fa139c0d4798b53c0fdef70a10a374a",
+  "comparison.json": "6f3c2fd9bcd9413abd6bdcad36dc4690eff1a6faf366758e199939f0e3aa2d24",
+  "exclusions.json": "69ca0e14ef8008264cb8d67fd8fcccc2f64cc61bd4cc5c77d2e58cde64dcd4d7",
+  "ledger.jsonl": "457778f7f363231057ad7044bcf4ad3b8e33ce92d2395d5e4a9da6fdb637ec0e"
+ },
+ "version": "sentinel-garden-v82-integrity-1"
+}

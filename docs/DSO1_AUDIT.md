@@ -308,6 +308,12 @@ This plan replaces DSO1 § 8–10. Each item says what it tests and why it is ne
 
 ### Phase 2: supervision interventions (Garden v7 supervision layer: same records and labels; approval for the derived targets)
 
+The owner now schedules G1 before G0. The comparison gates below remain in force. See the [frozen G1 protocol](DSO1_G1_PROTOCOL.md).
+
+**DSO3 update, 2026-12-05:** after G1/P1/P2 and Garden v7 preparation, the owner prioritizes the
+[G0 seed-1234 pilot](DSO3_G0_PROTOCOL.md) on the original v6 cohort. The thresholds and two-seed
+adoption requirement below are unchanged.
+
 Each arm runs against E2 and E2-seed-2, with two seeds per arm (about 4.5 h each, so about 27 GPU h ≈ USD 50 for three arms).
 
 | Arm | Change (one variable) | Targets | Primary metric (pre-registered) | No-harm guards |

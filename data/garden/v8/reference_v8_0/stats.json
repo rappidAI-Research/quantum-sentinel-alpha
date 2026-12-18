@@ -1,0 +1,129 @@
+{
+ "approved": {
+  "families": 801,
+  "languages": {
+   "go": 225,
+   "javascript": 219,
+   "python": 242,
+   "typescript": 115
+  },
+  "primary_cwes": 146,
+  "repositories": 598,
+  "sources": {
+   "garden-approved-go": 210,
+   "garden-approved-npm": 320,
+   "garden-approved-pypi": 232,
+   "patcheval-verified": 39
+  },
+  "splits": {
+   "train": 733,
+   "validation": 68
+  },
+  "tiers": {
+   "A": 103,
+   "B": 282,
+   "C": 416
+  },
+  "variants": {
+   "corrected": 801,
+   "insufficient": 403,
+   "vulnerable": 801
+  }
+ },
+ "built_by_tier": {
+  "A": 155,
+  "B": 305,
+  "C": 436
+ },
+ "families_attempted": 965,
+ "families_built": 896,
+ "families_rejected": 69,
+ "kept": {
+  "families": 874,
+  "languages": {
+   "go": 243,
+   "javascript": 245,
+   "python": 269,
+   "typescript": 117
+  },
+  "primary_cwes": 147,
+  "repositories": 640,
+  "sources": {
+   "garden-approved-go": 215,
+   "garden-approved-npm": 329,
+   "garden-approved-pypi": 240,
+   "patcheval-verified": 90
+  },
+  "splits": {
+   "train": 802,
+   "validation": 72
+  },
+  "tiers": {
+   "A": 147,
+   "B": 297,
+   "C": 430
+  },
+  "variants": {
+   "corrected": 874,
+   "insufficient": 436,
+   "vulnerable": 874
+  }
+ },
+ "records": {
+  "approved": {
+   "train:detection": 3625,
+   "train:semantic": 3625,
+   "validation:detection": 336,
+   "validation:semantic": 336
+  },
+  "rights_pending": {
+   "train:detection": 335,
+   "train:semantic": 335,
+   "validation:detection": 18,
+   "validation:semantic": 18
+  }
+ },
+ "rejections": {
+  "contradictory_executable_evidence": 9,
+  "no_cwe_label": 19,
+  "not_acquired": 38,
+  "target_exceeds_150_lines": 3
+ },
+ "rights_pending": {
+  "families": 73,
+  "languages": {
+   "go": 18,
+   "javascript": 26,
+   "python": 27,
+   "typescript": 2
+  },
+  "primary_cwes": 26,
+  "repositories": 62,
+  "sources": {
+   "garden-approved-go": 5,
+   "garden-approved-npm": 9,
+   "garden-approved-pypi": 8,
+   "patcheval-verified": 51
+  },
+  "splits": {
+   "train": 69,
+   "validation": 4
+  },
+  "tiers": {
+   "A": 44,
+   "B": 15,
+   "C": 14
+  },
+  "variants": {
+   "corrected": 73,
+   "insufficient": 33,
+   "vulnerable": 73
+  }
+ },
+ "selection": {
+  "excluded": 22,
+  "kept": 874,
+  "rejected": 69
+ },
+ "version": "sentinel-garden-v8"
+}

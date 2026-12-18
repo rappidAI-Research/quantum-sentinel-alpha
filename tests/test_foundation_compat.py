@@ -99,10 +99,15 @@ def test_checkpoint_weight_names_load_into_the_text_model() -> None:
     torch = pytest.importorskip("torch")
     transformers = pytest.importorskip("transformers")
     from transformers.conversion_mapping import get_model_conversion_mapping
+    from sentinel.eval.backends import stop_token_ids
+    from sentinel.eval.g1_compatibility import load_tokenizer
 
     config = transformers.AutoConfig.from_pretrained(FOUNDATION_DIR)
     with torch.device("meta"):
         model = transformers.AutoModelForCausalLM.from_config(config)
+    tokenizer, audit = load_tokenizer(Path(FOUNDATION_DIR))
+    assert audit["stop_ids"] == stop_token_ids(tokenizer, model.generation_config.eos_token_id)
+    assert audit["context_tokens"] == model.config.get_text_config().max_position_embeddings
     assert type(model).__name__ == "Qwen3_5ForCausalLM"
     renames = [m for m in get_model_conversion_mapping(model) if type(m).__name__ == "PrefixChange"]
     assert any(p == r"^model\.language_model\.(.+)" for m in renames for p in m.source_patterns)
@@ -129,3 +134,25 @@ def test_controlled_reasoning_transition_uses_pinned_markers(tokenizer) -> None:
     transition = ThinkingTransition.from_tokenizer(tokenizer, stop_token_ids(tokenizer, 248044))
     assert transition.opener == 248068 and transition.closer == 248069
     assert tokenizer.decode(transition.forced_suffix, skip_special_tokens=False) == "</think>\n\n"
+
+
+def test_pinned_region_first_targets_have_exact_decision_token_boundaries(tokenizer) -> None:
+    from sentinel.eval import g1_contract
+    from sentinel.garden.g1_regions import RegionCandidate, to_region_example
+    from sentinel.train.data import encode_example
+
+    for ranges in (((1, 1),), ((1, 1), (3, 3))):
+        for decision in g1_contract.DECISIONS:
+            record = {
+                "record_id": "cpu-region-fixture",
+                "input": {"language": "python", "file": "demo.py", "context": "Fixture.",
+                          "code": "value = 1\nother = 2\nreturn value + other"},
+                "target": {"decision": decision, "cwe": "CWE-20", "start_line": 1, "end_line": 1,
+                           "evidence": "Only visible context."},
+            }
+            example = to_region_example(record, RegionCandidate(ranges, "fixture"))
+            encoded = encode_example(tokenizer, example, 4096, "<|im_end|>")
+            assert tokenizer.decode([encoded.labels[encoded.decision_index]]) == {
+                "finding": "finding", "no_finding": "no", "abstain": "ab",
+            }[decision]
+            assert sum(t >= 0 for t in encoded.labels) - encoded.legacy_supervised_tokens == (17 if len(ranges) == 1 else 31)

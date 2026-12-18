@@ -1,0 +1,84 @@
+{
+ "categories": [
+  "correct",
+  "wrong_commit",
+  "collateral_change",
+  "wrong_target_function",
+  "insufficient_context",
+  "unsafe_negative_assumption",
+  "partial_repair_patch"
+ ],
+ "files_sha256": {
+  "audit_blind_packet.jsonl": "1bf613aceec32dc72d3c2495a7446589c53c866d481b5418ca98a139f49f6d5a",
+  "audit_key_private.json": "3aae77b94e19c0eed3e8a5ac6e6976c300aed13dd72d96299aa54e040e44fbbd"
+ },
+ "inputs_sha256": {
+  "data/garden/v82/dr/export_manifest.json": "ec035476e2b16a31e7acce5caf54fbbeb2cf62193b7dcadb0010e01f847c4b66",
+  "data/garden/v82/r5/selection.json": "4f6f29938c894d962c7146ee0100089d1c9ee45bcd36016c32805453f831e895",
+  "data/garden/x1/vulndb_evidence.json": "8f00fc11a660ca1b9c371a117cd7b015d3841d5a42cb39d7cc3ad603541a5fe4"
+ },
+ "n": 120,
+ "note": "the packet and key hold code and the de-blinding key: private, never committed",
+ "population_rows": 1271,
+ "population_sha256": "cb030a56fa85976f0fa4e37c3bb6715e48c22f9901b6cbed051e8c585443aaf5",
+ "population_size": 280,
+ "private_directory": "runs/garden_v82/human_audit",
+ "purity": {
+  "buckets": {
+   "cweval": false,
+   "development": true,
+   "ess_pilot": true,
+   "eval_ossf_cve_benchmark": true,
+   "external_benchmark": true,
+   "final_test": true,
+   "patcheval_holdout_or_validation": true,
+   "previous_holdout": true,
+   "retired_development": true,
+   "temporal_quarantine": true,
+   "v81_cohorts_v2": true,
+   "v81_sealed_cohort_repo_disjoint": true,
+   "v81_sealed_cohort_temporal": true,
+   "v81_validation": true,
+   "v8_validation": true,
+   "vul4py": false
+  },
+  "identity_index": "garden-v82-identity-index-2",
+  "matches": 0
+ },
+ "seed": 20261218,
+ "strata": {
+  "v81_intake/go": {
+   "N_h": 17,
+   "n_h": 7
+  },
+  "v81_intake/javascript": {
+   "N_h": 4,
+   "n_h": 2
+  },
+  "v81_intake/python": {
+   "N_h": 18,
+   "n_h": 8
+  },
+  "v81_intake/typescript": {
+   "N_h": 6,
+   "n_h": 2
+  },
+  "v8_register/go": {
+   "N_h": 55,
+   "n_h": 24
+  },
+  "v8_register/javascript": {
+   "N_h": 49,
+   "n_h": 21
+  },
+  "v8_register/python": {
+   "N_h": 102,
+   "n_h": 44
+  },
+  "v8_register/typescript": {
+   "N_h": 29,
+   "n_h": 12
+  }
+ },
+ "version": "garden-v82-human-audit-1"
+}

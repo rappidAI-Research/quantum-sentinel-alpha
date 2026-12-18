@@ -1,0 +1,32 @@
+{
+ "basis": "median paired SE of the six pre-registered Garden v8 contrasts on the frozen v8 validation families (B_context), SE scaled by sqrt(families_ref / families)",
+ "families_needed": {
+  "cross_pair_auc:A_isolated:delta=0.03:power=0.8": 381,
+  "cross_pair_auc:A_isolated:delta=0.03:power=0.9": 509,
+  "cross_pair_auc:A_isolated:delta=0.05:power=0.8": 137,
+  "cross_pair_auc:A_isolated:delta=0.05:power=0.9": 184,
+  "cross_pair_auc:B_context:delta=0.03:power=0.8": 439,
+  "cross_pair_auc:B_context:delta=0.03:power=0.9": 588,
+  "cross_pair_auc:B_context:delta=0.05:power=0.8": 158,
+  "cross_pair_auc:B_context:delta=0.05:power=0.9": 212,
+  "recall_at_fpr_0.10:B_context:delta=0.08:power=0.8": 509,
+  "recall_at_fpr_0.10:B_context:delta=0.08:power=0.9": 682,
+  "recall_at_fpr_0.10:B_context:delta=0.1:power=0.8": 326,
+  "recall_at_fpr_0.10:B_context:delta=0.1:power=0.9": 437
+ },
+ "negatives_for_fpr": {
+  "fpr=0.12:+/-0.02": 1217,
+  "fpr=0.12:+/-0.03": 541,
+  "fpr=0.12:+/-0.04": 305,
+  "fpr=0.1:+/-0.02": 1038,
+  "fpr=0.1:+/-0.03": 461,
+  "fpr=0.1:+/-0.04": 260
+ },
+ "recommendation": {
+  "calibration_negatives_min": 461,
+  "confirmation_families_min": 158,
+  "confirmation_families_target": 439,
+  "note": "recall at a fixed FPR is far noisier than cross-pair AUC; it stays secondary unless the cohort exceeds 509 families"
+ },
+ "version": "sentinel-garden-v81-cohorts-1"
+}

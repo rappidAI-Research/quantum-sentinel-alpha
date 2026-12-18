@@ -1,0 +1,9 @@
+# Exact versions of the CPU training/evaluation stack that the SFT pipeline and the tiny-model training tests were
+# verified with (CI job inference-cpu: pip install -c constraints/train-cpu.txt ...). The GPU host is pinned
+# separately by its frozen runtime reference (runs/garden_v81/runtime_reference.json, checked by the preflight);
+# bitsandbytes and the CUDA kernels exist only there.
+torch==2.15.0
+transformers==5.24.1
+peft==0.22.0
+accelerate==1.16.0
+safetensors==0.8.0
