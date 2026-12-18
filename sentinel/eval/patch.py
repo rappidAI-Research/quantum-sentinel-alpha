@@ -195,9 +195,12 @@ def syntax_errors(language: str, code: str) -> int:
     if language == "python":
         import ast
         import textwrap
+        import warnings
 
         try:
-            ast.parse(textwrap.dedent(code))
+            with warnings.catch_warnings():  # e.g. an invalid escape in the code: a warning, never an error,
+                warnings.simplefilter("ignore", SyntaxWarning)  # whatever the interpreter's warning filters say
+                ast.parse(textwrap.dedent(code))
             return 0
         except (SyntaxError, ValueError):
             return 1

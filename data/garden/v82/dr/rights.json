@@ -648,6 +648,19 @@
    ],
    "status": "bound"
   },
+  "gv8-rt-0bef842fd00bfc3b": {
+   "approval_file": "data/garden/approvals.yaml",
+   "fix_commits": [
+    "d41a814759a9fb49584ca8ab3f7295de49a85aa0"
+   ],
+   "license_file": "LICENSE",
+   "license_spdx": "Apache-2.0",
+   "matches_at": [
+    "7b29beba7759f0b810b5d5375a50469c4f8947b3",
+    "d41a814759a9fb49584ca8ab3f7295de49a85aa0"
+   ],
+   "status": "bound"
+  },
   "gv8-rt-0eb13d507fb01f97": {
    "approval_file": "data/garden/approvals.yaml",
    "fix_commits": [
@@ -5330,9 +5343,9 @@
   }
  },
  "summary": {
-  "bound": 407,
+  "bound": 408,
   "revision_unconfirmed": 2,
   "unverifiable": 1
  },
- "version": "garden-v82-detection-repair-2"
+ "version": "garden-v82-detection-repair-3"
 }

@@ -63,7 +63,11 @@ _LOCKS: dict[str, threading.RLock] = defaultdict(threading.RLock)
 # Runner fixes (2026-12-12, Garden v8.1 Tier-A follow-up), isolation unchanged: vendored Go modules build with
 # -mod=vendor (the module cache is deliberately not prefetched for them); an npm install that fails only on peer-
 # dependency resolution (ERESOLVE) is retried with --legacy-peer-deps, still with --ignore-scripts.
-RUNNER_REVISION = "garden-v8-regress-runners-3"
+# Runner fixes (2026-12-18, Garden v8.2 re-runs), isolation unchanged: Python dependencies from a setup.py are parsed
+# with `ast` (implicit concatenation and environment markers had split into fragments such as `and` or `3.8`, and
+# its test extras are read like setup.cfg's); tox factor-conditional deps (`django110: Django<1.11`) and bare version
+# numbers (requirements/python-version.txt) are no longer taken for package names.
+RUNNER_REVISION = "garden-v8-regress-runners-4"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -732,6 +736,8 @@ PY_TEST_FILE = re.compile(r"(^|/)(tests?|testing)/.*\.py$|(^|/)test_[^/]*\.py$|_
 PY_API_ERROR = re.compile(r"ImportError: cannot import name|AttributeError: (?:module|type object) .* has no attribute|"
                           r"NameError: name .* is not defined|TypeError: .*unexpected keyword argument")
 _REQ = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*([<>=!~][^;#]*)?")
+_TOX_FACTOR = re.compile(r"^!?[\w.-]+(\s*,\s*!?[\w.-]+)*\s*:(?!//)")
+_BARE_VERSION = re.compile(r"\d+(\.\d+)*")
 
 
 def py_project(tree: Path, test_path: str) -> str:
@@ -787,21 +793,20 @@ def py_requirements(root: Path) -> list[str]:
         except configparser.Error:
             pass
     setup_py = root / "setup.py"
-    if setup_py.is_file():  # read as text only, never executed
-        text = setup_py.read_text(errors="replace")
-        for block in re.findall(r"(?:install_requires|tests_require)\s*=\s*\[([^\]]*)\]", text):
-            reqs += re.findall(r"[\"']([^\"']+)[\"']", block)
+    if setup_py.is_file():  # parsed, never executed
+        reqs += _setup_py_requirements(setup_py.read_text(errors="replace"))
     files = (sorted(root.glob("requirements*.txt")) + sorted(root.glob("requirements/*.txt"))
              + sorted(root.glob("*-requirements.txt")) + sorted(root.glob("test*/requirements*.txt")))
     for name in files:
         reqs += [l for l in name.read_text(errors="replace").splitlines() if l.strip() and not l.strip().startswith(("-", "#"))]
     tox = root / "tox.ini"
-    if tox.is_file():  # [testenv] deps, without substitutions or nested requirement files
+    if tox.is_file():  # [testenv] deps, without substitutions, nested requirement files or factor conditions
         cfg = configparser.ConfigParser(interpolation=None)
         try:
             cfg.read_string(tox.read_text(errors="replace"))
             reqs += [l.strip() for l in cfg.get("testenv", "deps", fallback="").splitlines()
-                     if l.strip() and not l.strip().startswith(("-", "#")) and "{" not in l]
+                     if l.strip() and not l.strip().startswith(("-", "#")) and "{" not in l
+                     and not _TOX_FACTOR.match(l.strip())]  # `py38,django110: Django<1.11` is one environment's
         except configparser.Error:
             pass
     pipfile = root / "Pipfile"
@@ -814,9 +819,51 @@ def py_requirements(root: Path) -> list[str]:
     out = []
     for r in reqs:
         m = _REQ.match(r.split(";")[0])
-        if m:
+        if m and not _BARE_VERSION.fullmatch(r.strip()):  # e.g. requirements/python-version.txt holding `3.8`
             out.append(m.group(1) + (m.group(3) or "").strip().replace(" ", ""))
     return sorted(set(out)) + ["pytest"]
+
+
+def _setup_py_requirements(text: str) -> list[str]:
+    """`install_requires` / `tests_require` and the test extras of a setup.py, as string literals (a keyword argument
+    or a module-level assignment). Parsed with `ast`, so implicit string concatenation and environment markers stay
+    whole; a setup.py that does not parse (Python 2) falls back to whole quoted strings inside the lists."""
+    import ast
+
+    keys, extras = ("install_requires", "tests_require"), ("test", "tests", "testing", "dev")
+
+    def strings(node: ast.AST) -> list[str]:
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):  # `[...] + EXTRA`: the literal parts
+            return strings(node.left) + strings(node.right)
+        out = []
+        for element in (node.elts if isinstance(node, (ast.List, ast.Tuple)) else [node]):
+            try:  # element by element, so one computed entry does not lose the literal ones
+                value = ast.literal_eval(element)
+            except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+                continue
+            out += [value] if isinstance(value, str) else []
+        return out
+
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        out = []
+        for block in re.findall(r"(?:install_requires|tests_require)\s*=\s*\[([^\]]*)\]", text):
+            out += [a or b for a, b in re.findall(r"\"([^\"]+)\"|'([^']+)'", block)]
+        return out
+    out = []
+    for node in ast.walk(tree):
+        pairs = ([(k.arg, k.value) for k in node.keywords] if isinstance(node, ast.Call) else
+                 [(t.id, node.value) for t in node.targets if isinstance(t, ast.Name)] if isinstance(node, ast.Assign)
+                 else [])
+        for name, value in pairs:
+            if name in keys:
+                out += strings(value)
+            elif name == "extras_require" and isinstance(value, ast.Dict):
+                for key, values in zip(value.keys, value.values):
+                    if isinstance(key, ast.Constant) and key.value in extras:
+                        out += strings(values)
+    return out
 
 
 def download_wheels(requirements: list[str], dest: Path) -> dict[str, Any]:

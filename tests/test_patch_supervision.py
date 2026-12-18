@@ -136,6 +136,16 @@ def test_overlapping_hunks_are_rejected(case) -> None:
         check_coordinates(hunks, len(lines))
 
 
+def test_an_invalid_escape_is_a_warning_not_a_syntax_error_under_any_warning_filter() -> None:
+    import warnings
+
+    from sentinel.eval.patch import syntax_errors
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # as under `python -W error`
+        assert syntax_errors("python", "import re\nP = re.compile('\\s+')\n") == 0
+
+
 @pytest.mark.parametrize(
     "language, original, broken",
     [

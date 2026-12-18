@@ -437,6 +437,41 @@ def test_r3_readmits_only_tier_c_families_with_a_reviewed_symbol_and_is_not_gove
     import sentinel.train.config as train_config
 
     monkeypatch.setattr(train_config, "PROJECT_ROOT", root)
-    (root / curate.PROFILES["r3"]["manifest"]).parent.mkdir(parents=True, exist_ok=True)
-    (root / curate.PROFILES["r3"]["manifest"]).write_text("{}")
-    assert "r3" not in gates._v82_manifests().values()
+    for profile in ("r3", "r4"):  # r4 (r3 on the re-run evidence) trains only through the dr export, as r3 did
+        (root / curate.PROFILES[profile]["manifest"]).parent.mkdir(parents=True, exist_ok=True)
+        (root / curate.PROFILES[profile]["manifest"]).write_text("{}")
+        assert profile not in gates._v82_manifests().values()
+        assert curate.PROFILES[profile]["manifest"] in gates.OPTIONAL_GARDEN_MANIFESTS  # its records count as Garden
+
+
+def test_a_new_evidence_record_leaves_the_committed_one_untouched_and_never_steps_back(tmp_path, monkeypatch):
+    """`--summary` writes newer evidence elsewhere (the committed curated exports bind execution.json), and it keeps
+    every definitive entry of execution.json; `--families` restricts a run to the listed families."""
+    from sentinel.garden.v8 import common, regress
+    from sentinel.garden.v82 import execution
+
+    monkeypatch.setattr(execution, "SUMMARY", tmp_path / "execution.json")
+    monkeypatch.setattr(execution, "RERUNS", tmp_path / "reruns")
+    base = {"families": {"f1": {"status": "verified_property_difference", "origin": "verifier outcome"}}}
+    execution.SUMMARY.write_text(json.dumps(base))
+    committed = execution.SUMMARY.read_bytes()
+    families = {f: {"family_id": f, "ecosystem": "Go", "fixed_revision": f[-1] * 40, "vulnerable_revision": "b" * 40,
+                    "repository_key": "org/x", "language": "go"} for f in ("f1", "f2", "f3")}
+    monkeypatch.setattr(execution, "_families", lambda: families)
+    monkeypatch.setattr(execution, "_exported", lambda: {"f1": "not_executed", "f2": "incomplete", "f3": "incomplete"})
+    monkeypatch.setattr(execution, "latest", lambda exported: {f: {"status": s, "origin": "register"} for f, s in exported.items()})
+    monkeypatch.setattr(regress, "ROOT", tmp_path / "regress")
+    calls = []
+    monkeypatch.setattr(regress, "verify_family", lambda f, log: calls.append(f["family_id"]) or {
+        "verification": {"status": "incomplete", "reason": "x"}})
+    monkeypatch.setattr(regress, "public", lambda o: o)
+    monkeypatch.setattr(common, "write_json", lambda path, value: (path.parent.mkdir(parents=True, exist_ok=True),
+                                                                   path.write_text(json.dumps(value))))
+    target = tmp_path / "execution_v2.json"
+    # a stale earlier version of the new record must not override a definitive entry of execution.json
+    target.write_text(json.dumps({"families": {"f1": {"status": "incomplete", "origin": "register"}}}))
+    execution.run(workers=1, log=lambda *_: None, everything=True, families={"f2"}, summary=target)
+    assert calls == ["f2"]  # only the listed family
+    assert execution.SUMMARY.read_bytes() == committed  # the committed record is untouched
+    written = json.loads(target.read_text())["families"]
+    assert written["f1"]["status"] == "verified_property_difference"  # never steps back from execution.json

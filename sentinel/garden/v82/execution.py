@@ -16,8 +16,13 @@ replaced by a later one. `collect` never steps back from the committed file: an 
 stays, even on a host without the outcome files (it is a curated-export input, so losing evidence would silently
 change the export). A re-run that ends unfinished is attempted again by the next `run`.
 
-    python -m sentinel.garden.v82.execution run [--workers 2] [--limit N]
-    python -m sentinel.garden.v82.execution collect
+    python -m sentinel.garden.v82.execution run [--workers 2] [--limit N] [--families FILE] [--summary PATH]
+    python -m sentinel.garden.v82.execution collect [--summary PATH]
+
+`--summary` writes another evidence record than data/garden/v82/execution.json, which the committed curated
+exports bind: newer evidence then reaches a new curation profile, never a committed one. Such a record still never
+steps back from a definitive entry of data/garden/v82/execution.json. `--families` restricts a run to the family ids
+listed in a JSON file.
 """
 
 from __future__ import annotations
@@ -84,7 +89,7 @@ PRIORITY = (("Go", None), ("npm", "dependency_install_failed"), ("npm", "unsuppo
 
 
 def run(workers: int = 2, limit: int | None = None, log=print, *, max_hours: float | None = None,
-        everything: bool = False) -> dict[str, Any]:
+        everything: bool = False, families: set[str] | None = None, summary: Path | None = None) -> dict[str, Any]:
     import shutil
     import subprocess
     import threading
@@ -104,6 +109,8 @@ def run(workers: int = 2, limit: int | None = None, log=print, *, max_hours: flo
 
     todo = [(runnable[f], o) for f, o in current.items() if o["status"] not in DEFINITIVE and f in runnable
             and not rerun_definitive(f)]
+    if families is not None:
+        todo = [(f, o) for f, o in todo if f["family_id"] in families]
     if not everything:
         todo = [(f, o) for f, o in todo if any(f["ecosystem"] == eco and reason in (None, o.get("reason"))
                                                for eco, reason in PRIORITY)]
@@ -140,7 +147,7 @@ def run(workers: int = 2, limit: int | None = None, log=print, *, max_hours: flo
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(one, todo))
-    return collect()
+    return collect(summary)
 
 
 def _exported() -> dict[str, str]:
@@ -152,24 +159,30 @@ def _exported() -> dict[str, str]:
     return {f: ((loaded.families.get(f) or {}).get("execution") or {}).get("status") or "none" for f in families}
 
 
-def collect() -> dict[str, Any]:
+def collect(summary: Path | None = None) -> dict[str, Any]:
+    target = summary or SUMMARY
     outcomes = latest(_exported())
-    committed = (_read(SUMMARY) or {}).get("families") or {}
+
+    def definitive(path: Path) -> dict[str, Any]:
+        return {f: e for f, e in ((_read(path) or {}).get("families") or {}).items() if e.get("status") in DEFINITIVE}
+
+    # the definitive entries of execution.json and, for another record, of that record's previous version
+    committed = {**definitive(SUMMARY), **(definitive(target) if target != SUMMARY else {})}
     kept = 0
     for fid, entry in committed.items():
-        if fid in outcomes and entry.get("status") in DEFINITIVE and outcomes[fid]["status"] != entry["status"]:
+        if fid in outcomes and outcomes[fid]["status"] != entry["status"]:
             outcomes[fid] = dict(entry)  # never step back from committed evidence
             kept += 1
-    summary = {"version": VERSION,
-               "by_status": dict(sorted(Counter(o["status"] for o in outcomes.values()).items())),
-               "by_origin": dict(sorted(Counter(o["origin"] for o in outcomes.values()).items())),
-               "committed_entries_kept_over_this_host": kept,
-               "families": {f: {k: v for k, v in o.items() if v is not None} for f, o in outcomes.items()}}
-    SUMMARY.parent.mkdir(parents=True, exist_ok=True)
-    tmp = SUMMARY.with_suffix(".tmp")
-    tmp.write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    tmp.replace(SUMMARY)
-    return {k: v for k, v in summary.items() if k != "families"}
+    record = {"version": VERSION,
+              "by_status": dict(sorted(Counter(o["status"] for o in outcomes.values()).items())),
+              "by_origin": dict(sorted(Counter(o["origin"] for o in outcomes.values()).items())),
+              "committed_entries_kept_over_this_host": kept,
+              "families": {f: {k: v for k, v in o.items() if v is not None} for f, o in outcomes.items()}}
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(".tmp")
+    tmp.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(target)
+    return {k: v for k, v in record.items() if k != "families"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -179,9 +192,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int)
     parser.add_argument("--max-hours", type=float, help="run: stop starting families after this wall time")
     parser.add_argument("--everything", action="store_true", help="run: also the low-yield failure classes")
+    parser.add_argument("--families", type=Path, help="run: a JSON list of the family ids to consider")
+    parser.add_argument("--summary", type=Path, help="write this evidence record instead of the committed one")
     args = parser.parse_args(argv)
-    result = (run(args.workers, args.limit, max_hours=args.max_hours, everything=args.everything)
-              if args.command == "run" else collect())
+    chosen = set(json.loads(args.families.read_text(encoding="utf-8"))) if args.families else None
+    result = (run(args.workers, args.limit, max_hours=args.max_hours, everything=args.everything, families=chosen,
+                  summary=args.summary) if args.command == "run" else collect(args.summary))
     print(json.dumps(result, indent=1, sort_keys=True))
     return 0
 

@@ -69,6 +69,14 @@ PROFILES = {
            "export_dir": "runs/garden_v82/export_r3", "manifest": "data/garden/v82/r3/export_manifest.json",
            "selection": "data/garden/v82/r3/selection.json", "promote_tier": False,
            "symbol_review": "data/garden/v82/symbol_review.json", "governed": False},
+    # r4: r3 on the newer evidence record data/garden/v82/execution_v2.json (the isolated re-runs of 2026-12-17/18,
+    # runner revisions 3 and 4; it never steps back from execution.json, which the committed profiles keep binding).
+    # Not governed on its own, like r3.
+    "r4": {"rules": "garden-v82-curation-4", "dataset": "sentinel-garden-v82-curated-r4",
+           "export_dir": "runs/garden_v82/export_r4", "manifest": "data/garden/v82/r4/export_manifest.json",
+           "selection": "data/garden/v82/r4/selection.json", "promote_tier": False,
+           "symbol_review": "data/garden/v82/symbol_review.json", "execution": "data/garden/v82/execution_v2.json",
+           "governed": False},
 }
 RULES, DATASET = PROFILES["baseline"]["rules"], PROFILES["baseline"]["dataset"]  # the baseline's names (unchanged)
 EXPORT_DIR, MANIFEST, SELECTION = (PROFILES["baseline"][k] for k in ("export_dir", "manifest", "selection"))
@@ -300,7 +308,7 @@ def render(paths: inputs.Paths = inputs.Paths(), profile: str = "baseline") -> d
     spec = PROFILES[profile]
     loaded = inputs.load(paths)
     try:
-        execution_raw = paths.path(EXECUTION).read_bytes()
+        execution_raw = paths.path(spec.get("execution", EXECUTION)).read_bytes()
         execution = strict_json.loads(execution_raw)["families"]
         hierarchy_raw = paths.path(CWE_HIERARCHY).read_bytes()
         pillars = {cwe for cwe, e in strict_json.loads(hierarchy_raw)["entries"].items() if e.get("abstraction") == "Pillar"}
@@ -320,7 +328,7 @@ def render(paths: inputs.Paths = inputs.Paths(), profile: str = "baseline") -> d
     manifest: dict[str, Any] = {
         "version": VERSION, "dataset": spec["dataset"], "rules": spec["rules"],
         "derived_from_export_manifest_sha256": loaded.manifest_sha256,
-        "inputs_sha256": {**loaded.digests, EXECUTION: hashlib.sha256(execution_raw).hexdigest(),
+        "inputs_sha256": {**loaded.digests, spec.get("execution", EXECUTION): hashlib.sha256(execution_raw).hexdigest(),
                           CWE_HIERARCHY: hashlib.sha256(hierarchy_raw).hexdigest(),
                           DECISION: hashlib.sha256(decision_raw).hexdigest(),
                           **({spec["symbol_review"]: hashlib.sha256(review_raw).hexdigest()} if spec.get("symbol_review") else {})},

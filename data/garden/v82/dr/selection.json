@@ -2212,6 +2212,56 @@
    },
    "split": "train"
   },
+  "gv8-rt-0bef842fd00bfc3b/A_isolated": {
+   "changed_lines": 6,
+   "condition": "A_isolated",
+   "evidence": "fix_execution_verified_partial_change",
+   "family_id": "gv8-rt-0bef842fd00bfc3b",
+   "fix_commits": [
+    "d41a814759a9fb49584ca8ab3f7295de49a85aa0"
+   ],
+   "record_id": "gv8-rt-0bef842fd00bfc3b:vulnerable:A_isolated:patch",
+   "repository": "pyca/pyopenssl",
+   "rights": {
+    "approval_file": "data/garden/approvals.yaml",
+    "fix_commits": [
+     "d41a814759a9fb49584ca8ab3f7295de49a85aa0"
+    ],
+    "license_file": "LICENSE",
+    "license_spdx": "Apache-2.0",
+    "matches_at": [
+     "7b29beba7759f0b810b5d5375a50469c4f8947b3",
+     "d41a814759a9fb49584ca8ab3f7295de49a85aa0"
+    ],
+    "status": "bound"
+   },
+   "split": "train"
+  },
+  "gv8-rt-0bef842fd00bfc3b/B_context": {
+   "changed_lines": 6,
+   "condition": "B_context",
+   "evidence": "fix_execution_verified_partial_change",
+   "family_id": "gv8-rt-0bef842fd00bfc3b",
+   "fix_commits": [
+    "d41a814759a9fb49584ca8ab3f7295de49a85aa0"
+   ],
+   "record_id": "gv8-rt-0bef842fd00bfc3b:vulnerable:B_context:patch",
+   "repository": "pyca/pyopenssl",
+   "rights": {
+    "approval_file": "data/garden/approvals.yaml",
+    "fix_commits": [
+     "d41a814759a9fb49584ca8ab3f7295de49a85aa0"
+    ],
+    "license_file": "LICENSE",
+    "license_spdx": "Apache-2.0",
+    "matches_at": [
+     "7b29beba7759f0b810b5d5375a50469c4f8947b3",
+     "d41a814759a9fb49584ca8ab3f7295de49a85aa0"
+    ],
+    "status": "bound"
+   },
+   "split": "train"
+  },
   "gv8-rt-0eb13d507fb01f97/B_context": {
    "changed_lines": 1,
    "condition": "B_context",
@@ -19080,17 +19130,17 @@
   "train": {
    "detection": {
     "abstain": 435,
-    "finding": 753,
-    "no_finding": 757
+    "finding": 755,
+    "no_finding": 759
    },
-   "families": 424,
-   "repair": 733,
+   "families": 425,
+   "repair": 735,
    "repair_by_condition": {
-    "A_isolated": 331,
-    "B_context": 402
+    "A_isolated": 332,
+    "B_context": 403
    },
    "repair_by_evidence": {
-    "fix_execution_verified_partial_change": 74,
+    "fix_execution_verified_partial_change": 76,
     "fix_execution_verified_whole_change": 137,
     "fix_verified_pending_review": 2,
     "human_reviewed_vulnerable_function": 31,
@@ -19099,13 +19149,13 @@
    "repair_by_language": {
     "go": 280,
     "javascript": 135,
-    "python": 228,
+    "python": 230,
     "typescript": 90
    },
    "repair_by_tier": {
     "A": 171,
     "B": 513,
-    "C": 49
+    "C": 51
    },
    "repair_excluded": {
     "pair_incomplete": 16,
@@ -19113,7 +19163,7 @@
     "revision_unconfirmed": 4,
     "rights_unverifiable": 2
    },
-   "repair_families": 404
+   "repair_families": 405
   },
   "validation": {
    "detection": {
@@ -19145,5 +19195,5 @@
    "repair_families": 3
   }
  },
- "version": "garden-v82-detection-repair-2"
+ "version": "garden-v82-detection-repair-3"
 }

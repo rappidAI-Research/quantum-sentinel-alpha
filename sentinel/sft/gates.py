@@ -46,7 +46,8 @@ OPTIONAL_GARDEN_MANIFESTS = ("data/garden/v82/export_manifest.json", "data/garde
                              # expansion candidate X1: review-area records, never governed, so never trainable here
                              "data/garden/x1/review_manifest.json",
                              # detection + repair: its patch lines are new Garden content; r3 its detection base
-                             "data/garden/v82/dr/export_manifest.json", "data/garden/v82/r3/export_manifest.json")
+                             "data/garden/v82/dr/export_manifest.json", "data/garden/v82/r3/export_manifest.json",
+                             "data/garden/v82/r4/export_manifest.json")
 
 
 class ApprovalRequired(PermissionError):

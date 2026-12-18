@@ -2,6 +2,8 @@
 
 Stand: 17.12.2026. Ausgangsstand `13ac36b`. Technische Details: [GARDEN_V82_DETECTION_REPAIR.md § 8](GARDEN_V82_DETECTION_REPAIR.md).
 
+> **Überholt durch [Ergebnisbericht v2.9](ERGEBNISBERICHT_V2_9.md):** Version 3 des Kandidaten (2.684 Trainingsbeispiele, Binding `7ce4488c…`) und die aktuellen Befehle stehen dort. Dieser Bericht beschreibt Version 2 (unverändert als Historie).
+
 ## 1. Kurzfassung
 
 - **Auftrag:** etwa so viele Beispiele wie E2, bei höherer Qualität.

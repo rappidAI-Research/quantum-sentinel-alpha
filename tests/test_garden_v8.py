@@ -395,6 +395,26 @@ def test_python_test_dependencies_are_collected_from_every_declared_source(tmp_p
     assert regress.py_requirements(tmp_path) == ["hypothesis", "mock", "requests>=2", "responses", "trio", "pytest"]
 
 
+def test_python_dependency_extraction_does_not_take_fragments_or_factors_for_packages(tmp_path):
+    """Runner revision 4: markers split by implicit concatenation (`and`, `3.8`), tox factor conditions (`django110`)
+    and a bare version file were read as package names, so `pip download` failed on packages that do not exist."""
+    (tmp_path / "setup.py").write_text(
+        'from setuptools import setup\nEXTRA = ["x"]\nsetup(\n    install_requires=[\n        "cryptography>=46,<47",\n'
+        '        (\n            "typing-extensions>=4.9; "\n'
+        '            "python_version < \'3.13\' and python_version >= \'3.8\'"\n        ),\n    ] + EXTRA,\n'
+        '    extras_require={"test": ["pretend", "pytest>=3.0.1"], "docs": ["sphinx"]},\n)\n')
+    (tmp_path / "tox.ini").write_text("[testenv]\ndeps =\n    mock\n    django110: Django>=1.10,<1.11\n"
+                                      "    py38, !pypy: coverage\n")
+    (tmp_path / "requirements").mkdir()
+    (tmp_path / "requirements" / "python-version.txt").write_text("3.8\n")
+    assert regress.py_requirements(tmp_path) == ["cryptography>=46,<47", "mock", "pretend", "pytest>=3.0.1",
+                                                 "typing-extensions>=4.9", "pytest"]
+    # a setup.py that does not parse (Python 2) keeps whole quoted strings, never fragments between quote kinds
+    (tmp_path / "setup.py").write_text('print "x"\nsetup(install_requires=["six", "enum34; python_version < \'3.4\'"])\n')
+    assert regress._setup_py_requirements((tmp_path / "setup.py").read_text()) == [
+        "six", "enum34; python_version < '3.4'"]
+
+
 def test_jest_wrappers_and_esmocha_select_a_supported_runner(tmp_path):
     for script, runner in (("kcd-scripts test", "jest"), ("tsdx test --coverage", "jest"), ("c8 esmocha", None)):
         (tmp_path / "package.json").write_text(json.dumps({"scripts": {"test": script},

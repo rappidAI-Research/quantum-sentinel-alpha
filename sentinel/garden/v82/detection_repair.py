@@ -1,7 +1,7 @@
 """Garden v8.2 detection + repair export (`dr`): E2's two tasks on the curated v8.2 data, nothing else.
 
-Detection: every detection record of the curated candidate r2 (garden-v82-curation-2), byte for byte. No semantic
-record. Execution evidence stays family-level (r2 never writes it into a record's tier).
+Detection: every detection record of the curated candidate BASE_PROFILE (r4, garden-v82-curation-4), byte for byte.
+No semantic record. Execution evidence stays family-level (r2 to r4 never write it into a record's tier).
 
 Repair (task `patch`, E2's name and contract, sentinel.eval.patch, prompt `sentinel-patch-v1`): one example per
 curated family and split, built from that family's own vulnerable/corrected detection pair, as E2's supervision
@@ -66,9 +66,10 @@ from sentinel.garden import quality
 from sentinel.garden.gitsource import GitError, UpstreamRepo
 from sentinel.garden.v82 import curate, inputs
 
-VERSION = "garden-v82-detection-repair-2"
+VERSION = "garden-v82-detection-repair-3"
 DATASET = "sentinel-garden-v82-detection-repair"
-BASE_PROFILE = "r3"  # r2 plus the Tier C families with a reviewed Go vulndb symbol (curate.PROFILES)
+BASE_PROFILE = "r4"  # r3 (r2 plus the Tier C families with a reviewed Go vulndb symbol) on the re-run evidence
+                    # of data/garden/v82/execution_v2.json (curate.PROFILES)
 EXPORT_DIR = "runs/garden_v82/export_dr"
 MANIFEST = "data/garden/v82/dr/export_manifest.json"
 SELECTION = "data/garden/v82/dr/selection.json"

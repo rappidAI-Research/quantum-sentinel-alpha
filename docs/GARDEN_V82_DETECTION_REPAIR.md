@@ -10,7 +10,7 @@
 
 **Unchanged.** V8.2 (baseline), r2, their manifests and configurations, and every completed run.
 
-**Version 2 (current, § 8).** Detection comes from curation r3, and repair covers both pair conditions. §§ 2–4 give the numbers of version 1; § 8 gives the current ones.
+**Version 3 (current, § 10).** Detection comes from curation r4 (r3 on the evidence of the isolated re-runs), and repair covers both pair conditions. §§ 2–4 give the numbers of version 1, § 8 those of version 2, § 10 the current ones.
 
 ## 1. E2, reconstructed from the code
 
@@ -96,8 +96,7 @@ No patch is shown to remove the vulnerability (`security_verified` stays false, 
 - **`sentinel.sft.train`:** a dropped finding takes its patch with it, counted as dropped.
 - **Unchanged:** encoding, masking and loss (`sentinel.train.data`), shared with E2.
 - **`sentinel.sft.gates`:** the export is governed with its own owner approval, `GARDEN_V82_REPAIR_TRAIN_APPROVED` (the v8.2 approval covered the curated export, not these repair records), no exclusion file, a fresh offline `detection_repair.identities` audit and the binding sign-off. Its patch lines count as Garden content.
-- **Readiness** (`data/sft/qsa-sft-ornith15-9b-v82-detection-repair-s1234.json`):
-  - binding `3580b0631673d4ebb38168aa3ff376675c9c39068803acc881ca14c5eece1a0e`;
+- **Readiness of version 1** (`data/sft/qsa-sft-ornith15-9b-v82-detection-repair-s1234.json` now holds version 3, § 10):
   - 2,252 / 156 examples;
   - 141 steps per epoch, **282 steps**;
   - 0 dropped;
@@ -137,7 +136,7 @@ HF_HUB_OFFLINE=1 .venv/bin/python -m sentinel.sft preflight configs/sft/ornith15
 ```
 
 ```bash
-SENTINEL_SFT_TRAIN_APPROVED=1 GARDEN_V82_REPAIR_TRAIN_APPROVED=1 SENTINEL_SFT_DATA_BINDING=3580b0631673d4ebb38168aa3ff376675c9c39068803acc881ca14c5eece1a0e HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -m sentinel.sft train configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml
+SENTINEL_SFT_TRAIN_APPROVED=1 GARDEN_V82_REPAIR_TRAIN_APPROVED=1 SENTINEL_SFT_DATA_BINDING=7ce4488c9ff07e4fb86810f44adc6a00aa6e0934adf1d4608d5a607ecf1ff6cd HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venv/bin/python -m sentinel.sft train configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml
 ```
 
 ```bash
@@ -201,7 +200,7 @@ In validation, 57 repair examples are excluded as Q evaluation cases.
 - 2,678 / 171 examples, 168 steps per epoch, **336 steps** (E2: 346);
 - 0 dropped;
 - CPU estimate 1.48 GPU-h, budget 2.5 h;
-- binding `3580b0631673d4ebb38168aa3ff376675c9c39068803acc881ca14c5eece1a0e`.
+- binding `3580b0631673d4ebb38168aa3ff376675c9c39068803acc881ca14c5eece1a0e` (version 2, superseded by § 10).
 
 **Not reached, and why.** The number of independent vulnerabilities stays below E2's: 424 detection families against about 848. More independent families need evidence that is not here:
 - execution re-runs (Docker on a build host);
@@ -209,3 +208,101 @@ In validation, 57 repair examples are excluded as Q evaluation cases.
 - building the 144 reviewed-symbol vulndb candidates.
 
 Admitting the 431 Tier C families without additional evidence would match E2's family count only at E2's evidence level. That is not done here.
+
+## 9. How reliable is Tier B? (`sentinel.garden.v82.tier_b_audit`, 2026-12-18)
+
+**Method.** Static mechanism evidence is measured against execution in the Beta-2 families. A family is gold when its latest verifier outcome in `data/garden/v82/execution.json` is definitive:
+- `verified_property_difference` counts as agreement;
+- `unsupported_or_disputed` counts as disagreement.
+
+Not gold:
+- outcomes pending review against the property (a matched Vitest assertion difference: B 1, C 2), since the curated exports do not accept them either;
+- `no_regression_test` and unfinished outcomes.
+
+The record is `data/garden/v82/tier_b_audit.json` (`build` / `verify`, byte for byte). Intervals are Wilson 95 %. Tier A agrees in 119 of 119 by construction (A *is* the verified outcome) and is not a measurement.
+
+| Register tier | Agreement | 95 % interval | Without `reference_fix_fails_poc` | 95 % interval |
+| --- | ---: | --- | ---: | --- |
+| B (static mechanism) | 17 / 30 = 57 % | 39–73 % | 17 / 24 = 71 % | 51–85 % |
+| C (advisory only) | 15 / 33 = 45 % | 30–62 % | 15 / 22 = 68 % | 47–84 % |
+| B, Go | 15 / 18 = 83 % | 61–94 % | 15 / 18 | 61–94 % |
+| C, Go | 8 / 11 = 73 % | 43–90 % | 8 / 10 | 49–94 % |
+| B, JavaScript + Python | 0 / 10 | 0–43 % each | 0 / 4 | 0–66 % each |
+| B, v8.1 intake | 14 / 16 = 88 % | 64–97 % | 14 / 16 | 64–97 % |
+| B, v8 register | 3 / 14 = 21 % | 8–48 % | 3 / 8 = 38 % | 14–69 % |
+
+**Sensitivity analysis.** `reference_fix_fails_poc` means the test also fails on the fixed tree. Such a run shows a harness or environment failure rather than evidence against the label, so the right-hand columns leave these disagreements out.
+
+**Reading:**
+- B and C do not differ significantly, with or without the sensitivity correction. Tier B's static evidence is **not shown to make a label more reliable** than the advisory alone.
+- Agreement follows language and origin (Go, v8.1 intake) at least as much as the tier.
+- Only execution evidence (Tier A) is a measured strong signal.
+- The weakest group, Tier B from the v8 register (3 / 14), is also the largest in the training candidate: 239 of 425 training families and 1,100 of 1,949 detection records. Eleven of its 14 gold families disagree:
+  - 6 of them are `reference_fix_fails_poc`;
+  - 5 are `poc_passes_on_vulnerable_tree`, where the fix's own test also passes before the fix.
+
+  Neither reason shows a wrong label: the test may not exercise the property. Neither reason excludes a wrong label either.
+
+**Caveats:**
+- The gold set holds only families whose fix came with a test or PoC, so it is not a random sample.
+- All disagreeing families are already excluded from every curated export.
+
+**No data changed on this basis.** The samples are too small to exclude a class:
+- JavaScript/Python Tier B has 10 gold families (4 after the sensitivity correction), against 173 training families of that kind in the candidate (769 detection and 299 repair records).
+- Excluding Tier B from the v8 register would remove more than half of the candidate on the strength of 8 to 14 measurements.
+
+What would settle it is a human label sample of Tier B (stratified by language and origin), which is the owner's decision. This document and Ergebnisbericht v2.9 call Tier B "static, unmeasured"; earlier reports are not rewritten.
+
+## 10. Version 3: isolated re-runs of the unfinished Tier C families (2026-12-18)
+
+**Scope.** In the Beta-2 export, 167 Tier C families (152 train, 15 validation) had an unfinished execution outcome. A definitive outcome can move such a family to Tier A evidence and so into the curated data. The re-runs use the isolated verifier (`sentinel.garden.v8.regress`: no network in the container, capabilities dropped, user-namespace remap). They write `data/garden/v82/execution_v2.json`. That record never steps back from a definitive entry of `execution.json`, which the committed profiles (baseline, r2, r3) keep binding byte for byte.
+
+**Runs:**
+
+| Round | Runner revision | Families | Result |
+| --- | --- | ---: | --- |
+| 1: all unfinished (interrupted by a container restart) | 3 | 14 | 14 identical outcomes |
+| 2: the transient classes (wheels, dependency install, test project, test summary) | 3 | 43 | 3 matched Vitest assertion differences (pending review), 40 unfinished |
+| 3: three Python wheel failures that round 1 had not listed | 3 | 3 | 3 unfinished |
+| 4: Python families whose dependencies change under revision 4 | 4 | 12 | **1 verified**, 11 unfinished |
+
+In total, 64 distinct families were re-run. The other 103 have classes that a re-run with the same runner reproduced in round 1 (14 of 14 identical):
+- vulnerable-tree environment failure (45);
+- unsupported test runner (26);
+- failure not at test level (19);
+- runtime error (8);
+- 5 others.
+
+**Runner revision 4** (`garden-v8-regress-runners-4`). The wheel failures were analysed from their pip errors. Most are structural: the package has no Python 3.12 manylinux wheel (`ffmpeg`, `audioop-lts`, `mysqlclient`, `pywin32`, …). Three extractor defects made up names of packages that do not exist:
+- a `setup.py` read by regular expression split implicit string concatenation and environment markers into fragments (`and`, `python_version<`);
+- tox factor-conditional deps (`django110: Django<1.11`) were taken for the package `django110`;
+- `requirements/python-version.txt` (`3.8`) was read as a requirement.
+
+`py_requirements` now parses `setup.py` with `ast` (never executing it) and also reads its test extras, as setup.cfg's already were. It skips factor conditions and bare version numbers (regression test in `tests/test_garden_v8.py`). Isolation is unchanged. Of the 66 unfinished Tier C Python families, 12 got a different dependency set, and only those were re-run.
+
+**New evidence:**
+- `gv8-rt-0bef842fd00bfc3b` (pyca/pyopenssl, GHSA-vp96-hxj8-p424, CWE-636): the fix's own test (`tests/test_ssl.py`) fails on the vulnerable tree (1 failed test, exit 1) and passes on the fix. The family gets execution evidence (A); its records keep register tier C, as in r2/r3. Before, its dependency download had failed on the fragments `and` and `python_version<`; revision 4 also supplies its test extras (`pretend`, `pytest-rerunfailures`).
+- Pending review against the property: three matched Vitest assertion differences. The curated exports do not accept them as evidence; a human decides.
+  - `gv8-rt-11743571b29f2e8b` (octokit/plugin-paginate-rest.js, CVE-2025-25288, CWE-1333);
+  - `gv8-rt-9f4b66ea237ce2dd` (octokit/request-error.js, CVE-2025-25289, CWE-1333);
+  - `gv8-rt-5f21f84cff9caa26` (geelen/mcp-remote, CVE-2025-6514, CWE-78).
+
+  In the two ReDoS families the vulnerable run takes 12–17 s against 1–2 s after the fix.
+- Still open: 163 families. 31 of them are wheel failures, mostly packages without a Python 3.12 binary wheel (the verifier builds no source distribution, so no package code runs on the host). Five Python families now fail at import (`python_import_failure`, three of them vyperlang/vyper). The verifier keeps only output hashes, so diagnosing them needs logged container runs.
+
+**Curation r4** (`curate --profile r4`, `data/garden/v82/r4/`): r3 on `execution_v2.json`, with `garden-v82-curation-4`. Against r3 it adds the pyopenssl family: 1 train family with 4 detection records (2 finding, 2 no_finding). It is not governed on its own.
+
+**Export version 3** (`garden-v82-detection-repair-3`, base r4). The rights of the new family are bound (Apache-2.0, `LICENSE` identical at the fix and its parent).
+
+| | Version 2 | **Version 3** |
+| --- | ---: | ---: |
+| Detection (training) finding / no_finding / abstain | 753 / 757 / 435 (1,945) | **755 / 759 / 435 (1,949)** |
+| Repair (training) | 733 | **735** (+2: `fix_execution_verified_partial_change`) |
+| Detection families / independent fixes | 424 / 404 | **425 / 405** |
+| **Training examples** | 2,678 | **2,684** (E2: 2,758) |
+| Validation | 171 | 171 |
+| Steps | 336 | 336 |
+
+Readiness: binding `7ce4488c9ff07e4fb86810f44adc6a00aa6e0934adf1d4608d5a607ecf1ff6cd`, 0 dropped, CPU estimate unchanged.
+
+**Also fixed.** The patch scorer's Python syntax check (`sentinel.eval.patch.syntax_errors`) ignores `SyntaxWarning`. Under `python -W error`, valid code with an invalid escape (as in the new excerpt) had counted as a syntax error.
