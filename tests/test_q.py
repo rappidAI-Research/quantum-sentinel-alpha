@@ -405,6 +405,36 @@ def test_q_stages_evaluate_foundations_and_adapters_identically_and_compare_them
     assert "curation as a whole" in sixth["sft_note"] and sixth["preregistration"] is None
     assert sixth["analysis_plan"]["comparisons"] == ["ornith_sft_v82 minus ornith_e2_step200",
                                                      "ornith_sft_v82 minus ornith_sft_beta2"]
+    # the detection + repair candidate against E2 Step 200 alone: no semantic multi-task adapter is needed
+    repair = tmp_path / "sft-v82-dr" / "adapter"
+    put(repair / "adapter_config.json", {"base_model_name_or_path": ornith.model_id, "revision": ornith.revision})
+    put(repair / "training_run.json", {"pipeline": "sentinel.sft", "base_model": ornith.model_id,
+                                       "base_revision": ornith.revision})
+    (repair / "adapter_model.safetensors").write_bytes(b"tiny Ornith detection + repair fixture adapter")
+    assert q.STAGES[q.REPAIR_VS_E2_STAGE] == ("ornith_e2_step200", "ornith_sft_v82_detection_repair")
+    q.run_stage(q.stage_root(q.REPAIR_VS_E2_STAGE),
+                state(q.REPAIR_VS_E2_STAGE, {"ornith_e2_step200": old["adapter"], "ornith_sft_v82_detection_repair": repair}),
+                lambda *_: None, stop, deadline)
+    seventh = json.loads((q.stage_root(q.REPAIR_VS_E2_STAGE) / "shareable.json").read_text())["result"]
+    assert set(seventh["arms"]) == {"ornith_e2_step200", "ornith_sft_v82_detection_repair"}
+    assert set(seventh["sft"]) == {"ornith_sft_v82_detection_repair_minus_ornith_e2_step200",
+                                   "e2_reevaluation_consistency", "targets"}
+    assert set(seventh["repair"]) == set(seventh["arms"])
+    assert all(r["security_verified"] is False and "scores" not in r for r in seventh["repair"].values())
+    assert seventh["analysis_plan"]["comparisons"] == ["ornith_sft_v82_detection_repair minus ornith_e2_step200"]
+    assert "exploratory" in seventh["sft_note"] and "negatives" in seventh["sft_note"]
+    # the per-case results feed the CPU diagnostics end to end
+    from sentinel.eval import q_diagnostics
+    doc = q_diagnostics.load_results(q.stage_root(q.REPAIR_VS_E2_STAGE) / q.Q_RESULTS)
+    assert doc["reference"] == "ornith_e2_step200" and doc["candidate"] == "ornith_sft_v82_detection_repair"
+    assert all(c["repository"] for c in doc["cases"].values())
+    diagnosis = q_diagnostics.diagnose(doc, n_boot=40)
+    assert diagnosis["comparison"] == "ornith_sft_v82_detection_repair minus ornith_e2_step200"
+    boot = diagnosis["splits"]["validation"]["cluster_bootstrap"]
+    assert boot["resampling_unit"] == "repository" and boot["cross_pair_auc"]["delta"] >= 0
+    assert diagnosis["decision"]["classification"] in ("preliminary_success", "abort", "undecided_underpowered",
+                                                       "unclassified_gate_violation", "incomplete_inputs")
+    assert q_diagnostics.diagnose(doc, n_boot=40) == diagnosis  # deterministic
     exported = q.export()
     assert exported["stages"]["q1-step346"]["stage"] == "q1-step346" and exported["stages"]["q0"]["stage"] == "q0"
     assert exported["preregistration_governs"] == ["q0", "q1-step200", "q1-step346"] and "stage_metadata_notes" not in exported
@@ -429,7 +459,8 @@ def test_gpu_stages_need_their_own_approval_and_budgets_are_capped(tmp_path, mon
     for name in set(q.APPROVALS.values()):
         monkeypatch.delenv(name, raising=False)
     for argv in (["q0"], ["eval", "--stage", "q1-step200"], ["eval", "--stage", "sft-ornith"],
-                 ["eval", "--stage", "sft-ornith-multitask"], ["train", "--until", "200"],
+                 ["eval", "--stage", "sft-ornith-multitask"], ["eval", "--stage", "sft-ornith-v82-detection-repair-vs-e2"],
+                 ["train", "--until", "200"],
                  ["train", "--until", "346"]):
         with pytest.raises(SystemExit) as exc:
             q.main(argv)
@@ -489,3 +520,31 @@ def test_identity_checks_the_real_qwen_config_template_and_tokens_against_ornith
     ornith_dir = tmp_path / "ornith-config"
     with pytest.raises(ValueError, match="identity checks"):  # an architecture difference from Ornith is refused
         q.identity()
+
+
+def test_the_two_arm_repair_stage_is_additive_and_bound_to_the_committed_readiness(tmp_path, monkeypatch):
+    """The four-arm stage is unchanged; the two-arm stage needs no semantic arm, is approved, budgeted and capped
+    like the other SFT stages, and checks the adapter's binding against data/sft/<run_name>.json (read only)."""
+    assert q.STAGES[q.REPAIR_STAGE] == ("ornith_e2_step200", "ornith_sft_beta2_multitask", "ornith_sft_v82_multitask",
+                                        "ornith_sft_v82_detection_repair")
+    arms = q.STAGES[q.REPAIR_VS_E2_STAGE]
+    assert arms == ("ornith_e2_step200", "ornith_sft_v82_detection_repair")
+    assert not {"ornith_sft_beta2_multitask", "ornith_sft_v82_multitask"} & set(arms)
+    assert q.APPROVALS[q.REPAIR_VS_E2_STAGE] == "SENTINEL_SFT_EVAL_APPROVED"
+    assert (q.DEFAULT_HOURS[q.REPAIR_VS_E2_STAGE], q.CEILING_HOURS[q.REPAIR_VS_E2_STAGE]) == (4.5, 6.0)
+    with pytest.raises(ValueError, match="capped"):
+        q._hours(q.REPAIR_VS_E2_STAGE, 6.5)
+    assert q.stage_preregistration(q.REPAIR_VS_E2_STAGE)["analysis_plan"]["comparisons"] == [
+        "ornith_sft_v82_detection_repair minus ornith_e2_step200"]
+    assert q.stage_root(q.REPAIR_VS_E2_STAGE).name == "sft-ornith-v82-detection-repair-vs-e2"
+    # the committed readiness record of the running candidate (read only)
+    from sentinel.sft.train import READINESS_DIR
+    from sentinel.train.config import PROJECT_ROOT
+    config_path = PROJECT_ROOT / q.ARMS["ornith_sft_v82_detection_repair"][1][1]
+    record = json.loads((READINESS_DIR / "qsa-sft-ornith15-9b-v82-detection-repair-s1234.json").read_text())
+    bound = {"sft_config_sha256": record["config_sha256"], "data_binding_sha256": record["data_binding_sha256"]}
+    assert bound["data_binding_sha256"].startswith("43956553") and bound["sft_config_sha256"].startswith("6f1855f0")
+    assert q.check_readiness_binding(config_path, {**bound, "weights_sha256": "w"}) == bound
+    for key in bound:
+        with pytest.raises(ValueError, match="differs from its readiness record"):
+            q.check_readiness_binding(config_path, {**bound, key: "0" * 64})

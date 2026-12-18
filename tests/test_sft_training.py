@@ -202,3 +202,28 @@ def test_the_host_must_reproduce_the_committed_readiness(tmp_path, monkeypatch):
     path.unlink()
     with pytest.raises(TrainingError, match="governed dataset trains only"):
         train_module._check_readiness(other, load_dataset(other), {}, governed=True)
+
+
+def test_the_validation_sweep_scores_every_verified_checkpoint_on_validation_only(tmp_path):
+    from sentinel.sft.evaluate import SWEEP_FILE, sweep_validation
+
+    config = _config(tmp_path, **SHORT)
+    run = train(config, model_loader=f.tiny_loader, log=_quiet)
+    record = sweep_validation(config, model_loader=f.tiny_loader)
+    steps = [p.name for p in ckpt.checkpoints(config.output_dir)]
+    assert [p["checkpoint"] for p in record["points"]] == steps and record["split"] == "validation"
+    assert record["data_binding_sha256"] == run["binding"]["data_binding_sha256"]
+    assert record["sft_config_sha256"] == config.sha256 and record["final_step"] == run["state"]["step"]
+    # the final point reproduces the run's own final evaluation (same rows, same loss)
+    final = record["points"][-1]
+    assert final["step"] == run["evaluations"][-1]["step"]
+    assert final["cross_pair_auc"] == round(run["evaluations"][-1]["cross_pair_auc"], 5)
+    assert final["validation_loss"] == run["evaluations"][-1]["validation_loss"]
+    assert set(final) >= {"recall_at_fpr_0.15", "recall_at_fpr_0.10"}
+    written = (config.output_dir / SWEEP_FILE).read_bytes()
+    assert sweep_validation(config, model_loader=f.tiny_loader) == record  # deterministic
+    assert (config.output_dir / SWEEP_FILE).read_bytes() == written and b"/tmp" not in written
+    # a checkpoint of another binding fails closed
+    (config.output_dir / "checkpoints" / steps[0] / "binding.json").write_text(json.dumps({"data_binding_sha256": "x"}))
+    with pytest.raises(ckpt.CheckpointMismatch):
+        sweep_validation(config, model_loader=f.tiny_loader)

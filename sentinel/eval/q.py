@@ -78,21 +78,28 @@ STAGES = {"q0": ("qwen_foundation", "ornith_foundation"), "q1-step200": ("qwen_q
           "sft-ornith-v82-multitask": ("ornith_e2_step200", "ornith_sft_beta2_multitask", "ornith_sft_v82_multitask"),
           # the detection + repair candidate next to E2 Step 200 and both semantic multi-task candidates, one runtime
           "sft-ornith-v82-detection-repair": ("ornith_e2_step200", "ornith_sft_beta2_multitask", "ornith_sft_v82_multitask",
-                                              "ornith_sft_v82_detection_repair")}
+                                              "ornith_sft_v82_detection_repair"),
+          # the same candidate against E2 Step 200 alone: evaluable without the semantic multi-task arms (additive;
+          # the four-arm stage above is unchanged)
+          "sft-ornith-v82-detection-repair-vs-e2": ("ornith_e2_step200", "ornith_sft_v82_detection_repair")}
 V82_STAGES = ("sft-ornith-v82", "sft-ornith-v82-multitask")
 REPAIR_STAGE = "sft-ornith-v82-detection-repair"
+REPAIR_VS_E2_STAGE = "sft-ornith-v82-detection-repair-vs-e2"
+# the per-case results the CPU diagnostics read (sentinel.eval.q_diagnostics); written by the two-arm stage only
+Q_RESULTS = "q_results.json"
+Q_RESULTS_VERSION = "q-case-results-1"
 APPROVALS = {"q0": "Q0_GPU_APPROVED", "q1-step200": "Q1_EVAL_APPROVED", "q1-step346": "Q1_EVAL_APPROVED",
              "train-200": "Q1_TRAIN_APPROVED", "train-346": "Q1_TRAIN_APPROVED",
              "v8": "GARDEN_V8_EVAL_APPROVED", "v8-step200": "GARDEN_V8_EVAL_APPROVED",
              "sft-ornith": "SENTINEL_SFT_EVAL_APPROVED", "sft-ornith-multitask": "SENTINEL_SFT_EVAL_APPROVED",
              "sft-ornith-v82": "SENTINEL_SFT_EVAL_APPROVED", "sft-ornith-v82-multitask": "SENTINEL_SFT_EVAL_APPROVED",
-             REPAIR_STAGE: "SENTINEL_SFT_EVAL_APPROVED"}
+             REPAIR_STAGE: "SENTINEL_SFT_EVAL_APPROVED", REPAIR_VS_E2_STAGE: "SENTINEL_SFT_EVAL_APPROVED"}
 DEFAULT_HOURS = {"q0": 3.0, "q1-step200": 3.0, "q1-step346": 2.0, "train-200": 6.0, "train-346": 4.0,
                  "v8": 8.0, "v8-step200": 3.0, "sft-ornith": 4.0, "sft-ornith-multitask": 6.0, "sft-ornith-v82": 6.0,
-                 "sft-ornith-v82-multitask": 6.0, REPAIR_STAGE: 8.0}
+                 "sft-ornith-v82-multitask": 6.0, REPAIR_STAGE: 8.0, REPAIR_VS_E2_STAGE: 4.5}
 CEILING_HOURS = {"q0": 4.0, "q1-step200": 4.0, "q1-step346": 3.0, "train-200": 8.0, "train-346": 6.0,
                  "v8": 11.0, "v8-step200": 4.0, "sft-ornith": 5.0, "sft-ornith-multitask": 7.0, "sft-ornith-v82": 7.0,
-                 "sft-ornith-v82-multitask": 7.0, REPAIR_STAGE: 9.5}
+                 "sft-ornith-v82-multitask": 7.0, REPAIR_STAGE: 9.5, REPAIR_VS_E2_STAGE: 6.0}
 V8_STAGES = ("v8", "v8-step200")
 TARGETS = {"decision_accuracy": (">=", .70), "precision": (">=", .85), "recall": (">=", .55),
            "false_positive_rate": ("<=", .12), "strict_recall": (">=", .25), "cross_pair_auc": (">=", .78)}
@@ -140,7 +147,8 @@ def stage_preregistration(stage):
                                             "ornith_sft_beta2_multitask minus ornith_sft_beta2"],
                    **{stage: [f"{STAGES[stage][2]} minus {STAGES[stage][0]}", f"{STAGES[stage][2]} minus {STAGES[stage][1]}"]
                       for stage in V82_STAGES},
-                   REPAIR_STAGE: [f"{STAGES[REPAIR_STAGE][3]} minus {other}" for other in STAGES[REPAIR_STAGE][:3]]}
+                   REPAIR_STAGE: [f"{STAGES[REPAIR_STAGE][3]} minus {other}" for other in STAGES[REPAIR_STAGE][:3]],
+                   REPAIR_VS_E2_STAGE: [f"{STAGES[REPAIR_VS_E2_STAGE][1]} minus {STAGES[REPAIR_VS_E2_STAGE][0]}"]}
     return {"preregistration": None, "analysis_plan": {**SFT_ANALYSIS_PLAN, "comparisons": comparisons[stage]}}
 
 
@@ -380,6 +388,8 @@ def stage_inputs(stage):
             from sentinel.sft.evaluate import adapter_for_evaluation
 
             adapter, identity = adapter_for_evaluation(PROJECT_ROOT / source[1], cfg)
+            if stage == REPAIR_VS_E2_STAGE:
+                check_readiness_binding(PROJECT_ROOT / source[1], identity)
         else:
             if q1_data is None:
                 _, q1_data, _ = q1_readiness()
@@ -427,6 +437,8 @@ def run_stage(root, state, check, stop, deadline):
             print(f"Q {plan['stage']} {arm}: next `python -m sentinel.eval.garden_v8_eval run --arm {arm}`", flush=True)
         g0.release_gpu()
     environments = {arm: archive.read(root / f"environment-{arm}.json") for arm in results}
+    if plan["stage"] == REPAIR_VS_E2_STAGE:
+        e2plus._publish(root / Q_RESULTS, case_results(plan, work, {arm: _normalize(r) for arm, r in results.items()}))
     result = stage_report(plan, work, {arm: _normalize(r) for arm, r in results.items()}, environments)
     e2plus._publish(root / "shareable.json", {"binding_sha256": canonical_sha256(plan), "result": result,
                                               "result_sha256": canonical_sha256(result)})
@@ -436,6 +448,54 @@ def run_stage(root, state, check, stop, deadline):
 def _normalize(result):
     return {"generated": result["generated"], "rows": result["ranking"], "calibration": result["calibration"],
             "patch": result["patch"], "coding": result["coding"]}
+
+
+def check_readiness_binding(config_path, identity):
+    """Read only: the evaluated SFT adapter is bound to the configuration and data its committed readiness record
+    names (data/sft/<run_name>.json): same configuration SHA-256 and the same data binding."""
+    from sentinel.sft.config import load_config
+    from sentinel.sft.train import READINESS_DIR
+
+    config = load_config(config_path)
+    path = READINESS_DIR / f"{config.run_name}.json"
+    if not path.is_file():
+        raise ValueError(f"no readiness record for {config.run_name}")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    expected = {"sft_config_sha256": record.get("config_sha256"), "data_binding_sha256": record.get("data_binding_sha256")}
+    found = {k: identity.get(k) for k in expected}
+    if found != expected:
+        raise ValueError(f"{config.run_name}: the adapter's binding {found} differs from its readiness record {expected}")
+    return expected
+
+
+def case_results(plan, work, results):
+    """Per-case results of every arm (scores, calibrated decisions, generated replies) with each case's repository,
+    language and CWE: the input of the CPU diagnostics. Read from the stage's own artifacts; nothing is re-run."""
+    from sentinel.eval.decision_scores import with_bias
+
+    cases = {}
+    for split, cohort in work["cohorts"].items():
+        for case in cohort.cases:
+            upstream = (case.get("provenance") or {}).get("upstream") or {}
+            cases[case["case_id"]] = {"split": split, "expected": case["expected_decision"],
+                                      "repository": (upstream.get("repository") or f"case:{case['case_id']}").lower(),
+                                      "language": case.get("language"), "cwe": (case.get("ground_truth") or {}).get("cwe"),
+                                      "pair_id": case.get("pair_id")}
+    arms = {}
+    for arm, result in results.items():
+        bias = result["calibration"]["bias"]
+        arms[arm] = {
+            "identity": plan["arms"][arm], "finding_bias": bias,
+            "rows": {split: [{"case_id": r["case_id"], "logprob": r["logprob"], "calibrated": with_bias(r, bias)}
+                             for r in rows] for split, rows in result["rows"].items()},
+            "generated_development": {
+                "metrics": {k: result["generated"]["metrics"].get(k) for k in GENERATED_KEYS},
+                "decisions": [{"case_id": p["case_id"], "decision": (p.get("prediction") or {}).get("decision")}
+                              for p in result["generated"]["predictions"]]},
+            "patch": {k: v for k, v in (result["patch"] or {}).items() if k != "scores"},
+            "coding": {k: (result["coding"] or {}).get(k) for k in ("status", "tasks", "passed", "pass_rate")}}
+    return {"version": Q_RESULTS_VERSION, "stage": plan["stage"], "plan_sha256": canonical_sha256(plan),
+            "reference": STAGES[plan["stage"]][0], "candidate": STAGES[plan["stage"]][-1], "cases": cases, "arms": arms}
 
 
 def completed_arms(stage, work):
@@ -610,6 +670,27 @@ def stage_report(plan, work, results, environments=None):
                               "tasks and steps), not one factor. Repair is scored as applies / matches the upstream fix, "
                               "never as a verified security fix. Development is reused data, so every difference is "
                               "exploratory.")
+        return report
+    if plan["stage"] == REPAIR_VS_E2_STAGE:
+        reference, candidate = STAGES[REPAIR_VS_E2_STAGE]
+        report["sft"] = {f"{candidate}_minus_{reference}": compare(cohorts, results[reference], results[candidate]),
+                         "e2_reevaluation_consistency": e2_consistency(historical, results[reference]),
+                         "targets": targets(report["arms"][candidate])}
+        report["repair"] = {arm: {**{k: v for k, v in (report["arms"][arm].get("patch") or {}).items() if k != "scores"},
+                                  "security_verified": False}
+                            for arm in (reference, candidate)}
+        counts = {split: {"cases": len(cohorts[split].cases),
+                          "negatives": sum(c["expected_decision"] == "no_finding" for c in cohorts[split].cases)}
+                  for split in ("validation", "development")}
+        report["sft_note"] = (
+            f"Two arms in one runtime: the candidate against E2 Step 200 only, so that it can be evaluated without the "
+            f"semantic multi-task arms of {REPAIR_STAGE}. Same foundation, prompt, decoding, parser, governed Garden v6 "
+            f"cohorts and {len(work['patches'])} patch cases, validation-only calibration per arm. Development "
+            f"({counts['development']['cases']} cases) has been evaluated repeatedly: every difference on it is "
+            f"exploratory. Validation has only {counts['validation']['negatives']} negatives, so a false-positive rate "
+            f"near the 0.15 cap is estimated with wide uncertainty. The patch track is static (applies, syntax, match "
+            f"with the upstream fix): it is never evidence that a patch removes the vulnerability (security_verified "
+            f"false). The per-case results are in {Q_RESULTS} for sentinel.eval.q_diagnostics.")
         return report
     if plan["stage"] in V82_STAGES:
         names = STAGES[plan["stage"]]
@@ -806,7 +887,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=("download", "identity", "preflight", "q0", "eval", "train", "export", "_worker"))
     parser.add_argument("--stage", dest="evaluation", choices=("q1-step200", "q1-step346", "v8", "v8-step200", "sft-ornith",
-                                                              "sft-ornith-multitask", *V82_STAGES, REPAIR_STAGE))
+                                                              "sft-ornith-multitask", *V82_STAGES, REPAIR_STAGE,
+                                                              REPAIR_VS_E2_STAGE))
     parser.add_argument("--until", type=int, choices=(200, 346))
     parser.add_argument("--max-hours", type=float)
     parser.add_argument("--hourly-usd", type=float, default=1.861)
@@ -832,8 +914,8 @@ def main(argv=None):
         job = {"q0": "q0", "eval": args.evaluation, "train": None if args.until is None else f"train-{args.until}"}.get(args.stage, args.job)
         if job is None or job not in APPROVALS:
             raise ValueError("choose eval --stage q1-step200|q1-step346|v8|v8-step200|sft-ornith|sft-ornith-multitask|"
-                             "sft-ornith-v82|sft-ornith-v82-multitask|sft-ornith-v82-detection-repair "
-                             "or train --until 200|346")
+                             "sft-ornith-v82|sft-ornith-v82-multitask|sft-ornith-v82-detection-repair|"
+                             "sft-ornith-v82-detection-repair-vs-e2 or train --until 200|346")
         if os.environ.get(APPROVALS[job]) != "1":
             raise ValueError(f"{job} requires its own GPU approval ({APPROVALS[job]}=1)")
         hours = _hours(job, args.max_hours)

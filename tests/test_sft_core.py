@@ -408,3 +408,14 @@ def test_detection_only_bindings_are_unchanged_by_multi_task_support(tmp_path):
     data = load_dataset(load_config(path, root=tmp_path), tmp_path)
     assert data.binding_sha256 == "8c52ce2512d7e471447e56491c7890e0fcccc4c809eedd8cf9d4e5358fbe27c5"
     assert data.train_identity_sha256 == "dc6652f2c1257cc6d3c49416a93306225ab0b291e54764e4de26d1d0590d3c32"
+
+
+def test_the_validation_sweep_refuses_every_other_split_before_reading_anything():
+    from types import SimpleNamespace
+
+    from sentinel.sft.evaluate import sweep_validation
+
+    config = SimpleNamespace(output_dir=None)  # never read: the split is refused first
+    for split in ("development", "train", "test", "final_test", "Validation"):
+        with pytest.raises(ValueError, match="validation split only"):
+            sweep_validation(config, split=split)

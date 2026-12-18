@@ -10,6 +10,9 @@
                                                           owner decisions missing, 1 failure)
     python -m sentinel.sft train CONFIG [--resume]        train the pinned foundation (owner approvals required)
     python -m sentinel.sft evaluate CONFIG [--step N]     score a checkpoint on the validation split (approval)
+    python -m sentinel.sft sweep-validation CONFIG [--out PATH]
+                                                          every verified checkpoint on the validation split only
+                                                          (approval; observation, never checkpoint selection)
     python -m sentinel.sft report CONFIG                  render report.md from run.json (CPU)
     python -m sentinel.sft verify CONFIG                  check a finished run's artifacts (checkpoints, final
                                                           adapter, evaluation, report, budget ledger; CPU)
@@ -33,7 +36,7 @@ from sentinel.sft.config import load_config
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m sentinel.sft")
     parser.add_argument("command", choices=("check-config", "check-data", "plan", "preflight", "train", "evaluate", "report",
-                                                "verify", "budget-recover", "budget-extend"))
+                                                "verify", "budget-recover", "budget-extend", "sweep-validation"))
     parser.add_argument("config")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--step", type=int, help="checkpoint step to evaluate (default: the latest)")
@@ -45,6 +48,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--write", action="store_true", help="plan: write the readiness record")
     parser.add_argument("--online", action="store_true", help="plan: allow downloading the pinned tokenizer files")
     parser.add_argument("--cpu", action="store_true", help="preflight: only the host-independent checks")
+    parser.add_argument("--split", default="validation", help="sweep-validation: only `validation` is accepted")
+    parser.add_argument("--out", help="sweep-validation: output file (default <output_dir>/validation_sweep.json)")
     args = parser.parse_args(argv)
     config = load_config(args.config)
     if args.command == "check-config":
@@ -131,6 +136,18 @@ def main(argv: list[str] | None = None) -> int:
             return 3
         # an intermediate or unfinished checkpoint must never be read as the run's result
         print(json.dumps({"run_status": run.get("status"), "final_checkpoint": final, **result}, indent=1, sort_keys=True))
+        return 0
+    if args.command == "sweep-validation":
+        from sentinel.sft.checkpoint import CheckpointMismatch
+        from sentinel.sft.evaluate import EvaluationError, sweep_validation
+        from sentinel.sft.gates import ApprovalRequired
+
+        try:
+            record = sweep_validation(config, split=args.split, out=args.out)
+        except (ValueError, EvaluationError, ApprovalRequired, CheckpointMismatch) as exc:
+            print(f"sweep refused: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(record, indent=1, sort_keys=True))
         return 0
     if args.command == "budget-recover":
         from sentinel.sft.budget import BudgetError, recover, summary

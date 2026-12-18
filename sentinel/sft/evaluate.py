@@ -209,3 +209,85 @@ def adapter_for_evaluation(config_path: Any, expected_model: Any) -> tuple[Any, 
     return adapter, {k: described[k] for k in ("weights_sha256", "config_sha256", "training_run_sha256")} | {
         "checkpoint_step": state.step, "sft_config_sha256": config.sha256,
         "data_binding_sha256": bound["data_binding_sha256"]}
+
+
+SWEEP_VERSION = "sft-validation-sweep-1"
+SWEEP_FILE = "validation_sweep.json"
+SWEEP_SPLIT = "validation"
+
+
+def sweep_point(rows: list[dict[str, Any]], loss: float | None, config: SFTConfig) -> dict[str, Any]:
+    """Threshold-free validation metrics of one checkpoint: cross-pair AUC and recall at an empirical FPR of
+    0.15 and 0.10 on the positive-vs-negative margin (sentinel.eval.v81_metrics), and the mean loss."""
+    e = config.evaluation
+    renamed = [{"expected": {e.positive: "finding", e.negative: "no_finding"}.get(r["expected"], "other"),
+                "family": r["family"],
+                "logprob": {"finding": r["logprob"][e.positive], "no_finding": r["logprob"][e.negative]}} for r in rows]
+
+    def recall(target: float) -> float | None:
+        point = v81_metrics.recall_at_empirical_fpr(renamed, target)
+        return None if point is None or point["recall"] is None else round(point["recall"], 5)
+
+    auc = v81_metrics.cross_pair_auc(renamed)
+    return {"cases": len(rows), "cross_pair_auc": None if auc is None else round(auc, 5),
+            "recall_at_fpr_0.15": recall(0.15), "recall_at_fpr_0.10": recall(0.10),
+            "validation_loss": None if loss is None else round(loss, 5)}
+
+
+def sweep_validation(config: SFTConfig, *, split: str = SWEEP_SPLIT, model_loader: Any = None,
+                     environ: dict[str, str] | None = None, root: Any = None, out: Any = None) -> dict[str, Any]:
+    """Every local `step-*` checkpoint of this run, each verified against the run's binding, scored on the
+    validation split only: a training-dynamics curve for diagnosis. It selects nothing: the run's endpoint is its
+    final step, fixed before training. Any other split is refused, so no curve can be drawn on development or held
+    out data. Writes a deterministic `validation_sweep.json` (no time stamps, no host paths)."""
+    if split != SWEEP_SPLIT:
+        raise ValueError(f"the checkpoint sweep reads the validation split only, not {split!r}")
+    import json
+    from pathlib import Path
+
+    from peft import set_peft_model_state_dict
+    from safetensors.torch import load_file
+
+    from sentinel.sft import checkpoint as ckpt, gates
+    from sentinel.sft.dataset import load_dataset
+    from sentinel.sft.model import load_foundation, with_lora
+    from sentinel.sft.train import _encode, binding
+    from sentinel.train.config import PROJECT_ROOT
+
+    gates.authorize_evaluation(real_foundation=model_loader is None, environ=environ)
+    dataset = load_dataset(config, root or PROJECT_ROOT)
+    bound = binding(config, dataset)
+    found = ckpt.checkpoints(config.output_dir)
+    if not found:
+        raise EvaluationError(f"no checkpoint under {config.output_dir}")
+    states = [(path, ckpt.verify(path, bound)) for path in found]  # a checkpoint of another binding fails closed
+    model, tokenizer, _ = (model_loader or load_foundation)(config)
+    train_examples, validation_examples, _ = _encode(tokenizer, dataset, config)
+    token_ids = label_token_ids(train_examples + validation_examples, config.labels)
+    model, _ = with_lora(model, config)
+    pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
+    groups = {e.record_id: e.group for e in dataset.validation}
+    detection = [e for e in validation_examples if e.task == "detection"]
+    points = []
+    for path, state in states:
+        set_peft_model_state_dict(model, load_file(str(path / "adapter" / "adapter_model.safetensors")))
+        rows, loss = score(model, detection, groups, token_ids, pad_id, config.training.micro_batch_size)
+        points.append({"step": state.step, "checkpoint": path.name, **sweep_point(rows, loss, config)})
+    run_file = config.output_dir / "run.json"
+    run = json.loads(run_file.read_text(encoding="utf-8")) if run_file.is_file() else {}
+    record = {
+        "version": SWEEP_VERSION, "run_name": config.run_name, "split": SWEEP_SPLIT,
+        "sft_config_sha256": config.sha256, "data_binding_sha256": bound["data_binding_sha256"],
+        "run_status": run.get("status"), "final_step": (run.get("state") or {}).get("step"),
+        "points": sorted(points, key=lambda p: p["step"]),
+        "basis": "teacher-forced decision scores at the decision position on the validation detection examples; "
+                 "recall at an empirical FPR on the positive-vs-negative margin (v81_metrics)",
+        "note": "observation only: the endpoint is the run's final step, fixed before training; this curve selects "
+                "no checkpoint and is never computed on another split",
+    }
+    target = Path(out) if out is not None else config.output_dir / SWEEP_FILE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(".tmp")
+    tmp.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(target)
+    return record
