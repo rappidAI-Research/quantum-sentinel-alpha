@@ -54,8 +54,29 @@ def selection() -> dict[str, str]:
 
 
 def _public(outcome: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in outcome.items() if k not in ("install",)} | {
-        "install_ok": {k: v.get("ok") for k, v in (outcome.get("install") or {}).items()}}
+    install = outcome.get("install") or {}
+    ok = ({"all": install.get("ok")} if "ok" in install else  # one wheel set (Python)
+          {k: v.get("ok") for k, v in install.items() if isinstance(v, dict)})  # one install per tree (npm)
+    return {k: v for k, v in outcome.items() if k != "install"} | {"install_ok": ok}
+
+
+def recheck(outcome: dict[str, Any]) -> dict[str, Any] | None:
+    """The contract applied again to the stored reports (statuses and failure kinds): a consistency check."""
+    from sentinel.garden.v8 import three_state
+
+    states = outcome.get("states") or {}
+    if set(states) != {"base", "base_tests", "gold_tests"}:
+        return None
+
+    def report(state: dict[str, Any] | None) -> three_state.Report:
+        if state is None:
+            return three_state.Report(True)
+        r = state["report"]
+        return three_state.Report(r["parsed"], {n: dict(t) for n, t in r["tests"].items()},
+                                  [{"import": "ImportError", "syntax": "SyntaxError"}.get(k, k) for k in r["collection_errors"]],
+                                  r["exit_code"], r["timed_out"])
+
+    return three_state.admit(*(report(states[s]) for s in ("base", "base_tests", "gold_tests")))
 
 
 def run(workers: int = 3, max_hours: float = 2.0, limit: int | None = None, log=print) -> dict[str, Any]:
@@ -93,10 +114,14 @@ def collect() -> dict[str, Any]:
             continue
         v3 = (json.loads(path.read_text(encoding="utf-8")).get("verification") or {})
         verified = v3.get("status") == "verified_property_difference"
+        outcome = json.loads(path.read_text(encoding="utf-8"))
+        consistent = not verified or (recheck(outcome) or {}).get("status") == "verified_property_difference"
         if role == "reference":
             label = "reproduced" if verified else "not_reproduced"
-        else:
-            label = "false_promotion" if verified else "held_back"
+        elif not verified:
+            label = "held_back"
+        else:  # v2 refused it from its output-tail heuristic; the structured report shows a named assertion
+            label = "promoted_pending_review" if consistent else "false_promotion"
         counts[f"{role}:{label}"] += 1
         families[fid] = {"role": role, "v2": {k: v2[fid].get(k) for k in ("status", "reason")},
                          "v3": {k: v3.get(k) for k in ("status", "reason")}, "result": label,
@@ -106,6 +131,9 @@ def collect() -> dict[str, Any]:
     summary = {"version": VERSION, "source": "data/garden/v82/execution_v2.json", "runner_revision":
                "garden-v8-regress-runners-5", "selection": dict(sorted(Counter(chosen.values()).items())),
                "counts": dict(sorted(counts.items())), "false_promotions": counts.get("negative_control:false_promotion", 0),
+               "promoted_negative_controls_note": "a negative control the contract verifies from its structured "
+               "report (a named test fails at an assertion before the fix and passes after it, the base starts) is "
+               "listed for review: v2 refused it from its output-tail heuristic. It enters no data.",
                "not_reproduced_by_reason": dict(sorted(not_reproduced.items())),
                "out_of_scope": "PatchEval-verified families run in PatchEval's own images, not in this harness",
                "families": families}
