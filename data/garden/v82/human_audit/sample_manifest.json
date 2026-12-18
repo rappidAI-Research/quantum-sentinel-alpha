@@ -36,12 +36,13 @@
    "retired_development": true,
    "temporal_quarantine": true,
    "v81_cohorts_v2": true,
-   "v81_sealed_cohorts": true,
+   "v81_sealed_cohort_repo_disjoint": true,
+   "v81_sealed_cohort_temporal": true,
    "v81_validation": true,
    "v8_validation": true,
    "vul4py": false
   },
-  "identity_index": "garden-v82-identity-index-1",
+  "identity_index": "garden-v82-identity-index-2",
   "matches": 0
  },
  "seed": 20261218,

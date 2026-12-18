@@ -351,3 +351,53 @@ def test_vulndb_matches_receivers_exactly_and_ignores_withdrawn_reports(tmp_path
         {"id": "GO-2023-0003", "review_status": "REVIEWED", "cve_metadata": {"id": "CVE-2023-0001"}, "modules": []}))
     reports, alias = vulndb.load_reports(tmp_path)
     assert "GO-2024-0002" not in reports and alias == {"CVE-2023-0001": ["GO-2023-0003"]}
+
+
+def _report(rid, *, reviewed=True, symbols=("Parse",), fix="https://github.com/org/repo/commit/" + "a" * 40,
+            cves=(), derived=()):
+    return {"id": rid, "review_status": "REVIEWED" if reviewed else "UNREVIEWED", "cves": list(cves),
+            "modules": [{"module": "github.com/org/repo", "packages": [
+                {"package": "github.com/org/repo/p", "symbols": list(symbols), "derived_symbols": list(derived)}]}],
+            "references": [{"fix": fix}] if fix else []}
+
+
+def test_vulndb_candidates_need_a_reviewed_report_with_symbols_and_a_fix_commit():
+    from sentinel.garden.x1 import vulndb_candidates as vc
+
+    reports = {"GO-1": _report("GO-1"), "GO-2": _report("GO-2", reviewed=False),
+               "GO-3": _report("GO-3", symbols=(), derived=("Derived",)),  # derived symbols never count
+               "GO-4": _report("GO-4", fix="https://github.com/org/repo/pull/12"),  # a pull request is no commit
+               "GO-5": _report("GO-5", cves=("CVE-2099-1",))}
+    selected, reasons = vc.select(reports, built={"CVE-2099-1"})
+    assert [c["report"] for c in selected] == ["GO-1"]
+    assert reasons == {"not_reviewed": 1, "no_symbols": 1, "no_fix_commit_link": 1, "already_built": 1}
+    assert selected[0]["repository"] == "org/repo" and selected[0]["fix_commits"] == ["a" * 40]
+
+
+def test_vulndb_routes_follow_the_split_cutoff_and_the_identity_index():
+    from sentinel.garden.x1 import vulndb_candidates as vc
+
+    cut = "2026-07-01T00:00:00Z"
+    c = {"report": "GO-1"}
+    pre, post = {"a" * 40: "2026-06-29T10:00:00+00:00"}, {"a" * 40: "2026-07-02T10:00:00+00:00"}
+    route = lambda **k: vc.route(c, cutoff=cut, rights="approved_repository", **k)  # noqa: E731
+    assert route(bucket="holdout_reserved", committed=pre, matches={}) == "excluded_holdout_or_validation_bucket"
+    assert route(bucket="train", committed=None, matches={}) == "commit_unavailable"
+    assert route(bucket="train", committed=post, matches={}) == "post_cutoff_eval_quarantine_only"
+    assert route(bucket="train", committed={**pre, "b" * 40: post["a" * 40]}, matches={}) == \
+        "post_cutoff_eval_quarantine_only"  # any fix commit after the cutoff
+    assert route(bucket="train", committed=pre, matches={"final_test": ["repository"]}) == \
+        "blocked_eval_or_cohort_overlap"
+    assert route(bucket="train", committed=pre, matches={"v81_cohorts_v2": ["repository"]},
+                 non_binding=frozenset({"v81_cohorts_v2"})) == "reserved_for_evaluation_pending_owner"
+    assert route(bucket="train", committed=pre, matches={}) == "train_candidate_pending_rights"
+
+
+def test_the_committed_vulndb_candidates_route_the_brief_examples():
+    data = json.loads((PROJECT_ROOT / "data/garden/x1/vulndb_candidates.json").read_text())
+    by = data["candidates"]
+    assert data["temporal_cutoff"] == "2026-07-01T00:00:00Z"
+    assert by["GO-2026-7150"]["route"] == "post_cutoff_eval_quarantine_only"  # gobwas/ws, fixed 2026-12-13
+    assert by["GO-2026-7125"]["route"] == "reserved_for_evaluation_pending_owner"  # spicedb: proposed reservation
+    assert all(e["route"] == "excluded_holdout_or_validation_bucket" for e in by.values() if e["bucket"] != "train")
+    assert sum(data["summary"]["by_route"].values()) == data["summary"]["candidates"] == len(by)
