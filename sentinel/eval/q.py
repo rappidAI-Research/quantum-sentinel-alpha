@@ -612,12 +612,24 @@ def environment_summary(environments):
 
 def e2_consistency(historical, e2):
     """E2 Step 200 re-evaluated in this runtime against its verified archive (scores and generated metrics)."""
-    return {
-        "max_abs_logprob_difference": {split: heads.r4(max(max(abs(a["logprob"][d] - b["logprob"][d]) for d in scores.DECISIONS)
-                                                          for a, b in zip(historical["rows"][split], e2["rows"][split], strict=True)))
-                                       for split in e2["rows"]},
-        "generated_minus_archive": {k: heads.r4((e2["generated"]["metrics"].get(k) or 0) - (historical["generated"]["metrics"].get(k) or 0))
-                                    for k in ("decision_accuracy", "precision", "recall", "false_positive_rate", "strict_recall")}}
+    differences = {}
+    for split in ("validation", "development"):
+        original, current = historical["rows"][split], e2["rows"][split]
+        ids = [row["case_id"] for row in original]
+        if not ids or len(ids) != len(set(ids)) or ids != [row["case_id"] for row in current]:
+            raise ValueError(f"E2 {split} scores have different case identities or order")
+        values = [abs(a["logprob"][d] - b["logprob"][d])
+                  for a, b in zip(original, current, strict=True) for d in scores.DECISIONS]
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError("nonfinite E2 score difference")
+        differences[split] = heads.r4(max(values))
+    deltas = {}
+    for key in ("decision_accuracy", "precision", "recall", "false_positive_rate", "strict_recall"):
+        old, new = (arm["generated"]["metrics"].get(key) for arm in (historical, e2))
+        if not all(type(v) in (float, int) and 0 <= v <= 1 for v in (old, new)):
+            raise ValueError(f"missing or invalid E2 comparison metric: {key}")
+        deltas[key] = heads.r4(new - old)
+    return {"max_abs_logprob_difference": differences, "generated_minus_archive": deltas}
 
 
 def stage_report(plan, work, results, environments=None):

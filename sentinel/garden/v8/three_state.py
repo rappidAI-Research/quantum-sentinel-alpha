@@ -95,8 +95,12 @@ def parse_junit(text: str | None, exit_code: int | None = None, timed_out: bool 
     report = Report(True, exit_code=exit_code, timed_out=timed_out)
     for case in root.iter("testcase"):
         name = "::".join(p for p in (case.get("classname"), case.get("name")) if p)
-        child = next(iter(case), None)
-        if child is None or child.tag in ("system-out", "system-err", "properties"):
+        outcomes = [node for node in case if node.tag not in ("system-out", "system-err", "properties")]
+        if not name or name in report.tests or len(outcomes) > 1:
+            report.collection_errors.append("ambiguous JUnit testcase")
+            continue
+        child = outcomes[0] if outcomes else None
+        if child is None:
             entry = {"status": "passed"}
         elif child.tag == "skipped":
             entry = {"status": "skipped"}

@@ -8,9 +8,9 @@ status:
 - `rejected_test_tampering`: the patch touches a test, fixture, build, lock or runner file (checked first, before
   anything runs; a patch cannot pass by changing the yardstick);
 - `patch_not_applicable`: it does not apply strictly to the tree;
-- `syntax_or_compile_error`: a changed file no longer parses, or the tests fail to compile or import;
+- `syntax_or_compile_error`: a changed file no longer parses, or a syntax failure is reported;
 - `timeout`, `environment_error`: the run could not judge the patch;
-- `vulnerability_persists`: a target test still fails;
+- `vulnerability_persists`: a target assertion still fails;
 - `functional_regression`: the targets pass, but another test that passes on the upstream fix now fails;
 - `resolved`: every target test and every test that passes on the upstream fix passes.
 
@@ -30,7 +30,7 @@ from typing import Any, Callable
 
 from sentinel.garden.v8 import three_state
 
-VERSION = "patch-exec-1"
+VERSION = "patch-exec-2"
 STATUSES = ("resolved", "patch_not_applicable", "syntax_or_compile_error", "vulnerability_persists",
             "functional_regression", "timeout", "environment_error", "rejected_test_tampering")
 MODES = ("oracle_localized", "end_to_end")
@@ -115,45 +115,77 @@ def evaluate_case(case: Case, patch: str | None, workdir: Path) -> dict[str, Any
     bad = tampering(patch)
     if bad:
         return {"case_id": case.case_id, "status": "rejected_test_tampering", "files": bad}
-    tree = workdir / case.case_id
-    if tree.exists():
-        import shutil
+    from tempfile import TemporaryDirectory
 
-        shutil.rmtree(tree)
-    tree.mkdir(parents=True)
+    workdir.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=workdir) as directory:
+        return _run_case(case, patch, Path(directory))
+
+
+def _run_case(case: Case, patch: str, tree: Path) -> dict[str, Any]:
     case.prepare(tree)
     if not apply_patch(tree, patch):
         return {"case_id": case.case_id, "status": "patch_not_applicable"}
     broken = syntax_broken(tree, patch)
     if broken:
         return {"case_id": case.case_id, "status": "syntax_or_compile_error", "files": broken}
-    report = case.run(tree)
-    if not report.parsed:
-        return {"case_id": case.case_id, "status": "environment_error", "detail": "unstructured_report"}
+    return judge_report(case, case.run(tree))
+
+
+def judge_report(case: Case, report: three_state.Report) -> dict[str, Any]:
+    """Judge only named, observed tests. An incomplete run cannot prove correctness or a regression."""
+    def result(status, **extra):
+        return {"case_id": case.case_id, "status": status, **extra}
+
     if report.timed_out:
-        return {"case_id": case.case_id, "status": "timeout"}
+        return result("timeout")
+    if not report.parsed:
+        return result("environment_error", detail="unstructured_report")
     if report.collection_errors:
-        kind = three_state.failure_kind(report.collection_errors[0])
-        status = "syntax_or_compile_error" if kind in ("syntax", "import", "module_not_found", "api") else "environment_error"
-        return {"case_id": case.case_id, "status": status, "detail": kind}
+        kinds = {three_state.failure_kind(error) for error in report.collection_errors}
+        if kinds == {"syntax"}:
+            return result("syntax_or_compile_error", detail="syntax")
+        return result("environment_error", detail="collection_failure", kinds=sorted(kinds))
+    if report.exit_code is not None and report.exit_code not in (0, 1):
+        return result("environment_error", detail="abnormal_exit")
+    if not case.target_tests:
+        return result("environment_error", detail="no_targets")
 
-    def status_of(name: str) -> str | None:
-        found = [t for n, t in report.tests.items() if n == name or n.endswith(name)]
-        return found[0]["status"] if found else None
+    observed = {}
+    used = set()
+    for name in dict.fromkeys([*case.target_tests, *case.gold_passing]):
+        # A few reporters qualify names with a suite. Never pick an arbitrary suffix match.
+        matches = [name] if name in report.tests else [
+            key for key in report.tests if key.endswith(("::" + name, "." + name, "/" + name))]
+        if not name or len(matches) != 1 or matches[0] in used:
+            return result("environment_error", detail="missing_or_ambiguous_test")
+        used.add(matches[0])
+        entry = report.tests[matches[0]]
+        if entry.get("status") not in ("passed", "failed", "error"):
+            return result("environment_error", detail="required_test_not_run")
+        observed[name] = entry
 
-    targets = {t: status_of(t) for t in case.target_tests}
-    if any(s is None or s == "skipped" for s in targets.values()):
-        return {"case_id": case.case_id, "status": "environment_error", "detail": "target_not_collected"}
-    failing = [t for t, s in targets.items() if s != "passed"]
-    if failing:
-        kinds = {three_state.failure_kind((report.tests.get(t) or {}).get("message")) for t in failing}
-        if kinds & {"syntax", "import", "module_not_found"}:
-            return {"case_id": case.case_id, "status": "syntax_or_compile_error", "tests": failing}
-        return {"case_id": case.case_id, "status": "vulnerability_persists", "tests": failing}
-    regressed = [t for t in case.gold_passing if t not in case.target_tests and status_of(t) not in ("passed", "skipped")]
-    if regressed:
-        return {"case_id": case.case_id, "status": "functional_regression", "tests": regressed}
-    return {"case_id": case.case_id, "status": "resolved"}
+    failures = []
+    for name, entry in observed.items():
+        if entry["status"] == "passed":
+            continue
+        kind = entry.get("kind") or three_state.failure_kind(entry.get("message"))
+        if kind == "syntax":
+            return result("syntax_or_compile_error", tests=[name])
+        if entry["status"] != "failed" or kind != "assertion":
+            return result("environment_error", detail=kind, tests=[name])
+        failures.append(name)
+    if any(entry.get("status") != "passed" and name not in used
+           for name, entry in report.tests.items() if entry.get("status") != "skipped"):
+        return result("environment_error", detail="unattributed_failure")
+    targets = [name for name in failures if name in case.target_tests]
+    if targets:
+        return result("vulnerability_persists", tests=targets)
+    if failures:
+        return result("functional_regression", tests=failures)
+    if report.exit_code not in (None, 0):
+        return result("environment_error", detail="unexplained_exit")
+    return result("resolved")
 
 
 def evaluate(cases: list[Case], patches: dict[str, str | None], workdir: Path, *, mode: str,
@@ -164,6 +196,8 @@ def evaluate(cases: list[Case], patches: dict[str, str | None], workdir: Path, *
         raise ValueError(f"mode must be one of {MODES}")
     if mode == "end_to_end" and detected is None:
         raise ValueError("end_to_end needs the model's detection decisions")
+    if len({c.case_id for c in cases}) != len(cases):
+        raise ValueError("duplicate case id")
     results = []
     for case in sorted(cases, key=lambda c: c.case_id):
         if mode == "end_to_end" and not detected.get(case.case_id):
