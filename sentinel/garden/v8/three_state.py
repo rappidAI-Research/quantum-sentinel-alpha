@@ -24,7 +24,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from typing import Any
 
-VERSION = "garden-v8-three-state-1"
+VERSION = "garden-v8-three-state-2"
 STATUSES = ("passed", "failed", "error", "skipped")
 CRASH_KINDS = ("import", "syntax", "module_not_found", "api", "collection", "environment", "timeout")
 
@@ -141,6 +141,9 @@ def parse_go_json(text: str | None, exit_code: int | None = None, timed_out: boo
         elif test and action in ("pass", "fail", "skip"):
             tested_packages.add(package)
             name = f"{package}.{test}"
+            if name in report.tests:
+                report.collection_errors.append("duplicate Go test result")
+                continue
             if action == "pass":
                 report.tests[name] = {"status": "passed"}
             elif action == "skip":
@@ -148,8 +151,11 @@ def parse_go_json(text: str | None, exit_code: int | None = None, timed_out: boo
             else:
                 # a Go test fails through t.Error/t.Fatal (or a panic while it runs); compile errors never reach a
                 # test event. So a failed test is a test-level failure unless its output shows a crash kind.
-                entry = _failed("failed", "".join(output.get(name, [])))
-                if entry["kind"] == "other":
+                message = "".join(output.get(name, []))
+                entry = _failed("failed", message)
+                if re.search(r"(?m)^\s*(?:panic:|fatal error:|runtime: out of memory)", message):
+                    entry["kind"] = "environment"
+                elif entry["kind"] == "other" and message.strip():
                     entry["kind"] = "assertion"
                 report.tests[name] = entry
         elif not test and action == "fail":
@@ -180,12 +186,17 @@ def parse_jest_vitest(text: str | None, exit_code: int | None = None, timed_out:
         for test in results:
             name = f"{suite.get('name', '')}::{test.get('fullName') or test.get('title')}"
             status = test.get("status")
+            if not (test.get("fullName") or test.get("title")) or name in report.tests:
+                report.collection_errors.append("ambiguous JS test result")
+                continue
             if status == "passed":
                 report.tests[name] = {"status": "passed"}
             elif status in ("pending", "skipped", "todo", "disabled"):
                 report.tests[name] = {"status": "skipped"}
-            else:
+            elif status == "failed":
                 report.tests[name] = _failed("failed", " ".join(test.get("failureMessages") or []))
+            else:
+                report.collection_errors.append("unknown JS test status")
     return report
 
 
@@ -216,6 +227,9 @@ def parse_mocha(text: str | None, exit_code: int | None = None, timed_out: bool 
     pending = {t.get("fullTitle") for t in doc.get("pending") or []}
     for test in doc["tests"]:
         name = f"{test.get('file', '')}::{test.get('fullTitle')}"
+        if not test.get("fullTitle") or name in report.tests:
+            report.collection_errors.append("ambiguous Mocha test result")
+            continue
         err = test.get("err") or {}
         if test.get("fullTitle") in pending or test.get("pending"):
             report.tests[name] = {"status": "skipped"}
@@ -224,7 +238,7 @@ def parse_mocha(text: str | None, exit_code: int | None = None, timed_out: bool 
                                                                          err.get("stack")))))
         else:
             report.tests[name] = {"status": "passed"}
-    if (doc.get("stats") or {}).get("failures", 0) and not any(t["status"] == "failed" for t in report.tests.values()):
+    if (doc.get("stats") or {}).get("failures", 0) > sum(t["status"] == "failed" for t in report.tests.values()):
         report.collection_errors.append("mocha reported failures outside any test (a hook or the loader)")
     return report
 
@@ -246,14 +260,19 @@ def admit(base: Report, base_tests: Report, gold_tests: Report, *, fresh_artifac
           target_names: set[str] | None = None) -> dict[str, Any]:
     """The three-state verdict. `target_names` restricts the targets to the tests the fix added or changed."""
     for label, report in (("base", base), ("base_tests", base_tests), ("gold_tests", gold_tests)):
-        if not report.parsed:
-            return _incomplete("unstructured_report", state=label)
         if report.timed_out:
             return _incomplete("timeout", state=label)
+        if not report.parsed:
+            return _incomplete("unstructured_report", state=label)
+        if report.exit_code not in (None, 0, 1):
+            return _incomplete("abnormal_exit", state=label)
+        if any(not name or t.get("status") not in STATUSES for name, t in report.tests.items()):
+            return _incomplete("invalid_test_result", state=label)
     if not fresh_artifacts:
         return _incomplete("stale_artifacts")
     crash = [failure_kind(e) for e in base.collection_errors] + [
-        t["kind"] for t in base.tests.values() if t["status"] == "error" and t.get("kind") in CRASH_KINDS]
+        t.get("kind") or "error" for t in base.tests.values() if t["status"] == "error"
+        or (t["status"] == "failed" and t.get("kind") in CRASH_KINDS)]
     if crash:
         return _incomplete(f"base_does_not_start:{crash[0]}")
     if base_tests.collection_errors:
@@ -262,19 +281,34 @@ def admit(base: Report, base_tests: Report, gold_tests: Report, *, fresh_artifac
         return _incomplete(f"gold_tests_collection_failure:{failure_kind(gold_tests.collection_errors[0])}")
     if gold_tests.collected == 0:
         return _incomplete("gold_tests_collected_nothing")
+    if base_tests.collected == 0:
+        return _incomplete("base_tests_collected_nothing")
+    for label, report in (("base", base), ("base_tests", base_tests), ("gold_tests", gold_tests)):
+        if report.exit_code == 1 and not any(t["status"] in ("failed", "error") for t in report.tests.values()):
+            return _incomplete("unexplained_exit", state=label)
+    for label, report in (("base_tests", base_tests), ("gold_tests", gold_tests)):
+        for name, entry in sorted(report.tests.items()):
+            if entry["status"] == "error" or (entry["status"] == "failed" and entry.get("kind") != "assertion"):
+                return _incomplete(f"{label}_failure_is_{entry.get('kind') or 'unknown'}", tests=[name])
     candidates = {n for n, t in base_tests.tests.items() if t["status"] in ("failed", "error")}
     if target_names is not None:
-        candidates = {n for n in candidates if any(n.endswith(t) or t in n for t in target_names)}
+        # A Go parent also selects its subtests, never a similarly prefixed test.
+        def matches(name, target):
+            if target.startswith("."):
+                return name.endswith(target) or target + "/" in name
+            return bool(target) and (name == target or name.endswith("::" + target))
+
+        selected = {name for name in base_tests.tests if any(matches(name, t) for t in target_names)}
+        if not selected or all(base_tests.tests[n]["status"] == "skipped" for n in selected):
+            return _incomplete("target_not_collected")
+        candidates &= selected
     if not candidates:
         if any(t["status"] == "failed" for t in gold_tests.tests.values()):
             return {"status": "unsupported_or_disputed", "reason": "reference_fix_fails_poc", "contract": VERSION}
         return {"status": "unsupported_or_disputed", "reason": "poc_passes_on_vulnerable_tree", "contract": VERSION}
-    crashed = sorted(n for n in candidates if base_tests.tests[n].get("kind") in CRASH_KINDS)
     targets = sorted(n for n in candidates if base_tests.tests[n].get("kind") == "assertion"
                      and (gold_tests.tests.get(n) or {}).get("status") == "passed")
-    if not targets:
-        if crashed:
-            return _incomplete(f"base_tests_failure_is_{base_tests.tests[crashed[0]]['kind']}", tests=crashed[:5])
+    if len(targets) != len(candidates):
         missing = sorted(n for n in candidates if n not in gold_tests.tests)
         if missing:
             return _incomplete("target_test_not_in_gold", tests=missing[:5])
@@ -284,6 +318,14 @@ def admit(base: Report, base_tests: Report, gold_tests: Report, *, fresh_artifac
             return {"status": "unsupported_or_disputed", "reason": "reference_fix_fails_poc", "contract": VERSION}
         return _incomplete("base_tests_failure_not_at_assertion",
                            kinds=sorted({base_tests.tests[n].get("kind") for n in candidates}))
+    # A passing target alone does not establish that the same control suite ran successfully.
+    for name, result in base_tests.tests.items():
+        if result["status"] != "passed":
+            continue
+        outcome = gold_tests.tests.get(name, {}).get("status")
+        if outcome != "passed":
+            return _incomplete("control_failed_on_gold" if outcome == "failed" else "control_missing_on_gold",
+                               tests=[name])
     return {"status": "verified_property_difference", "reason": "three_state_target_tests", "contract": VERSION,
             "target_tests": targets[:20], "targets": len(targets)}
 

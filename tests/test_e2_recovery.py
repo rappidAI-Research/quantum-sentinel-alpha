@@ -174,3 +174,63 @@ def test_private_export_rejects_repeated_prompts_and_raw_byte_drift(tmp_path, mo
     write(repeated=True)
     with pytest.raises(ValueError, match="shared family or prompt"):
         audit.private_dr()
+
+
+def test_e2_manifest_uses_disjoint_repository_denominators():
+    from sentinel.eval import e2_recovery as audit
+    groups = audit.public_files()["cohorts"]
+    assert groups["train"] == {
+        "repositories": 610, "detection": 2024, "repairs": 734, "unique_code": 2024,
+        "unique_normalized": 2024, "labels": {"finding": 1047, "no_finding": 755, "abstain": 222},
+    }
+    assert groups["validation"]["repositories"] == 56
+    assert groups["development"]["repairs"] == 92
+
+
+def test_recovery_rejects_split_overlap_and_orphaned_repair():
+    from sentinel.eval import e2_recovery as audit
+    row = {"split": "train", "record_id": "r", "governance": {"approval_status": "training_approved"},
+           "kind": "post_fix", "pair_id": "pair", "label": {"decision": "no_finding"},
+           "provenance": {"repository_key": "owner/repo", "content_sha256": "h", "normalized_sha256": "n",
+                          "advisory_id": "ref", "aliases": []},
+           "supervision": {"patch_eligibility": "not_a_vulnerable_record", "patch_example_sha256": None}}
+    with pytest.raises(ValueError, match="cross-split"):
+        audit.cohort_summary([row, {**row, "split": "validation"}])
+    with pytest.raises(ValueError, match="incomplete repair pair"):
+        audit.cohort_summary([{**row, "kind": "vulnerable",
+                               "supervision": {"patch_eligibility": "eligible", "patch_example_sha256": "p"}}])
+
+
+def test_archive_digest_binds_source_bytes_and_history():
+    from sentinel.eval import e2_recovery as audit
+    report = {name: {"status": "verified", "evidence": {}}
+              for name in ("TO1", "data", "checkpoint", "history", "tokenizer", "token_contract")}
+    report["checkpoint"]["evidence"] = {"adapter_sha256": "same"}
+    report["history"]["evidence"] = {"binding": {"adapter_sha256": "same"}}
+    src = audit.archive_fingerprint(report)
+    assert not src["source_compared"]
+    assert audit.archive_fingerprint(report, src["sha256"])["source_compared"]
+    report["data"]["evidence"]["observed_file_sha256"] = {"validation.jsonl": "changed"}
+    with pytest.raises(ValueError, match="source receipt"):
+        audit.archive_fingerprint(report, src["sha256"])
+    report["checkpoint"]["evidence"]["adapter_sha256"] = "different"
+    with pytest.raises(ValueError, match="disagree"):
+        audit.archive_fingerprint(report)
+
+
+def test_archive_does_not_depend_on_dr_and_cannot_pass_without_data(monkeypatch):
+    from sentinel.eval import e2_recovery as audit
+    from sentinel.eval import g1_compatibility
+
+    def missing():
+        raise FileNotFoundError(2, "missing", "/private/train.jsonl")
+
+    monkeypatch.setattr(audit, "public_files", lambda: {})
+    monkeypatch.setattr(audit, "private_data", missing)
+    monkeypatch.setattr(audit, "checkpoint", lambda _: {})
+    monkeypatch.setattr(g1_compatibility, "load_tokenizer", lambda *a, **k: (None, {}))
+    report = audit.audit(e2_only=True)
+    assert "DR_metadata" not in report and "case_coverage" not in report
+    assert report["data"] == {"status": "missing", "file": "train.jsonl"}
+    assert report["history"]["status"] == "blocked_by_data"
+    assert report["archive"]["status"] == "incomplete"

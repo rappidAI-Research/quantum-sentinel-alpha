@@ -1315,7 +1315,12 @@ def _verify_family_v5(family: dict[str, Any], log) -> dict[str, Any]:
                 out["verification"] = {"status": "incomplete", "reason": "cgo_required", "contract": three_state.VERSION}
                 return out
             targets = {f".{name}" for tests in packages.values() for name in tests}
-        reports = {k: (v["report"] if v else three_state.Report(True)) for k, v in states.items()}
+        out["admission_inputs"] = {"fresh_artifacts": fresh,
+                                   "target_names": sorted(targets) if targets is not None else None}
+        if states["base"] is None:
+            out["verification"] = {"status": "incomplete", "reason": "missing_state", "contract": three_state.VERSION}
+            return out
+        reports = {k: v["report"] for k, v in states.items()}
         out["verification"] = three_state.admit(reports["base"], reports["base_tests"], reports["gold_tests"],
                                                 fresh_artifacts=fresh, target_names=targets)
     except verify.IsolationUnavailable:

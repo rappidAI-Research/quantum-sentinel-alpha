@@ -161,3 +161,44 @@ def test_go_test_failures_are_test_level_and_mocha_reports_survive_console_outpu
     report = ts.parse_mocha(noisy)
     assert report.parsed and report.tests == {"t.js::x": {"status": "passed"}}
     assert ts.failure_kind("Failed: DID NOT RAISE <class 'ValueError'>") == "assertion"
+
+
+def test_an_incomplete_run_never_proves_or_disputes_a_fix():
+    base, before, after = junit(JUNIT_OK), junit(JUNIT_ASSERT), junit(JUNIT_OK)
+    assert ts.admit(base, ts.Report(False, timed_out=True), after)["reason"] == "timeout"
+    assert ts.admit(base, ts.Report(True), after)["status"] == "incomplete"
+    after.exit_code = 137
+    assert ts.admit(base, before, after)["reason"] == "abnormal_exit"
+    after.exit_code = 1
+    assert ts.admit(base, before, after)["reason"] == "unexplained_exit"
+    after.exit_code = 0
+    before.tests["second"] = {"status": "failed", "kind": "environment"}
+    assert ts.admit(base, before, after)["status"] == "incomplete"
+    before.tests["second"]["kind"] = "assertion"
+    assert ts.admit(base, before, after)["reason"] == "target_test_not_in_gold"
+    after.tests["second"] = {"status": "skipped"}
+    assert ts.admit(base, before, after)["reason"] == "target_test_skipped_on_gold"
+
+
+def test_reject_ambiguous_names_and_go_crash():
+    test = {"fullName": "control", "status": "passed"}
+    repeated = ts.parse_jest_vitest(json.dumps({"testResults": [{"assertionResults": [test, test]}]}))
+    assert repeated.collection_errors
+    assert ts.parse_mocha(json.dumps({"tests": [{"fullTitle": "a"}, {"fullTitle": "a"}]})).collection_errors
+    ok = {"Package": "p", "Test": "TestLong", "Action": "pass"}
+    assert ts.parse_go_json(_go([ok, ok])).collection_errors
+    panic = ts.parse_go_json(_go([{**ok, "Action": "output", "Output": "panic: failed"},
+                                  {**ok, "Action": "fail"}]))
+    passing = ts.parse_go_json(_go([ok]))
+    assert ts.admit(passing, panic, passing)["status"] == "incomplete"
+    before = ts.Report(True, {"p.TestLong": {"status": "failed", "kind": "assertion"}})
+    assert ts.admit(passing, before, passing, target_names={".TestL"})["status"] == "incomplete"
+    assert ts.admit(passing, before, passing, target_names={".TestLong"})["status"] == "verified_property_difference"
+
+
+def test_fix_must_preserve_passing_controls():
+    base, before, after = junit(JUNIT_OK), junit(JUNIT_ASSERT), junit(JUNIT_OK)
+    before.tests["control"] = {"status": "passed"}
+    assert ts.admit(base, before, after)["reason"] == "control_missing_on_gold"
+    after.tests["control"] = {"status": "failed", "kind": "assertion"}
+    assert ts.admit(base, before, after)["reason"] == "control_failed_on_gold"

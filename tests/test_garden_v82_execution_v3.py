@@ -58,3 +58,34 @@ def test_collect_labels_references_and_negative_controls(tmp_path, monkeypatch):
                       "gv8-rt-d": "false_promotion"}
     assert summary["false_promotions"] == 1 and summary["counts"]["negative_control:not_run"] == 1
     assert summary["not_reproduced_by_reason"] == {"unstructured_report": 1}
+
+
+def test_recheck_respects_stored_inputs_and_state_envelope():
+    from sentinel.garden.v8 import three_state as ts
+    outcome = {"states": GOOD, "verification": {**VERIFIED, "contract": ts.VERSION}}
+    assert v3.recheck(outcome)["reason"] == "missing_admission_inputs"
+    outcome["admission_inputs"] = {"fresh_artifacts": False, "target_names": None}
+    assert v3.recheck(outcome)["reason"] == "stale_artifacts"
+    outcome["admission_inputs"] = {"fresh_artifacts": True, "target_names": ["absent"]}
+    assert v3.recheck(outcome)["reason"] == "target_not_collected"
+    outcome["admission_inputs"]["target_names"] = ["t::guard"]
+    assert v3.recheck(outcome)["status"] == "verified_property_difference"
+    outcome["states"] = {**GOOD, "base": None}
+    assert v3.recheck(outcome)["status"] == "incomplete"
+    outcome["states"] = {**GOOD, "gold_tests": {**GOOD["gold_tests"], "timed_out": True}}
+    assert v3.recheck(outcome)["status"] == "incomplete"
+
+
+def test_reference_must_replay_before_counting_as_reproduced(tmp_path, monkeypatch):
+    assert v3.SUMMARY.parent == v3.OUT_DIR
+    source = tmp_path / "source.json"
+    source.write_text(json.dumps({"families": {"reference": VERIFIED}}))
+    monkeypatch.setattr(v3, "SOURCE", source)
+    monkeypatch.setattr(v3, "selection", lambda: {"reference": "reference"})
+    monkeypatch.setattr(v3, "OUT_DIR", tmp_path)
+    monkeypatch.setattr(v3, "SUMMARY", tmp_path / "reports" / "summary.json")
+    (tmp_path / "reference.json").write_text(json.dumps({"verification": VERIFIED,
+                                                        "states": {**GOOD, "gold_tests": None}}))
+    summary = v3.collect()
+    assert summary["counts"] == {"reference:not_reproduced": 1}
+    assert summary["not_reproduced_by_reason"] == {"missing_state": 1}

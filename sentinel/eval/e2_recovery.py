@@ -35,10 +35,57 @@ def require(condition, label):
         raise ValueError(label)
 
 
+def cohort_summary(rows):
+    """Audit the original split membership from metadata, without opening protected cases."""
+    groups = {"train": [], "validation": [], "development": []}
+    for row in rows:
+        split = row["split"]
+        if split in ("train", "validation") and row["governance"]["approval_status"] == "training_approved":
+            groups[split].append(row)
+        elif row["evaluation_role"] == "development" and row["quality"]["status"] == "accepted":
+            groups["development"].append(row)
+
+    summary, previous = {}, defaultdict(set)
+    for split, records in groups.items():
+        keys, pairs, labels = defaultdict(set), defaultdict(list), defaultdict(set)
+        eligible = []
+        for row in records:
+            p, binding = row["provenance"], row["supervision"]
+            keys["repository"].add(p["repository_key"].lower())
+            keys["record"].add(row["record_id"])
+            keys["code"].add(p["content_sha256"])
+            keys["normalized"].add(p["normalized_sha256"])
+            keys["advisory"].update([p["advisory_id"], *p["aliases"]])
+            if p.get("fixed_revision"):
+                keys["fix"].add(p["fixed_revision"])
+            labels[p["content_sha256"]].add(row["label"]["decision"])
+            if row["pair_id"]:
+                pairs[row["pair_id"]].append(row["kind"])
+            expected = binding["patch_eligibility"] == "eligible"
+            require(expected == bool(binding["patch_example_sha256"]), "patch binding")
+            if expected:
+                eligible.append(row)
+        require(len(keys["record"]) == len(records), "duplicate record identity")
+        require(all(len(lab) == 1 for lab in labels.values()), "conflicting exact code labels")
+        for row in eligible:
+            require(row["kind"] == "vulnerable" and row["pair_id"] and
+                    sorted(pairs[row["pair_id"]]) == ["post_fix", "vulnerable"], "incomplete repair pair")
+        for name, values in keys.items():
+            require(not previous[name].intersection(values), "cross-split " + name)
+            previous[name].update(values)
+        summary[split] = {"repositories": len(keys["repository"]), "detection": len(records),
+                          "repairs": len(eligible), "unique_code": len(keys["code"]),
+                          "unique_normalized": len(keys["normalized"]),
+                          "labels": dict(Counter(r["label"]["decision"] for r in records))}
+    return summary
+
+
 def public_files():
     for path, digest in TO1.items():
         require(archive.digest(archive.safe_path(PROJECT_ROOT / path)) == digest, "TO1 file differs: " + path)
-    return {"matched_files": len(TO1), "manifest_sha256": BASE_MANIFEST_SHA256}
+    with archive.safe_path(PROJECT_ROOT / "data/garden/seed_v6/manifest.jsonl").open(encoding="utf-8") as stream:
+        cohorts = cohort_summary(json.loads(line, object_pairs_hook=archive.unique_fields) for line in stream)
+    return {"matched_files": len(TO1), "manifest_sha256": BASE_MANIFEST_SHA256, "cohorts": cohorts}
 
 
 def repair_metadata():
@@ -134,6 +181,9 @@ def private_dr():
 def private_data():
     from sentinel.eval import dso2_p2, g1_compare
 
+    files = ("train.jsonl", "train.chat.jsonl", "train.patch.chat.jsonl", "validation.jsonl", "SHA256SUMS")
+    for name in files:
+        archive.safe_path(g1_compare.WORK / name).stat()
     data, _ = dso2_p2.governed_inputs()
     require(data.sha256 == BASE_DATA_SHA256 and data.verified_records.manifest_sha256 == BASE_MANIFEST_SHA256,
             "original cohort")
@@ -148,7 +198,8 @@ def private_data():
             codes.add(digest)
             labels[digest].add(row["target"]["decision"])
         code_sets.append(codes)
-    files = ("train.jsonl", "train.chat.jsonl", "train.patch.chat.jsonl", "validation.jsonl")
+    require(not set.intersection(*code_sets), "shared train/validation code")
+    require(all(len(values) == 1 for values in labels.values()), "conflicting code labels")
     return {"canonical_sha256": data.sha256, "counts": data.examples_by_task,
             "observed_file_sha256": {name: archive.digest(g1_compare.WORK / name) for name in files},
             "shared_train_validation_code_hashes": len(set.intersection(*code_sets)),
@@ -171,7 +222,7 @@ def checkpoint(cfg):
             and run["state"]["step"] == 346 and archive.read(directory / "state.json")["step"] == 200
             and run["config"]["sha256"] == cfg.sha256 and run["data"]["sha256"] == BASE_DATA_SHA256,
             "run identity")
-    return {"files": len(sums), "training_git": archive.commit(run),
+    return {"files": len(sums), "training_git": archive.commit(run), "run_sha256": archive.digest(cfg.output_dir / "run.json"),
             "checksums_sha256": archive.digest(directory / "checksums.json"),
             "adapter_sha256": sums["adapter/adapter_model.safetensors"]}
 
@@ -217,7 +268,18 @@ def case_coverage(root):
             "scope": "coverage and plan reference only, case file has no independent digest"}
 
 
-def audit(tokenizer_dir=None, *, public_only=False):
+def archive_fingerprint(report, expected=None):
+    """A portable comparison of observed E2 evidence, not an original signature."""
+    names = ("TO1", "data", "checkpoint", "history", "tokenizer", "token_contract")
+    evidence = {k: report[k]["evidence"] for k in names}
+    require(evidence["history"]["binding"]["adapter_sha256"] == evidence["checkpoint"]["adapter_sha256"],
+            "checkpoint and history disagree")
+    digest = canonical_sha256({"version": 1, "evidence": evidence})
+    require(expected is None or digest == expected, "source receipt mismatch")
+    return {"sha256": digest, "source_compared": expected is not None}
+
+
+def audit(tokenizer_dir=None, *, public_only=False, e2_only=False, expected=None):
     report = {}
 
     def check(name, operation):
@@ -232,11 +294,13 @@ def audit(tokenizer_dir=None, *, public_only=False):
             report[name] = {"status": "unverified", "reason": type(exc).__name__}
 
     check("TO1", public_files)
-    check("DR_metadata", repair_metadata)
+    if not e2_only:
+        check("DR_metadata", repair_metadata)
     if public_only:
         return report
     check("data", private_data)
-    check("DR_files", private_dr)
+    if not e2_only:
+        check("DR_files", private_dr)
     check("checkpoint", lambda: checkpoint(load_train_config(E2_CONFIG)))
 
     def tokenizer():
@@ -244,24 +308,34 @@ def audit(tokenizer_dir=None, *, public_only=False):
         return load_tokenizer(tokenizer_dir, offline=True, config=load_train_config(E2_CONFIG))[1]
 
     check("tokenizer", tokenizer)
-    check("history", history)
+    if report["data"]["status"] == "verified":
+        check("history", history)
+    else:
+        report["history"] = {"status": "blocked_by_data"}
     root = PROJECT_ROOT / "runs/q/eval" / STAGE
-    check("case_coverage", lambda: case_coverage(root))
+    if not e2_only:
+        check("case_coverage", lambda: case_coverage(root))
     if report["history"]["status"] == "verified":
         historical = report["history"]["evidence"]
-        check("comparison", lambda: compare_plan(archive.read(root / "plan.json"),
-                                                archive.read(root / "shareable.json"), historical))
+        if not e2_only:
+            check("comparison", lambda: compare_plan(archive.read(root / "plan.json"),
+                                                    archive.read(root / "shareable.json"), historical))
         if report["tokenizer"]["status"] == "verified":
             proof = report["tokenizer"]["evidence"]
             check("token_contract", lambda: check_tokens(historical, proof))
-    else:
+    elif not e2_only:
         report["comparison"] = {"status": "blocked_by_history"}
+    if all(report.get(k, {}).get("status") == "verified"
+           for k in ("TO1", "data", "checkpoint", "history", "tokenizer", "token_contract")):
+        check("archive", lambda: archive_fingerprint(report, expected))
+    else:
+        report["archive"] = {"status": "incomplete"}
     return report
 
 
 def check_tokens(historical, proof):
     stops = proof["stop_ids"]
-    require(historical["binding"]["effective_stop_ids"] in (stops[:1], stops)
+    require(stops and historical["decision_ids"] and historical["binding"]["effective_stop_ids"] in (stops[:1], stops)
             and all(ids == proof["e2_decision_token_ids"] for ids in historical["decision_ids"].values()),
             "historical token contract")
     return {"matched": True}
@@ -269,11 +343,17 @@ def check_tokens(historical, proof):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--public-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--public-only", action="store_true")
+    mode.add_argument("--e2-only", action="store_true", help="Verify TO1 and private E2 without later experiments")
+    parser.add_argument("--expect-e2-sha256", help="Compare with the E2 archive digest from an independent host")
     parser.add_argument("--tokenizer-dir", type=Path)
     args = parser.parse_args()
+    if args.public_only and args.expect_e2_sha256 is not None:
+        parser.error("--expect-e2-sha256 requires private E2 files")
     with contextlib.redirect_stdout(sys.stderr):
-        report = audit(args.tokenizer_dir, public_only=args.public_only)
+        report = audit(args.tokenizer_dir, public_only=args.public_only,
+                       e2_only=args.e2_only, expected=args.expect_e2_sha256)
     print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
     return int(any(v["status"] != "verified" for v in report.values()))
 

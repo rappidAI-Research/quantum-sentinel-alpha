@@ -7,8 +7,7 @@
 - Negative controls: families that v2 refused because the vulnerable run failed outside a test-level assertion or
   through API the fix added. Revision 5 must not promote any of them (`false_promotions` must be 0).
 
-Outcomes are written to runs/garden_v82/execution_v3_pilot/ and summarized in data/garden/v82/execution_v3_pilot.json;
-execution.json and execution_v2.json are never touched.
+New summaries stay under runs/garden_v82/execution_v3_pilot/. The committed pilot is historical.
 
     python -m sentinel.garden.v82.execution_v3 run [--workers 3] [--max-hours 2] [--limit N]
     python -m sentinel.garden.v82.execution_v3 collect
@@ -27,10 +26,10 @@ from typing import Any
 
 from sentinel.train.config import PROJECT_ROOT
 
-VERSION = "garden-v82-execution-v3-pilot-1"
+VERSION = "garden-v82-execution-v3-pilot-2"
 SOURCE = PROJECT_ROOT / "data/garden/v82/execution_v2.json"
 OUT_DIR = PROJECT_ROOT / "runs/garden_v82/execution_v3_pilot"
-SUMMARY = PROJECT_ROOT / "data/garden/v82/execution_v3_pilot.json"
+SUMMARY = OUT_DIR / "summary.json"
 NEGATIVE_REASONS = ("vulnerable_failure_is_api_error", "vulnerable_run_environment_failure:python_import_failure",
                     "vulnerable_failure_not_test_level")
 MIN_FREE_GB = 6.0
@@ -65,18 +64,39 @@ def recheck(outcome: dict[str, Any]) -> dict[str, Any] | None:
     from sentinel.garden.v8 import three_state
 
     states = outcome.get("states") or {}
-    if set(states) != {"base", "base_tests", "gold_tests"}:
+    if not isinstance(states, dict) or set(states) != {"base", "base_tests", "gold_tests"}:
         return None
 
-    def report(state: dict[str, Any] | None) -> three_state.Report:
-        if state is None:
-            return three_state.Report(True)
+    if any(states[s] is None for s in ("base", "base_tests", "gold_tests")):
+        return {"status": "incomplete", "reason": "missing_state"}
+
+    def report(state: dict[str, Any]) -> three_state.Report:
         r = state["report"]
+        if state["timed_out"] != r["timed_out"] or state["exit_code"] != r["exit_code"]:
+            raise ValueError("state and report disagree")
         return three_state.Report(r["parsed"], {n: dict(t) for n, t in r["tests"].items()},
                                   [{"import": "ImportError", "syntax": "SyntaxError"}.get(k, k) for k in r["collection_errors"]],
                                   r["exit_code"], r["timed_out"])
 
-    return three_state.admit(*(report(states[s]) for s in ("base", "base_tests", "gold_tests")))
+    options = outcome.get("admission_inputs")
+    stored = outcome.get("verification") or {}
+    if options is None and stored.get("contract") == three_state.VERSION:
+        return {"status": "incomplete", "reason": "missing_admission_inputs"}
+    try:
+        if options is None:  # Older reports can only corroborate their recorded target names.
+            options = {"fresh_artifacts": True, "target_names": stored.get("target_tests")}
+        targets = options["target_names"]
+        if targets is not None and (not isinstance(targets, list) or not all(isinstance(t, str) for t in targets)):
+            raise ValueError("invalid target names")
+        verdict = three_state.admit(*(report(states[s]) for s in ("base", "base_tests", "gold_tests")),
+                                    fresh_artifacts=options["fresh_artifacts"] is True,
+                                    target_names=None if targets is None else set(targets))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {"status": "incomplete", "reason": "invalid_state"}
+    if verdict["status"] == "verified_property_difference" and any(
+            k in stored and stored[k] != verdict[k] for k in ("targets", "target_tests")):
+        return {"status": "incomplete", "reason": "target_mismatch"}
+    return verdict
 
 
 def run(workers: int = 3, max_hours: float = 2.0, limit: int | None = None, log=print) -> dict[str, Any]:
@@ -112,12 +132,13 @@ def collect() -> dict[str, Any]:
         if not path.is_file():
             counts[f"{role}:not_run"] += 1
             continue
-        v3 = (json.loads(path.read_text(encoding="utf-8")).get("verification") or {})
-        verified = v3.get("status") == "verified_property_difference"
         outcome = json.loads(path.read_text(encoding="utf-8"))
-        consistent = not verified or (recheck(outcome) or {}).get("status") == "verified_property_difference"
+        v3 = outcome.get("verification") or {}
+        verified = v3.get("status") == "verified_property_difference"
+        replay = (recheck(outcome) or {}) if verified else {}
+        consistent = replay.get("status") == "verified_property_difference"
         if role == "reference":
-            label = "reproduced" if verified else "not_reproduced"
+            label = "reproduced" if verified and consistent else "not_reproduced"
         elif not verified:
             label = "held_back"
         else:  # v2 refused it from its output-tail heuristic; the structured report shows a named assertion
@@ -125,8 +146,9 @@ def collect() -> dict[str, Any]:
         counts[f"{role}:{label}"] += 1
         families[fid] = {"role": role, "v2": {k: v2[fid].get(k) for k in ("status", "reason")},
                          "v3": {k: v3.get(k) for k in ("status", "reason")}, "result": label,
-                         **({"targets": v3.get("targets")} if verified else {})}
-    not_reproduced = Counter((e["v3"]["reason"] or "").split(":")[0] for e in families.values()
+                         **({"recheck_reason": replay.get("reason", "missing_reports")} if verified and not consistent else {}),
+                         **({"targets": v3.get("targets")} if verified and consistent else {})}
+    not_reproduced = Counter((e.get("recheck_reason") or e["v3"]["reason"] or "").split(":")[0] for e in families.values()
                              if e["result"] == "not_reproduced")
     summary = {"version": VERSION, "source": "data/garden/v82/execution_v2.json", "runner_revision":
                "garden-v8-regress-runners-5", "selection": dict(sorted(Counter(chosen.values()).items())),
@@ -137,6 +159,7 @@ def collect() -> dict[str, Any]:
                "not_reproduced_by_reason": dict(sorted(not_reproduced.items())),
                "out_of_scope": "PatchEval-verified families run in PatchEval's own images, not in this harness",
                "families": families}
+    SUMMARY.parent.mkdir(parents=True, exist_ok=True)
     tmp = SUMMARY.with_suffix(".tmp")
     tmp.write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     tmp.replace(SUMMARY)

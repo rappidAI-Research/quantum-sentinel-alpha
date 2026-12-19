@@ -37,7 +37,7 @@ selbst wird das private Original benötigt. Keine Trainings- oder Freigabeänder
 | Detection / Patch | 2.024 / 734 | 1.965 / 741 |
 | Finding / No finding / Abstain | 1.047 / 755 / 222 | 761 / 765 / 439 |
 | Anteil Abstain an Detection | 10,97 % | 22,34 % |
-| Repositories der Trainingsdaten für Detection | 666 | 330 |
+| Repositories im Training (Repository-Schlüssel) | 610 | 330 |
 | Entwicklungsfälle korrekt | 144/239 | 114/239 |
 | Treffer / strikte Treffer | 47 / 16 von 113 | 19 / 7 von 113 |
 | Fehlalarme / korrekte Negative | 15 / 78 von 99 | 7 / 74 von 99 |
@@ -53,6 +53,24 @@ weniger korrekten Negativen und zwei zusätzlichen korrekten Enthaltungen. Der R
 der Fehlalarmrate darf daher nicht als Gewinn bei korrekt erkannten Negativen gelten.
 Aus den Randzahlen folgen 11 Enthaltungen unter den 113 Positiven bei E2 und 30–31 bei DR.
 Die genaue Zuordnung der einen ungültigen Antwort und Wechsel je Fall benötigen die Einzelfälle.
+
+**Korrektur der Bezugsgröße.** Die 666 Repositories im V6-Freigabeszenario umfassen
+Training und Validierung. Die getrennte Zählung der kleingeschriebenen
+`provenance.repository_key` im eingefrorenen Manifest ergibt folgende Werte.
+
+| V6-Split | Repositories | Detection | Eindeutige Code-Hashes (roh / normalisiert) | Vollständige Reparaturpaare |
+|---|---:|---:|---:|---:|
+| Training | 610 | 2.024 | 2.024 / 2.024 | 734 |
+| Validierung | 56 | 146 | 146 / 146 | 58 |
+| Development | 63 | 239 | 239 / 239 | 92 |
+
+Die drei Gruppen haben keine gemeinsamen Repository-Schlüssel, Datensatz-IDs,
+Code-Hashes, normalisierten Hashes, Advisory-IDs einschließlich Aliassen oder
+Fix-Revisionen. Die öffentliche Prüfung vergleicht Manifestangaben. Sie belegt
+weder die Richtigkeit jedes Labels noch die Abwesenheit semantischer Dubletten.
+Bei 114 der 848 ursprünglichen Trainingsfälle vom Typ `vulnerable` ist der korrigierte
+Partner abgelehnt. Diese Fälle haben bereits im Original kein Reparaturziel.
+Alle 734 vorhandenen Reparaturziele haben einen Partner. Es wurde kein Datensatz geändert.
 
 Die V6-Zahl 848 zählt eindeutige Schwachstellen laut `approval_scenarios.json` (0_current).
 199 weitere Findings sind CodeQL-Testfälle. Die 428 DR-Detection-Familien verwenden eine
@@ -123,7 +141,24 @@ Kontrollen, Testbezug, Lizenzdateien und Überschneidungen pro Fall zu prüfen.
 als abgeschlossener Vergleich. Für Reparaturen sind fallgebundene Regressionsergebnisse
 getrennt von Anwendbarkeit auszuweisen. Kein Export v5 und keine Änderung der Referenz.
 
-## AWS-Prüfung
+## Ergänzende Prüfungen seit b95c49c
+
+Ein lokal vorhandener Snapshot bestand den SHA-256-Abgleich aller sechs von
+`verify_tokenizer_directory` geprüften Dateien gegen die Ornith-Revision. Die nativen
+Stop-IDs sind 248046 und 248044. Die drei Entscheidungs-IDs stimmen mit dem DSO1-Audit
+überein. Der Abgleich mit den privaten Score-Dateien bleibt offen. Der lokale
+Prüflauf endete wie erwartet mit Exit 1 wegen fehlender privater Daten und Checkpoints.
+
+Für AP-3 weist der neue Prüfvertrag abgebrochene Prozesse, gemischte Fehler,
+fehlende Kontrollen und mehrdeutige Testergebnisse als unvollständig aus.
+Der Pilot prüft positive Referenzurteile erneut gegen die gespeicherten Testberichte.
+Neue Berichte bewahren die Zieltestauswahl und die Prüfung auf veraltete Build-Artefakte.
+Bei älteren Berichten fehlen diese Eingaben teilweise. Ein erneuter Abgleich eines
+alten Berichts kann dann nur die protokollierten Testergebnisse bestätigen.
+Die neue Zusammenfassung liegt unter `runs/garden_v82/execution_v3_pilot/summary.json`.
+Die veröffentlichten Pilotzahlen wurden weder überschrieben noch neu gemessen.
+
+## Archivprüfung auf AWS und einem zweiten Host
 
 Im aktualisierten Repository auf dem vorbereiteten Host mit vorhandenen privaten Dateien
 und gepinntem lokalem Hugging-Face-Cache ausführen. Kein Checkout-Wechsel im Prüfwerkzeug.
@@ -142,5 +177,37 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 CUDA_VISIBLE_DEVICES="" PYTHONDON
 Die Regressionstests laufen separat auf CPU.
 
 ```bash
-.venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_e2_recovery.py tests/test_patch_exec.py tests/test_q_diagnostics.py tests/test_garden_v8_regress_v5.py
+.venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_e2_recovery.py tests/test_patch_exec.py tests/test_q_diagnostics.py tests/test_garden_v8_regress_v5.py tests/test_garden_v82_execution_v3.py
 ```
+
+### Transfervergleich ohne spätere Garden-Versionen
+
+Auf dem Quellhost im Repository ausführen. Der Befehl liest nur das E2-Archiv und
+die zugehörigen Git-Dateien. Die Shell legt eine neue private Prüfdatei an.
+
+```bash
+set -eu
+umask 077
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 CUDA_VISIBLE_DEVICES=""
+receipt=$(mktemp)
+echo "$receipt"
+.venv/bin/python -B -m sentinel.eval.e2_recovery --e2-only > "$receipt"
+.venv/bin/python -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["archive"]["evidence"]["sha256"])' "$receipt"
+```
+
+Den ausgegebenen SHA-256-Wert getrennt vom Archiv aufbewahren. Am Ziel denselben
+Git-Stand, dieselbe Python-Umgebung, den lokalen Tokenizer-Snapshot und die bereits
+übertragenen Originaldateien in ihrer ursprünglichen Struktur verwenden. Benötigt werden
+die V6-Exporte einschließlich Development, der TO1-Run mit Step 200 und das TO1-Archiv
+mit Scores, Kalibrierung und generierten Antworten. Es werden keine Gewichte geladen.
+
+```bash
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 CUDA_VISIBLE_DEVICES=""
+read -r -p "E2-SHA-256 vom Quellhost eingeben: " source_digest
+.venv/bin/python -B -m sentinel.eval.e2_recovery --e2-only --expect-e2-sha256 "$source_digest"
+```
+
+Nur Exit 0 mit `archive.evidence.source_compared=true` bestätigt den Vergleich.
+Der Digest bindet die geprüften V6-Exporte, Checkpoint-Prüfsummen, Run-Datei,
+Tokenizer-Nachweise und historische Auswertung. Er ersetzt weder die Sicherung
+noch einen unabhängigen Herkunftsnachweis aus der Zeit des Trainings.
