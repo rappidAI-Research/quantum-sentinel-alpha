@@ -82,11 +82,15 @@ def paired_rows(doc: dict[str, Any], split: str) -> tuple[list[dict[str, Any]], 
     """Reference and candidate rows of one split, in the same case order, each with the case's metadata."""
     cases = doc["cases"]
     out = []
+    if doc["reference"] == doc["candidate"]:
+        raise ValueError("the two arms must be distinct")
+    expected = {key for key, case in cases.items() if case["split"] == split}
     for arm in (doc["reference"], doc["candidate"]):
-        rows = {r["case_id"]: r for r in doc["arms"][arm]["rows"][split]}
+        source = doc["arms"][arm]["rows"][split]
+        rows = {r["case_id"]: r for r in source}
+        if not expected or len(rows) != len(source) or set(rows) != expected:
+            raise ValueError(f"{split}: incomplete or duplicate scores")
         out.append(rows)
-    if set(out[0]) != set(out[1]):
-        raise ValueError(f"{split}: the arms scored different cases")
     order = sorted(out[0])
     for case_id in order:
         if cases.get(case_id, {}).get("split") != split:
@@ -358,7 +362,11 @@ def abstention_invalid(doc: dict[str, Any]) -> dict[str, Any]:
                           else out["candidate"][k] - out["reference"][k]) for k in keys}
     a = {d["case_id"]: d["decision"] for d in ref["decisions"]}
     b = {d["case_id"]: d["decision"] for d in cand["decisions"]}
-    common = sorted(set(a) & set(b))
+    expected = {key for key, case in doc["cases"].items() if case["split"] == "development"}
+    if (not expected or set(a) != expected or set(b) != expected
+            or len(a) != len(ref["decisions"]) or len(b) != len(cand["decisions"])):
+        raise ValueError("incomplete or duplicate development decisions")
+    common = sorted(expected)
     out["invalid_mcnemar"] = mcnemar_exact(sum(a[c] != "invalid" and b[c] == "invalid" for c in common),
                                            sum(a[c] == "invalid" and b[c] != "invalid" for c in common))
     out["invalid_mcnemar"]["definition"] = "b: only the candidate invalid; c: only the reference invalid (i.i.d.)"

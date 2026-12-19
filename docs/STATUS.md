@@ -1,8 +1,10 @@
 # Quantum Sentinel Alpha Status
 
-Last updated 2026-12-16
+Last updated 2026-12-19
 
 ## Current phase
+
+**Completed 2026-12-19 (owner-supplied result).** Garden v8.2 detection + repair v4/r5, 340 steps, two-arm Q evaluation against E2 Step 200 calibrated. E2 remains the selected historical reference. See [E2 recovery, checks and limitations](E2_RECOVERY.md). No new approval, export or training. Earlier launch instructions below are historical.
 
 **Direction change (2026-12-14): conventional SFT.** [`sentinel.sft`](SFT_PIPELINE.md) is a small, tested SFT pipeline with separate components for configuration, data and integrity, model, training, checkpoints, budget, evaluation, reporting and approvals. It reuses the historical building blocks, and the historical code paths stay unchanged.
 
@@ -35,14 +37,14 @@ Last updated 2026-12-16
   - 312 SVEN pairs (624 detection records) sit in a review area. They are re-traced to the upstream commit and contract-valid. None is training-approved: the gate counts them as Garden content.
   - Supporting function-level evidence for 47 curated Go families. No tier changes.
   - Owner decisions open: the source, per-repository rights (140 pairs have no license file), and a human label sample.
-- **Evaluation, Tier B audit, Tier A reserves and the three-state harness (AP-1 to AP-3, 2026-12-18):** [GARDEN_V82_AP123.md](GARDEN_V82_AP123.md), [Ergebnisbericht v2.11](ERGEBNISBERICHT_V2_11.md). Two-arm Q stage `sft-ornith-v82-detection-repair-vs-e2`, validation sweep and CPU diagnostics; Tier B audit v2 and a blind 120-family audit packet; rights backlog of 43 PatchEval Tier A families and 483 vulndb candidates; runner revision 5 (three states, structured reports) with a pilot; executable repair evaluation. The running candidate and every locked record are unchanged; the owner stop point holds (no new GPU run, no export v5).
+- **Evaluation, Tier B audit, Tier A reserves and the three-state harness (AP-1 to AP-3, 2026-12-18):** [GARDEN_V82_AP123.md](GARDEN_V82_AP123.md), [Ergebnisbericht v2.11](ERGEBNISBERICHT_V2_11.md). Two-arm Q stage `sft-ornith-v82-detection-repair-vs-e2`, validation sweep and CPU diagnostics; Tier B audit v2 and a blind 120-family audit packet; rights backlog of 43 PatchEval Tier A families and 483 vulndb candidates; runner revision 5 (three states, structured reports) with a pilot; executable repair evaluation. The completed run and every locked record are unchanged; the owner stop point holds (no new GPU run, no export v5).
 - **Detection + repair candidate (2026-12-17; version 4, owner-approved for training, 2026-12-18):** [GARDEN_V82_DETECTION_REPAIR.md](GARDEN_V82_DETECTION_REPAIR.md), [Ergebnisbericht v2.7](ERGEBNISBERICHT_V2_7.md), [v2.8](ERGEBNISBERICHT_V2_8.md), [v2.9](ERGEBNISBERICHT_V2_9.md), [v2.10 (launch)](ERGEBNISBERICHT_V2_10.md).
   - E2's two tasks on the curated v8.2 data: the r5 detection records (r2 plus 17 Tier C families with a reviewed Go vulndb symbol, 1 family verified by the re-runs, 3 matched Vitest families the owner accepted against the property) and 741 repair examples (408 independent fixes, both context conditions) in E2's patch contract. No semantic task.
   - Rights are checked at the fix commit and its parent. Evidence is recorded per patch.
-  - One configuration, `configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml`: 2,706 train examples (E2: 2,758), 340 steps, binding `4395655…`. The owner approved training and the Q stage on 2026-12-18 (`data/garden/v82/owner_decision_2026-12-18.json`); the GPU approvals are set at launch on the AWS host. Not trained yet.
+  - One configuration, `configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml`: 2,706 train examples (E2: 2,758), 340 steps, binding `4395655…`. The owner approved training and the Q stage on 2026-12-18 (`data/garden/v82/owner_decision_2026-12-18.json`); the owner has since completed this run.
   - Re-runs of the 167 unfinished Tier C families (64 re-run; runner revision 4 fixes three dependency-extraction defects): 1 newly verified (pyopenssl), 3 matched Vitest differences (accepted by the owner against the property), 163 still unfinished.
   - Tier B audit (`data/garden/v82/tier_b_audit.json`): agreement with execution B 17/30, C 15/33. Static mechanism evidence is not shown to be more reliable than the advisory alone. No data was removed; a human label sample would settle it.
-  - Q stage `sft-ornith-v82-detection-repair` against E2 Step 200 and both multi-task candidates. Not trained; GPU qualification open.
+  - The supplied result covers `sft-ornith-v82-detection-repair-vs-e2` only. No four-arm result is inferred.
 
 The AWS Beta-2 replay failed its integrity gate. The [reproducibility hotfix](GARDEN_V81_REPRODUCIBILITY_HOTFIX.md) corrects shallow-parent resolution and isolates frozen reconstruction from discovery. Three affected accepted upstream families match all 24 record hashes. Full AWS reconstruction remains unverified because the local v8 baseline export is absent. No training is authorized.
 

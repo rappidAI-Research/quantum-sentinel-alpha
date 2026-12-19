@@ -1,6 +1,6 @@
 # Garden v8.2 detection + repair: E2's two tasks on the curated data (2026-12-17)
 
-**What it is.** One SFT candidate, `configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml`. It trains E2's two tasks, detection and repair, on the curated Garden v8.2 data. There is no semantic task. **Not trained.** No improvement over E2 Step 200 is claimed; the Q stage will measure it.
+**What it is.** One SFT candidate, `configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml`. It trains E2's two tasks, detection and repair, on the curated Garden v8.2 data. There is no semantic task. **Completed.** The owner supplied the [two-arm result against E2](E2_RECOVERY.md) on 2026-12-19. Earlier planning and launch instructions below are historical. Do not restart the run.
 
 **What is new:**
 - the export `sentinel.garden.v82.detection_repair`: manifest, selection and rights record in `data/garden/v82/dr/`, private rows in `runs/garden_v82/export_dr`;
