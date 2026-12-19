@@ -1,0 +1,22 @@
+registry_version: '1.0'
+sources:
+- source_id: garden-quality-repairs
+  role: train_candidate
+  revision: d9faa7c665d72266845b21b6208dd61acc56dba165d1001b1f631f3735ec56d3
+  license: MIT and BSD-3-Clause, per repository
+  license_status: reviewed
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  removal_status: ready
+  pii_risk: low
+  production_approved: true
+  owner: rappidAI Research
+  reviewer: Jonas-Désiré Cikemgil
+  evidence_urls:
+  - https://github.com/sindresorhus/camelcase/commit/e7dccc901ce645138a52dd5945e245773b4684c5
+  - https://github.com/sindresorhus/pretty-bytes/commit/c9fd9510aca6002c18280c6d768139acc4ef94fa
+  - https://github.com/mahmoud/boltons/commit/766b5547392fe8d54c1e000098499dc556bb5cb7
+  - https://github.com/mahmoud/boltons/commit/4aa77cddb5d06def130df6f09aefab4018fa487c
+  - https://github.com/go-chi/chi/commit/4ef87eaf2cfb27d3126d48194e1a84806acc1aed
+  - https://github.com/benhoyt/inih/commit/bd798c53775a4aefaf8ac42091bface3e876d190
+  notes: Owner confirmed rights review on 2026-12-19 for these six fixes only. Internal training only. No redistribution.

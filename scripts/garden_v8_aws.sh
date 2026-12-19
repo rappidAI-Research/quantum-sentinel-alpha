@@ -19,6 +19,8 @@ while [ "$#" -gt 0 ]; do
     *) args+=("$1"); shift ;;
   esac
 done
+# Bash 3.2 treats empty arrays as unbound under nounset.
+set -- ${args[@]+"${args[@]}"}
 config() {
   case "$arm" in
     primary|control) echo "configs/train/qlora_qwen35_9b_garden_v8_${arm}.yaml" ;;
@@ -39,7 +41,7 @@ case "$stage" in
   materialize)
     # ESS_TOKENIZER_JSON: the pinned foundation tokenizer.json (prompt budget of the reconstructed inputs)
     "$py" -B -m sentinel.ess.pilot download
-    "$py" -B -m sentinel.garden.v8.factory materialize "${args[@]}"
+    "$py" -B -m sentinel.garden.v8.factory materialize "$@"
     "$py" -B -m sentinel.garden.v8.factory rebuild
     "$py" -B -m sentinel.garden.v8.assemble build --check
     # the frozen v8 validation families as evaluation items (checked against the committed manifest)
@@ -47,30 +49,30 @@ case "$stage" in
     ;;
   plan)
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    exec "$py" -B -m sentinel.train.garden_v8 plan --config "$(config)" "${args[@]}"
+    exec "$py" -B -m sentinel.train.garden_v8 plan --config "$(config)" "$@"
     ;;
   compare)
     # CPU: the matched-control report (what differs between the arms and what the comparison isolates)
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    exec "$py" -B -m sentinel.train.garden_v8 compare --config "$(arm=primary; config)" "${args[@]}"
+    exec "$py" -B -m sentinel.train.garden_v8 compare --config "$(arm=primary; config)" "$@"
     ;;
   eval)
     # governed cohorts (Garden v6 validation/development, patch, coding) for E2, Q1 and v8 arms in one runtime;
     # needs GARDEN_V8_EVAL_APPROVED=1. Stages: v8 (final step, primary endpoint) | v8-step200 (secondary)
-    exec "$py" -B -m sentinel.eval.q eval "${args[@]}"
+    exec "$py" -B -m sentinel.eval.q eval "$@"
     ;;
   eval-cases)
     # frozen v8 validation families (--cases v8_validation) or the ESS corpus (--cases ess, also ESS1_GPU_APPROVED=1)
     # --arm is consumed by the option loop above (it selects training configs elsewhere): forward it here
     [ -n "$arm" ] || { echo "eval-cases needs --arm ARM" >&2; exit 2; }
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    exec "$py" -B -m sentinel.eval.garden_v8_eval run --arm "$arm" "${args[@]}"
+    exec "$py" -B -m sentinel.eval.garden_v8_eval run --arm "$arm" "$@"
     ;;
   eval-check)
     # CPU, read only: every evaluation arm's checkpoint, provenance and model identity (no GPU, no approval)
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    if [ -n "$arm" ]; then args=(--arm "$arm" "${args[@]}"); fi
-    exec "$py" -B -m sentinel.eval.garden_v8_eval check "${args[@]}"
+    if [ -n "$arm" ]; then set -- --arm "$arm" "$@"; fi
+    exec "$py" -B -m sentinel.eval.garden_v8_eval check "$@"
     ;;
   report)
     "$py" -B -m sentinel.eval.garden_v8_eval report --cases v8_validation
@@ -79,22 +81,22 @@ case "$stage" in
     ;;
   train)
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    exec "$py" -B -m sentinel.train.garden_v8 train --config "$(config)" "${args[@]}"
+    exec "$py" -B -m sentinel.train.garden_v8 train --config "$(config)" "$@"
     ;;
   v81-plan)
     # CPU: the bound v8.1 arm (export, seal, matched 842 steps, tokens, cost estimate); no GPU, no approval
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    exec "$py" -B -m sentinel.train.garden_v8 plan --config "$(v81config)" "${args[@]}"
+    exec "$py" -B -m sentinel.train.garden_v8 plan --config "$(v81config)" "$@"
     ;;
   v81-train)
     # GPU (owner gate G2, GARDEN_V81_TRAIN_APPROVED=1): budgeted supervisor + worker, resumable from the last checkpoint
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    exec "$py" -B -m sentinel.train.garden_v8 train --config "$(v81config)" "${args[@]}"
+    exec "$py" -B -m sentinel.train.garden_v8 train --config "$(v81config)" "$@"
     ;;
   v81-preflight)
     # CPU by default (add --gpu on the GPU host): every check reported separately; non-zero exit on a critical failure
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    exec "$py" -B -m sentinel.train.v81_preflight "${args[@]}"
+    exec "$py" -B -m sentinel.train.v81_preflight "$@"
     ;;
   v81-cases)
     # Garden v8.1 A2 (CPU, read only): code-free case matrix of every completed evaluation artifact, then its analysis
@@ -128,18 +130,18 @@ case "$stage" in
     # CPU, network for the pinned public fix commits of APPROVED repositories only (ESS_TOKENIZER_JSON as v81-build):
     # the C1/C2 cohort build from the recorded pool; calibration items are written, confirmation is counted and
     # committed only (never written)
-    exec "$py" -B -m sentinel.garden.v81.cohort_build build --replay "${args[@]}"
+    exec "$py" -B -m sentinel.garden.v81.cohort_build build --replay "$@"
     ;;
   v81-unseal)
     # CPU, once, after every arm of the frozen study plan completed (GARDEN_V81_UNSEAL_APPROVED=1, owner decision):
     # rebuild the confirmation items and write them only if they match the committed commitment
-    exec "$py" -B -m sentinel.garden.v81.cohort_build materialize-confirmation --replay "${args[@]}"
+    exec "$py" -B -m sentinel.garden.v81.cohort_build materialize-confirmation --replay "$@"
     ;;
   v81-smoke)
     # GPU (GARDEN_V81_SMOKE_APPROVED=1, about 0.5 h per foundation): 2-step scratch training, crash and resume,
     # dtype record; pass --foundation qwen|ornith
     export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
-    exec "$py" -B -m sentinel.train.v81_smoke run "${args[@]}"
+    exec "$py" -B -m sentinel.train.v81_smoke run "$@"
     ;;
   v81-report-d1)
     # CPU: the pre-registered D1 analysis (A2: repository-cluster interval) from the cohort evaluation artifacts
@@ -147,22 +149,22 @@ case "$stage" in
     ;;
   v81-screening)
     # CPU: exploratory candidate-minus-reference screen over the non-confirmation sets (pass --candidate A --reference B)
-    exec "$py" -B -m sentinel.eval.garden_v8_eval screening "${args[@]}"
+    exec "$py" -B -m sentinel.eval.garden_v8_eval screening "$@"
     ;;
   v81-cohorts-v2)
     # Evaluation host only, with the owner's key (GARDEN_V81_COHORT_KEY_FILE): seal, build, or unseal the keyed v2
     # cohort; pass seal | build | unseal (unseal: GARDEN_V81_UNSEAL_APPROVED=1, after the frozen plan's training)
-    exec "$py" -B -m sentinel.garden.v81.cohorts_v2 "${args[@]}"
+    exec "$py" -B -m sentinel.garden.v81.cohorts_v2 "$@"
     ;;
   v81-report-d1-v2)
     exec "$py" -B -m sentinel.eval.garden_v8_eval report --cases d1_v2
     ;;
   v81-repair-export)
-    exec "$py" -B -m sentinel.garden.v81.repair "${args[@]}"
+    exec "$py" -B -m sentinel.garden.v81.repair "$@"
     ;;
   v81-tier-a)
     # CPU + Docker sandbox (no network in the container): upstream regression tests of the new Beta-2 families
-    exec "$py" -B -m sentinel.garden.v81.tier_a run "${args[@]}"
+    exec "$py" -B -m sentinel.garden.v81.tier_a run "$@"
     ;;
   v81-verify)
     # CPU, read only: recompute the Beta export and compare with the frozen manifest (never writes)

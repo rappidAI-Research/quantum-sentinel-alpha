@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from sentinel import strict_json
 from sentinel.eval import g1_contract
 from sentinel.eval.patch import PATCH_PROMPT_VERSION
 from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION
@@ -271,9 +272,11 @@ CHECKSUMS = "checksums.json"
 def _file_digests(directory: Path) -> dict[str, str]:
     result = {}
     for path in sorted(directory.rglob("*")):
-        if path.is_file() and path.name != CHECKSUMS:
+        if path.is_symlink() or not (path.is_dir() or path.is_file()):
+            raise RuntimeError("linked or non-regular checkpoint entry")
+        if path.is_file() and path != directory / CHECKSUMS:
             with path.open("rb") as stream:
-                result[str(path.relative_to(directory))] = hashlib.file_digest(stream, "sha256").hexdigest()
+                result[path.relative_to(directory).as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
     return result
 
 
@@ -282,7 +285,14 @@ def verify_checkpoint_files(path: Path) -> None:
     file = path / CHECKSUMS
     if not file.is_file():
         raise RuntimeError(f"{path} has no {CHECKSUMS}; refusing to resume from an unverifiable checkpoint")
-    recorded = json.loads(file.read_text(encoding="utf-8"))
+    if path.is_symlink() or file.is_symlink():
+        raise RuntimeError("linked checkpoint or checksum file")
+    try:
+        recorded = strict_json.loads(file.read_bytes())
+    except ValueError as exc:
+        raise RuntimeError("invalid checkpoint checksums") from exc
+    if not isinstance(recorded, dict) or not recorded:
+        raise RuntimeError("empty or invalid checkpoint inventory")
     found = _file_digests(path)
     if found != recorded:
         changed = sorted(set(found) ^ set(recorded) | {k for k in set(found) & set(recorded) if found[k] != recorded[k]})
@@ -293,7 +303,7 @@ def check_resume_provenance(path: Path, expected: dict[str, Any]) -> None:
     file = path / "provenance.json"
     if not file.is_file():
         raise RuntimeError(f"{path} has no provenance.json; refusing to resume (start a new run)")
-    found = json.loads(file.read_text(encoding="utf-8"))
+    found = strict_json.loads(file.read_bytes())
     changed = sorted(k for k in expected if found.get(k) != expected[k])
     if changed:
         raise RuntimeError(

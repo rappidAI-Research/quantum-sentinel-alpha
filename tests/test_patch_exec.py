@@ -5,6 +5,7 @@ patches end in every status, and test tampering is rejected before anything runs
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -75,7 +76,7 @@ def _run_local(language, test_path):
         env = {**os.environ, "GOFLAGS": "-mod=mod", "GOPROXY": "off", "GOTOOLCHAIN": "local", "GOCACHE": str(tree / ".gocache"),
                "GOPATH": str(tree / ".gopath")}
         if language == "python":
-            command = ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--junitxml=report.xml"] + (
+            command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--junitxml=report.xml"] + (
                 [test_path] if (tree / test_path).is_file() else [])
             done = subprocess.run(command, cwd=tree, capture_output=True, env={**env, "PYTHONPATH": str(tree)})
             if not (tree / test_path).is_file():

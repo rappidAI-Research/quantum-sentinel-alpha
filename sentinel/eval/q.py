@@ -613,11 +613,18 @@ def environment_summary(environments):
 def e2_consistency(historical, e2):
     """E2 Step 200 re-evaluated in this runtime against its verified archive (scores and generated metrics)."""
     differences = {}
+    seen = set()
     for split in ("validation", "development"):
         original, current = historical["rows"][split], e2["rows"][split]
         ids = [row["case_id"] for row in original]
         if not ids or len(ids) != len(set(ids)) or ids != [row["case_id"] for row in current]:
             raise ValueError(f"E2 {split} scores have different case identities or order")
+        if any(not isinstance(i, str) or not i.strip() for i in ids) or seen.intersection(ids):
+            raise ValueError("invalid or shared E2 case identities")
+        seen.update(ids)
+        if any(type(row["logprob"].get(d)) not in (int, float)
+               for rows in (original, current) for row in rows for d in scores.DECISIONS):
+            raise ValueError("invalid E2 score")
         values = [abs(a["logprob"][d] - b["logprob"][d])
                   for a, b in zip(original, current, strict=True) for d in scores.DECISIONS]
         if not all(math.isfinite(value) for value in values):

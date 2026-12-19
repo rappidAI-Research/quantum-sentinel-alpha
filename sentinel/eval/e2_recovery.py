@@ -9,6 +9,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from sentinel import strict_json
 from sentinel.eval import dso2_archive as archive
 from sentinel.eval.checkpoint import canonical_sha256
 from sentinel.garden.g1_regions import BASE_DATA_SHA256, BASE_MANIFEST_SHA256
@@ -60,7 +61,8 @@ def cohort_summary(rows):
                 keys["fix"].add(p["fixed_revision"])
             labels[p["content_sha256"]].add(row["label"]["decision"])
             if row["pair_id"]:
-                pairs[row["pair_id"]].append(row["kind"])
+                keys["pair"].add(row["pair_id"])
+                pairs[row["pair_id"]].append(row)
             expected = binding["patch_eligibility"] == "eligible"
             require(expected == bool(binding["patch_example_sha256"]), "patch binding")
             if expected:
@@ -69,7 +71,16 @@ def cohort_summary(rows):
         require(all(len(lab) == 1 for lab in labels.values()), "conflicting exact code labels")
         for row in eligible:
             require(row["kind"] == "vulnerable" and row["pair_id"] and
-                    sorted(pairs[row["pair_id"]]) == ["post_fix", "vulnerable"], "incomplete repair pair")
+                    sorted(r["kind"] for r in pairs[row["pair_id"]]) == ["post_fix", "vulnerable"], "incomplete repair pair")
+            before = row["provenance"]
+            after = next(r["provenance"] for r in pairs[row["pair_id"]] if r["kind"] == "post_fix")
+            require(all(before.get(k) and before[k] == after.get(k) for k in (
+                "repository_key", "fixed_revision", "vulnerable_revision", "file_path", "advisory_id"))
+                and before["content_sha256"] != after["content_sha256"], "mismatched repair provenance")
+        require(len(keys["code"]) == len(keys["normalized"]) == len(records), "duplicate code")
+        expected_labels = {"vulnerable": "finding", "query_test_finding": "finding", "caller_abstention": "abstain",
+                           "post_fix": "no_finding", "defended_sibling": "no_finding"}
+        require(all(expected_labels[r["kind"]] == r["label"]["decision"] for r in records), "inconsistent kind and label")
         for name, values in keys.items():
             require(not previous[name].intersection(values), "cross-split " + name)
             previous[name].update(values)
@@ -80,12 +91,35 @@ def cohort_summary(rows):
     return summary
 
 
+def review_sources(rows):
+    from sentinel.data.registry import load_registry, validate_registry
+    from sentinel.garden.governance import gate, load_approvals
+
+    registry = load_registry()
+    validate_registry(registry)
+    sources = {s["source_id"]: s for s in registry["sources"]}
+    approvals = load_approvals()
+    languages, licenses = Counter(), Counter()
+    checked = Counter()
+    for row in rows:
+        split = row["split"]
+        if split not in ("train", "validation") or row["governance"]["approval_status"] != "training_approved":
+            continue
+        require(gate(row, sources, approvals) == ("training_approved", []), "source or license approval mismatch")
+        checked[split] += 1
+        if split == "train":
+            languages[row["label"]["language"]] += 1
+            licenses[approvals[row["provenance"]["repository_key"]]["license_spdx"]] += 1
+    return {"checked": dict(checked), "train_languages": dict(languages), "train_license_bindings": dict(licenses)}
+
+
 def public_files():
     for path, digest in TO1.items():
         require(archive.digest(archive.safe_path(PROJECT_ROOT / path)) == digest, "TO1 file differs: " + path)
     with archive.safe_path(PROJECT_ROOT / "data/garden/seed_v6/manifest.jsonl").open(encoding="utf-8") as stream:
-        cohorts = cohort_summary(json.loads(line, object_pairs_hook=archive.unique_fields) for line in stream)
-    return {"matched_files": len(TO1), "manifest_sha256": BASE_MANIFEST_SHA256, "cohorts": cohorts}
+        rows = [strict_json.loads(line) for line in stream]
+        cohorts = cohort_summary(rows)
+    return {"matched_files": len(TO1), "manifest_sha256": BASE_MANIFEST_SHA256, "cohorts": cohorts, "source_review": review_sources(rows)}
 
 
 def repair_metadata():
@@ -155,7 +189,7 @@ def private_dr():
             for raw in stream:
                 count += 1
                 digest.update(raw)
-                row = json.loads(raw, object_pairs_hook=archive.unique_fields)
+                row = strict_json.loads(raw)
                 rid = row["record_id"]
                 require(row["split"] == split and rid not in seen and
                         hashlib.sha256(raw.removesuffix(b"\n")).hexdigest() == manifest["records"][rid],
@@ -166,7 +200,7 @@ def private_dr():
                 key = canonical_sha256(messages[:-1])
                 inputs.add(key)
                 if row["task"] == "detection":
-                    label = json.loads(messages[-1]["content"])["decision"]
+                    label = strict_json.loads(messages[-1]["content"])["decision"]
                     require(label == row["decision"], "detection label mismatch")
                     prompts[key].add(label)
         require(count == expected["records"] and digest.hexdigest() == expected["sha256"], "private file mismatch")
@@ -217,6 +251,13 @@ def checkpoint(cfg):
                  "adapter/adapter_model.safetensors", "trainer_state.pt"}
     require(mandatory <= sums.keys(), "incomplete checkpoint inventory")
     verify_checkpoint_files(directory)
+    provenance = archive.read(directory / "provenance.json")
+    require(provenance["config_sha256"] == cfg.sha256 and provenance["data_sha256"] == BASE_DATA_SHA256
+            and provenance["base_model"] == cfg.model_id and provenance["base_revision"] == cfg.revision,
+            "wrong checkpoint provenance")
+    adapter = archive.read(directory / "adapter/adapter_config.json")
+    require(adapter["base_model_name_or_path"] == cfg.model_id and adapter["revision"] == cfg.revision,
+            "wrong adapter foundation")
     run = archive.read(cfg.output_dir / "run.json")
     require(run["status"] == "completed" and run["seed"] == 1234 and run["schedule"]["total_steps"] == 346
             and run["state"]["step"] == 346 and archive.read(directory / "state.json")["step"] == 200
@@ -272,6 +313,8 @@ def archive_fingerprint(report, expected=None):
     """A portable comparison of observed E2 evidence, not an original signature."""
     names = ("TO1", "data", "checkpoint", "history", "tokenizer", "token_contract")
     evidence = {k: report[k]["evidence"] for k in names}
+    # Preserve the v1 receipt: the current license recheck is not a historical archive byte.
+    evidence["TO1"] = {k: v for k, v in evidence["TO1"].items() if k != "source_review"}
     require(evidence["history"]["binding"]["adapter_sha256"] == evidence["checkpoint"]["adapter_sha256"],
             "checkpoint and history disagree")
     digest = canonical_sha256({"version": 1, "evidence": evidence})

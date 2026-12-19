@@ -1,0 +1,391 @@
+{
+  "version": 1,
+  "training_approved": true,
+  "split": "train",
+  "cases": [
+    {
+      "id": "alphanumeric-word-boundary",
+      "repository": "sindresorhus/camelcase",
+      "parent": "c9fa59df2e32611c5c71d0f219f661fa8e1dfdf8",
+      "fix": "e7dccc901ce645138a52dd5945e245773b4684c5",
+      "committed_at": "2023-08-09T16:30:07Z",
+      "language": "javascript",
+      "function": "camelCase",
+      "source": "index.js",
+      "upstream_test": "test.js",
+      "license_file": "license",
+      "license_spdx": "MIT",
+      "license_sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+      "parent_sha256": {
+        "index.js": "61bfa58716d9461dc7eb50f3a4793793590976af6591c524f25ca7c2de1dcdb9",
+        "test.js": "58733f1b05a0078857fda547e7e0ac46489d764911388065c8c7ffd8e4399043"
+      },
+      "fix_sha256": {
+        "index.js": "97ff596a70c157d72456883e5fc271d3bece89396a497448bbbb2cb41a4901d1",
+        "test.js": "1b2622e7bb4440224754f7fe2a45e08eead94e5a5a894b8d2f2b9990d9bfb5c4"
+      },
+      "targets": [
+        [
+          [
+            "b2b_registration_request"
+          ],
+          "b2bRegistrationRequest"
+        ],
+        [
+          [
+            "b2b-registration-request"
+          ],
+          "b2bRegistrationRequest"
+        ]
+      ],
+      "controls": [
+        [
+          [
+            "foo"
+          ],
+          "foo"
+        ],
+        [
+          [
+            "foo-bar"
+          ],
+          "fooBar"
+        ]
+      ],
+      "parent_lines": [
+        1,
+        109
+      ],
+      "issue": "An alphanumeric word immediately before a separator has its final letter capitalized unexpectedly. Preserve the word and capitalize the next segment."
+    },
+    {
+      "id": "binary-unit-precision",
+      "repository": "sindresorhus/pretty-bytes",
+      "parent": "4186190a6d66fead27427b0c6d92b5a5b044b990",
+      "fix": "c9fd9510aca6002c18280c6d768139acc4ef94fa",
+      "committed_at": "2025-08-12T04:52:30Z",
+      "language": "javascript",
+      "function": "prettyBytes",
+      "source": "index.js",
+      "upstream_test": "test.js",
+      "license_file": "license",
+      "license_spdx": "MIT",
+      "license_sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+      "parent_sha256": {
+        "index.js": "bcbf70cbb181b857784b5b22ce54c397915adb3cc879833d2ed63a68bda35c65",
+        "test.js": "ac0aaf41b8b40dede73137c08923546788db27eb9a9ff4cacaff89ef4a35e5b2"
+      },
+      "fix_sha256": {
+        "index.js": "f0afb895d21d5441f6df1a3b4b848edc1742f71637c65490035eed338d914951",
+        "test.js": "32c31c825b0528e2298c2f4a92868bd0ed7d05a11817d9dd1ca1e53561fc8351"
+      },
+      "targets": [
+        [
+          [
+            1001,
+            {
+              "binary": true
+            }
+          ],
+          "1001 B"
+        ],
+        [
+          [
+            1e+30,
+            {
+              "binary": true
+            }
+          ],
+          "827181 YiB"
+        ]
+      ],
+      "controls": [
+        [
+          [
+            999,
+            {
+              "binary": true
+            }
+          ],
+          "999 B"
+        ],
+        [
+          [
+            1025,
+            {
+              "binary": true
+            }
+          ],
+          "1 KiB"
+        ]
+      ],
+      "parent_lines": [
+        1,
+        150
+      ],
+      "issue": "Formatting bytes in binary units loses significant whole-number digits. Keep the existing precision for fractional values."
+    },
+    {
+      "id": "unit-rollover",
+      "repository": "mahmoud/boltons",
+      "parent": "8a2a93d8213e1fa4da30c8167ab1a18caad17a17",
+      "fix": "766b5547392fe8d54c1e000098499dc556bb5cb7",
+      "committed_at": "2026-06-17T20:55:45Z",
+      "language": "python",
+      "function": "bytes2human",
+      "source": "boltons/strutils.py",
+      "upstream_test": "tests/test_strutils.py",
+      "license_file": "LICENSE",
+      "license_spdx": "BSD-3-Clause",
+      "license_sha256": "c301912653a8d8c99eab6212aa3aea8d164ea249d8ad53c941e0558a0a5ac1e3",
+      "parent_sha256": {
+        "boltons/strutils.py": "48adba7e3a92d7a79270238759f9a1ecc669d21b3ce789be2777f7e32d9b27ae",
+        "tests/test_strutils.py": "a62d2bb411facdcb4d59c3faa3371fe49fab327365e1b4ced1d2afd5a5207b07"
+      },
+      "fix_sha256": {
+        "boltons/strutils.py": "f7f4873406d3913372c9d2b1296cc5e3efb87e88808457e93fc212a5df2de18e",
+        "tests/test_strutils.py": "699483e9e16e1929b88fc6eb6a925cc802435434f00d79c87a13f1857147739e"
+      },
+      "targets": [
+        [
+          [
+            1024
+          ],
+          "1K"
+        ],
+        [
+          [
+            1048576
+          ],
+          "1M"
+        ],
+        [
+          [
+            -1024
+          ],
+          "-1K"
+        ]
+      ],
+      "controls": [
+        [
+          [
+            1023
+          ],
+          "1023B"
+        ],
+        [
+          [
+            128991
+          ],
+          "126K"
+        ],
+        [
+          [
+            0
+          ],
+          "0B"
+        ]
+      ],
+      "parent_lines": [
+        546,
+        570
+      ],
+      "issue": "At an exact binary unit boundary, the formatter uses the smaller unit. Keep sign and decimal formatting intact."
+    },
+    {
+      "id": "zero-split-limit",
+      "repository": "mahmoud/boltons",
+      "parent": "3970a80f63807392e512340c25dc2db473bcba70",
+      "fix": "4aa77cddb5d06def130df6f09aefab4018fa487c",
+      "committed_at": "2026-06-19T02:43:58Z",
+      "language": "python",
+      "function": "split",
+      "source": "boltons/iterutils.py",
+      "upstream_test": "tests/test_iterutils.py",
+      "license_file": "LICENSE",
+      "license_spdx": "BSD-3-Clause",
+      "license_sha256": "c301912653a8d8c99eab6212aa3aea8d164ea249d8ad53c941e0558a0a5ac1e3",
+      "parent_sha256": {
+        "boltons/iterutils.py": "35f92474d72992a10ee32553a3fb854c6a293c5f95215fbbc22f5482f2f7e4ea",
+        "tests/test_iterutils.py": "427421b92b3780b5e6802344ab83b5dacb17eb55f5aac19ece2c5b1e28df67e1"
+      },
+      "fix_sha256": {
+        "boltons/iterutils.py": "c5cf8da7231fcb72f14f7f5507ff7c0b8778e5c495d69c596c4eb2ef48e8cfda",
+        "tests/test_iterutils.py": "80fb5dbf42da8ffcbf829c694d46d9fc8a7abd4ea8ca2b14342b573c619a00d2"
+      },
+      "targets": [
+        [
+          [
+            [
+              1,
+              null,
+              2
+            ],
+            null,
+            0
+          ],
+          [
+            [
+              1,
+              null,
+              2
+            ]
+          ]
+        ]
+      ],
+      "controls": [
+        [
+          [
+            [
+              1,
+              null,
+              2
+            ]
+          ],
+          [
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              1,
+              0,
+              2,
+              0,
+              3
+            ],
+            0,
+            1
+          ],
+          [
+            [
+              1
+            ],
+            [
+              2,
+              0,
+              3
+            ]
+          ]
+        ]
+      ],
+      "parent_lines": [
+        109,
+        190
+      ],
+      "issue": "An explicit split limit of zero returns a nested source object instead of one flat group of its elements. Preserve iterator support."
+    },
+    {
+      "id": "tee-byte-accounting",
+      "repository": "go-chi/chi",
+      "parent": "a54874f0e2f12647a19e82ee70dfa8185014100c",
+      "fix": "4ef87eaf2cfb27d3126d48194e1a84806acc1aed",
+      "committed_at": "2026-05-16T14:31:44Z",
+      "language": "go",
+      "function": "ReadFrom",
+      "source": "middleware/wrap_writer.go",
+      "upstream_test": "middleware/wrap_writer_test.go",
+      "license_file": "LICENSE",
+      "license_spdx": "MIT",
+      "license_sha256": "a2d51b7515acfaff2f7a88688650f2fc4fd99561383e72bba2305e3db59a1647",
+      "parent_sha256": {
+        "middleware/wrap_writer.go": "6910a3750fb03f79a0eabda47f2b826482df1219a78b9d057248ca0e50bdd486",
+        "middleware/wrap_writer_test.go": "bb07fb38cf0896a7c6bae8916bcad85002b29a71fdd5bb3058ddccf12a3dc0f8"
+      },
+      "fix_sha256": {
+        "middleware/wrap_writer.go": "8314dbf85a343aeca6689a55b2ca1cecd4c34327fcd545fa83e4a9dc6274b747",
+        "middleware/wrap_writer_test.go": "2c95d84f1b344c93ab3fc2fb4174e3c9973ddd3f08506af9dcb8c959e479ae2f"
+      },
+      "targets": [
+        [
+          "counter",
+          11
+        ]
+      ],
+      "controls": [
+        [
+          "copied",
+          11
+        ],
+        [
+          "tee",
+          11
+        ],
+        [
+          "body",
+          11
+        ]
+      ],
+      "parent_lines": [
+        209,
+        220
+      ],
+      "issue": "When a response is copied with a tee, the reported byte count is doubled. Retain the copy result and both outputs."
+    },
+    {
+      "id": "continuation-comments",
+      "repository": "benhoyt/inih",
+      "parent": "ef9da8f4f75daad714c6a539785d3979824d2cf6",
+      "fix": "bd798c53775a4aefaf8ac42091bface3e876d190",
+      "committed_at": "2022-07-12T09:20:05Z",
+      "language": "c",
+      "function": "ini_parse_stream",
+      "source": "ini.c",
+      "upstream_test": "tests/multi_line.ini",
+      "license_file": "LICENSE.txt",
+      "license_spdx": "BSD-3-Clause",
+      "license_sha256": "9ae3b39e83e9158e44b67733baa3bb2d84e80efdcfb14a5820210a42c7abdf7f",
+      "parent_sha256": {
+        "ini.c": "1449f96bddf34a1133073779311b4a3e320c1202e799cb789a65ad0472d1f3c5",
+        "tests/multi_line.ini": "14b02bc96289360e0e0194c42442d56950b4a07e8e0455fff8b82f0204d987b6",
+        "ini.h": "b5342061a317f8cedd1103c10e241f74c16b5944d62deb9ab9e3e8a3f1ca4e5d",
+        "tests/baseline_multi.txt": "7467472704cc04810ba0ce50052cc7a53a80be867fb1f69309d3a590474cfd5c"
+      },
+      "fix_sha256": {
+        "ini.c": "c984fe9ca91c131f2388571952c25b17b97df0f47904ad142517ce981b672580",
+        "tests/multi_line.ini": "8c7cf26b6d12123e9e8f7035b312575c730ec7b67dca6f2e002651b33e051bf1",
+        "ini.h": "b5342061a317f8cedd1103c10e241f74c16b5944d62deb9ab9e3e8a3f1ca4e5d",
+        "tests/baseline_multi.txt": "93c7fe10536ac882ed6f2a3d5ecd53b6a4b9716f7becf2abb904662bd6d0f9d4"
+      },
+      "targets": [
+        [
+          "continuation",
+          "Hi World"
+        ]
+      ],
+      "controls": [
+        [
+          "first",
+          "bar"
+        ],
+        [
+          "plain",
+          "next"
+        ]
+      ],
+      "parent_lines": [
+        97,
+        241
+      ],
+      "issue": "Inline comments are retained on continuation lines of multiline values. Respect the existing inline comment configuration."
+    }
+  ],
+  "excluded": [
+    {
+      "repository": "sindresorhus/decamelize",
+      "fix": "26c7530b4fe5674809cb91c3df2615cf065492ab",
+      "reason": "public_benchmark_repository_overlap"
+    },
+    {
+      "repository": "ruby/abbrev",
+      "fix": "f523ee69f1761b3bec26aadb1d9863166e4f5dde",
+      "reason": "no_license_file_at_revision"
+    }
+  ]
+}

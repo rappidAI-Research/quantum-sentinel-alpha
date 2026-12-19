@@ -27,6 +27,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Protocol
 
+from sentinel import strict_json
 from sentinel.data.registry import load_registry, validate_registry
 from sentinel.eval import g1_contract
 from sentinel.eval.prompt import PROMPT_VERSION
@@ -86,7 +87,23 @@ class TrainingData:
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
     if not path.is_file():
         raise GovernanceError(f"missing training export {path} (run `python -m sentinel.garden curate` or `reconstruct`)")
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return _parse_rows(path.read_bytes(), path.name)
+
+
+def _parse_rows(raw: bytes, name: str) -> list[dict[str, Any]]:
+    rows = []
+    # U+2028, U+2029 and NEL are legal in JSON strings, not JSONL delimiters.
+    for number, line in enumerate(raw.split(b"\n"), 1):
+        if not line.strip():
+            continue
+        try:
+            row = strict_json.loads(line.decode("utf-8"))
+            if not isinstance(row, dict):
+                raise ValueError
+        except ValueError as exc:
+            raise GovernanceError(f"{name}: invalid JSON record at line {number}") from exc
+        rows.append(row)
+    return rows
 
 
 def _verify_sums(workdir: Path, names: tuple[str, ...]) -> None:
@@ -96,6 +113,8 @@ def _verify_sums(workdir: Path, names: tuple[str, ...]) -> None:
     sums = {}
     for line in sums_path.read_text(encoding="utf-8").splitlines():
         digest, _, name = line.partition("  ")
+        if not name or name in sums:
+            raise GovernanceError("ambiguous SHA256SUMS entry")
         sums[name] = digest
     for name in names:
         digest = hashlib.sha256((workdir / name).read_bytes()).hexdigest()
@@ -172,7 +191,7 @@ def load_training_data(
     if not manifest_path.is_file():
         raise GovernanceError(f"missing committed manifest {manifest_path}")
     manifest_bytes = manifest_path.read_bytes()
-    manifest_rows = [json.loads(line) for line in manifest_bytes.decode("utf-8").splitlines() if line.strip()]
+    manifest_rows = _parse_rows(manifest_bytes, manifest_path.name)
     manifest = {row["record_id"]: row for row in manifest_rows}
     if len(manifest) != len(manifest_rows):
         raise GovernanceError("committed manifest contains duplicate records")
@@ -440,6 +459,11 @@ def encoding_sha256(examples: list[EncodedExample]) -> str:
     """Bind the example order, token IDs, loss-mask boundary and weighted decision position."""
     digest = hashlib.sha256()
     for example in examples:
+        if example.loss_groups is None:
+            boundary = example.prompt_tokens
+            if (not 0 <= boundary < len(example.input_ids)
+                    or example.labels != [IGNORE_INDEX] * boundary + example.input_ids[boundary:]):
+                raise ValueError("invalid prompt mask or supervised tokens")
         payload = [example.task, example.record_id, example.prompt_tokens, example.decision_index, example.input_ids]
         if example.loss_groups is not None:
             payload.append({"loss_groups": example.loss_groups, "labels": example.labels})
@@ -481,7 +505,7 @@ def encode_target(tokenizer: ChatTokenizer, example: dict[str, Any], end_of_turn
     task = example.get("task", "detection")
     decision = decision_index = legacy_tokens = None
     if task == "detection":
-        payload = json.loads(reply["content"])
+        payload = strict_json.loads(reply["content"])
         decision = str(payload["decision"])
         if region_first:
             boundary = g1_contract.decision_boundary(reply["content"])

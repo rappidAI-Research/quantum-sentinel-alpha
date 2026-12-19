@@ -226,7 +226,11 @@ def _transfer(stage: Path, pins: list[str], *, shallow: bool, max_bytes: int, le
                *options, "origin", *pins]
     # The file limit is inherited by index-pack. The monitor also limits total staging size and
     # minimum free space. Serialize transfers so a parallel fetch cannot consume the same budget.
-    limited = ["timeout", "--signal=KILL", f"{timeout}s", "prlimit", f"--fsize={max_bytes}", "--", *command]
+    # Use the same inherited hard and soft limits without depending on Linux util-linux.
+    limiter = ("import os,resource,sys; n=int(sys.argv[1]); "
+               "resource.setrlimit(resource.RLIMIT_FSIZE,(n,n)); os.execvp(sys.argv[2],sys.argv[2:])")
+    limited = ["timeout", "--signal=KILL", f"{timeout}s", sys.executable, "-I", "-S", "-c",
+               limiter, str(max_bytes), *command]
     deadline = time.monotonic() + timeout
     with tempfile.TemporaryFile(dir=stage) as stderr, subprocess.Popen(
             limited, stdout=subprocess.DEVNULL, stderr=stderr, start_new_session=True, env=_git_env(), pass_fds=(lease_fd,)) as proc:

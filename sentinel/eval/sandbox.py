@@ -399,7 +399,10 @@ class LocalProcessExecutor:
             import resource
 
             resource.setrlimit(resource.RLIMIT_CPU, (timeout, timeout))
-            resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
+            # Darwin aliases AS to RSS and rejects this limit. Only the trusted
+            # local fixture runner uses this path. Container limits are independent.
+            if sys.platform != "darwin":
+                resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
             resource.setrlimit(resource.RLIMIT_FSIZE, (1 << 20, 1 << 20))
 
         marker = f"qsa-complete-{secrets.token_hex(16)}"

@@ -211,3 +211,57 @@ Nur Exit 0 mit `archive.evidence.source_compared=true` bestätigt den Vergleich.
 Der Digest bindet die geprüften V6-Exporte, Checkpoint-Prüfsummen, Run-Datei,
 Tokenizer-Nachweise und historische Auswertung. Er ersetzt weder die Sicherung
 noch einen unabhängigen Herkunftsnachweis aus der Zeit des Trainings.
+
+## Interne Reparaturerweiterung vom 19.12.2026
+
+`data/garden/quality_repairs/` bindet sechs für internes Training freigegebene
+Upstream-Fixes an die unveränderte V6-Basis. Keine Weiterverteilung der Quellen,
+Patches oder privaten Exporte. Die Freigabe gilt nur für die sechs Revisionen.
+Zwei geprüfte Kandidaten wurden wegen Benchmark-Überschneidung bzw. fehlender
+Lizenzdatei verworfen. Keine Ersetzung historischer Beispiele.
+
+| Training | V6 | V8.2 DR | V6 mit Erweiterung |
+|---|---:|---:|---:|
+| Beispiele | 2.758 | 2.706 | 2.764 |
+| Reparaturen | 734 | 741 | 740 |
+| Repository-Schlüssel | 610 | 330 | 614 |
+| Sprachen | 4 | 4 | 5 |
+
+Die Zahlen der Erweiterung folgen aus dem geprüften Manifest und sechs lokal
+materialisierten Patches. Der vollständige private V6-Export fehlte auf dem Prüfhost.
+C kommt hinzu. Die übrigen neuen Fälle betreffen Python, JavaScript und Go.
+Die Beispiele verwenden das E2-Patchformat mit einem eigenen Prompt für
+dokumentierte Softwarefehler. Keine erfundenen Sicherheitslabels oder CWE-IDs.
+Die 2.024 ursprünglichen Detection-Beispiele und die Validierung bleiben unverändert.
+
+Tier A bezieht sich hier auf den jeweiligen Fix. Zehn gezielte Prüfungen schlugen
+am Elternstand fehl und bestanden nach der Änderung. 14 Kontrollen bestanden
+auf beiden Ständen. Geprüft wurden isolierte Funktionsaufrufe und kompilierte
+Testprogramme, keine vollständigen Upstream-Testsuiten. Jeder Diff reproduzierte
+den korrigierten Ausschnitt. Die sechs Beispiele benötigen 425 bis 1.987 Tokens
+inklusive Prompt und Antwort. Keine neue Modellmessung.
+
+Für den Wiederaufbau Python 3.11+, die Projektabhängigkeiten einschließlich
+Tokenizer, Node 24+, Go, Git und einen C99-Compiler verwenden. Nur der erste
+Befehl benötigt Netzwerk. Die Tests auf einem isolierten CPU-Host ausführen.
+Die Ausgabe muss neu sein. Die private Erweiterung bleibt unter `artifacts/`.
+
+```bash
+set -eu
+umask 077
+root=artifacts/garden/quality_repairs
+mkdir -p "$root/internal"
+python -m sentinel.garden.quality_repairs "$root/cache" --fetch
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m sentinel.garden.quality_repairs "$root/cache" --tokenizer-dir "$SENTINEL_FOUNDATION_DIR" --output "$root/internal/train.patch.chat.jsonl"
+python -m pytest -q tests/test_quality_repairs.py tests/test_e2_recovery.py
+```
+
+Der lokale SHA-256 der sechs Zeilen ist
+`b2a44fb3b45ea8d3a2cdef0cefc8c3a344a7d2741722160f3f76484b7fdfcafe`.
+Bei vorhandenem privatem E2-Export liefert
+`sentinel.garden.quality_repairs.load_extended(Path(...))` aus dieser Datei
+ein neues `TrainingData` mit eigener Identität. Der CLI-Schalter `--with-base`
+erzeugt bei einem erneuten Aufbau ein gemeinsames Trainings-JSONL ohne Validierung.
+Die historische E2-Konfiguration lädt weiterhin nur V6. Für die Erweiterung
+kein historisches Ausgabeverzeichnis oder früheres Resume verwenden.
