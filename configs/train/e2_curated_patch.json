@@ -1,0 +1,14 @@
+{
+  "profile": "e2-curated-patch",
+  "tasks": ["patch"],
+  "e2_sha256": "6949e470d5abc251b0153ab292119a19f5bbcb6b6092e5b8020394a85b140608",
+  "foundation_sha256": "be05b412926f11c81447e4196da1bb5e883d1719b9c1079809c5a1f3bf7e341d",
+  "modules_sha256": "e3b614e1fe707a80ecd8d2dcb0c4b66dea0032cf767f30ea1893c71cdfe443fe",
+  "six_sha256": "b2a44fb3b45ea8d3a2cdef0cefc8c3a344a7d2741722160f3f76484b7fdfcafe",
+  "curated_manifest_sha256": "68f0d9f980cac7a58b5137851340bc68ff4619d1019e3daa6f5a9aedaf406fde",
+  "encoding_sha256": "a3f2d4f2b962cc0b055172ab0bd66f3876f19ea5dc1a2807bc6efc201250469d",
+  "rows": 1237,
+  "num_epochs": 2,
+  "keep_last_checkpoints": 3,
+  "output_dir": "runs/train/e2-curated-patch"
+}

@@ -394,3 +394,34 @@ def test_g0_trainer_legacy_loss_checkpoint_and_resume(setup, monkeypatch):
     assert result["status"] == "completed" and result["state"]["step"] == 4
     assert result["resumed_from"] == str(checkpoint)
     assert result["data"]["train_dropped_overlength"] == []
+
+
+def test_curated_patch_only_cpu_checkpoint_resume(setup, monkeypatch):
+    """Synthetic patch text only, no private examples or pretrained weights."""
+    config, _ = setup
+    from sentinel.garden import regression_pairs as rp
+    from sentinel.train.curated import configuration
+    from tests.test_regression_pairs import fixture
+
+    base, _, _ = configuration()
+    cfg = dataclasses.replace(config, data=base.data, objective=base.objective)
+    rows = [rp.render(dict(fixture(), line=i), approved_for_training=True) for i in range(4)]
+    encoded, dropped = train_data.encode_all(CharTokenizer(), rows, cfg.data.max_seq_len, cfg.data.end_of_turn)
+    assert not dropped
+    digests = {"train": train_data.encoding_sha256(encoded), "validation": train_data.encoding_sha256([])}
+    data = train_data.TrainingData(rows, [], "synthetic", tuple(x["record_id"] for x in rows), 1,
+                                   tasks=("patch",), encoding_digests=digests)
+    run = train(cfg, data, model_loader=loader, log=lambda _: None)
+    assert run["status"] == "completed" and run["state"]["step"] == 4
+    cp = cfg.output_dir / "checkpoints/step-000004"
+    trainer.verify_checkpoint_files(cp)
+    trainer.verify_checkpoint_files(cfg.output_dir / "adapter")
+    for folder in (cp / "adapter", cfg.output_dir / "adapter"):
+        meta = json.loads((folder / "training_run.json").read_text())
+        assert meta["patch_prompt_versions"] == ["quality-regression-v1"]
+        assert meta["tasks"] == ["patch"] and meta["prompt_version"] is None
+    extended = dataclasses.replace(cfg, training=dataclasses.replace(cfg.training, max_steps=5))
+    result = train(extended, data, resume=True, model_loader=loader, log=lambda _: None)
+    assert result["state"]["step"] == 5
+    with pytest.raises(ValueError, match="tokenization"):
+        train(cfg, dataclasses.replace(data, encoding_digests={"train": "wrong"}), model_loader=loader, log=lambda _: None)

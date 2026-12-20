@@ -236,6 +236,11 @@ def checkpoint_provenance(config: TrainConfig, data: TrainingData, init_adapter:
         "data_sha256": data.sha256,
         "record_ids_sha256": hashlib.sha256("\n".join(data.record_ids).encode("utf-8")).hexdigest(),
     }
+    if config.data.tasks == ("patch",):
+        provenance["curated_patch"] = {
+            "tasks": ["patch"], "encoding_digests": data.encoding_digests,
+            "prompt_versions": sorted({row["prompt_version"] for row in data.train}),
+        }
     if data.supervision_layer is not None:
         provenance["supervision_layer"] = data.supervision_layer
     if config.data.supervision_layer == SEMANTIC_LAYER:
@@ -387,11 +392,17 @@ def load_init_adapter(model: Any, config: TrainConfig, project_root: Path) -> di
     return {**info, "tensors": len(weights), "parameters": sum(t.numel() for t in weights.values())}
 
 
+def curated_metadata(provenance, step):
+    return {**provenance, "tasks": ["patch"], "checkpoint_step": step,
+            "prompt_version": None, "patch_prompt_version": None,
+            "patch_prompt_versions": provenance["curated_patch"]["prompt_versions"]}
+
+
 def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState, output_dir: Path, keep: int, provenance: dict[str, Any]) -> Path:
     import torch
 
     path = output_dir / "checkpoints" / f"step-{state.step:06d}"
-    bound = any(key in provenance for key in ("supervision_layer", "cohort", "e2plus", "q1", "garden_v8"))
+    bound = any(key in provenance for key in ("supervision_layer", "cohort", "e2plus", "q1", "garden_v8", "curated_patch"))
     if bound and path.exists():
         verify_checkpoint_files(path)
         check_resume_provenance(path, provenance)
@@ -400,7 +411,7 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
     if tmp.exists():
         shutil.rmtree(tmp)
     save_adapter(model, tmp / "adapter")
-    if bound:
+    if bound and "curated_patch" not in provenance:
         (tmp / "adapter" / "training_run.json").write_text(json.dumps({
             "base_model": provenance["base_model"], "base_revision": provenance["base_revision"],
             "data_sha256": provenance["data_sha256"],
@@ -415,6 +426,9 @@ def save_checkpoint(model: Any, optimizer: Any, scheduler: Any, state: RunState,
                if "garden_v8" in provenance else {}),
             **{key: provenance[key] for key in ("supervision_layer", "cohort", "readiness_sha256", "objective", "encoding_digests", "activation_sha256", "semantic_evaluation", "decision_token_ids") if key in provenance},
         }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if "curated_patch" in provenance:
+        (tmp / "adapter" / "training_run.json").write_text(
+            json.dumps(curated_metadata(provenance, state.step), sort_keys=True) + "\n", encoding="utf-8")
     torch.save(
         {
             "optimizer": optimizer.state_dict(),
@@ -885,7 +899,13 @@ def _train(
             check_resume_provenance(checkpoints[-1], checkpoint_provenance(config, data))
             if stop_at_step is not None and int(checkpoints[-1].name.removeprefix("step-")) > stop_at_step:
                 raise ValueError("the latest checkpoint is past the requested endpoint; resume the full schedule")
-    controlled = region_first or semantic or g0 or e2plus or q1 or v8 or data.cohort is not None
+    curated = config.data.tasks == ("patch",)
+    if curated != (data.tasks == ("patch",)):
+        raise ValueError("patch-only data requires the patch-only configuration")
+    if curated and (data.validation or not data.encoding_digests
+                    or any(row["task"] != "patch" for row in data.train)):
+        raise ValueError("invalid patch-only data or missing encoding binding")
+    controlled = curated or region_first or semantic or g0 or e2plus or q1 or v8 or data.cohort is not None
     output_dir = config.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     run_path = output_dir / "run.json"
@@ -951,7 +971,7 @@ def _train(
             # Qwen ships text_config.use_cache=true; E2 trained with Ornith's false (no cache during training).
             base.config.use_cache = False
             run["foundation"]["training_use_cache"] = False
-        if g0 or e2plus or q1 or v8:
+        if g0 or e2plus or q1 or v8 or (curated and config.quantization.mode == "nf4"):
             from sentinel.eval.preflight import kernels_optimized, placement
             from sentinel.eval.cache_validation import selected_kernels
 
@@ -976,7 +996,7 @@ def _train(
         )
         if controlled and (dropped_train or dropped_validation):
             raise ValueError("controlled training refuses to drop overlength examples; run the pinned CPU token check")
-        if (data.cohort or g0 or e2plus or q1 or v8) and data.encoding_digests != {
+        if (curated or data.cohort or g0 or e2plus or q1 or v8) and data.encoding_digests != {
             "train": encoding_sha256(train_examples), "validation": encoding_sha256(validation_examples),
         }:
             raise ValueError("live training tokenization differs from the frozen CPU audit")
@@ -1209,13 +1229,14 @@ def _train(
                     **({"semantic_evaluation": provenance["semantic_evaluation"], "checkpoint_step": state.step,
                         "decision_token_ids": decision_ids} if semantic else {}),
                     "patch_prompt_version": PATCH_PROMPT_VERSION if "patch" in data.tasks else None,
+                    **(curated_metadata(provenance, state.step) if curated else {}),
                 },
                 indent=2,
             )
             + "\n",
             encoding="utf-8",
         )
-        if semantic:
+        if semantic or curated:
             (output_dir / "adapter" / CHECKSUMS).write_text(
                 json.dumps(_file_digests(output_dir / "adapter"), indent=2, sort_keys=True) + "\n", encoding="utf-8")
         run.update(status="completed", adapter={"path": str(output_dir / "adapter"), "tensors": len(adapter_keys)})
