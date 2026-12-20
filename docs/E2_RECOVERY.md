@@ -265,3 +265,57 @@ ein neues `TrainingData` mit eigener Identität. Der CLI-Schalter `--with-base`
 erzeugt bei einem erneuten Aufbau ein gemeinsames Trainings-JSONL ohne Validierung.
 Die historische E2-Konfiguration lädt weiterhin nur V6. Für die Erweiterung
 kein historisches Ausgabeverzeichnis oder früheres Resume verwenden.
+
+## Interner Trainingszusatz mit 540 Tier-B-Korrekturen
+
+Aus 4.799 extrahierten Paaren aus sieben freigegebenen MIT-Testsammlungen
+bleiben 540 über 162 Regeldateien verteilt (maximal acht je Datei).
+4.259 wurden ausgeschlossen oder wegen der Obergrenzen nicht ausgewählt.
+Die Ausschlussgründe, Fundstellen und Prüfsummen stehen in
+`data/garden/regression_pairs/manifest.json`. Die Regelwerkzeuge reproduzieren
+446 Ziele. Bei 94 Ruby-Paaren wurden der veröffentlichte Erwartungswert und die
+Syntax geprüft. Alle Diffs sind auf den zugehörigen Ausschnitt anwendbar.
+Die Fälle sind kurze Codequalitätsaufgaben ohne neue Sicherheitslabels.
+
+| Trainingsstand | Beispiele | Repository-Schlüssel | Korrekturen |
+|---|---:|---:|---:|
+| V8.2 DR | 2.706 | 330 | 741 |
+| V6 E2 | 2.758 | 610 | 734 |
+| V6 plus sechs Tier-A-Fixes | 2.764 | 614 | 740 |
+| Mit Tier B laut Manifest | 3.304 | 621 | 1.280 |
+
+Die 540 zusätzlichen Zeilen entsprechen +19,54 % gegenüber 2.764.
+Der Korrekturanteil steigt von 26,77 % auf 38,74 %. Die 2.024
+Detection-Zeilen und die Validierung bleiben unverändert. Kein Austausch
+historischer Zeilen. Der Mengenzuwachs belegt keine Modellverbesserung.
+
+### CPU-Reproduktion
+
+Getestet mit Python 3.12, Node 24, Go 1.24, C-Compiler und lokalem
+Ornith-Tokenizer in `SENTINEL_FOUNDATION_DIR`. In der Projektumgebung mit
+installierten Basisabhängigkeiten und Transformers gilt für einen Neuaufbau
+
+```bash
+export PYTHON=.venv/bin/python
+"$PYTHON" -m pip install Jinja2 pyupgrade==3.20.0 sqlfluff==3.4.0 tree-sitter-ruby==0.23.1
+npm install --prefix artifacts/garden/rule-tools --ignore-scripts --no-audit --no-fund --save-exact \
+  typescript@5.9.3 eslint@9.39.5 postcss@8.5.23 stylelint@16.20.0 \
+  @typescript-eslint/eslint-plugin@8.70.0 @typescript-eslint/parser@8.70.0 eslint-plugin-react@7.37.5
+export NODE_PATH="$PWD/artifacts/garden/rule-tools/node_modules"
+scripts/garden_quality_cpu.sh fetch
+scripts/garden_quality_cpu.sh build
+scripts/garden_quality_cpu.sh verify
+```
+
+Nur `fetch` benötigt nach der Installation Netzwerkzugriff. In einer isolierten
+CPU-Umgebung erzeugt `build` die beiden fehlenden privaten JSONL-Dateien unter
+`artifacts/garden` und prüft vorhandene Dateien ohne Überschreiben.
+`verify` benötigt nur die fertigen Ergänzungen, Projektabhängigkeiten und
+den Tokenizer. Die Prüfung umfasst Masken, Padding und vollständige Zielsequenzen.
+
+Mit privatem V6-Export prüft `scripts/garden_quality_cpu.sh full` zusätzlich
+beide vollständigen Splits. Ein optionaler neuer Ausgabepfad nach `full`
+schreibt ausschließlich die 3.304 Trainingszeilen. Für die Python-Pipeline
+liefert `sentinel.garden.regression_pairs.load_extended(six_path, regression_path)`
+die gebundenen Trainings- und Validierungsdaten. Die V6-Konfiguration lädt
+weiterhin die historische Referenz. Ausschließlich interne Nutzung.
