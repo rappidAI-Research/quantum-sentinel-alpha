@@ -319,3 +319,55 @@ schreibt ausschließlich die 3.304 Trainingszeilen. Für die Python-Pipeline
 liefert `sentinel.garden.regression_pairs.load_extended(six_path, regression_path)`
 die gebundenen Trainings- und Validierungsdaten. Die V6-Konfiguration lädt
 weiterhin die historische Referenz. Ausschließlich interne Nutzung.
+
+## Erweiterter Reparaturbestand vom 20.12.2026
+
+Ausgangspunkt ist `598335d` mit 3.304 Beispielen laut Manifest. Der erweiterte
+Import prüft mindestens 20 % Zuwachs gegen genau diesen Gesamtbestand. Alle
+bisherigen Zeilen bleiben erhalten. Die ersten 540 Regressionen sind bytegleich
+mit der ersten Ausgabe. Die sechs Tier-A-Fixes bleiben eine getrennte Datei.
+
+| Merkmal | Bisher | Erweitert |
+|---|---:|---:|
+| Gesamt laut Manifest | 3.304 | 3.985 |
+| Korrekturen einschließlich V6 | 1.280 | 1.961 |
+| Fälle aus den sieben Testsuiten | 540 | 1.221 |
+| Abgedeckte Regeln | 162 | 185 |
+| Maximaler Anteil einer Regel an diesen Fällen | 8/540 | 24/1.221 |
+| Überwachte Tokens der sieben Testsuiten | 32.860 | 70.889 |
+
+Von 5.630 extrahierten Paaren wurden 4.409 ausgeschlossen. Die Aufschlüsselung
+und die einzelnen Fundstellen stehen in `data/garden/regression_pairs/expanded.json`.
+Kein neuer Rechteumfang. Gleiche 621 Repository-Schlüssel und sieben
+Regressionsformate. Zusätzlich 235 TypeScript-, 224 JavaScript-, 124 Ruby-,
+49 Python-, 25 CSS-, 18 JSX- und 6 SQL-Fälle. 557 neue Zieltexte wurden mit den
+Regelwerkzeugen reproduziert. Für 124 neue Ruby-Paare liegen die veröffentlichten
+Erwartungswerte und Syntaxprüfungen vor. Es gab keinen RuboCop-Lauf.
+
+Die Obergrenze steigt von 8 auf 24 Beispiele pro Regel, knapp 2 % des erweiterten
+Regressionsbestands. Vorhandene Beispiele zählen mit. Neue Fälle durchlaufen
+zusätzlich einen Vergleich der Codeform ohne Kommentare. Der Ähnlichkeitstest
+verwendet weiterhin 0,88. Diese Prüfungen schließen semantische Dubletten nicht
+vollständig aus. Die Korrekturen machen jetzt 49,21 % statt 38,74 % des gesamten
+Manifests aus. Das ist eine Änderung der Aufgabenverteilung. Eine bessere
+Modellleistung ist nicht belegt.
+
+### Offline verwenden
+
+Mit den oben genannten Abhängigkeiten, gesetztem `PYTHON` und
+`SENTINEL_FOUNDATION_DIR` sowie den beiden Dateien aus dem internen Paket
+
+```bash
+scripts/garden_quality_cpu.sh --expanded verify
+```
+
+Der Befehl überprüft 1.227 Zusatzzeilen. Die neue Datei
+`artifacts/garden/regression_pairs/expanded.patch.chat.jsonl` enthält bereits die
+ersten 540 Paare. Die alte Regressionsdatei darf nicht zusätzlich angehängt werden.
+Für einen Neuaufbau nach `fetch` erzeugt `scripts/garden_quality_cpu.sh --expanded build`
+zunächst die alte Datei und prüft dann den erweiterten Bestand. Für eine
+vollständige Prüfung mit vorhandenem privatem V6-Export steht
+`scripts/garden_quality_cpu.sh --expanded full` bereit. Ohne diesen Export
+bricht die Gesamtprüfung ab. Die Prüfung der Zusatzzeilen ist davon unabhängig.
+Ohne `--expanded` bleibt die erste Ausgabe aktiv. Referenzdaten, Trainer,
+Validierung und Evaluation wurden nicht geändert.

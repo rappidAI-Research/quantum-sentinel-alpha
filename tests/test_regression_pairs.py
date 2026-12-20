@@ -125,3 +125,80 @@ def test_merge_binds_exact_rows_and_does_not_change_validation(tmp_path):
     path.write_bytes(path.read_bytes().rstrip())
     with pytest.raises(ValueError, match="unverified"):
         rp.read_additions(path, manifest)
+
+
+def test_expanded_membership_and_distribution():
+    first = rp.reference()
+    expanded = rp.reference(expanded=True)
+    assert expanded["combined"] == {"total": 3985, "repairs": 1961, "repositories": 621, "detection": 2024}
+    assert expanded["growth"] == 681 and expanded["growth"] * 5 >= first["combined"]["total"]
+    assert expanded["tool_replayed"] - first["tool_replayed"] == 557
+    assert expanded["added"] - expanded["tool_replayed"] == expanded["by_format"]["ruby"]
+    assert expanded["supervised_tokens"] - first["supervised_tokens"] == 38029
+    specs = rp.sources()
+    by_rule = Counter()
+    formats = Counter()
+    for rid, (repo, path, line) in expanded["locators"].items():
+        assert path in specs[repo]["files"] and path != specs[repo]["license"]
+        assert rid == "quality-" + rp.canonical_sha256([repo, path, line])[:24] + ":patch"
+        by_rule[repo, path] += 1
+        formats[rp.LANG[repo]] += 1
+    assert len(by_rule) == expanded["rules"] == 185
+    assert max(by_rule.values()) == expanded["max_per_rule"] == 24
+    assert formats == expanded["by_format"]
+    assert all(n > first["by_format"][key] for key, n in formats.items())
+
+
+@pytest.mark.parametrize("bad", ["coverage", "id", "count", "quota", "threshold", "source"])
+def test_growth_guard_rejects_drift(bad):
+    first = rp.strict_json.loads((rp.DATA / "manifest.json").read_bytes())
+    doc = rp.strict_json.loads((rp.DATA / "expanded.json").read_bytes())
+    if bad == "coverage":
+        doc["rules"] = first["rules"]
+    elif bad == "id":
+        doc["locators"][next(iter(first["locators"]))][2] = "changed"
+    elif bad == "count":
+        doc["combined"]["total"] += 1
+    elif bad == "quota":
+        doc["max_per_rule"] += 1
+    elif bad == "threshold":
+        for info in (doc, first):
+            info["combined"]["total"] += 102
+    else:
+        doc["prefix_manifest_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="growth"):
+        rp.check_growth(doc, first)
+
+
+def test_prefix_takes_priority_even_when_newer_example_scores_higher():
+    original = fixture()
+    longer = fixture("longer_identifier")
+    longer["line"] = 20
+    groups, excluded = rp.shortlist([longer, original], reserved={tuple(rp.location(original))})
+    assert excluded == {"same_structure": 1}
+    assert rp.select(groups, prefix=[original]) == [original]
+
+
+def test_extension_blocks_comment_only_variants_and_counts_prefix_against_cap():
+    base = fixture()
+    variant = dict(base, before="# documentation\n" + base["before"], line=11)
+    other = dict(base, before="for x in values:\n    print(x)\n", line=12)
+    groups = {(base["repo"], base["rule"]): [variant, other]}
+    assert rp.select(groups, prefix=[base], per_rule=1) == [base]
+    assert rp.select(groups, prefix=[base], per_rule=2) == [base, other]
+
+
+def test_ruby_heredoc_decodes_literal_only():
+    sample = r'''expect_offense(<<~RUBY)
+  message = "Hello " + name
+            ^^^^^ Use interpolation.
+RUBY
+expect_correction(<<~RUBY)
+  message = "Hello \#{name}"
+RUBY
+'''
+    assert not list(rp.ruby_cases(sample))
+    row, = rp.ruby_cases(sample, extended=True)
+    assert row["after"] == 'message = "Hello #{name}"\n'
+    assert not list(rp.ruby_cases(sample.replace(r"\#", "#"), extended=True))
+    assert not list(rp.ruby_cases(sample.replace(r"\#", r"\n"), extended=True))

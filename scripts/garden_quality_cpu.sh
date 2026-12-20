@@ -10,13 +10,18 @@ six=artifacts/garden/quality_repairs
 out=artifacts/garden/regression_pairs
 first="$six/internal/train.patch.chat.jsonl"
 second="$out/train.patch.chat.jsonl"
+expanded=false
+if [ "${1:-}" = --expanded ]; then
+  expanded=true
+  shift
+fi
 case "${1:-}" in
   fetch)
     "$py" -B -m sentinel.garden.quality_repairs "$six/cache" --fetch
     "$py" -B -m sentinel.garden.regression_pairs --fetch
     exit 0 ;;
   build|verify|full) ;;
-  *) echo "usage: $0 fetch|build|verify|full [new-training-file]" >&2; exit 2 ;;
+  *) echo "usage: $0 [--expanded] fetch|build|verify|full [new-training-file]" >&2; exit 2 ;;
 esac
 : "${SENTINEL_FOUNDATION_DIR:?Set the local pinned Ornith tokenizer directory}"
 regression=("$py" -B -m sentinel.garden.regression_pairs --tokenizer-dir "$SENTINEL_FOUNDATION_DIR" --six "$first")
@@ -27,6 +32,14 @@ if [ "$1" = build ]; then
   fi
   if [ ! -e "$second" ]; then
     "${regression[@]}" --build "$second"
+  fi
+fi
+if [ "$expanded" = true ]; then
+  prior="$second"
+  second="$out/expanded.patch.chat.jsonl"
+  regression+=(--expanded)
+  if [ "$1" = build ] && [ ! -e "$second" ]; then
+    "${regression[@]}" --prior "$prior" --build "$second"
   fi
 fi
 if [ "$1" = full ]; then

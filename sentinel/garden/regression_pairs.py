@@ -14,6 +14,7 @@ import re
 import sqlite3
 import subprocess
 import textwrap
+import tempfile
 import warnings
 
 import yaml
@@ -31,6 +32,8 @@ DATA = ROOT / "data/garden/regression_pairs"
 CACHE = ROOT / "artifacts/garden/regression_sources"
 SOURCES_SHA256 = "2a953b6bcbae22649e7cd6595b0f2bec27d3e4073e79921bd66cd252281e7c17"
 MANIFEST_SHA256 = "dae9e9c49e0a9ef2fb84b08c0bcd876d93ad6bb76c4d0fa96a2d8c2580bbc47a"
+EXPANDED_SHA256 = "37ca566b9553b149f5d98a0766b1858b604ba1ffd184edffebb4691ec3dcca7a"
+EXPANDED_RULE_LIMIT = 24
 LANG = {"eslint/eslint": "javascript", "typescript-eslint/typescript-eslint": "typescript",
         "jsx-eslint/eslint-plugin-react": "jsx", "stylelint/stylelint": "css",
         "sqlfluff/sqlfluff": "sql", "asottile/pyupgrade": "python", "rubocop/rubocop": "ruby"}
@@ -132,10 +135,19 @@ RUBY_PAIR = re.compile(
 MARK = re.compile(r"^ *\^+ (.+)$", re.M)
 
 
-def ruby_cases(source):
+def ruby_cases(source, *, extended=False):
     for match in RUBY_PAIR.finditer(source):
         left, right = match[2], match[4]
-        if not MARK.search(left) or "#{" in left + right or "\\" in left + right:
+        if extended:
+            # Decode escaped interpolation in plain heredocs only. Never interpolate Ruby code.
+            if any(re.search(r"(?<!\\)#\{|\\(?!#\{)", part) for part in (left, right)):
+                continue
+            if (match[1] and "\\" in left) or (match[3] and "\\" in right):
+                continue
+            left, right = (part.replace(r"\#{", "#{") for part in (left, right))
+        elif "#{" in left + right or "\\" in left + right:
+            continue
+        if not MARK.search(left):
             continue
         original = "\n".join(line for line in left.splitlines() if not MARK.fullmatch(line))
         if "^" in original or "%{" in original:
@@ -145,18 +157,25 @@ def ruby_cases(source):
                    diagnostic=MARK.search(left)[1], options=[])
 
 
-def sql_cases(source, rule):
-    if rule not in SQL_RULES:
+def sql_cases(source, rule, *, extended=False):
+    rules = SQL_RULES
+    if extended:
+        rules = {**rules, "AL07": "remove table aliases", "CV06": "statement terminator",
+                 "CV07": "top-level statement brackets", "CV10": "consistent literal quotes",
+                 "RF06": "identifier quoting", "ST06": "order select targets by complexity"}
+    if rule not in rules:
         return
     for name, pair in yaml.safe_load(source).items():
         if isinstance(pair, dict) and all(isinstance(pair.get(k), str) for k in ("fail_str", "fix_str")):
-            yield dict(before=pair["fail_str"], after=pair["fix_str"], line=name, diagnostic=SQL_RULES[rule],
+            yield dict(before=pair["fail_str"], after=pair["fix_str"], line=name, diagnostic=rules[rule],
                        options=pair.get("configs", {}))
 
 
-def extract(cache, inventory):
+def extract(cache, inventory, *, extended=False):
     import tree_sitter
     import tree_sitter_ruby
+
+    cache = cache.resolve()
 
     ruby = tree_sitter.Parser(tree_sitter.Language(tree_sitter_ruby.language()))
     cases, requests = [], {}
@@ -176,9 +195,9 @@ def extract(cache, inventory):
             if lang == "python":
                 add(repo, path, rule.removesuffix("_test"), py_cases(source))
             elif lang == "sql":
-                add(repo, path, rule, sql_cases(source, rule))
+                add(repo, path, rule, sql_cases(source, rule, extended=extended))
             elif lang == "ruby":
-                rows = list(ruby_cases(source))
+                rows = list(ruby_cases(source, extended=extended))
                 for row in rows:
                     row["valid"] = all(not ruby.parse(row[k].encode()).root_node.has_error for k in ("before", "after"))
                 add(repo, path, file.parent.name + "/" + rule.removesuffix("_spec"), rows)
@@ -187,8 +206,16 @@ def extract(cache, inventory):
                     rule = file.parent.parent.name
                 requests[str(file)] = repo, path, rule
     args = [[file, LANG[repo], rule] for file, (repo, _, rule) in requests.items()]
-    result = subprocess.run(["node", str(ROOT / "scripts/garden_regression_pairs.cjs")],
-                            input=json.dumps(args), capture_output=True, encoding="utf-8", check=True, timeout=240)
+    args_cmd = ["node", str(ROOT / "scripts/garden_regression_pairs.cjs")]
+    with tempfile.TemporaryDirectory() as work:
+        if extended:
+            args_cmd.append("--extended")
+            (Path(work) / "tsconfig.json").write_text(json.dumps({
+                "compilerOptions": {"strict": True, "target": "ES2022", "types": [], "noEmit": True},
+                "files": ["empty.ts"]}))
+            (Path(work) / "empty.ts").touch()
+        result = subprocess.run(args_cmd, cwd=work if extended else None, input=json.dumps(args),
+                                capture_output=True, encoding="utf-8", check=True, timeout=300)
     for line in result.stdout.splitlines():
         file, rows = strict_json.loads(line)
         add(*requests.pop(file), rows)
@@ -263,7 +290,7 @@ def shape(text):
     return tuple(s if s.lower() in KEYWORDS or not s[0].isalnum() else "_" for s in TOKEN.findall(text))
 
 
-def shortlist(rows):
+def shortlist(rows, *, reserved=()):
     groups, reasons = defaultdict(list), Counter()
     targets = defaultdict(set)
     for row in rows:
@@ -276,46 +303,72 @@ def shortlist(rows):
         targets[(row["lang"], row["before"], row["rule"], canonical_sha256(row["options"]))].add(row["after"])
         groups[(row["repo"], row["rule"])].append(row)
     retained, seen, structures = defaultdict(list), set(), set()
-    for key, group in sorted(groups.items()):
-        for row in sorted(group, key=lambda x: (abs(len(x["before"].strip()) - 130), canonical_sha256(x))):
-            a = row["before"]
-            if len(targets[(row["lang"], a, row["rule"], canonical_sha256(row["options"]))]) != 1:
-                reasons["conflicting_targets"] += 1
-                continue
-            left, right = normalized(row, "before"), normalized(row, "after")
-            if left == right or left in seen or right in seen:
-                reasons["repeated_or_reversed"] += 1
-                continue
-            sk = shape(a)
-            if sk in structures:
-                reasons["same_structure"] += 1
-                continue
-            retained[key].append(row)
-            seen.update((left, right))
-            structures.add(sk)
+    ordered = [(key, row) for key, group in sorted(groups.items()) for row in sorted(
+        group, key=lambda x: (abs(len(x["before"].strip()) - 130), canonical_sha256(x)))]
+    # Retain exact prior examples ahead of new candidates, still checking for conflicts.
+    if reserved:
+        ordered.sort(key=lambda pair: tuple(location(pair[1])) not in reserved)
+    for key, row in ordered:
+        a = row["before"]
+        if len(targets[(row["lang"], a, row["rule"], canonical_sha256(row["options"]))]) != 1:
+            reasons["conflicting_targets"] += 1
+            continue
+        left, right = normalized(row, "before"), normalized(row, "after")
+        if left == right or left in seen or right in seen:
+            reasons["repeated_or_reversed"] += 1
+            continue
+        sk = shape(a)
+        if sk in structures:
+            reasons["same_structure"] += 1
+            continue
+        retained[key].append(row)
+        seen.update((left, right))
+        structures.add(sk)
     return retained, reasons
 
 
-def select(groups, limit=540):
+def comment_free_shape(row):
+    # A conservative extra collision check only. Never modify the example or the diff.
+    text = row["before"]
+    if row["lang"] in {"javascript", "typescript", "jsx", "css"}:
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+    elif row["lang"] in {"python", "ruby"}:
+        text = re.sub(r"^\s*#[^\n]*", "", text, flags=re.M)
+    return shape(text)
+
+
+def select(groups, limit=540, *, prefix=(), per_rule=8):
     """Round robin over projects and rules, filtering near-identical token sequences."""
     result, shapes, counts = [], defaultdict(list), Counter()
     queues = defaultdict(deque)
-    for (repo, _), candidates in sorted(groups.items()):
-        queues[repo].append(deque(candidates))
+    previous = {tuple(location(row)) for row in prefix}
+    bare = {comment_free_shape(row) for row in prefix}
+    for row in prefix:
+        shapes[row["repo"]].append(shape(row["before"]))
+        counts[row["repo"], row["rule"]] += 1
+        result.append(row)
+    for (repo, rule), candidates in sorted(groups.items()):
+        queue = deque(row for row in candidates if tuple(location(row)) not in previous)
+        if queue and counts[repo, rule] < per_rule:
+            queues[repo].append(queue)
     while len(result) < limit and any(queues.values()):
         for repo, pending in queues.items():
             while pending:
                 queue = pending.popleft()
                 while queue:
                     row = queue.popleft()
+                    if prefix and comment_free_shape(row) in bare:
+                        continue
                     sk = shape(row["before"])
                     if any(SequenceMatcher(None, sk, previous, autojunk=False).ratio() >= 0.88
                            for previous in shapes[repo] if min(len(sk), len(previous)) >= .78 * max(len(sk), len(previous))):
                         continue
+                    if prefix:
+                        bare.add(comment_free_shape(row))
                     shapes[repo].append(sk)
                     result.append(row)
                     counts[repo, row["rule"]] += 1
-                    if queue and counts[repo, row["rule"]] < 8:
+                    if queue and counts[repo, row["rule"]] < per_rule:
                         pending.append(queue)
                     break
                 else:
@@ -354,9 +407,9 @@ def render(row, *, approved_for_training=False):
                 {"role": "assistant", "content": patch.rstrip("\n")}]}
 
 
-def replay_tools(groups):
+def replay_tools(groups, *, extended=False):
     from importlib.metadata import version
-    from pyupgrade._main import Settings, _fix_plugins
+    from pyupgrade._main import Settings, _fix_plugins, _fix_tokens
     from sqlfluff.core import FluffConfig, Linter
 
     for name, pin in {"pyupgrade": "3.20.0", "sqlfluff": "3.4.0", "tree-sitter-ruby": "0.23.1"}.items():
@@ -373,6 +426,9 @@ def replay_tools(groups):
             return results[id(row)] is True
         if row["lang"] == "python":
             settings = Settings(min_version=(3, 12))
+            if extended and row["rule"] in {"binary_literals", "format_literals"}:
+                return (_fix_tokens(_fix_plugins(before, settings)) == after
+                        and _fix_tokens(_fix_plugins(after, settings)) == after)
             return _fix_plugins(before, settings) == after and _fix_plugins(after, settings) == after
         if row["lang"] == "sql":
             options = row["options"]
@@ -450,22 +506,34 @@ def encode(rows, tokenizer_dir):
             "total_tokens": sum(lengths), "supervised_tokens": sum(len(e.labels) - e.prompt_tokens for e in encoded)}
 
 
-def build(cache, tokenizer_dir):
+def build(cache, tokenizer_dir, *, prior_path=None):
     inventory = check_cache(cache)
     base = check_base(inventory)
-    candidates = extract(cache, inventory)
-    groups, excluded = shortlist(candidates)
-    verified = replay_tools(groups)
-    excluded["tool_mismatch"] = sum(map(len, groups.values())) - sum(map(len, verified.values()))
-    chosen = select(verified)
-    excluded["near_match_or_quota"] = sum(map(len, verified.values())) - len(chosen)
+    expanded = prior_path is not None
+    prior = reference() if expanded else None
+    previous_rows = read_additions(prior_path, prior) if expanded else []
+    positions = [tuple(prior["locators"][e["record_id"]]) for e in previous_rows]
+    candidates = extract(cache, inventory, extended=expanded)
+    groups, excluded = shortlist(candidates, reserved=set(positions))
+    verified = replay_tools(groups, extended=expanded)
+    available = sum(map(len, verified.values()))
+    excluded["tool_mismatch"] = sum(map(len, groups.values())) - available
+    if expanded:
+        by_location = {tuple(location(row)): row for group in verified.values() for row in group}
+        if len(by_location) != available or not set(positions) <= by_location.keys():
+            raise ValueError("ambiguous location or missing prior case")
+        chosen = select(verified, available, prefix=[by_location[k] for k in positions],
+                        per_rule=EXPANDED_RULE_LIMIT)
+    else:
+        chosen = select(verified)
+    excluded["near_match_or_quota"] = available - len(chosen)
     check_pairs(chosen, base)
     examples = [render(row, approved_for_training=True) for row in chosen]
     unique(examples)
     previous = base["candidate"]
     total = previous["total"] + len(chosen)
     rules = Counter((r["repo"], r["rule"]) for r in chosen)
-    if set(r["repo"] for r in chosen) != set(inventory) or max(rules.values()) > 8:
+    if set(r["repo"] for r in chosen) != set(inventory) or max(rules.values()) > (EXPANDED_RULE_LIMIT if expanded else 8):
         raise ValueError("unbalanced rule coverage")
     manifest = {
         "version": "garden-regression-pairs-1", "training_approved": True,
@@ -480,11 +548,34 @@ def build(cache, tokenizer_dir):
                      "detection": base["base"]["train"]["detection"]},
         "jsonl_sha256": hashlib.sha256(serialize(examples)).hexdigest(), **encode(examples, tokenizer_dir),
         "locators": {e["record_id"]: location(r) for e, r in zip(examples, chosen, strict=True)}}
+    if expanded:
+        if examples[:prior["added"]] != previous_rows:
+            raise ValueError("regenerated prefix differs from prior release")
+        manifest.update(version="garden-regression-pairs-2", prefix_manifest_sha256=MANIFEST_SHA256,
+                        growth=len(chosen) - prior["added"], max_per_rule=max(rules.values()))
+        check_growth(manifest, prior)
     return examples, manifest
 
 
-def reference():
+def check_growth(doc, prior):
+    old, new = prior["combined"], doc["combined"]
+    delta = doc["added"] - prior["added"]
+    if (doc["prefix_manifest_sha256"] != MANIFEST_SHA256 or doc["growth"] != delta
+            or 5 * delta < old["total"] or new["total"] != old["total"] + delta
+            or new["repairs"] != old["repairs"] + delta or new["repositories"] != old["repositories"]
+            or new["detection"] != old["detection"] or doc["rules"] <= prior["rules"]
+            or doc["max_per_rule"] > EXPANDED_RULE_LIMIT or doc["added"] != len(doc["locators"])
+            or doc["extracted"] != doc["added"] + sum(doc["excluded"].values())
+            or not prior["locators"].items() <= doc["locators"].items()):
+        raise ValueError("inconsistent growth, prior membership or rule coverage")
+
+
+def reference(*, expanded=False):
     doc = strict_json.loads(six.checked(DATA / "manifest.json", MANIFEST_SHA256))
+    if expanded:
+        expanded_doc = strict_json.loads(six.checked(DATA / "expanded.json", EXPANDED_SHA256))
+        check_growth(expanded_doc, doc)
+        doc = expanded_doc
     inventory = sources()
     base = check_base(inventory)
     if (not approved(inventory) or doc["training_approved"] is not True
@@ -502,6 +593,10 @@ def read_additions(path, manifest):
     if (len(rows) != manifest["added"] or {r["record_id"] for r in rows} != set(manifest["locators"])
             or any(r["split"] != "train" or r["task"] != "patch" or r["training_approved"] is not True for r in rows)):
         raise ValueError("wrong regression membership")
+    if "prefix_manifest_sha256" in manifest:
+        prior = strict_json.loads(six.checked(DATA / "manifest.json", MANIFEST_SHA256))
+        if hashlib.sha256(serialize(rows[:prior["added"]])).hexdigest() != prior["jsonl_sha256"]:
+            raise ValueError("changed regression prefix")
     unique(rows)
     return rows
 
@@ -531,9 +626,9 @@ def combine(data, rows, manifest):
                    examples_by_task={**data.examples_by_task, "train": counts})
 
 
-def load_extended(six_path, regression_path):
+def load_extended(six_path, regression_path, *, expanded=False):
     """Load both private additions and the governed V6 export under a new training identity."""
-    manifest = reference()
+    manifest = reference(expanded=expanded)
     rows = read_additions(regression_path, manifest)
     return combine(six.load_extended(six_path), rows, manifest)
 
@@ -549,6 +644,8 @@ def main():
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--tokenizer-dir", type=Path)
     parser.add_argument("--six", type=Path, default=ROOT / "artifacts/garden/quality_repairs/internal/train.patch.chat.jsonl")
+    parser.add_argument("--expanded", action="store_true", help="Use the second release, including the original prefix")
+    parser.add_argument("--prior", type=Path, help="Verified first release, required for expanded build only")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--fetch", action="store_true", help="Download and check source blobs only")
     mode.add_argument("--build", type=Path, help="Rebuild the private additions into a new JSONL")
@@ -558,12 +655,14 @@ def main():
     args = parser.parse_args()
     if args.output and not args.with_base:
         parser.error("--output requires --with-base")
-    manifest = reference()
+    if bool(args.prior) != bool(args.build and args.expanded):
+        parser.error("--prior is required exclusively for --expanded --build")
+    manifest = reference(expanded=args.expanded)
     if args.fetch:
         check_cache(args.cache, fetch=True)
         return
     if args.build:
-        rows, actual = build(args.cache, args.tokenizer_dir)
+        rows, actual = build(args.cache, args.tokenizer_dir, prior_path=args.prior)
         if actual != manifest:
             raise ValueError("regression replay differs from pinned manifest")
         write_private(args.build, rows)

@@ -19,7 +19,20 @@ for (const [prefix, plugin] of [["ts", require("@typescript-eslint/eslint-plugin
   for (const [name, rule] of Object.entries(plugin.rules)) lint.defineRule(prefix + "/" + name, rule);
 }
 
+const extended = process.argv[2] === "--extended";
+
+function property(node, key) {
+  if (!node || !ts.isObjectLiteralExpression(node)) return;
+  return node.properties.find(p => ts.isPropertyAssignment(p) && p.name.text === key)?.initializer;
+}
+
+function only(node) {
+  if (node && ts.isArrayLiteralExpression(node) && node.elements.length === 1) return node.elements[0];
+}
+
 function literal(node) {
+  if (extended && ts.isTaggedTemplateExpression(node) && node.tag.text === "noFormat" &&
+      ts.isNoSubstitutionTemplateLiteral(node.template)) return node.template.text;
   if (ts.isStringLiteralLike(node)) return node.text;
   if (ts.isNumericLiteral(node)) return Number(node.text);
   if (node.kind === ts.SyntaxKind.TrueKeyword) return true;
@@ -43,10 +56,13 @@ function pairs(path, lang, name) {
     if (ts.isObjectLiteralExpression(node)) {
       const props = new Map(node.properties.map(p => [p.name?.text, p.initializer]));
       const field = lang === "css" ? "fixed" : "output";
-      if (props.has("code") && props.has(field)) {
+      // Only accept one explicit upstream suggestion for a single reported problem.
+      const suggested = extended && !props.has(field) && lang !== "css"
+        ? property(only(property(only(props.get("errors")), "suggestions")), "output") : undefined;
+      if (props.has("code") && (props.has(field) || suggested)) {
         const line = tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1;
         try {
-          const before = literal(props.get("code")), after = literal(props.get(field));
+          const before = literal(props.get("code")), after = literal(suggested ?? props.get(field));
           if (typeof before !== "string" || typeof after !== "string" ||
               !props.has(lang === "css" ? "message" : "errors")) throw Error();
           let diagnostic = name, options = [];
@@ -65,12 +81,25 @@ function pairs(path, lang, name) {
             };
             if (lang === "typescript") config.parser = "ts";
             const filename = lang === "typescript" ? "example.ts" : lang === "jsx" ? "example.jsx" : "example.js";
+            if (extended && lang === "typescript" && lint.getRules().get(id)?.meta.docs.requiresTypeChecking) {
+              // The caller supplies an empty temporary working directory with a strict tsconfig.
+              config.parserOptions.tsconfigRootDir = process.cwd();
+              config.parserOptions.projectService = {allowDefaultProject: ["example.ts"]};
+            }
             const findings = lint.verify(before, config, filename);
             if (!findings.length || findings.some(m => m.ruleId !== id || m.fatal)) throw Error();
-            const actual = lint.verifyAndFix(before, config, {filename});
-            if (!actual.fixed || actual.output !== after || actual.messages.length ||
-                lint.verify(after, config, filename).length) throw Error();
-            diagnostic = findings[0].message;
+            if (suggested) {
+              if (findings.length !== 1 || findings[0].suggestions?.length !== 1) throw Error();
+              const {desc, fix} = findings[0].suggestions[0];
+              const result = before.slice(0, fix.range[0]) + fix.text + before.slice(fix.range[1]);
+              if (result !== after || lint.verify(after, config, filename).length) throw Error();
+              diagnostic = desc;
+            } else {
+              const actual = lint.verifyAndFix(before, config, {filename});
+              if (!actual.fixed || actual.output !== after || actual.messages.length ||
+                  lint.verify(after, config, filename).length) throw Error();
+              diagnostic = findings[0].message;
+            }
           }
           rows.push({before, after, line, diagnostic, options});
         } catch {
