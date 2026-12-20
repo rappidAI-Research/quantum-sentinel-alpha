@@ -1,0 +1,93 @@
+approvals_version: '1.0'
+repositories:
+- repository_key: stylelint/stylelint
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 75d7a49cb407946d65586e81b72265fbf5c87d5e4a7e03f9dcb4034ae3aba725
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas-Désiré Cikemgil
+  reviewed_at: '2026-12-19'
+  evidence_urls:
+  - https://github.com/stylelint/stylelint/blob/a1a3b2ad4d6af8e8a678d1638e7a19e16b5d4c99/LICENSE
+  notes: Internal training only. Rights review covers only the seven pinned test suites in regression_pairs/sources.json.
+    No redistribution.
+- repository_key: eslint/eslint
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 3b6be04f862a077a4b97929dbf247299360824d9365f8603c263769303ace18c
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas-Désiré Cikemgil
+  reviewed_at: '2026-12-19'
+  evidence_urls:
+  - https://github.com/eslint/eslint/blob/edf232b680390013c68f081a5e41843bcf2dd18f/LICENSE
+  notes: Internal training only. Rights review covers only the seven pinned test suites in regression_pairs/sources.json.
+    No redistribution.
+- repository_key: jsx-eslint/eslint-plugin-react
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: d500a9547fec26f52544f5f2fe52dec4b0c9bdf78177c79f202c98bd13d7c37c
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas-Désiré Cikemgil
+  reviewed_at: '2026-12-19'
+  evidence_urls:
+  - https://github.com/jsx-eslint/eslint-plugin-react/blob/2c98b83c451a4297edf1787d9a616e50687e27e8/LICENSE
+  notes: Internal training only. Rights review covers only the seven pinned test suites in regression_pairs/sources.json.
+    No redistribution.
+- repository_key: asottile/pyupgrade
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: ec1e7339c4ff924852df2f5d74170120e3a722aab28c8b6ef20660c3dbe9a2b7
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas-Désiré Cikemgil
+  reviewed_at: '2026-12-19'
+  evidence_urls:
+  - https://github.com/asottile/pyupgrade/blob/37bfa06d791fd38fb4e54910b36a2ff57641b074/LICENSE
+  notes: Internal training only. Rights review covers only the seven pinned test suites in regression_pairs/sources.json.
+    No redistribution.
+- repository_key: rubocop/rubocop
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE.txt
+  license_file_sha256: 3cfd68dc17096d44d68bc524fa7536935cf01b2191ea8543f00d5ac014f38bbf
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas-Désiré Cikemgil
+  reviewed_at: '2026-12-19'
+  evidence_urls:
+  - https://github.com/rubocop/rubocop/blob/4c07aa66c2776a599a226a0d627567716f224a10/LICENSE.txt
+  notes: Internal training only. Rights review covers only the seven pinned test suites in regression_pairs/sources.json.
+    No redistribution.
+- repository_key: sqlfluff/sqlfluff
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE.md
+  license_file_sha256: 74be6306100baa19b0bada4ee1f61156223a2424cb690a5e3ea1d7301043bc64
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas-Désiré Cikemgil
+  reviewed_at: '2026-12-19'
+  evidence_urls:
+  - https://github.com/sqlfluff/sqlfluff/blob/338ff784a3ead58a2c6e4e0f2e94e60ecb058ed6/LICENSE.md
+  notes: Internal training only. Rights review covers only the seven pinned test suites in regression_pairs/sources.json.
+    No redistribution.
+- repository_key: typescript-eslint/typescript-eslint
+  decision: approved_for_training
+  license_spdx: MIT
+  license_file: LICENSE
+  license_file_sha256: 2eb5c7a0bba9deb77a98c81bf6b9d3fb1c67118eebf968b6b1a787b3f8928ee0
+  terms_status: approved_for_project
+  redistribution_status: not_redistributed
+  reviewer: Jonas-Désiré Cikemgil
+  reviewed_at: '2026-12-19'
+  evidence_urls:
+  - https://github.com/typescript-eslint/typescript-eslint/blob/8915a477608892596fc6ed2bc45dbbac7f41a361/LICENSE
+  notes: Internal training only. Rights review covers only the seven pinned test suites in regression_pairs/sources.json.
+    No redistribution.

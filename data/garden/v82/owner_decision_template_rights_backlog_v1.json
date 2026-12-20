@@ -1,0 +1,384 @@
+{
+ "basis": {
+  "rights_backlog": "data/garden/v82/rights_backlog_v1.json",
+  "sha256": "776011f2f8e58ef8ade83e29f52d77b56788a5b2a5b29af30576f88c698f9f64"
+ },
+ "channel": null,
+ "decided_at": null,
+ "decided_by": null,
+ "decisions": {
+  "patcheval_tier_a": {
+   "gv8-pe-cve-2017-0360": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "strong_copyleft",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "tryton/trytond"
+   },
+   "gv8-pe-cve-2017-1001003": {
+    "class": "ready_license_sha_repin",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "repin_license_sha",
+     "keep_excluded"
+    ],
+    "repository": "josdejong/mathjs"
+   },
+   "gv8-pe-cve-2018-3785": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "stevemao/git-dummy-commit"
+   },
+   "gv8-pe-cve-2019-19499": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "grafana/grafana"
+   },
+   "gv8-pe-cve-2020-26215": {
+    "class": "ready_license_sha_repin",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "repin_license_sha",
+     "keep_excluded"
+    ],
+    "repository": "jupyter/notebook"
+   },
+   "gv8-pe-cve-2020-28437": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "none",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "brianc/node-heroku-env"
+   },
+   "gv8-pe-cve-2020-7627": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "none",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "garimpeiro-it/node-key-sender"
+   },
+   "gv8-pe-cve-2020-7640": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "none",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "jhuckaby/pixl-class"
+   },
+   "gv8-pe-cve-2020-7795": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "none",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "hoperyy/get-npm-package-version"
+   },
+   "gv8-pe-cve-2021-21354": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "strong_copyleft",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "mozilla/pollbot"
+   },
+   "gv8-pe-cve-2021-21360": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "zopefoundation/products.genericsetup"
+   },
+   "gv8-pe-cve-2021-21432": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "go-vela/server"
+   },
+   "gv8-pe-cve-2021-23363": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "none",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "guymograbi/kill-by-port"
+   },
+   "gv8-pe-cve-2021-23376": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "tromesh/ffmpegdotjs"
+   },
+   "gv8-pe-cve-2021-23727": {
+    "class": "ready_license_sha_repin",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "repin_license_sha",
+     "keep_excluded"
+    ],
+    "repository": "celery/celery"
+   },
+   "gv8-pe-cve-2021-3155": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "strong_copyleft",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "snapcore/snapd"
+   },
+   "gv8-pe-cve-2021-32701": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "ory/oathkeeper"
+   },
+   "gv8-pe-cve-2021-3583": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "strong_copyleft",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "ansible/ansible"
+   },
+   "gv8-pe-cve-2021-4315": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "nyuccl/psiturk"
+   },
+   "gv8-pe-cve-2021-43798": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "strong_copyleft",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "grafana/grafana"
+   },
+   "gv8-pe-cve-2022-23857": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "strong_copyleft",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "navidrome/navidrome"
+   },
+   "gv8-pe-cve-2022-2421": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "socketio/socket.io-parser"
+   },
+   "gv8-pe-cve-2022-2900": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "ionicabizau/parse-url"
+   },
+   "gv8-pe-cve-2022-31130": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "strong_copyleft",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "grafana/grafana"
+   },
+   "gv8-pe-cve-2022-31145": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "flyteorg/flyteadmin"
+   },
+   "gv8-pe-cve-2022-35936": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "weak_copyleft",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "evmos/ethermint"
+   },
+   "gv8-pe-cve-2023-49736": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "permissive",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "apache/superset"
+   },
+   "gv8-pe-cve-2023-52081": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "strong_copyleft",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "ewen-lbh/ffcss"
+   },
+   "gv8-pe-cve-2024-1724": {
+    "class": "ready_new_repo_owner_review",
+    "decision": null,
+    "license_category": "strong_copyleft",
+    "options": [
+     "approve_repository",
+     "keep_excluded"
+    ],
+    "repository": "snapcore/snapd"
+   }
+  },
+  "secondary_tier_b_license_sha_repins": {
+   "gv8-rt-5652a97ca0bc39ef": {
+    "decision": null,
+    "options": [
+     "repin_license_sha",
+     "keep_excluded"
+    ],
+    "repository": "firebase/firebase-js-sdk"
+   },
+   "gv8-rt-6b9be020053d947f": {
+    "decision": null,
+    "options": [
+     "repin_license_sha",
+     "keep_excluded"
+    ],
+    "repository": "sanic-org/sanic"
+   },
+   "gv8-rt-78121a2c66c72771": {
+    "decision": null,
+    "options": [
+     "repin_license_sha",
+     "keep_excluded"
+    ],
+    "repository": "gofiber/fiber"
+   },
+   "gv8-rt-8496e1b35bebc4c3": {
+    "decision": null,
+    "options": [
+     "repin_license_sha",
+     "keep_excluded"
+    ],
+    "repository": "kjur/jsrsasign"
+   },
+   "gv8-rt-cd881f4ae757167c": {
+    "decision": null,
+    "options": [
+     "repin_license_sha",
+     "keep_excluded"
+    ],
+    "repository": "dgtlmoon/changedetection.io"
+   },
+   "gv8-rt-cfc38e2c505aa958": {
+    "decision": null,
+    "options": [
+     "repin_license_sha",
+     "keep_excluded"
+    ],
+    "repository": "concourse/concourse"
+   },
+   "gv8-rt-dec1900ef892ef13": {
+    "decision": null,
+    "options": [
+     "repin_license_sha",
+     "keep_excluded"
+    ],
+    "repository": "dagster-io/dagster"
+   }
+  }
+ },
+ "file_name": "owner_decision_YYYY-MM-DD.json",
+ "never_decidable_here": {
+  "blocked_eval_or_quarantine_overlap": [
+   "gv8-pe-cve-2021-21384",
+   "gv8-pe-cve-2021-37712",
+   "gv8-pe-cve-2021-37713",
+   "gv8-pe-cve-2021-41125",
+   "gv8-pe-cve-2022-0577",
+   "gv8-pe-cve-2022-21712",
+   "gv8-pe-cve-2022-23542",
+   "gv8-pe-cve-2022-36087",
+   "gv8-pe-cve-2023-25173",
+   "gv8-pe-cve-2023-41039"
+  ],
+  "validation_only_candidate": [
+   "gv8-pe-cve-2016-10548",
+   "gv8-pe-cve-2019-7539",
+   "gv8-pe-cve-2020-7675",
+   "gv8-pe-cve-2023-26125"
+  ]
+ },
+ "note": "unsigned: a decision changes nothing until the owner records it; approvals*.yaml stay unchanged",
+ "version": "garden-v82-owner-decision-template-1"
+}

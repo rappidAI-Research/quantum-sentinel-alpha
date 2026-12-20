@@ -1,0 +1,76 @@
+{
+ "config_sha256": "7c89adac8e52a8145de884f07a43fb8abfafcf820187e87dc65189b317395ea2",
+ "data": {
+  "examples": {
+   "train": 4098,
+   "validation": 308
+  },
+  "excluded_lines": [
+   821,
+   1109,
+   1111,
+   7189,
+   8041,
+   8043
+  ],
+  "exclusions_sha256": "23ddb4f29a88a8c2725bf3612db570fa2480326aa47df4855ba2296d5acceb12",
+  "groups": {
+   "train": 887,
+   "validation": 68
+  },
+  "labels": {
+   "train": {
+    "abstain": 896,
+    "finding": 1600,
+    "no_finding": 1602
+   },
+   "validation": {
+    "abstain": 63,
+    "finding": 123,
+    "no_finding": 122
+   }
+  },
+  "largest_train_group_share": 0.0015,
+  "manifest_sha256": "d6ac478a53ad28b5ecda5319f2e60673f09c8b18d33073ac0d49963e6ec03ec0",
+  "train_exact_repeats": 10
+ },
+ "data_binding_sha256": "cc8189b26c51bded918ad5cb20dbea81d0de0b0557bbafe5d9c305ea40534817",
+ "dropped_overlength": {
+  "train": 0,
+  "validation": 0
+ },
+ "encoding_sha256": {
+  "train": "8979333c1966616d9f9bd308f11021c8a12f5a2dc459ef9d39bbb2ebdefa1be7",
+  "validation": "d382fe0e81d709811da952c29e8aed1fa6ead0927521d6bb357b1cf82d3604a6"
+ },
+ "estimate": {
+  "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example; evaluation not included",
+  "hours": 2.15,
+  "usd": 3.99
+ },
+ "label_token_ids": {
+  "abstain": 365,
+  "finding": 64919,
+  "no_finding": 2083
+ },
+ "run_name": "qsa-sft-ornith15-9b-beta2-detection-s1234",
+ "schedule": {
+  "micro_batches_per_epoch": 4098,
+  "steps_per_epoch": 257,
+  "total_steps": 514
+ },
+ "tokenizer_files_sha256": {
+  "chat_template.jinja": "9dd2fbd270feaa1fbef2d4f634d7887c9c506e3bde140f8e7351c8944e8fd235",
+  "merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+  "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "tokenizer_config.json": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8",
+  "vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+ },
+ "tokens": {
+  "supervised_mean": 28.7,
+  "train_max": 3626,
+  "train_mean": 1368.1
+ },
+ "train_identity_sha256": "36dff86a1a3ee4d5ee5f6c08a6f3081087aec31771c735e0a4183bcaae92de72",
+ "version": "sft-readiness-1"
+}

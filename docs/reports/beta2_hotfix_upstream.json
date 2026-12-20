@@ -1,0 +1,85 @@
+{
+  "aws_full_replay_verified": false,
+  "beta2_manifest_sha256": "d6ac478a53ad28b5ecda5319f2e60673f09c8b18d33073ac0d49963e6ec03ec0",
+  "blocker": "runs/garden_v8/export/train.jsonl missing locally; baseline source families and historical evaluation inputs are also required",
+  "matching_record_checksums": 24,
+  "scope": "Pinned upstream commits only, no complete Beta-2 reconstruction",
+  "starting_commit": "b7fc71fd0cbf9c2856182d319eaa2fa1c7e83a33",
+  "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "upstream_results": [
+    {
+      "built_status": "built",
+      "candidate_id": "Go:GHSA-f9gq-prrc-hrhc",
+      "expected_records": 8,
+      "family_id": "gv81-rt-e11d2e180ea3c8d2",
+      "fix": "5c466a4e39802e059e75c0008ae7b7b8e842538f",
+      "identical": true,
+      "parent": "b2fa7dcde6daf82b41ad958a8c8cde5c781a585f",
+      "reason": null,
+      "record_hashes": {
+        "gv81-rt-e11d2e180ea3c8d2:corrected:A_isolated": "53ba97ea8ed3861a54b36be42e009271c9b3dbaf9bda02c249a42646b0291f70",
+        "gv81-rt-e11d2e180ea3c8d2:corrected:A_isolated:semantic": "e6f720a09410bc72b644cac339ff25636790aaa8b0a711d98bdc9ae0bcd6122b",
+        "gv81-rt-e11d2e180ea3c8d2:corrected:B_context": "ddceb0e9235383488d1630a43ee5f410b214395c5b8d0bfc573f1d464bed3fdb",
+        "gv81-rt-e11d2e180ea3c8d2:corrected:B_context:semantic": "eaa4a361e25ab4c2ae50dba78a9b6e6829e82aebf57381a31b1b69d5b827939e",
+        "gv81-rt-e11d2e180ea3c8d2:vulnerable:A_isolated": "c79ab1685051809e2f6c9a3367897706e5324a4c3a8f8da7ca021a7ec62e8089",
+        "gv81-rt-e11d2e180ea3c8d2:vulnerable:A_isolated:semantic": "3c338e9b6fc31ef9f71d47faf039fab0863cc1d9bd0e9ef2331539218a587911",
+        "gv81-rt-e11d2e180ea3c8d2:vulnerable:B_context": "465c64a1f1fd7936945467e9ad6f4649be699c3ccdbacdc206cb0c70bcbc9d8a",
+        "gv81-rt-e11d2e180ea3c8d2:vulnerable:B_context:semantic": "e446f742cb6e6a818889e508cab0e90b7dcb7feecd952cc8ba67864d6d97f9ea"
+      },
+      "status": "localized",
+      "tier": "B"
+    },
+    {
+      "built_status": "built",
+      "candidate_id": "npm:GHSA-877v-w3f5-3pcq",
+      "expected_records": 8,
+      "family_id": "gv81-rt-8ff22c6c113e2137",
+      "fix": "f45e5a6569aab1d58cc6de25b19f1dc4c8779b85",
+      "identical": true,
+      "parent": "2194587d70d2aef863508b945319c5a7c88b12ce",
+      "reason": null,
+      "record_hashes": {
+        "gv81-rt-8ff22c6c113e2137:corrected:B_context": "37f90cf093cfb3a5e6c564390f05d5154f4c1c181490e624da6b3544f543941c",
+        "gv81-rt-8ff22c6c113e2137:corrected:B_context:semantic": "97ff3afc565453db46bc706c631c9a91643d5eeb82cfd37b4fa74a6b593f0c23",
+        "gv81-rt-8ff22c6c113e2137:insufficient:A_isolated": "7443a309829d665f0cfab188af0fb07d9dc902fad24f717644269a760b04f64e",
+        "gv81-rt-8ff22c6c113e2137:insufficient:A_isolated:semantic": "4d5c4a217b748acfa49fad785d1320dc88b6739940cd6e338c6d09d01b1cf90f",
+        "gv81-rt-8ff22c6c113e2137:insufficient:B_context": "4388c2acaa432ccac60f228efecb50c0e7f9bd48e7bce2cbf766c20ad2c50a75",
+        "gv81-rt-8ff22c6c113e2137:insufficient:B_context:semantic": "0543a8c8f89daf02420b30623d02e4b337d288d9b9bc60f280c6b6c09b047fba",
+        "gv81-rt-8ff22c6c113e2137:vulnerable:B_context": "d6546d512b385ee23cbe77b466c28c9ff75280e2028bffbd12c66f881f5c000b",
+        "gv81-rt-8ff22c6c113e2137:vulnerable:B_context:semantic": "6a3eb42882a4fd00a8ba61f82d5e71547167d538761e95579c067384df97be46"
+      },
+      "status": "localized",
+      "tier": "C"
+    },
+    {
+      "built_status": "built",
+      "candidate_id": "npm:GHSA-9x9p-qf8f-mvjg",
+      "expected_records": 8,
+      "family_id": "gv81-rt-74b6171066b15b45",
+      "fix": "dbbf6288030591bf6da28d8c1cce5a17bca97bb6",
+      "identical": true,
+      "parent": "26ea2856c7a90aec892b98d94a9b7a3e18539045",
+      "reason": null,
+      "record_hashes": {
+        "gv81-rt-74b6171066b15b45:corrected:A_isolated": "33e731e87e5a991cb014cadda9785959882ce3c737bd35aedd5dd0e0eb683fec",
+        "gv81-rt-74b6171066b15b45:corrected:A_isolated:semantic": "982d68f0899789dd1fab830220c7a603e3d2843d27b9c9b95ac1a49f350a1d2b",
+        "gv81-rt-74b6171066b15b45:corrected:B_context": "ba31f4610d1b2594edeabfd3b150c26ea968eae82bc2bce7c88885308ffe66fd",
+        "gv81-rt-74b6171066b15b45:corrected:B_context:semantic": "a7776f0b8a45edc7648a2a6661323b16148f37073581417a37cbfa6b3bb73b6a",
+        "gv81-rt-74b6171066b15b45:vulnerable:A_isolated": "4b90e6e7046d4db7b83b8efc5857a50cfce134398a7b1c234c1e76a11e2fd36b",
+        "gv81-rt-74b6171066b15b45:vulnerable:A_isolated:semantic": "f703003819689d71a5ff7ec8f5ca0eb5a853756407e41d44085e6778a8ab3af9",
+        "gv81-rt-74b6171066b15b45:vulnerable:B_context": "fd59108f951c5a2df1a7c8f15bfbb7dcdb40aeadce87bb20c96121eecaef8e01",
+        "gv81-rt-74b6171066b15b45:vulnerable:B_context:semantic": "ea10d529b2c5e8aeba794a8ae3b06bf2217c3e274a3c6c929113226d35ff43a8"
+      },
+      "status": "localized",
+      "tier": "C"
+    },
+    {
+      "candidate_id": "npm:GHSA-rmxw-jxxx-4cpc",
+      "family_id": "gv81-rt-19679fbebfa224a4",
+      "fix": "8f3bfbd1c4fb967a2ddb5b4b9a05784920814bcf",
+      "parent": "f8dfd034f5d9235c5485f492a9e4ccc114e97fdb",
+      "reason": null,
+      "status": "localized"
+    }
+  ]
+}

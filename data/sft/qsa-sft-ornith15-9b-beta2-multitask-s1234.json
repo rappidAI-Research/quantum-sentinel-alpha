@@ -1,0 +1,104 @@
+{
+ "composition": {
+  "detection": {
+   "supervised_mean": 28.7,
+   "train": 4098,
+   "train_mean_tokens": 1368.1,
+   "validation": 308
+  },
+  "semantic": {
+   "supervised_mean": 286.4,
+   "train": 4098,
+   "train_mean_tokens": 1425.8,
+   "validation": 308
+  }
+ },
+ "config_sha256": "66160df5046bac21015a20be5761e5564e71a48fa89219a9e8c030e032186a51",
+ "data": {
+  "examples": {
+   "train": 8196,
+   "validation": 616
+  },
+  "excluded_lines": [
+   821,
+   822,
+   1109,
+   1110,
+   1111,
+   1112,
+   7189,
+   7190,
+   8041,
+   8042,
+   8043,
+   8044
+  ],
+  "exclusions_sha256": "0db97354502574c83bd7a880895f957fb1294f1557728afb9bb32a40b6333b19",
+  "groups": {
+   "train": 887,
+   "validation": 68
+  },
+  "labels": {
+   "train": {
+    "abstain": 1792,
+    "finding": 3200,
+    "no_finding": 3204
+   },
+   "validation": {
+    "abstain": 126,
+    "finding": 246,
+    "no_finding": 244
+   }
+  },
+  "largest_train_group_share": 0.0015,
+  "manifest_sha256": "d6ac478a53ad28b5ecda5319f2e60673f09c8b18d33073ac0d49963e6ec03ec0",
+  "train_exact_repeats": 20
+ },
+ "data_binding_sha256": "42f239e0c0808d7b1337ad5d1a3d50cf6dbe542bbc7331cb3dcb9543f05160e4",
+ "dropped_overlength": {
+  "train": 0,
+  "validation": 0
+ },
+ "encoding_sha256": {
+  "train": "d2253aabb1dde25bfdc365b3dbc0535c0a5f3f122e04bf755e43b46e894d1174",
+  "validation": "663d1578ebdc866ec93a032e4698786a4a8dd0da424c779be57dc4373ad5f0cd"
+ },
+ "estimate": {
+  "basis": "45 s per step of 16 examples at 4096 tokens, scaled by mean tokens per example; evaluation not included",
+  "hours": 4.37,
+  "usd": 8.14
+ },
+ "label_token_ids": {
+  "abstain": 365,
+  "finding": 64919,
+  "no_finding": 2083
+ },
+ "run_name": "qsa-sft-ornith15-9b-beta2-multitask-s1234",
+ "schedule": {
+  "micro_batches_per_epoch": 8196,
+  "steps_per_epoch": 513,
+  "total_steps": 1026
+ },
+ "tasks": [
+  "detection",
+  "semantic"
+ ],
+ "tokenizer_files_sha256": {
+  "chat_template.jinja": "9dd2fbd270feaa1fbef2d4f634d7887c9c506e3bde140f8e7351c8944e8fd235",
+  "merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+  "tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "tokenizer_config.json": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8",
+  "vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+ },
+ "tokens": {
+  "supervised_mean": 157.6,
+  "train_max": 3825,
+  "train_mean": 1396.9
+ },
+ "train_identity_by_task": {
+  "detection": "36dff86a1a3ee4d5ee5f6c08a6f3081087aec31771c735e0a4183bcaae92de72",
+  "semantic": "d93de095e1247fd1808557ff57050644ab0a5f8ef125b1a598ea0c510f828a3f"
+ },
+ "train_identity_sha256": "2f2fe1612c8bc80055f370037f731cddd9f476e056e87ec2d20dd5ae0d6a65f9",
+ "version": "sft-readiness-1"
+}

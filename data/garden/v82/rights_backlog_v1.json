@@ -1,0 +1,1639 @@
+{
+ "families": {
+  "gv8-pe-cve-2016-10548": {
+   "advisories": [
+    "CVE-2016-10548"
+   ],
+   "bucket_matches": {
+    "patcheval_holdout_or_validation": [
+     "family",
+     "advisory",
+     "repository"
+    ],
+    "v8_validation": [
+     "family",
+     "advisory",
+     "commit",
+     "repository"
+    ]
+   },
+   "c1_locked": false,
+   "class": "validation_only_candidate",
+   "fix_commits": [
+    "aebe8f7adce937c0fec4c1315e4113ef74cadb6a"
+   ],
+   "language": "javascript",
+   "register_license": null,
+   "repository": "moox/reduce-css-calc",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "validation",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2017-0360": {
+   "advisories": [
+    "CVE-2017-0360"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "30e978593733385db3144f8c583eeb4679575cf0",
+    "a67a7f03c30277515f530cad5950056171ed5bd1"
+   ],
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "strong_copyleft",
+     "commit": "30e978593733385db3144f8c583eeb4679575cf0",
+     "license_file": "LICENSE",
+     "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+     "spdx": "AGPL-3.0"
+    },
+    {
+     "category": "strong_copyleft",
+     "commit": "a67a7f03c30277515f530cad5950056171ed5bd1",
+     "license_file": "LICENSE",
+     "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+     "spdx": "AGPL-3.0"
+    }
+   ],
+   "license_category": "strong_copyleft",
+   "register_license": null,
+   "repository": "tryton/trytond",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2017-1001003": {
+   "advisories": [
+    "CVE-2017-1001003"
+   ],
+   "approved_license": {
+    "approval_file": "data/garden/approvals.yaml",
+    "file": "LICENSE",
+    "sha256": "3b0f65a9308588e12b619b2f05c788b4a5f41220006ce563b826b0feb489fd26",
+    "spdx": "Apache-2.0"
+   },
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_license_sha_repin",
+   "fix_commits": [
+    "a60f3c8d9dd714244aed7a5569c3dccaa3a4e761"
+   ],
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "a60f3c8d9dd714244aed7a5569c3dccaa3a4e761",
+     "license_file": "LICENSE",
+     "sha256": "1509904280a272780fd69c04b858f512cf216f8e3464a0dd98d8f34416feced9",
+     "spdx": "Apache-2.0"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": "Apache-2.0",
+   "repository": "josdejong/mathjs",
+   "rights_reason": "approved_license_file_differs_at_used_revision",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2018-3785": {
+   "advisories": [
+    "CVE-2018-3785"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "71ab972fc7cd5f49b15a9eb82b9df2e41100d391"
+   ],
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "71ab972fc7cd5f49b15a9eb82b9df2e41100d391",
+     "license_file": "license",
+     "sha256": "7fc8259528842b80448511b520c421b4b86b238d2eac8f2cc9ffe2ef9793f832",
+     "spdx": "MIT"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "stevemao/git-dummy-commit",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2019-19499": {
+   "advisories": [
+    "CVE-2019-19499"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "19dbd27c5caa1a160bd5854b65a4e1fe2a8a4f00"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "19dbd27c5caa1a160bd5854b65a4e1fe2a8a4f00",
+     "license_file": "LICENSE",
+     "sha256": "7486ea148c36b1bd8608aeba83584f242acd880d97db00fa657c88a962316777",
+     "spdx": "Apache-2.0"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "grafana/grafana",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2019-7539": {
+   "advisories": [
+    "CVE-2019-7539"
+   ],
+   "bucket_matches": {
+    "patcheval_holdout_or_validation": [
+     "family",
+     "advisory",
+     "repository"
+    ],
+    "v8_validation": [
+     "family",
+     "advisory",
+     "commit",
+     "repository"
+    ]
+   },
+   "c1_locked": false,
+   "class": "validation_only_candidate",
+   "fix_commits": [
+    "9cc7cb891ff169b3e8a6f5e84afd8238f566ad8e",
+    "c73a726744c90cc2cb200b159edbaf5deddcb753"
+   ],
+   "language": "python",
+   "register_license": null,
+   "repository": "adi928/ipycache",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "validation",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2020-26215": {
+   "advisories": [
+    "CVE-2020-26215"
+   ],
+   "approved_license": {
+    "approval_file": "data/garden/approvals.yaml",
+    "file": "COPYING.md",
+    "sha256": "aa93a54b783ec3c2eafe5969d1b7947f427a7813846551ae65a52e1fa5489f42",
+    "spdx": "BSD-3-Clause"
+   },
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_license_sha_repin",
+   "fix_commits": [
+    "3cec4bbe21756de9f0c4bccf18cf61d840314d74"
+   ],
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "3cec4bbe21756de9f0c4bccf18cf61d840314d74",
+     "license_file": "LICENSE",
+     "sha256": "857ccd0f440b356a63dc2a555df7e00c5f10e574f8a3a9cb26b73a41eee7ee47",
+     "spdx": "BSD-3-Clause"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": "BSD-3-Clause",
+   "repository": "jupyter/notebook",
+   "rights_reason": "approved_license_file_differs_at_used_revision",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2020-28437": {
+   "advisories": [
+    "CVE-2020-28437"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "55830e3ab777d3565bd37c084e6abb7ebc5497e8"
+   ],
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "none",
+     "commit": "55830e3ab777d3565bd37c084e6abb7ebc5497e8",
+     "license_file": null,
+     "sha256": null,
+     "spdx": "none"
+    }
+   ],
+   "license_category": "none",
+   "register_license": null,
+   "repository": "brianc/node-heroku-env",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2020-7627": {
+   "advisories": [
+    "CVE-2020-7627"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "bea7d317576efa981536a6bf4dd3ff2f5660be44"
+   ],
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "none",
+     "commit": "bea7d317576efa981536a6bf4dd3ff2f5660be44",
+     "license_file": null,
+     "sha256": null,
+     "spdx": "none"
+    }
+   ],
+   "license_category": "none",
+   "register_license": null,
+   "repository": "garimpeiro-it/node-key-sender",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2020-7640": {
+   "advisories": [
+    "CVE-2020-7640"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "47677a3638e3583e42f3a05cc7f0b30293d2acc8"
+   ],
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "none",
+     "commit": "47677a3638e3583e42f3a05cc7f0b30293d2acc8",
+     "license_file": null,
+     "sha256": null,
+     "spdx": "none"
+    }
+   ],
+   "license_category": "none",
+   "register_license": null,
+   "repository": "jhuckaby/pixl-class",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2020-7675": {
+   "advisories": [
+    "CVE-2020-7675"
+   ],
+   "bucket_matches": {
+    "patcheval_holdout_or_validation": [
+     "family",
+     "advisory",
+     "repository"
+    ],
+    "v8_validation": [
+     "family",
+     "advisory",
+     "commit",
+     "repository"
+    ]
+   },
+   "c1_locked": false,
+   "class": "validation_only_candidate",
+   "fix_commits": [
+    "cbdf7d8c06463388fd4f088bfbdc5eeaa65eba56"
+   ],
+   "language": "javascript",
+   "register_license": null,
+   "repository": "mikeerickson/cd-messenger",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "validation",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2020-7795": {
+   "advisories": [
+    "CVE-2020-7795"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "40b1cf31a0607ea66f9e30a0c3af1383b52b2dec",
+    "49459d4a3ce68587d48ffa8dead86fc9ed58e965"
+   ],
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "none",
+     "commit": "40b1cf31a0607ea66f9e30a0c3af1383b52b2dec",
+     "license_file": null,
+     "sha256": null,
+     "spdx": "none"
+    },
+    {
+     "category": "none",
+     "commit": "49459d4a3ce68587d48ffa8dead86fc9ed58e965",
+     "license_file": null,
+     "sha256": null,
+     "spdx": "none"
+    }
+   ],
+   "license_category": "none",
+   "register_license": null,
+   "repository": "hoperyy/get-npm-package-version",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-21354": {
+   "advisories": [
+    "CVE-2021-21354"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "6db74a4fcbff258c7cdf51a6ff0724fc10c485e5"
+   ],
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "strong_copyleft",
+     "commit": "6db74a4fcbff258c7cdf51a6ff0724fc10c485e5",
+     "license_file": "LICENSE",
+     "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+     "spdx": "AGPL-3.0"
+    }
+   ],
+   "license_category": "strong_copyleft",
+   "register_license": null,
+   "repository": "mozilla/pollbot",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-21360": {
+   "advisories": [
+    "CVE-2021-21360"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "700319512b3615b3871a1f24e096cf66dc488c57"
+   ],
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "700319512b3615b3871a1f24e096cf66dc488c57",
+     "license_file": "LICENSE.txt",
+     "sha256": "3e671db11df687516cc1db5b3d65e4aa383eaca3c20cea3faf53a0f7335d0a3c",
+     "spdx": "BSD-2-Clause"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "zopefoundation/products.genericsetup",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-21384": {
+   "advisories": [
+    "CVE-2021-21384"
+   ],
+   "bucket_matches": {
+    "v81_sealed_cohort_temporal": [
+     "repository_soft"
+    ]
+   },
+   "c1_locked": true,
+   "class": "blocked_eval_or_quarantine_overlap",
+   "fix_commits": [
+    "07a069a66423809cbedd61d980c11ca44a29ea2b"
+   ],
+   "language": "javascript",
+   "register_license": null,
+   "repository": "ericcornelissen/shescape",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2021-21432": {
+   "advisories": [
+    "CVE-2021-21432"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "cb4352918b8ecace9fe969b90404d337b0744d46"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "cb4352918b8ecace9fe969b90404d337b0744d46",
+     "license_file": "LICENSE",
+     "sha256": "04e7a185b0a47e487e6bba820814909d2e24421fc38e51f8611a8d7396c65e1f",
+     "spdx": "Apache-2.0"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "go-vela/server",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-23363": {
+   "advisories": [
+    "CVE-2021-23363"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "ea5b1f377e196a4492e05ff070eba8b30b7372c4"
+   ],
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "none",
+     "commit": "ea5b1f377e196a4492e05ff070eba8b30b7372c4",
+     "license_file": null,
+     "sha256": null,
+     "spdx": "none"
+    }
+   ],
+   "license_category": "none",
+   "register_license": null,
+   "repository": "guymograbi/kill-by-port",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-23376": {
+   "advisories": [
+    "CVE-2021-23376"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "dae868764d6418dac081ed1aa84c636645ba6adb"
+   ],
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "dae868764d6418dac081ed1aa84c636645ba6adb",
+     "license_file": "LICENSE",
+     "sha256": "8807952bcdf9220f0807bc7df1b8760560be6d25737beafdda1eeb8dbab80714",
+     "spdx": "MIT"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "tromesh/ffmpegdotjs",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-23727": {
+   "advisories": [
+    "CVE-2021-23727"
+   ],
+   "approved_license": {
+    "approval_file": "data/garden/approvals.yaml",
+    "file": "LICENSE",
+    "sha256": "2307cb4611fc924efec4cae1ce96c3505f811b54b29f5468955105638be01873",
+    "spdx": "BSD-3-Clause"
+   },
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_license_sha_repin",
+   "fix_commits": [
+    "1f7ad7e6df1e02039b6ab9eec617d283598cad6b"
+   ],
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "1f7ad7e6df1e02039b6ab9eec617d283598cad6b",
+     "license_file": "LICENSE",
+     "sha256": "38f7f269352a85ab6002a986a863c2ef7683936c576ed89e8edde0bca07ac8c7",
+     "spdx": "BSD-3-Clause"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": "BSD-3-Clause",
+   "repository": "celery/celery",
+   "rights_reason": "approved_license_file_differs_at_used_revision",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-3155": {
+   "advisories": [
+    "CVE-2021-3155"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "6bcaeeccd16ed8298a301dd92f6907f88c24cc85"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "strong_copyleft",
+     "commit": "6bcaeeccd16ed8298a301dd92f6907f88c24cc85",
+     "license_file": "COPYING",
+     "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+     "spdx": "AGPL-3.0"
+    }
+   ],
+   "license_category": "strong_copyleft",
+   "register_license": null,
+   "repository": "snapcore/snapd",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-32701": {
+   "advisories": [
+    "CVE-2021-32701"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "1f9f625c1a49e134ae2299ee95b8cf158feec932"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "1f9f625c1a49e134ae2299ee95b8cf158feec932",
+     "license_file": "LICENSE",
+     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+     "spdx": "Apache-2.0"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "ory/oathkeeper",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-3583": {
+   "advisories": [
+    "CVE-2021-3583"
+   ],
+   "approved_license": {
+    "approval_file": "data/garden/v81/approvals_v81.yaml",
+    "file": "COPYING",
+    "sha256": "0ae0485a5bd37a63e63603596417e4eb0e653334fa6c7f932ca3a0e85d4af227",
+    "spdx": "AGPL-3.0"
+   },
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "03aff644cc1c00e1f7551195c68fbd0d13a39e6e",
+    "8aa850e3573e48c9a2f12aef84e8a3a6f5ba4847",
+    "8b17e5b9229ffaecfe10a4881bc3f87dd2c184e1"
+   ],
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "strong_copyleft",
+     "commit": "03aff644cc1c00e1f7551195c68fbd0d13a39e6e",
+     "license_file": "COPYING",
+     "sha256": "0ae0485a5bd37a63e63603596417e4eb0e653334fa6c7f932ca3a0e85d4af227",
+     "spdx": "AGPL-3.0"
+    },
+    {
+     "category": "strong_copyleft",
+     "commit": "8aa850e3573e48c9a2f12aef84e8a3a6f5ba4847",
+     "license_file": "COPYING",
+     "sha256": "0ae0485a5bd37a63e63603596417e4eb0e653334fa6c7f932ca3a0e85d4af227",
+     "spdx": "AGPL-3.0"
+    },
+    {
+     "category": "strong_copyleft",
+     "commit": "8b17e5b9229ffaecfe10a4881bc3f87dd2c184e1",
+     "license_file": "COPYING",
+     "sha256": "0ae0485a5bd37a63e63603596417e4eb0e653334fa6c7f932ca3a0e85d4af227",
+     "spdx": "AGPL-3.0"
+    }
+   ],
+   "license_category": "strong_copyleft",
+   "register_license": null,
+   "repository": "ansible/ansible",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-37712": {
+   "advisories": [
+    "CVE-2021-37712"
+   ],
+   "bucket_matches": {
+    "v81_sealed_cohort_temporal": [
+     "repository_soft"
+    ]
+   },
+   "c1_locked": true,
+   "class": "blocked_eval_or_quarantine_overlap",
+   "fix_commits": [
+    "1739408d3122af897caefd09662bce2ea477533b",
+    "2f1bca027286c23e110b8dfc7efc10756fa3db5a",
+    "3aaf19b2501bbddb145d92b3322c80dcaed3c35f",
+    "b6162c7fafe797f856564ef37f4b82747f051455",
+    "bb93ba243746f705092905da1955ac3b0509ba1e",
+    "d56f790bda9fea807dd80c5083f24771dbdd6eb1"
+   ],
+   "language": "javascript",
+   "register_license": null,
+   "repository": "isaacs/node-tar",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2021-37713": {
+   "advisories": [
+    "CVE-2021-37713"
+   ],
+   "bucket_matches": {
+    "v81_sealed_cohort_temporal": [
+     "repository_soft"
+    ]
+   },
+   "c1_locked": true,
+   "class": "blocked_eval_or_quarantine_overlap",
+   "fix_commits": [
+    "52b09e309bcae0c741a7eb79a17ef36e7828b946",
+    "82eac952f7c10765969ed464e549375854b26edc",
+    "875a37e3ec031186fc6599f6807341f56c584598"
+   ],
+   "language": "javascript",
+   "register_license": null,
+   "repository": "isaacs/node-tar",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2021-41125": {
+   "advisories": [
+    "CVE-2021-41125"
+   ],
+   "bucket_matches": {
+    "temporal_quarantine": [
+     "repository_soft"
+    ]
+   },
+   "c1_locked": true,
+   "class": "blocked_eval_or_quarantine_overlap",
+   "fix_commits": [
+    "b01d69a1bf48060daec8f751368622352d8b85a6"
+   ],
+   "language": "python",
+   "register_license": null,
+   "repository": "scrapy/scrapy",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2021-4315": {
+   "advisories": [
+    "CVE-2021-4315"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "47787e15cecd66f2aa87687bf852ae0194a4335f"
+   ],
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "47787e15cecd66f2aa87687bf852ae0194a4335f",
+     "license_file": "LICENSE",
+     "sha256": "4d8cb93e2af4d46d942627b5a69c7024259e20f6549ebb6ec6cb7ed60fda8702",
+     "spdx": "MIT"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "nyuccl/psiturk",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2021-43798": {
+   "advisories": [
+    "CVE-2021-43798"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "c798c0e958d15d9cc7f27c72113d572fa58545ce"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "strong_copyleft",
+     "commit": "c798c0e958d15d9cc7f27c72113d572fa58545ce",
+     "license_file": "LICENSE",
+     "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+     "spdx": "AGPL-3.0"
+    }
+   ],
+   "license_category": "strong_copyleft",
+   "register_license": null,
+   "repository": "grafana/grafana",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2022-0577": {
+   "advisories": [
+    "CVE-2022-0577"
+   ],
+   "bucket_matches": {
+    "temporal_quarantine": [
+     "repository_soft"
+    ]
+   },
+   "c1_locked": true,
+   "class": "blocked_eval_or_quarantine_overlap",
+   "fix_commits": [
+    "8ce01b3b76d4634f55067d6cfdf632ec70ba304a"
+   ],
+   "language": "python",
+   "register_license": null,
+   "repository": "scrapy/scrapy",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2022-21712": {
+   "advisories": [
+    "CVE-2022-21712"
+   ],
+   "bucket_matches": {
+    "temporal_quarantine": [
+     "repository_soft"
+    ]
+   },
+   "c1_locked": true,
+   "class": "blocked_eval_or_quarantine_overlap",
+   "fix_commits": [
+    "af8fe78542a6f2bf2235ccee8158d9c88d31e8e2"
+   ],
+   "language": "python",
+   "register_license": null,
+   "repository": "twisted/twisted",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2022-23542": {
+   "advisories": [
+    "CVE-2022-23542"
+   ],
+   "bucket_matches": {
+    "v81_sealed_cohort_temporal": [
+     "repository_soft"
+    ]
+   },
+   "c1_locked": true,
+   "class": "blocked_eval_or_quarantine_overlap",
+   "fix_commits": [
+    "cdf2c76ea34b33a9e37d6be516706ef8bf865782"
+   ],
+   "language": "go",
+   "register_license": null,
+   "repository": "openfga/openfga",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2022-23857": {
+   "advisories": [
+    "CVE-2022-23857"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "9e79b5cbf2a48c1e4344df00fea4ed3844ea965d"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "strong_copyleft",
+     "commit": "9e79b5cbf2a48c1e4344df00fea4ed3844ea965d",
+     "license_file": "LICENSE",
+     "sha256": "c61f12da7cdad526bdcbed47a4c0a603e60dbbfdaf8b66933cd088e9132c303f",
+     "spdx": "AGPL-3.0"
+    }
+   ],
+   "license_category": "strong_copyleft",
+   "register_license": null,
+   "repository": "navidrome/navidrome",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2022-2421": {
+   "advisories": [
+    "CVE-2022-2421"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "04d23cecafe1b859fb03e0cbf6ba3b74dff56d14",
+    "b559f050ee02bd90bd853b9823f8de7fa94a80d4",
+    "b5d0cb7dc56a0601a09b056beaeeb0e43b160050",
+    "fb21e422fc193b34347395a33e0f625bebc09983"
+   ],
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "04d23cecafe1b859fb03e0cbf6ba3b74dff56d14",
+     "license_file": "LICENSE",
+     "sha256": "56b7b228fde8d638cc7f1c3d0022cf111764083ac4f803b7a50a90388dce3788",
+     "spdx": "MIT"
+    },
+    {
+     "category": "permissive",
+     "commit": "b559f050ee02bd90bd853b9823f8de7fa94a80d4",
+     "license_file": "LICENSE",
+     "sha256": "56b7b228fde8d638cc7f1c3d0022cf111764083ac4f803b7a50a90388dce3788",
+     "spdx": "MIT"
+    },
+    {
+     "category": "permissive",
+     "commit": "b5d0cb7dc56a0601a09b056beaeeb0e43b160050",
+     "license_file": "LICENSE",
+     "sha256": "56b7b228fde8d638cc7f1c3d0022cf111764083ac4f803b7a50a90388dce3788",
+     "spdx": "MIT"
+    },
+    {
+     "category": "permissive",
+     "commit": "fb21e422fc193b34347395a33e0f625bebc09983",
+     "license_file": "LICENSE",
+     "sha256": "56b7b228fde8d638cc7f1c3d0022cf111764083ac4f803b7a50a90388dce3788",
+     "spdx": "MIT"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "socketio/socket.io-parser",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2022-2900": {
+   "advisories": [
+    "CVE-2022-2900"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "b88c81df8f4c5168af454eaa4f92afa9349e4e13"
+   ],
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "b88c81df8f4c5168af454eaa4f92afa9349e4e13",
+     "license_file": "LICENSE",
+     "sha256": "7a18a3710531a917c53d00e472363af8c5a822ceca2fdbc77ffa08d6e1a8448d",
+     "spdx": "MIT"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "ionicabizau/parse-url",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2022-31130": {
+   "advisories": [
+    "CVE-2022-31130"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "4dd56e4dabce10007bf4ba1059bf54178c35b177"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "strong_copyleft",
+     "commit": "4dd56e4dabce10007bf4ba1059bf54178c35b177",
+     "license_file": "LICENSE",
+     "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+     "spdx": "AGPL-3.0"
+    }
+   ],
+   "license_category": "strong_copyleft",
+   "register_license": null,
+   "repository": "grafana/grafana",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2022-31145": {
+   "advisories": [
+    "CVE-2022-31145"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "a1ec282d02706e074bc4986fd0412e5da3b9d00a"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "a1ec282d02706e074bc4986fd0412e5da3b9d00a",
+     "license_file": "LICENSE",
+     "sha256": "e3cf595de5bd1bdd2ea7a7a9f83d67fa526093d722353db2c57a458114a276d9",
+     "spdx": "Apache-2.0"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "flyteorg/flyteadmin",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2022-35936": {
+   "advisories": [
+    "CVE-2022-35936"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "144741832007a26dbe950512acbda4ed95b2a451"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "weak_copyleft",
+     "commit": "144741832007a26dbe950512acbda4ed95b2a451",
+     "license_file": "LICENSE",
+     "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+     "spdx": "LGPL-3.0"
+    }
+   ],
+   "license_category": "weak_copyleft",
+   "register_license": null,
+   "repository": "evmos/ethermint",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2022-36087": {
+   "advisories": [
+    "CVE-2022-36087"
+   ],
+   "bucket_matches": {
+    "v81_sealed_cohort_temporal": [
+     "repository_soft"
+    ]
+   },
+   "c1_locked": true,
+   "class": "blocked_eval_or_quarantine_overlap",
+   "fix_commits": [
+    "2e40b412c844ecc4673c3fa3f72181f228bdbacd"
+   ],
+   "language": "python",
+   "register_license": null,
+   "repository": "oauthlib/oauthlib",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2023-25173": {
+   "advisories": [
+    "CVE-2023-25173"
+   ],
+   "bucket_matches": {
+    "v81_sealed_cohort_temporal": [
+     "repository_soft"
+    ]
+   },
+   "c1_locked": true,
+   "class": "blocked_eval_or_quarantine_overlap",
+   "fix_commits": [
+    "133f6bb6cd827ce35a5fb279c1ead12b9d21460a"
+   ],
+   "language": "go",
+   "register_license": null,
+   "repository": "containerd/containerd",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2023-26125": {
+   "advisories": [
+    "CVE-2023-26125"
+   ],
+   "bucket_matches": {
+    "patcheval_holdout_or_validation": [
+     "family",
+     "advisory",
+     "repository"
+    ],
+    "v8_validation": [
+     "family",
+     "advisory",
+     "commit",
+     "repository"
+    ]
+   },
+   "c1_locked": false,
+   "class": "validation_only_candidate",
+   "fix_commits": [
+    "fd9f98e70fb4107ee68c783482d231d35e60507b"
+   ],
+   "language": "go",
+   "register_license": null,
+   "repository": "t0rchwo0d/gin",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "validation",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2023-41039": {
+   "advisories": [
+    "CVE-2023-41039"
+   ],
+   "bucket_matches": {
+    "v81_sealed_cohort_temporal": [
+     "repository_soft"
+    ]
+   },
+   "c1_locked": true,
+   "class": "blocked_eval_or_quarantine_overlap",
+   "fix_commits": [
+    "4134aedcff17c977da7717693ed89ce56d54c120"
+   ],
+   "language": "python",
+   "register_license": null,
+   "repository": "zopefoundation/restrictedpython",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": false
+  },
+  "gv8-pe-cve-2023-49736": {
+   "advisories": [
+    "CVE-2023-49736"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "1d403dab9822a8cee6108669c53e53fad881c751",
+    "34101594e284ab3acce692f41aff7759ccb4bf1d"
+   ],
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "1d403dab9822a8cee6108669c53e53fad881c751",
+     "license_file": "LICENSE.txt",
+     "sha256": "ff254eb676d6ed2b36f26a74e7c50411cd57e11823f3e91004ffe48fcfd273cf",
+     "spdx": "Apache-2.0"
+    },
+    {
+     "category": "permissive",
+     "commit": "34101594e284ab3acce692f41aff7759ccb4bf1d",
+     "license_file": "LICENSE.txt",
+     "sha256": "ff254eb676d6ed2b36f26a74e7c50411cd57e11823f3e91004ffe48fcfd273cf",
+     "spdx": "Apache-2.0"
+    }
+   ],
+   "license_category": "permissive",
+   "register_license": null,
+   "repository": "apache/superset",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2023-52081": {
+   "advisories": [
+    "CVE-2023-52081"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "f9c491874b858a32fcae15045f169fd7d02f90dc"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "strong_copyleft",
+     "commit": "f9c491874b858a32fcae15045f169fd7d02f90dc",
+     "license_file": "LICENSE",
+     "sha256": "2ca9503d76d1ffab14f599b4741382eec11face60ad1f0d7a41897809003a286",
+     "spdx": "AGPL-3.0"
+    }
+   ],
+   "license_category": "strong_copyleft",
+   "register_license": null,
+   "repository": "ewen-lbh/ffcss",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  },
+  "gv8-pe-cve-2024-1724": {
+   "advisories": [
+    "CVE-2024-1724"
+   ],
+   "bucket_matches": {},
+   "c1_locked": false,
+   "class": "ready_new_repo_owner_review",
+   "fix_commits": [
+    "aa191f97713de8dc3ce3ac818539f0b976eb8ef6"
+   ],
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "strong_copyleft",
+     "commit": "aa191f97713de8dc3ce3ac818539f0b976eb8ef6",
+     "license_file": "COPYING",
+     "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+     "spdx": "AGPL-3.0"
+    }
+   ],
+   "license_category": "strong_copyleft",
+   "register_license": null,
+   "repository": "snapcore/snapd",
+   "rights_reason": "repository_not_owner_approved",
+   "split": "train",
+   "training_allowed": true
+  }
+ },
+ "identity_index": {
+  "buckets": {
+   "cweval": {
+    "advisories": 0,
+    "available": false,
+    "binding": true,
+    "commits": 0,
+    "families": 0,
+    "repositories": 0,
+    "repository_partitioned": false,
+    "source": "no identity list is committed in this repository; never ingested"
+   },
+   "development": {
+    "advisories": 292,
+    "available": true,
+    "binding": true,
+    "commits": 276,
+    "families": 0,
+    "repositories": 75,
+    "repository_partitioned": true,
+    "source": "data/garden/seed_v6/manifest.jsonl"
+   },
+   "ess_pilot": {
+    "advisories": 40,
+    "available": true,
+    "binding": true,
+    "commits": 49,
+    "families": 40,
+    "repositories": 40,
+    "repository_partitioned": false,
+    "source": "data/ess/pilot_v1/families.jsonl"
+   },
+   "eval_ossf_cve_benchmark": {
+    "advisories": 223,
+    "available": true,
+    "binding": true,
+    "commits": 428,
+    "families": 0,
+    "repositories": 186,
+    "repository_partitioned": false,
+    "source": "data/garden/benchmarks/ossf_cve_benchmark.jsonl"
+   },
+   "external_benchmark": {
+    "advisories": 113,
+    "available": true,
+    "binding": true,
+    "commits": 110,
+    "families": 0,
+    "repositories": 50,
+    "repository_partitioned": false,
+    "source": "data/garden/seed_v6/manifest.jsonl"
+   },
+   "final_test": {
+    "advisories": 95,
+    "available": true,
+    "binding": true,
+    "commits": 113,
+    "families": 0,
+    "repositories": 44,
+    "repository_partitioned": true,
+    "source": "data/garden/seed_v6/manifest.jsonl"
+   },
+   "patcheval_holdout_or_validation": {
+    "advisories": 63,
+    "available": true,
+    "binding": true,
+    "commits": 0,
+    "families": 63,
+    "repositories": 40,
+    "repository_partitioned": true,
+    "source": "data/garden/v8/sources/patcheval_plan.json"
+   },
+   "previous_holdout": {
+    "advisories": 606,
+    "available": true,
+    "binding": true,
+    "commits": 452,
+    "families": 0,
+    "repositories": 107,
+    "repository_partitioned": true,
+    "source": "data/garden/seed_v6/manifest.jsonl"
+   },
+   "retired_development": {
+    "advisories": 186,
+    "available": true,
+    "binding": true,
+    "commits": 153,
+    "families": 0,
+    "repositories": 56,
+    "repository_partitioned": true,
+    "source": "data/garden/seed_v6/manifest.jsonl"
+   },
+   "temporal_quarantine": {
+    "advisories": 595,
+    "available": true,
+    "binding": true,
+    "commits": 445,
+    "families": 0,
+    "repositories": 127,
+    "repository_partitioned": false,
+    "source": "data/garden/seed_v6/manifest.jsonl"
+   },
+   "v81_cohorts_v2": {
+    "advisories": 9124,
+    "available": true,
+    "binding": false,
+    "commits": 3575,
+    "families": 0,
+    "repositories": 1511,
+    "repository_partitioned": true,
+    "source": "data/garden/v81/cohorts_v2/pool.json (+ reserved repositories)"
+   },
+   "v81_sealed_cohort_repo_disjoint": {
+    "advisories": 718,
+    "available": true,
+    "binding": true,
+    "commits": 379,
+    "families": 0,
+    "repositories": 51,
+    "repository_partitioned": true,
+    "source": "data/garden/v81/cohorts/pool.json repo_disjoint"
+   },
+   "v81_sealed_cohort_temporal": {
+    "advisories": 1719,
+    "available": true,
+    "binding": true,
+    "commits": 1016,
+    "families": 0,
+    "repositories": 273,
+    "repository_partitioned": false,
+    "source": "data/garden/v81/cohorts/pool.json temporal"
+   },
+   "v81_validation": {
+    "advisories": 0,
+    "available": true,
+    "binding": true,
+    "commits": 0,
+    "families": 68,
+    "repositories": 0,
+    "repository_partitioned": true,
+    "source": "data/garden/v81/families.json validation"
+   },
+   "v8_validation": {
+    "advisories": 130,
+    "available": true,
+    "binding": true,
+    "commits": 73,
+    "families": 72,
+    "repositories": 59,
+    "repository_partitioned": true,
+    "source": "data/garden/v8/families.jsonl split validation + eval_families.json"
+   },
+   "vul4py": {
+    "advisories": 0,
+    "available": false,
+    "binding": true,
+    "commits": 0,
+    "families": 0,
+    "repositories": 0,
+    "repository_partitioned": false,
+    "source": "no identity list is committed in this repository; never ingested"
+   }
+  },
+  "version": "garden-v82-identity-index-2"
+ },
+ "inputs_sha256": {
+  "data/garden/approvals.yaml": "5943894b7ce06728da695ff51a07acc42602983cc98729c5d551f914c30a5d07",
+  "data/garden/v8/families.jsonl": "890be91f44e343baf3208dfbd7d2990b5e4f530884fc3d36581ae3b5bb2d09ca",
+  "data/garden/v81/approvals_v81.yaml": "4797a832e56890801e2e7bde32ff56b8ac40adbe15dae93830821fdc1f639dc6"
+ },
+ "note": "a decision basis; no approval file is changed and no family enters training without the owner's signed decision (template beside this file)",
+ "rule": "any hard or soft (repository) match outside the family's own validation bucket blocks training; matches only in validation buckets make a validation-only candidate",
+ "secondary_tier_b_license_sha_repins": {
+  "gv8-rt-1774ca251bf917a9": {
+   "approved_license": {
+    "file": "LICENSE",
+    "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+   },
+   "bucket_matches": {
+    "v81_sealed_cohort_temporal": [
+     "repository_soft"
+    ]
+   },
+   "class": "blocked_eval_or_quarantine_overlap",
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "fd73a5df2ff0e1fb6ae6a51e2777d7a16cc4f4e0",
+     "license_file": "LICENSE",
+     "sha256": "83e4dd21429a91fb7cea67a476032a9641425e5355df2e0f589a738b6ec9fd2c",
+     "spdx": "MIT"
+    }
+   ],
+   "register_license": "MIT",
+   "repository": "pion/dtls"
+  },
+  "gv8-rt-2c626d6e5ae415c9": {
+   "approved_license": {
+    "file": "LICENSE",
+    "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+   },
+   "bucket_matches": {
+    "v81_sealed_cohort_temporal": [
+     "repository_soft"
+    ]
+   },
+   "class": "blocked_eval_or_quarantine_overlap",
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "e0b2ce3592e8e7d73713ac67b363a2e192a4cecf",
+     "license_file": "LICENSE",
+     "sha256": "83e4dd21429a91fb7cea67a476032a9641425e5355df2e0f589a738b6ec9fd2c",
+     "spdx": "MIT"
+    }
+   ],
+   "register_license": "MIT",
+   "repository": "pion/dtls"
+  },
+  "gv8-rt-5326ebbfbae9ab16": {
+   "approved_license": {
+    "file": "LICENSE",
+    "sha256": "6d8a81695f864778d1fa5bb09cf8a8743049ca472b48658b1fff24a4d41300bd"
+   },
+   "bucket_matches": {
+    "eval_ossf_cve_benchmark": [
+     "repository_soft"
+    ],
+    "external_benchmark": [
+     "repository_soft"
+    ]
+   },
+   "class": "blocked_eval_or_quarantine_overlap",
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "f7af0a67b78e7894335a6cad510566a25e06ae41",
+     "license_file": "LICENSE",
+     "sha256": "52085ba634d00555e6835a5ce3f2c7187c76f438046249072e6e5660499ac400",
+     "spdx": "MIT"
+    }
+   ],
+   "register_license": "MIT",
+   "repository": "sebhildebrandt/systeminformation"
+  },
+  "gv8-rt-5652a97ca0bc39ef": {
+   "approved_license": {
+    "file": "LICENSE",
+    "sha256": "6bcc23f2ed5dde5b7f0de4fa8ab94ec669799f227970aea93b998d5a17d52ea8"
+   },
+   "bucket_matches": {},
+   "class": "ready_license_sha_repin",
+   "language": "typescript",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "9cf727fcc3d049551b16ae0698ac33dc2fe45ada",
+     "license_file": "LICENSE",
+     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+     "spdx": "Apache-2.0"
+    }
+   ],
+   "register_license": "Apache-2.0",
+   "repository": "firebase/firebase-js-sdk"
+  },
+  "gv8-rt-6b9be020053d947f": {
+   "approved_license": {
+    "file": "LICENSE",
+    "sha256": "cdc294c495a8d80f3fb596f257fb7b61214c7d5e5ee254852b753ff81e8e137c"
+   },
+   "bucket_matches": {},
+   "class": "ready_license_sha_repin",
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "18829e648a26d947b7e441a9d7d012a24b0adf48",
+     "license_file": "LICENSE",
+     "sha256": "a406579cd136771c705c521db86ca7d60a6f3de7c9b5460e6193a2df27861bde",
+     "spdx": "MIT"
+    }
+   ],
+   "register_license": "MIT",
+   "repository": "sanic-org/sanic"
+  },
+  "gv8-rt-78121a2c66c72771": {
+   "approved_license": {
+    "file": "LICENSE",
+    "sha256": "5c0e1bfb8a314043331e093c78154cc7870e276ffb64ac6ace6ee0087162b1e4"
+   },
+   "bucket_matches": {},
+   "class": "ready_license_sha_repin",
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "f698b5d5066cfe594102ae252cd58a1fe57cf56f",
+     "license_file": "LICENSE",
+     "sha256": "6f9a23eff06f16d3d587d6c7ef11ed1788b246f1c7db54b0daecf1b7841e58b8",
+     "spdx": "MIT"
+    }
+   ],
+   "register_license": "MIT",
+   "repository": "gofiber/fiber"
+  },
+  "gv8-rt-8496e1b35bebc4c3": {
+   "approved_license": {
+    "file": "LICENSE.txt",
+    "sha256": "6a4b3171be4ff53a6b7f3661a7ba7411b49cfab2a660f2c45c7c04197dbdf44d"
+   },
+   "bucket_matches": {},
+   "class": "ready_license_sha_repin",
+   "language": "javascript",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "3bcc088c727658d7235854cd2a409a904cc2ce99",
+     "license_file": "LICENSE.txt",
+     "sha256": "622334b6a5e68ede41301ade1f3b1559bdbf371a180a80779f56e3bac2ac9001",
+     "spdx": "MIT"
+    }
+   ],
+   "register_license": "MIT",
+   "repository": "kjur/jsrsasign"
+  },
+  "gv8-rt-87ac941bc38121f6": {
+   "approved_license": {
+    "file": "LICENSE",
+    "sha256": "6483daf6c8aa2c8192528e60be098aa82dd18f6d7b96dc8246f4f7c3333fbf3f"
+   },
+   "bucket_matches": {
+    "v81_sealed_cohort_temporal": [
+     "repository_soft"
+    ]
+   },
+   "class": "blocked_eval_or_quarantine_overlap",
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "7a14903448b70069fd9e02adf210ca23083c56d2",
+     "license_file": "LICENSE",
+     "sha256": "83e4dd21429a91fb7cea67a476032a9641425e5355df2e0f589a738b6ec9fd2c",
+     "spdx": "MIT"
+    }
+   ],
+   "register_license": "MIT",
+   "repository": "pion/dtls"
+  },
+  "gv8-rt-cd881f4ae757167c": {
+   "approved_license": {
+    "file": "LICENSE",
+    "sha256": "47a348e041897a91041f8c4054fe2ceacc400f079f8e08c27a7a28b31ec2e625"
+   },
+   "bucket_matches": {},
+   "class": "ready_license_sha_repin",
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "49bc982c697169c98b79698889fb9d26f6b3317f",
+     "license_file": "LICENSE",
+     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+     "spdx": "Apache-2.0"
+    }
+   ],
+   "register_license": "Apache-2.0",
+   "repository": "dgtlmoon/changedetection.io"
+  },
+  "gv8-rt-cfc38e2c505aa958": {
+   "approved_license": {
+    "file": "LICENSE.md",
+    "sha256": "fb843c0ea6dbcc13648368ec0bd474de0d273f8edb0b07925985b6255e91b521"
+   },
+   "bucket_matches": {},
+   "class": "ready_license_sha_repin",
+   "language": "go",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "38cb4cc025e5ed28764b4adc363a0bbf41f3c7cb",
+     "license_file": "LICENSE.md",
+     "sha256": "a8ad31b1c3f40dca5a84119351b8fa8ddc868edd77fad8a8ebf6d8f2d16fa4ae",
+     "spdx": "Apache-2.0"
+    }
+   ],
+   "register_license": "Apache-2.0",
+   "repository": "concourse/concourse"
+  },
+  "gv8-rt-dec1900ef892ef13": {
+   "approved_license": {
+    "file": "LICENSE",
+    "sha256": "e25b0c5be442bdf543e3f179ef0ae6a5edef5f5c70524fce00a2a657f5d3ed9d"
+   },
+   "bucket_matches": {},
+   "class": "ready_license_sha_repin",
+   "language": "python",
+   "license_at_fix_commits": [
+    {
+     "category": "permissive",
+     "commit": "dbb064c2ddda74265b8174edd9775e1302ca6ba0",
+     "license_file": "LICENSE",
+     "sha256": "45f773ab43b3e822e46b1dafb81005c19519c3ce82a41de25e31f202f0c94df5",
+     "spdx": "Apache-2.0"
+    }
+   ],
+   "register_license": "Apache-2.0",
+   "repository": "dagster-io/dagster"
+  }
+ },
+ "summary": {
+  "blocked_eval_or_quarantine_overlap": 10,
+  "families": 43,
+  "ready_license_sha_repin": 3,
+  "ready_new_repo_by_license_category": {
+   "none": 5,
+   "permissive": 11,
+   "strong_copyleft": 9,
+   "unknown": 0,
+   "weak_copyleft": 1
+  },
+  "ready_new_repo_owner_review": 26,
+  "repositories_to_review": 23,
+  "secondary_tier_b_license_sha_repins": 11,
+  "validation_only_candidate": 4
+ },
+ "version": "garden-v82-rights-backlog-1"
+}

@@ -1,0 +1,187 @@
+{
+  "additions": {
+    "quality-alphanumeric-word-boundary:patch": {
+      "encoding_sha256": "1c1a793df2d2ff6407fd799a2d58f550237440c00970bf221c9f30b63b7d1e82",
+      "example_sha256": "4b5451619167cc841724f7a1310aea74b9a6340afbc05206961db4925ba51e51",
+      "failed_before_passed_after": 2,
+      "fix": "e7dccc901ce645138a52dd5945e245773b4684c5",
+      "language": "javascript",
+      "normalized_sha256": "c8769cf1ff0a64b89386fe6bb431dd4338ce5806d9fe42913b302dad92803edc",
+      "repository": "sindresorhus/camelcase",
+      "tier": "A",
+      "tokens": 1751,
+      "unchanged_controls": 2
+    },
+    "quality-binary-unit-precision:patch": {
+      "encoding_sha256": "d96c4fd81890bd2d95820b151bb683a622bfa5f7e1920786f0a1e8bf8a6e5bf3",
+      "example_sha256": "0b86dabc16065e8e6aa32f3e34ee42968412bb385de655b94873b06ad5e108b8",
+      "failed_before_passed_after": 2,
+      "fix": "c9fd9510aca6002c18280c6d768139acc4ef94fa",
+      "language": "javascript",
+      "normalized_sha256": "83978d98f9cd50a59ef097d9255ae10598abb510ae87757e3ca6a44756c93ac7",
+      "repository": "sindresorhus/pretty-bytes",
+      "tier": "A",
+      "tokens": 1984,
+      "unchanged_controls": 2
+    },
+    "quality-continuation-comments:patch": {
+      "encoding_sha256": "9b8cb8e7e59102892f5c2d61d2312860d826fe3e5534427e5308783621711d3d",
+      "example_sha256": "9f3af0eeb2a57384083aaf2d1e551f0e691e09c9eb29a8bcda9fc56cd789a5f5",
+      "failed_before_passed_after": 1,
+      "fix": "bd798c53775a4aefaf8ac42091bface3e876d190",
+      "language": "c",
+      "normalized_sha256": "38ee5242b15542a3bb9b3832cfcd38574b96cb843cf7add8f0a81d193a45756f",
+      "repository": "benhoyt/inih",
+      "tier": "A",
+      "tokens": 1987,
+      "unchanged_controls": 2
+    },
+    "quality-tee-byte-accounting:patch": {
+      "encoding_sha256": "82d84ffd1f37a9c5012954a0b2a51b0bc9e2ee5f4888a7ad7934e02a27013113",
+      "example_sha256": "f2f87e920f3f85f09ae58db033bb20eddc1a750af0fc49455f473a2edebc75b1",
+      "failed_before_passed_after": 1,
+      "fix": "4ef87eaf2cfb27d3126d48194e1a84806acc1aed",
+      "language": "go",
+      "normalized_sha256": "09e662c53a8a313a68eddc25d7cca9ef9132e84fecbc894bfafeac31260b2d88",
+      "repository": "go-chi/chi",
+      "tier": "A",
+      "tokens": 425,
+      "unchanged_controls": 3
+    },
+    "quality-unit-rollover:patch": {
+      "encoding_sha256": "a47d15ec7f03cc24fbdb62f532eedec5bdf111ad132e79428a9d6bc476a7aac0",
+      "example_sha256": "80934edbe421f89db9450decc298a46f88134d446bc4df2580ccb5deedf3abf5",
+      "failed_before_passed_after": 3,
+      "fix": "766b5547392fe8d54c1e000098499dc556bb5cb7",
+      "language": "python",
+      "normalized_sha256": "bd6e5d36ee27213eb6e69b7b3c2f42156eef9170b95f1aa2a487b72e495d3839",
+      "repository": "mahmoud/boltons",
+      "tier": "A",
+      "tokens": 643,
+      "unchanged_controls": 3
+    },
+    "quality-zero-split-limit:patch": {
+      "encoding_sha256": "a26246cc71067bd13d7b4a68df31ebcf0d6a78141354795ea5923cbb4934589b",
+      "example_sha256": "70ee49c40ba324aba2071f544a77dc9c09f85b9bfeb7cfff5fec28cdd6098fba",
+      "failed_before_passed_after": 1,
+      "fix": "4aa77cddb5d06def130df6f09aefab4018fa487c",
+      "language": "python",
+      "normalized_sha256": "072a7327156c63abc3d9969d62f830a1514c753446502a3818257531ec78d4ed",
+      "repository": "mahmoud/boltons",
+      "tier": "A",
+      "tokens": 1166,
+      "unchanged_controls": 2
+    }
+  },
+  "approval_sha256": {
+    "approvals.yaml": "12df2a5a6c5cefb6116e75199f2fd9dabc29f51b4aea172a5bd8199cbbb6c2a9",
+    "registry.yaml": "a6215ee39e2d1e0850e533c670b74551b076d254253711814593934263190ab4"
+  },
+  "base": {
+    "data_sha256": "51ab4c9d54ea8139311877533a9aadf8b831ce4e70337279effa16cef7a12e9a",
+    "manifest_sha256": "ca7b9cd43c4c99515ecf269d842cb99d4a5f1ab39de3a436eb38febc41ffee54",
+    "train": {
+      "detection": 2024,
+      "labels": {
+        "abstain": 222,
+        "finding": 1047,
+        "no_finding": 755
+      },
+      "repairs": 734,
+      "repositories": 610,
+      "unique_code": 2024,
+      "unique_normalized": 2024
+    },
+    "validation": {
+      "detection": 146,
+      "labels": {
+        "abstain": 18,
+        "finding": 70,
+        "no_finding": 58
+      },
+      "repairs": 58,
+      "repositories": 56,
+      "unique_code": 146,
+      "unique_normalized": 146
+    }
+  },
+  "candidate": {
+    "languages": [
+      "c",
+      "go",
+      "javascript",
+      "python",
+      "typescript"
+    ],
+    "repairs": 740,
+    "repositories": 614,
+    "total": 2764
+  },
+  "excluded": [
+    {
+      "fix": "26c7530b4fe5674809cb91c3df2615cf065492ab",
+      "reason": "public_benchmark_repository_overlap",
+      "repository": "sindresorhus/decamelize"
+    },
+    {
+      "fix": "f523ee69f1761b3bec26aadb1d9863166e4f5dde",
+      "reason": "no_license_file_at_revision",
+      "repository": "ruby/abbrev"
+    }
+  ],
+  "replaced": [],
+  "sources_sha256": "d9faa7c665d72266845b21b6208dd61acc56dba165d1001b1f631f3735ec56d3",
+  "training_approved": true,
+  "v82_dr_reference": {
+    "detection": {
+      "abstain": 439,
+      "finding": 761,
+      "no_finding": 765
+    },
+    "detection_by_language": {
+      "go": 767,
+      "javascript": 327,
+      "python": 618,
+      "typescript": 253
+    },
+    "detection_by_tier": {
+      "A": 482,
+      "B": 1336,
+      "C": 147
+    },
+    "families": 428,
+    "repair": 741,
+    "repair_by_condition": {
+      "A_isolated": 335,
+      "B_context": 406
+    },
+    "repair_by_evidence": {
+      "fix_execution_verified_partial_change": 76,
+      "fix_execution_verified_whole_change": 137,
+      "fix_verified_owner_reviewed_property": 6,
+      "fix_verified_pending_review": 2,
+      "human_reviewed_vulnerable_function": 31,
+      "static_mechanism_in_function": 489
+    },
+    "repair_by_language": {
+      "go": 280,
+      "javascript": 135,
+      "python": 230,
+      "typescript": 96
+    },
+    "repair_by_tier": {
+      "A": 171,
+      "B": 513,
+      "C": 57
+    },
+    "repair_excluded": {
+      "pair_incomplete": 16,
+      "patch_outside_finding_span": 8,
+      "revision_unconfirmed": 4,
+      "rights_unverifiable": 2
+    },
+    "repair_families": 408,
+    "repositories": 330
+  },
+  "version": "garden-v6-quality-1"
+}

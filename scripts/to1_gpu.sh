@@ -199,7 +199,7 @@ e0() {
 }
 
 train() {
-  local E R resume
+  local E R
   for E in "${EXPERIMENTS[@]}"; do
     run python -m sentinel.train --config "configs/train/qlora_ornith15_9b_v6_${TAG}_$E.yaml" --dry-run --check-tokens
   done
@@ -209,12 +209,12 @@ train() {
       echo "= $R finished, skipped" >&2
       continue
     fi
-    resume=()
+    set --
     if [ -n "$(echo "$R"/checkpoints/step-[0-9][0-9][0-9][0-9][0-9][0-9])" ]; then
-      resume=(--resume)  # an interrupted run continues from its last verified checkpoint
+      set -- --resume  # an interrupted run continues from its last verified checkpoint
     fi
-    echo "+ python -m sentinel.train --config configs/train/qlora_ornith15_9b_v6_${TAG}_$E.yaml ${resume[*]} >> runs/train-$TAG-$E.log" >&2
-    dry || python -m sentinel.train --config "configs/train/qlora_ornith15_9b_v6_${TAG}_$E.yaml" "${resume[@]}" >> "runs/train-$TAG-$E.log" 2>&1
+    echo "+ python -m sentinel.train --config configs/train/qlora_ornith15_9b_v6_${TAG}_$E.yaml $* >> runs/train-$TAG-$E.log" >&2
+    dry || python -m sentinel.train --config "configs/train/qlora_ornith15_9b_v6_${TAG}_$E.yaml" "$@" >> "runs/train-$TAG-$E.log" 2>&1
   done
 }
 

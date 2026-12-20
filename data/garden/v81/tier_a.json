@@ -1,0 +1,1044 @@
+{
+ "by_ecosystem": {
+  "Go": {
+   "incomplete": 16,
+   "no_regression_test": 38,
+   "not_processed": 6,
+   "unsupported_or_disputed": 2,
+   "verified_property_difference": 14
+  },
+  "PyPI": {
+   "incomplete": 31,
+   "no_regression_test": 21,
+   "unsupported_or_disputed": 2
+  },
+  "npm": {
+   "incomplete": 19,
+   "no_regression_test": 5,
+   "not_processed": 9,
+   "unsupported_or_disputed": 1,
+   "verified_property_difference": 2
+  }
+ },
+ "by_status": {
+  "incomplete:dependency_install_failed": 1,
+  "incomplete:fixed_run_without_test_summary": 1,
+  "incomplete:processing_error": 1,
+  "incomplete:test_project_not_unique": 3,
+  "incomplete:unsupported_test_runner": 14,
+  "incomplete:vulnerable_failure_not_test_level": 11,
+  "incomplete:vulnerable_run_environment_failure": 22,
+  "incomplete:wheel_download_failed": 13,
+  "no_regression_test:fix_changes_no_go_test_function": 38,
+  "no_regression_test:fix_changes_no_js_test_file": 5,
+  "no_regression_test:fix_changes_no_python_test_file": 21,
+  "not_processed:None": 15,
+  "unsupported_or_disputed:poc_passes_on_vulnerable_tree": 2,
+  "unsupported_or_disputed:reference_fix_fails_poc": 3,
+  "verified_property_difference:poc_fails_on_vulnerable_and_passes_after_original_fix": 16
+ },
+ "execution_verified_negatives": 16,
+ "families": 166,
+ "note": "a verified family's corrected twin passes the upstream security regression test that fails on the vulnerable tree: an execution-verified negative for that property; evidence only, the frozen Beta-2 export is unchanged",
+ "processed": 151,
+ "rows": [
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-01f39813c9edad62",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-02076c67f1f6b327",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-05ab931010ec3bf7",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-06fe723bc136b43c",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-07b316dbff797bfb",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-07edca4e9c7b8419",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-0ccfabf5797be7d8",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-0d776dd8432cb8e8",
+   "reason": "reference_fix_fails_poc",
+   "status": "unsupported_or_disputed"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-0e38a9079f90a5ac",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-0e7ac5cea527351c",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-123ced680ea0c7df",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-132dd5f5e2c34cb7",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-134ed51236b3e4d8",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-17a2bcae5e46da67",
+   "reason": "fixed_run_without_test_summary",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-18998aedd606a68f",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-1a630dd8f83b2e29",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-1a809ff63e95311f",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-1a85c7f80135b19f",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-1aa65a1be13766be",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-1b33ecaa242ab94f",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-1b3967625c8825a7",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-1de6031f34e0835d",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-1f4005e445dbc300",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-1f723b40d81ca2e5",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-20bc80e2cdd20888",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-210f288052632882",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-218a7072d19d0d08",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-225bcf776a61b37a",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-24e081e12bc3d505",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-257b7c8ed971b026",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-25f24488e9588974",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-2834cbed97b7ef7a",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-290b4528dbe62b8d",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-2afd67a27a6dc35a",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-2c1e0057d8e22afc",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-3174955aa5fa1d34",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-31f021f40189624f",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-37640ef9fe2d9d37",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-38821c8223338c9e",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-3aa6b89f2b52eb7f",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-3ceee1530c132404",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-3fd6dfb05ef1c1b8",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-404661cec9a554f3",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-404bf6509799a915",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-42e9a33749f9f80f",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-43c89a4f56a33505",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-455df2da85aba471",
+   "reason": "poc_passes_on_vulnerable_tree",
+   "status": "unsupported_or_disputed"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-47384349721b0e0e",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-47c403339849f66f",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-496ff655d136186e",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-4a1b9c49eb25c720",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-4a7e6fbd52124f27",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-4b03e6706de41d83",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-4d1e2ea296b954b5",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-515b1a3f9a91d202",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-515d4981c46a0d1f",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-51a47c96c8928382",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-52bb3d4d92a77128",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-546aedd4a70c2df1",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-589c5f767dfbea6b",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-59521840b04ed706",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-5a383ceb76242783",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-5a4895c527f9a2b1",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-5a984ca6c14cc948",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-5b2d6d8f030c193c",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-5c700078f46ce34b",
+   "reason": "test_project_not_unique",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-5dffe63d160dd8e6",
+   "reason": "reference_fix_fails_poc",
+   "status": "unsupported_or_disputed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-5f1ef483c22d0f75",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-60ad6a5bf038101b",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-6210b8a1b2cf8b2e",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-624ab237b46ed6c3",
+   "reason": "test_project_not_unique",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-62f1ff8b9988ae59",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-665070c9247d8ad0",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-6805c4401eb00e68",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-685f610bb4fad848",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-6a8f08375b8de17c",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-6affea1d812957e7",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-6c076e359e75c275",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-6d214ff969319d9c",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-6d32e5f3871625fb",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-6f06de5cebef2b37",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-7212bbc1b3804cfe",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-7355d835a3c3f658",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-74a9e8b6daf20d72",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-74b6171066b15b45",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-75ed687eb03047ac",
+   "reason": "fix_changes_no_js_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-767289d08f86f0d3",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-77a55101930e0b91",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-7934d043b3d07b32",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-79e19c4af20e1543",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-7a375851563b6b3f",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-7bc3640e59d5b462",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-7db02dd2fdda8345",
+   "reason": "reference_fix_fails_poc",
+   "status": "unsupported_or_disputed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-7f0ffa371badf07f",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-80cd7171a9b173f3",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-8178b5f991f0cc7e",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-82094eb3cf519c5c",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-82b9ded0446be934",
+   "reason": "processing_error",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-84e88597fccca2ac",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-854a61ec6c86d200",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-880833f7771e289e",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-883062e568d903dc",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-88379962bcfedcf1",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-8b01043a5faf252c",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-8bc8b39bea4dd84f",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-8f3da92a58dc3731",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-8f792b02a987f7fd",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-8ff22c6c113e2137",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-958102cad20ba90b",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-95e1cc240f32cafb",
+   "reason": "dependency_install_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-9ad0a133ef530063",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-9d2bbf8edd96b779",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-a16f71793a21d371",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-a35075e6a8c8cbb5",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-a4119d552f618c40",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-a5e91e160fbb8878",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-a6d52e87b5a9865f",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-a9e95b4b069aa034",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-aa6217d02a7f45d8",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-ab20f6a4b6d3fbfc",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-b109ca9b880b3560",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-b39b56f91a39d2be",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-b5cc39fe32d25d7b",
+   "reason": "fix_changes_no_js_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-b78c97226448e67b",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-b926a6f5e9a6fa45",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-ba9674e20c7c3c24",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-baf2d0149e01173c",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-bb0ed4fe901d3d11",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-bc8c2e7eeb99f418",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-bdd23f3455d427c3",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-c14d98a0331561c8",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-c36b4718caa2b20d",
+   "reason": "vulnerable_failure_not_test_level",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-c45300e7fd9449b6",
+   "reason": "fix_changes_no_js_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-c45be7e2fc1674ef",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-c76fea02fa892bd5",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-c8e0ec5f790baa51",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-ca6da17e21e03c51",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-cc179c451c5439d2",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-cd340920ad129cd9",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-cea42b8aeb7bf1e7",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-cec0800e12c50532",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-d2bb600588fd3545",
+   "reason": null,
+   "status": "not_processed"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-d54edebc8720add9",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-dbe1ee7b8498d80d",
+   "reason": "test_project_not_unique",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-dceb953fd26d29ee",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-ddc292a57f5615f0",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-df0a6ddaf02ed48d",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-e11d2e180ea3c8d2",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-e3e91f015379103a",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-e42f32c8af07e67e",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-e4e293f24a1c7b40",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-e6e2de1a359be96a",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-e7e07050e81d08e2",
+   "reason": "fix_changes_no_js_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-eafc3ab38f3e8297",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-eb19f7cb5bed144a",
+   "reason": "fix_changes_no_js_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-ec398d5397451b45",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-ec7bcfb5bd7ee802",
+   "reason": "wheel_download_failed",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-f2f6cfb3957fba24",
+   "reason": "poc_fails_on_vulnerable_and_passes_after_original_fix",
+   "status": "verified_property_difference"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-f326df268e039d37",
+   "reason": "poc_passes_on_vulnerable_tree",
+   "status": "unsupported_or_disputed"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-f992cb0c1cc5278a",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-faee7d9f75c2d306",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-fb29669204a75d68",
+   "reason": "fix_changes_no_go_test_function",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-fc99f783d5f74ecc",
+   "reason": "fix_changes_no_python_test_file",
+   "status": "no_regression_test"
+  },
+  {
+   "ecosystem": "npm",
+   "family_id": "gv81-rt-fdb93504ddfae20f",
+   "reason": "unsupported_test_runner",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "PyPI",
+   "family_id": "gv81-rt-fe4071a788c46350",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  },
+  {
+   "ecosystem": "Go",
+   "family_id": "gv81-rt-ff278e515b8457d2",
+   "reason": "vulnerable_run_environment_failure",
+   "status": "incomplete"
+  }
+ ],
+ "tier_a_families": 16,
+ "version": "garden-v81-tier-a-1"
+}

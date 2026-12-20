@@ -1,0 +1,41 @@
+{
+ "approved": {
+  "evaluation": {
+   "precondition": "every arm of the stage trained and verified, including the v8.2 multi-task candidate",
+   "run_time_approvals": [
+    "SENTINEL_SFT_EVAL_APPROVED=1"
+   ],
+   "stage": "sft-ornith-v82-detection-repair"
+  },
+  "property_review": {
+   "file": "data/garden/v82/property_review_2026-12-18.json",
+   "note": "three matched Vitest assertion differences accepted against the property; they enter through curation r5",
+   "sha256": "cc46ae6949c2030a2a0e095649b0fd1deb47d042a32598e742d165cbb2aff719"
+  },
+  "tier_b": "kept as it is for this run; the Tier B audit (data/garden/v82/tier_b_audit.json) stands as a measurement, and no human label sample exists",
+  "training": {
+   "budget_hours": 2.5,
+   "config": "configs/sft/ornith15_9b_v82_detection_repair_s1234.yaml",
+   "config_sha256": "6f1855f0b3c00df88c4d21fb7a9f2bcc08c1487de4c5c48369d42857f588b358",
+   "data_binding_sha256": "4395655302f8ba7e42643b2ce805f408dce7582a74745fdffc115babb00488a0",
+   "export": "garden-v82-detection-repair-4 (base curation r5)",
+   "export_manifest_sha256": "ec035476e2b16a31e7acce5caf54fbbeb2cf62193b7dcadb0010e01f847c4b66",
+   "run_name": "qsa-sft-ornith15-9b-v82-detection-repair-s1234",
+   "run_time_approvals": [
+    "SENTINEL_SFT_TRAIN_APPROVED=1",
+    "GARDEN_V82_REPAIR_TRAIN_APPROVED=1",
+    "SENTINEL_SFT_DATA_BINDING=4395655302f8ba7e42643b2ce805f408dce7582a74745fdffc115babb00488a0"
+   ],
+   "steps": 340,
+   "train_examples": 2706
+  }
+ },
+ "channel": "the owner's instruction in the implementation session after Ergebnisbericht v2.9: \"Ich habe alles geprüft, passt alles, trag alles so ein, mach bitte alles ready für den Trainingsstart. [...] gib alles frei\"",
+ "decided_at": "2026-12-18",
+ "decided_by": "owner",
+ "not_granted_by_any_file": [
+  "the run-time environment variables themselves: whoever starts the run on the GPU host sets them (the launch command in docs/ERGEBNISBERICHT_V2_10.md carries exactly these values); this record documents the owner's decision behind them",
+  "independent human review: an approval is not a review; only an independent person can attest a label (docs/GARDEN_V82.md § 12)"
+ ],
+ "version": "garden-v82-owner-decision-2"
+}

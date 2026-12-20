@@ -1,0 +1,987 @@
+{
+ "baselines": {
+  "ess:A_isolated": {
+   "grouped_cv": {
+    "lexical_naive_bayes": {
+     "cross_pair_auc": 0.5205128205128206,
+     "families": 40,
+     "matched_pair_auc": 0.75,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.52625
+    },
+    "surface_logistic": {
+     "cross_pair_auc": 0.6032051282051282,
+     "families": 40,
+     "matched_pair_auc": 0.675,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.605
+    }
+   },
+   "scorers": {
+    "fewer_blank_lines_is_vulnerable": {
+     "cross_pair_auc": 0.5272435897435898,
+     "families": 40,
+     "matched_pair_auc": 0.5875,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.52875
+    },
+    "fewer_comment_security_words_is_vulnerable": {
+     "cross_pair_auc": 0.5759615384615384,
+     "families": 40,
+     "matched_pair_auc": 0.5875,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.57625
+    },
+    "fewer_exits_is_vulnerable": {
+     "cross_pair_auc": 0.517948717948718,
+     "families": 40,
+     "matched_pair_auc": 0.55,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.51875
+    },
+    "fewer_guards_is_vulnerable": {
+     "cross_pair_auc": 0.5198717948717949,
+     "families": 40,
+     "matched_pair_auc": 0.6625,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.5234375
+    },
+    "fewer_safeguard_words_is_vulnerable": {
+     "cross_pair_auc": 0.6253205128205128,
+     "families": 40,
+     "matched_pair_auc": 0.775,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.6290625
+    },
+    "more_sink_words_is_vulnerable": {
+     "cross_pair_auc": 0.4782051282051282,
+     "families": 40,
+     "matched_pair_auc": 0.4125,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.4765625
+    },
+    "shorter_is_vulnerable": {
+     "cross_pair_auc": 0.541025641025641,
+     "families": 40,
+     "matched_pair_auc": 0.775,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.546875
+    }
+   }
+  },
+  "ess:B_context": {
+   "grouped_cv": {
+    "lexical_naive_bayes": {
+     "cross_pair_auc": 0.5205128205128206,
+     "families": 40,
+     "matched_pair_auc": 0.75,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.52625
+    },
+    "surface_logistic": {
+     "cross_pair_auc": 0.6032051282051282,
+     "families": 40,
+     "matched_pair_auc": 0.675,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.605
+    }
+   },
+   "scorers": {
+    "fewer_blank_lines_is_vulnerable": {
+     "cross_pair_auc": 0.5272435897435898,
+     "families": 40,
+     "matched_pair_auc": 0.5875,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.52875
+    },
+    "fewer_comment_security_words_is_vulnerable": {
+     "cross_pair_auc": 0.5759615384615384,
+     "families": 40,
+     "matched_pair_auc": 0.5875,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.57625
+    },
+    "fewer_exits_is_vulnerable": {
+     "cross_pair_auc": 0.517948717948718,
+     "families": 40,
+     "matched_pair_auc": 0.55,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.51875
+    },
+    "fewer_guards_is_vulnerable": {
+     "cross_pair_auc": 0.5198717948717949,
+     "families": 40,
+     "matched_pair_auc": 0.6625,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.5234375
+    },
+    "fewer_safeguard_words_is_vulnerable": {
+     "cross_pair_auc": 0.6253205128205128,
+     "families": 40,
+     "matched_pair_auc": 0.775,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.6290625
+    },
+    "more_sink_words_is_vulnerable": {
+     "cross_pair_auc": 0.4782051282051282,
+     "families": 40,
+     "matched_pair_auc": 0.4125,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.4765625
+    },
+    "shorter_is_vulnerable": {
+     "cross_pair_auc": 0.541025641025641,
+     "families": 40,
+     "matched_pair_auc": 0.775,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.546875
+    }
+   }
+  },
+  "train:A_isolated": {
+   "grouped_cv": {
+    "lexical_naive_bayes": {
+     "cross_pair_auc": 0.5484267290718083,
+     "families": 629,
+     "matched_pair_auc": 0.6765175718849841,
+     "negatives": 628,
+     "positives": 627,
+     "roc_auc": 0.5486303700769004
+    },
+    "surface_logistic": {
+     "cross_pair_auc": 0.5705008521354259,
+     "families": 629,
+     "matched_pair_auc": 0.6477635782747604,
+     "negatives": 628,
+     "positives": 627,
+     "roc_auc": 0.5706236857343127
+    }
+   },
+   "scorers": {
+    "fewer_blank_lines_is_vulnerable": {
+     "cross_pair_auc": 0.5596176837178541,
+     "families": 629,
+     "matched_pair_auc": 0.6701277955271565,
+     "negatives": 628,
+     "positives": 627,
+     "roc_auc": 0.5597933745771493
+    },
+    "fewer_comment_security_words_is_vulnerable": {
+     "cross_pair_auc": 0.4999478543993081,
+     "families": 629,
+     "matched_pair_auc": 0.5,
+     "negatives": 628,
+     "positives": 627,
+     "roc_auc": 0.49994793730127285
+    },
+    "fewer_exits_is_vulnerable": {
+     "cross_pair_auc": 0.5244461119731386,
+     "families": 629,
+     "matched_pair_auc": 0.5559105431309904,
+     "negatives": 628,
+     "positives": 627,
+     "roc_auc": 0.524496134662075
+    },
+    "fewer_guards_is_vulnerable": {
+     "cross_pair_auc": 0.5403606949355175,
+     "families": 629,
+     "matched_pair_auc": 0.6829073482428115,
+     "negatives": 628,
+     "positives": 627,
+     "roc_auc": 0.5405873180345189
+    },
+    "fewer_safeguard_words_is_vulnerable": {
+     "cross_pair_auc": 0.5464095846157759,
+     "families": 629,
+     "matched_pair_auc": 0.6198083067092651,
+     "negatives": 628,
+     "positives": 627,
+     "roc_auc": 0.5465262751551723
+    },
+    "more_sink_words_is_vulnerable": {
+     "cross_pair_auc": 0.489662452623814,
+     "families": 629,
+     "matched_pair_auc": 0.4416932907348243,
+     "negatives": 628,
+     "positives": 627,
+     "roc_auc": 0.4895861904326537
+    },
+    "shorter_is_vulnerable": {
+     "cross_pair_auc": 0.5432948388573754,
+     "families": 629,
+     "matched_pair_auc": 0.8011182108626198,
+     "negatives": 628,
+     "positives": 627,
+     "roc_auc": 0.5437047308485458
+    }
+   }
+  },
+  "train:B_context": {
+   "grouped_cv": {
+    "lexical_naive_bayes": {
+     "cross_pair_auc": 0.5397502765923818,
+     "families": 703,
+     "matched_pair_auc": 0.7162162162162162,
+     "negatives": 703,
+     "positives": 703,
+     "roc_auc": 0.5400012949986747
+    },
+    "surface_logistic": {
+     "cross_pair_auc": 0.5741713373292321,
+     "families": 703,
+     "matched_pair_auc": 0.6770981507823614,
+     "negatives": 703,
+     "positives": 703,
+     "roc_auc": 0.5743177481591796
+    }
+   },
+   "scorers": {
+    "fewer_blank_lines_is_vulnerable": {
+     "cross_pair_auc": 0.5562586878376352,
+     "families": 703,
+     "matched_pair_auc": 0.6586059743954481,
+     "negatives": 703,
+     "positives": 703,
+     "roc_auc": 0.5564042743050005
+    },
+    "fewer_comment_security_words_is_vulnerable": {
+     "cross_pair_auc": 0.5,
+     "families": 703,
+     "matched_pair_auc": 0.5,
+     "negatives": 703,
+     "positives": 703,
+     "roc_auc": 0.5
+    },
+    "fewer_exits_is_vulnerable": {
+     "cross_pair_auc": 0.5249004064793539,
+     "families": 703,
+     "matched_pair_auc": 0.5590327169274538,
+     "negatives": 703,
+     "positives": 703,
+     "roc_auc": 0.5249489588412999
+    },
+    "fewer_guards_is_vulnerable": {
+     "cross_pair_auc": 0.5395679079889606,
+     "families": 703,
+     "matched_pair_auc": 0.6834992887624467,
+     "negatives": 703,
+     "positives": 703,
+     "roc_auc": 0.5397726467951818
+    },
+    "fewer_safeguard_words_is_vulnerable": {
+     "cross_pair_auc": 0.556483609115188,
+     "families": 703,
+     "matched_pair_auc": 0.6365576102418208,
+     "negatives": 703,
+     "positives": 703,
+     "roc_auc": 0.5565975123884834
+    },
+    "more_sink_words_is_vulnerable": {
+     "cross_pair_auc": 0.4907103459735039,
+     "families": 703,
+     "matched_pair_auc": 0.44594594594594594,
+     "negatives": 703,
+     "positives": 703,
+     "roc_auc": 0.49064666972879895
+    },
+    "shorter_is_vulnerable": {
+     "cross_pair_auc": 0.5414270545849493,
+     "families": 703,
+     "matched_pair_auc": 0.7951635846372689,
+     "negatives": 703,
+     "positives": 703,
+     "roc_auc": 0.5417879884826056
+    }
+   }
+  },
+  "transfer_from_train:A_isolated": {
+   "ess": {
+    "lexical_naive_bayes": {
+     "cross_pair_auc": 0.5230769230769231,
+     "families": 40,
+     "matched_pair_auc": 0.55,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.52375
+    },
+    "surface_logistic": {
+     "cross_pair_auc": 0.5224358974358975,
+     "families": 40,
+     "matched_pair_auc": 0.625,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.525
+    }
+   },
+   "surface_logistic_weights": {
+    "blank_lines": -0.195,
+    "code_chars": 0.048,
+    "code_lines": 0.0,
+    "comment_security_words": 0.053,
+    "context_chars": 0.0,
+    "exits": -0.036,
+    "guards": -0.024,
+    "safeguard_words": -0.116,
+    "sink_words": 0.022
+   },
+   "v8_validation": {
+    "lexical_naive_bayes": {
+     "cross_pair_auc": 0.5580165289256198,
+     "families": 56,
+     "matched_pair_auc": 0.6363636363636364,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.5594155844155844
+    },
+    "surface_logistic": {
+     "cross_pair_auc": 0.543801652892562,
+     "families": 56,
+     "matched_pair_auc": 0.5909090909090909,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.5446428571428571
+    }
+   }
+  },
+  "transfer_from_train:B_context": {
+   "ess": {
+    "lexical_naive_bayes": {
+     "cross_pair_auc": 0.5153846153846153,
+     "families": 40,
+     "matched_pair_auc": 0.575,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.516875
+    },
+    "surface_logistic": {
+     "cross_pair_auc": 0.5237179487179487,
+     "families": 40,
+     "matched_pair_auc": 0.625,
+     "negatives": 40,
+     "positives": 40,
+     "roc_auc": 0.52625
+    }
+   },
+   "surface_logistic_weights": {
+    "blank_lines": -0.175,
+    "code_chars": 0.032,
+    "code_lines": 0.008,
+    "comment_security_words": 0.064,
+    "context_chars": -0.019,
+    "exits": -0.045,
+    "guards": -0.017,
+    "safeguard_words": -0.152,
+    "sink_words": 0.033
+   },
+   "v8_validation": {
+    "lexical_naive_bayes": {
+     "cross_pair_auc": 0.5235187697874265,
+     "families": 67,
+     "matched_pair_auc": 0.746268656716418,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.5268433949654712
+    },
+    "surface_logistic": {
+     "cross_pair_auc": 0.5651289009497965,
+     "families": 67,
+     "matched_pair_auc": 0.6492537313432836,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.5663844954332814
+    }
+   }
+  },
+  "v8_validation:A_isolated": {
+   "grouped_cv": {
+    "lexical_naive_bayes": {
+     "cross_pair_auc": 0.5166942148760331,
+     "families": 56,
+     "matched_pair_auc": 0.5636363636363636,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.5175324675324675
+    },
+    "surface_logistic": {
+     "cross_pair_auc": 0.5507438016528926,
+     "families": 56,
+     "matched_pair_auc": 0.7545454545454545,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.5543831168831169
+    }
+   },
+   "scorers": {
+    "fewer_blank_lines_is_vulnerable": {
+     "cross_pair_auc": 0.519504132231405,
+     "families": 56,
+     "matched_pair_auc": 0.6454545454545455,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.5217532467532467
+    },
+    "fewer_comment_security_words_is_vulnerable": {
+     "cross_pair_auc": 0.5001652892561983,
+     "families": 56,
+     "matched_pair_auc": 0.5,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.5001623376623376
+    },
+    "fewer_exits_is_vulnerable": {
+     "cross_pair_auc": 0.5185123966942149,
+     "families": 56,
+     "matched_pair_auc": 0.5454545454545454,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.5189935064935065
+    },
+    "fewer_guards_is_vulnerable": {
+     "cross_pair_auc": 0.5424793388429752,
+     "families": 56,
+     "matched_pair_auc": 0.6909090909090909,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.5451298701298701
+    },
+    "fewer_safeguard_words_is_vulnerable": {
+     "cross_pair_auc": 0.5558677685950413,
+     "families": 56,
+     "matched_pair_auc": 0.6,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.5566558441558441
+    },
+    "more_sink_words_is_vulnerable": {
+     "cross_pair_auc": 0.5013223140495868,
+     "families": 56,
+     "matched_pair_auc": 0.41818181818181815,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.49983766233766236
+    },
+    "shorter_is_vulnerable": {
+     "cross_pair_auc": 0.5176859504132232,
+     "families": 56,
+     "matched_pair_auc": 0.7454545454545455,
+     "negatives": 55,
+     "positives": 56,
+     "roc_auc": 0.5217532467532467
+    }
+   }
+  },
+  "v8_validation:B_context": {
+   "grouped_cv": {
+    "lexical_naive_bayes": {
+     "cross_pair_auc": 0.49389416553595655,
+     "families": 67,
+     "matched_pair_auc": 0.5,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.4939852973936289
+    },
+    "surface_logistic": {
+     "cross_pair_auc": 0.5716870194482134,
+     "families": 67,
+     "matched_pair_auc": 0.8134328358208955,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.5752951659612385
+    }
+   },
+   "scorers": {
+    "fewer_blank_lines_is_vulnerable": {
+     "cross_pair_auc": 0.5334690185436454,
+     "families": 67,
+     "matched_pair_auc": 0.6716417910447762,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.5355312987302294
+    },
+    "fewer_comment_security_words_is_vulnerable": {
+     "cross_pair_auc": 0.5,
+     "families": 67,
+     "matched_pair_auc": 0.5,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.5
+    },
+    "fewer_exits_is_vulnerable": {
+     "cross_pair_auc": 0.5149253731343284,
+     "families": 67,
+     "matched_pair_auc": 0.5447761194029851,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.5153709066607263
+    },
+    "fewer_guards_is_vulnerable": {
+     "cross_pair_auc": 0.5413839891451832,
+     "families": 67,
+     "matched_pair_auc": 0.7164179104477612,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.5439964357317888
+    },
+    "fewer_safeguard_words_is_vulnerable": {
+     "cross_pair_auc": 0.5697648123021257,
+     "families": 67,
+     "matched_pair_auc": 0.6194029850746269,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.5705056805524615
+    },
+    "more_sink_words_is_vulnerable": {
+     "cross_pair_auc": 0.4937810945273632,
+     "families": 67,
+     "matched_pair_auc": 0.43283582089552236,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.49287146357763423
+    },
+    "shorter_is_vulnerable": {
+     "cross_pair_auc": 0.533921302578019,
+     "families": 67,
+     "matched_pair_auc": 0.7686567164179104,
+     "negatives": 67,
+     "positives": 67,
+     "roc_auc": 0.5374248162174203
+    }
+   }
+  }
+ },
+ "composition": {
+  "train": {
+   "detection_by_condition": {
+    "A_isolated": 1617,
+    "B_context": 1761
+   },
+   "detection_by_decision": {
+    "abstain": 717,
+    "finding": 1330,
+    "no_finding": 1331
+   },
+   "families": 721,
+   "families_by_source": {
+    "garden-approved-go": 180,
+    "garden-approved-npm": 289,
+    "garden-approved-pypi": 214,
+    "patcheval-verified": 38
+   },
+   "families_by_tier": {
+    "A": 106,
+    "B": 249,
+    "C": 366
+   },
+   "records": {
+    "detection": 3378,
+    "semantic": 3378
+   },
+   "records_per_family": {
+    "2": 80,
+    "3": 2,
+    "4": 306,
+    "5": 10,
+    "6": 323
+   },
+   "weight_by_tier": {
+    "A": 756.0,
+    "B": 1302.75,
+    "C": 1029.6000000000001
+   }
+  },
+  "validation": {
+   "detection_by_condition": {
+    "A_isolated": 142,
+    "B_context": 166
+   },
+   "detection_by_decision": {
+    "abstain": 63,
+    "finding": 123,
+    "no_finding": 122
+   },
+   "families": 68,
+   "families_by_source": {
+    "garden-approved-go": 23,
+    "garden-approved-npm": 25,
+    "garden-approved-pypi": 15,
+    "patcheval-verified": 5
+   },
+   "families_by_tier": {
+    "A": 13,
+    "B": 20,
+    "C": 35
+   },
+   "records": {
+    "detection": 308,
+    "semantic": 308
+   },
+   "records_per_family": {
+    "2": 6,
+    "3": 1,
+    "4": 35,
+    "5": 3,
+    "6": 23
+   },
+   "weight_by_tier": {
+    "A": 87.0,
+    "B": 106.875,
+    "C": 93.0
+   }
+  }
+ },
+ "cwe": {
+  "ess": {
+   "by_abstraction": {
+    "Base": 22,
+    "Class": 17,
+    "Pillar": 1
+   },
+   "class_or_pillar_share": 0.45,
+   "distinct": 21,
+   "families_with_cwe": 40,
+   "top": [
+    [
+     "CWE-94",
+     5
+    ],
+    [
+     "CWE-73",
+     5
+    ],
+    [
+     "CWE-22",
+     4
+    ],
+    [
+     "CWE-863",
+     3
+    ],
+    [
+     "CWE-918",
+     2
+    ],
+    [
+     "CWE-285",
+     2
+    ],
+    [
+     "CWE-20",
+     2
+    ],
+    [
+     "CWE-610",
+     2
+    ],
+    [
+     "CWE-522",
+     2
+    ],
+    [
+     "CWE-601",
+     2
+    ],
+    [
+     "CWE-862",
+     1
+    ],
+    [
+     "CWE-116",
+     1
+    ],
+    [
+     "CWE-78",
+     1
+    ],
+    [
+     "CWE-732",
+     1
+    ],
+    [
+     "CWE-89",
+     1
+    ]
+   ],
+   "with_known_children_in_cohort": 4
+  },
+  "train": {
+   "by_abstraction": {
+    "Base": 425,
+    "Class": 207,
+    "Compound": 11,
+    "Pillar": 1,
+    "Variant": 77
+   },
+   "class_or_pillar_share": 0.2885,
+   "distinct": 144,
+   "families_with_cwe": 721,
+   "top": [
+    [
+     "CWE-22",
+     66
+    ],
+    [
+     "CWE-79",
+     66
+    ],
+    [
+     "CWE-1321",
+     58
+    ],
+    [
+     "CWE-400",
+     33
+    ],
+    [
+     "CWE-601",
+     26
+    ],
+    [
+     "CWE-200",
+     26
+    ],
+    [
+     "CWE-1333",
+     22
+    ],
+    [
+     "CWE-77",
+     21
+    ],
+    [
+     "CWE-20",
+     19
+    ],
+    [
+     "CWE-94",
+     18
+    ],
+    [
+     "CWE-287",
+     18
+    ],
+    [
+     "CWE-78",
+     15
+    ],
+    [
+     "CWE-770",
+     15
+    ],
+    [
+     "CWE-89",
+     12
+    ],
+    [
+     "CWE-918",
+     10
+    ]
+   ],
+   "with_known_children_in_cohort": 49
+  },
+  "v8_validation": {
+   "by_abstraction": {
+    "Base": 41,
+    "Class": 22,
+    "Compound": 1,
+    "Variant": 4
+   },
+   "class_or_pillar_share": 0.3235,
+   "distinct": 35,
+   "families_with_cwe": 68,
+   "top": [
+    [
+     "CWE-22",
+     9
+    ],
+    [
+     "CWE-79",
+     5
+    ],
+    [
+     "CWE-1333",
+     4
+    ],
+    [
+     "CWE-94",
+     4
+    ],
+    [
+     "CWE-287",
+     3
+    ],
+    [
+     "CWE-1321",
+     3
+    ],
+    [
+     "CWE-20",
+     3
+    ],
+    [
+     "CWE-862",
+     3
+    ],
+    [
+     "CWE-502",
+     2
+    ],
+    [
+     "CWE-116",
+     2
+    ],
+    [
+     "CWE-863",
+     2
+    ],
+    [
+     "CWE-476",
+     2
+    ],
+    [
+     "CWE-78",
+     2
+    ],
+    [
+     "CWE-269",
+     2
+    ],
+    [
+     "CWE-203",
+     2
+    ]
+   ],
+   "with_known_children_in_cohort": 8
+  }
+ },
+ "distribution_shift_tvd_vs_train": {
+  "ess": {
+   "cwe_class": 0.4754,
+   "language": 0.147
+  },
+  "v8_validation": {
+   "cwe_class": 0.2918,
+   "language": 0.1061
+  }
+ },
+ "evidence_templates_train": {
+  "abstain": {
+   "distinct_templates": 2,
+   "items": 355,
+   "top1": "Whether this is exploitable depends on <ID>, whose definition is not provided.",
+   "top5_share": 1.0
+  },
+  "finding": {
+   "distinct_templates": 38,
+   "items": 703,
+   "top1": "The code in lines <N> lacks an effective safeguard against <CWE>.",
+   "top5_share": 0.7354
+  },
+  "no_finding": {
+   "distinct_templates": 19,
+   "items": 703,
+   "top1": "The relevant input is checked before use (line <N>), so the code does not allow <CWE> within the supplied scope.",
+   "top5_share": 0.9004
+  }
+ },
+ "export_manifest_sha256": "35c10bc7d3b59f3e6c2a00894fb6ec4e4c6b8bd79374986d1a013983bec96bbf",
+ "exposure": {
+  "control": {
+   "example_slots": 13472,
+   "mean_supervised_tokens_per_example": 28.8,
+   "pairs_in_train": 0,
+   "passes_over_examples": 2.0,
+   "supervised_tokens": 193805,
+   "supervised_tokens_by_decision": {
+    "abstain": 27151,
+    "finding": 116171,
+    "no_finding": 50483
+   },
+   "supervised_tokens_by_task": {
+    "detection": 193805
+   },
+   "train_examples": 6736
+  },
+  "primary": {
+   "example_slots": 13472,
+   "mean_supervised_tokens_per_example": 167.0,
+   "pairs_in_train": 329,
+   "passes_over_examples": 1.994,
+   "semantic_share_of_supervised_tokens": 0.8562,
+   "supervised_tokens": 1128468,
+   "supervised_tokens_by_decision": {
+    "None": 966214,
+    "abstain": 23178,
+    "finding": 84517,
+    "no_finding": 54559
+   },
+   "supervised_tokens_by_task": {
+    "detection": 162254,
+    "semantic": 966214
+   },
+   "train_examples": 6756
+  }
+ },
+ "localization": {
+  "ess": {
+   "covers_half_or_more_share": 0.25,
+   "median_share_of_function": 0.2212,
+   "median_width_lines": 3.0,
+   "single_line_share": 0.15,
+   "targets": 40
+  },
+  "train": {
+   "covers_half_or_more_share": 0.075,
+   "median_share_of_function": 0.0833,
+   "median_width_lines": 2,
+   "single_line_share": 0.4561,
+   "targets": 627
+  },
+  "v8_validation": {
+   "covers_half_or_more_share": 0.0714,
+   "median_share_of_function": 0.0718,
+   "median_width_lines": 1.0,
+   "single_line_share": 0.5893,
+   "targets": 56
+  }
+ },
+ "near_duplicates": {
+  "ess": {
+   "jaccard_ge_0.7": 0,
+   "max_jaccard": 0.1278,
+   "p95_jaccard": 0.0628,
+   "unique_functions": 98
+  },
+  "v8_validation": {
+   "jaccard_ge_0.7": 0,
+   "max_jaccard": 0.255,
+   "p95_jaccard": 0.0699,
+   "unique_functions": 166
+  }
+ },
+ "target_consistency_train": {
+  "cwe_equal": 1330,
+  "decision_equal": 3378,
+  "findings": 1330,
+  "pairs": 3378,
+  "semantic_locations_overlap_target": 1330
+ },
+ "version": "garden-v81-forensics-v1"
+}

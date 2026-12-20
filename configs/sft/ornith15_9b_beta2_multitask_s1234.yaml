@@ -1,0 +1,68 @@
+# SFT candidate: Ornith-1.5-9B, QLoRA, Garden v8.1 Beta-2 detection AND semantic records after the multi-task
+# quarantine (sentinel.sft). Identical to configs/sft/ornith15_9b_beta2_detection_s1234.yaml (completed, 514 steps)
+# except: the semantic task is added (uniform weight 1.0, plain token loss; the decision-token weight applies to
+# detection only), the exclusion file covers the 6 semantic siblings of quarantine v1, 2 epochs over the union,
+# observation every 100 steps, and the budget. Each detection example is seen as often as in the detection run,
+# but the union doubles the optimizer steps (1,026 vs 514) and stretches the cosine schedule: a comparison of the
+# two measures adding the semantic records as a whole, not the task effect separated from the extra updates.
+# Not run. Training needs SENTINEL_SFT_TRAIN_APPROVED=1, GARDEN_V81_TRAIN_APPROVED=1 and
+# SENTINEL_SFT_DATA_BINDING=<binding from `check-data`>; signing off that binding also approves the proposed
+# quarantine extension (data/garden/v81/quarantine_v1_multitask.json). Runbook: docs/SFT_PIPELINE.md.
+schema_version: sft-1
+run_name: qsa-sft-ornith15-9b-beta2-multitask-s1234
+output_dir: runs/sft/qsa-sft-ornith15-9b-beta2-multitask-s1234   # Git-ignored
+
+model:
+  foundation: configs/model/foundation.yaml   # ornith-ai/Ornith-1.5-9B @ 489cb97 with file digests
+  quantization:
+    mode: nf4
+    double_quant: true
+    compute_dtype: bfloat16
+  lora:                                        # as E2 (configs/train/ornith15_9b_linear_modules.txt)
+    rank: 16
+    alpha: 32
+    dropout: 0.05
+    target_modules: '^model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|linear_attn\.(in_proj_qkv|in_proj_z|out_proj)|mlp\.(gate_proj|up_proj|down_proj))$'
+    expected_target_count: 200
+  end_of_turn: "<|im_end|>"
+
+data:
+  manifest: data/garden/v81/export_manifest.json      # Beta-2, frozen (d6ac478a…); the files stay unchanged
+  directory: runs/garden_v81/export                   # private export, materialized by `scripts/garden_v8_aws.sh v81-build`
+  train_file: train.jsonl
+  validation_file: validation.jsonl
+  task: [detection, semantic]                         # 4,104 + 4,104 train lines (4,098 + 4,098 kept) / 308 + 308 validation
+  reply:
+    detection: control_target                         # the same minimal targets as the detection-only candidate
+    semantic: messages                                # the Garden v8 analysis object (security_property ... uncertainty)
+  label_field: decision
+  group_field: family_id
+  exclusions: data/garden/v81/quarantine_v1_multitask.json   # quarantine v1 + its 6 semantic siblings (PROPOSED)
+  exclusions_sha256: 0db97354502574c83bd7a880895f957fb1294f1557728afb9bb32a40b6333b19
+  max_seq_len: 4096
+
+training:
+  seed: 1234
+  learning_rate: 1.0e-4
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  num_epochs: 2                 # 8,196 examples / 16 per step = 513 steps per epoch, 1,026 in total
+  max_steps: null
+  micro_batch_size: 1
+  gradient_accumulation_steps: 16
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  decision_token_weight: 10.0   # as E2
+  eval_every_steps: 100         # observation only (each pass scores 616 validation examples); endpoint: final step
+  save_every_steps: 50
+  keep_last_checkpoints: 20
+  logging_every_steps: 1
+
+budget:
+  max_hours: 6.0                # estimate about 4.4 GPU-h training + about 0.6 h evaluation and loading on the L40S
+  hourly_usd: 1.861
+
+evaluation:
+  positive: finding
+  negative: no_finding
+  abstain: abstain

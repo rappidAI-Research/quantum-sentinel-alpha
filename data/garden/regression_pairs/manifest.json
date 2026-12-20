@@ -1,0 +1,2750 @@
+{
+  "added": 540,
+  "approvals_sha256": {
+    "approvals.yaml": "4a059d4a8cb3e8f0a6cadcb03362bf4e162dfebf52c83d7bf2da588707eb057d",
+    "registry.yaml": "83ec2220dce16cf3f196a0bbad16843012ae6c358348f9d31874d757647d706b"
+  },
+  "by_format": {
+    "css": 91,
+    "javascript": 94,
+    "jsx": 29,
+    "python": 95,
+    "ruby": 94,
+    "sql": 49,
+    "typescript": 88
+  },
+  "combined": {
+    "detection": 2024,
+    "repairs": 1280,
+    "repositories": 621,
+    "total": 3304
+  },
+  "encoding_sha256": "eed5c73399db8fe1e238a8f52598b06574498695f7745515965b5f642e208345",
+  "excluded": {
+    "conflicting_targets": 5,
+    "context": 1909,
+    "cosmetic": 45,
+    "dialect": 19,
+    "near_match_or_quota": 938,
+    "outside_scope": 567,
+    "repeated_or_reversed": 542,
+    "same_structure": 192,
+    "syntax": 26,
+    "tool_mismatch": 16
+  },
+  "extracted": 4799,
+  "jsonl_sha256": "abbff05e85a4c3ede389d81eb48e2ef32c1bfe67ec1e3da4389b20dda2c8e919",
+  "locators": {
+    "quality-002498d2024d79d748df7cdc:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep696_typevar_defaults_test.py",
+      85
+    ],
+    "quality-00cc547c34b2a46605a58665:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep563_test.py",
+      312
+    ],
+    "quality-00ece5b07b2e974919528fd9:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/if_inside_else_spec.rb",
+      28
+    ],
+    "quality-01206e98b326d27d34ffddc9:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_slice_spec.rb",
+      24
+    ],
+    "quality-0166135cb0115537fa54ebae:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-empty-interface.test.ts",
+      194
+    ],
+    "quality-01817301957e32eaf100cdb2:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/curly.js",
+      1288
+    ],
+    "quality-01b4a9fd63fe8e2fe5f08b39:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep646_unpack_test.py",
+      53
+    ],
+    "quality-01de433523fecfe9904d7f19:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-curly-brace-presence.js",
+      916
+    ],
+    "quality-02fd111501d9611abce908e5:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-name-case/__tests__/index.mjs",
+      256
+    ],
+    "quality-039be177b6f8921cb7337992:patch": [
+      "stylelint/stylelint",
+      "lib/rules/value-keyword-case/__tests__/index.mjs",
+      1247
+    ],
+    "quality-04edd668f7d46fb2ee49e83c:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST07.yml",
+      "test_fail_specify_join_keys_1_with_multi_using"
+    ],
+    "quality-04fa5e7d779ac0d3e1ef8630:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/sole_nested_conditional_spec.rb",
+      419
+    ],
+    "quality-06c6cde3bffad446532776ee:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/ternary_parentheses_spec.rb",
+      841
+    ],
+    "quality-06c8af11333dd2e65dc7b346:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/lambda_spec.rb",
+      490
+    ],
+    "quality-0775c984e6891fd714b76d21:patch": [
+      "stylelint/stylelint",
+      "lib/rules/selector-pseudo-element-colon-notation/__tests__/index.mjs",
+      156
+    ],
+    "quality-0795ffffafcc3f8286d4bafe:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-url-quotes/__tests__/index.mjs",
+      660
+    ],
+    "quality-07ae0ada5e46857c38eb2de9:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-object-spread.js",
+      675
+    ],
+    "quality-084471a3432c3a97a82c12a6:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_syntax_spec.rb",
+      1017
+    ],
+    "quality-09a98ff6eb43bf9bf2b5bebd:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST08.yml",
+      "test_fail_distinct_concat_inside_count"
+    ],
+    "quality-09f3a72a508d942a9fb667c3:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_classes_test.py",
+      368
+    ],
+    "quality-0a57baefd4142f2d79785292:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-empty-interface.test.ts",
+      215
+    ],
+    "quality-0ac772b17cad2ef984e39f24:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_classes_test.py",
+      390
+    ],
+    "quality-0ce71530dd14f64d4997bb4c:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/explicit-member-accessibility.test.ts",
+      782
+    ],
+    "quality-0cf33e88b63565deb09f6199:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-indexed-object-style.test.ts",
+      521
+    ],
+    "quality-0d20338f65e2b21ddc0e560b:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/explicit_block_argument_spec.rb",
+      256
+    ],
+    "quality-0d48da43d1d17af786ed3473:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/ternary_parentheses_spec.rb",
+      817
+    ],
+    "quality-0dd5f1cfa0dcdddc87ea8a2e:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/if_inside_else_spec.rb",
+      78
+    ],
+    "quality-0e5ae866d907f65885e433ad:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/wrap-iife.js",
+      498
+    ],
+    "quality-0ec6e7b9fec9ea24db6bc193:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/explicit-member-accessibility.test.ts",
+      1831
+    ],
+    "quality-0ef1ebc5926d9fadd9880a3d:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/negated_if_spec.rb",
+      34
+    ],
+    "quality-0f56e475bdaf65d7b0dc8e5c:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV12.yml",
+      "test_fail_missing_clause_and_stmt_subquery"
+    ],
+    "quality-10450e21ea263016c16b130d:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/nested_modifier_spec.rb",
+      91
+    ],
+    "quality-10c254eb79ee215b43d4f28d:patch": [
+      "stylelint/stylelint",
+      "lib/rules/selector-not-notation/__tests__/index.mjs",
+      259
+    ],
+    "quality-10c7737a86e4a76e6cf0cff5:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep585_test.py",
+      87
+    ],
+    "quality-11ada1f87b9cb2863a317226:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-curly-brace-presence.js",
+      610
+    ],
+    "quality-1268fb376f33be116bcfd179:patch": [
+      "stylelint/stylelint",
+      "lib/rules/keyframe-selector-notation/__tests__/index.mjs",
+      593
+    ],
+    "quality-127c869cae3b8e585676417a:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_condition_spec.rb",
+      948
+    ],
+    "quality-12b7e1a5be41838b781af68b:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_transform_values_spec.rb",
+      122
+    ],
+    "quality-1338a788e90a9555ee2f3025:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-no-leaked-render.js",
+      986
+    ],
+    "quality-137eb135a4c63891389277f3:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_transform_keys_spec.rb",
+      20
+    ],
+    "quality-13a09f61f68ce893f4a32d55:patch": [
+      "stylelint/stylelint",
+      "lib/rules/shorthand-property-no-redundant-values/__tests__/index.mjs",
+      331
+    ],
+    "quality-13c4c379afb53e83d1ef2d44:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-generic-constructors.test.ts",
+      374
+    ],
+    "quality-140642eac61314d43be86268:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-useless-rename.js",
+      911
+    ],
+    "quality-142a3a5d1e8f3ae6b251be01:patch": [
+      "asottile/pyupgrade",
+      "tests/features/defaultdict_lambda_test.py",
+      145
+    ],
+    "quality-1460e955ce797a893b7ac90d:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST04.yml",
+      "test_fail_nested_same_case"
+    ],
+    "quality-14663e5de73dcf33b84f6fa8:patch": [
+      "asottile/pyupgrade",
+      "tests/features/native_literals_test.py",
+      37
+    ],
+    "quality-149bc8bc97f025a8692fd03d:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-family-name-quotes/__tests__/index.mjs",
+      582
+    ],
+    "quality-14f5f07a0cf8486adfd27720:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-redundant-longhand-properties/__tests__/index.mjs",
+      612
+    ],
+    "quality-158e0d17b48debf9ff55fe26:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AL05.yml",
+      "test_fail_table_alias_not_referenced_1_subquery"
+    ],
+    "quality-15bd22c2da0b1436777db4e1:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-arrow-callback.js",
+      169
+    ],
+    "quality-15d5880ec86734062d4b8730:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-no-leaked-render.js",
+      398
+    ],
+    "quality-165bac1db320a320d3c31eaf:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep585_test.py",
+      78
+    ],
+    "quality-185f8bcd21f06d38cfe23441:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-boolean-cast.js",
+      3918
+    ],
+    "quality-18a5366ca1e78cc5f7755038:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-lonely-if.js",
+      31
+    ],
+    "quality-18d9105f08db823e527c7828:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-bind.js",
+      103
+    ],
+    "quality-1903bb02e3c9568e37645ce1:patch": [
+      "asottile/pyupgrade",
+      "tests/features/yield_from_test.py",
+      30
+    ],
+    "quality-19aa0a8610690ff6db302eab:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-duplicate-properties/__tests__/index.mjs",
+      195
+    ],
+    "quality-1aa2000719f497caa85201ff:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/symbol_proc_spec.rb",
+      346
+    ],
+    "quality-1ae0c114e2f331e905762f6c:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-inferrable-types.test.ts",
+      259
+    ],
+    "quality-1b301627c15b6fccb2e07041:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/object_then_spec.rb",
+      69
+    ],
+    "quality-1b8ceb59a0766646b1e67492:patch": [
+      "asottile/pyupgrade",
+      "tests/features/capture_output_test.py",
+      100
+    ],
+    "quality-1c78c1dd369c7538e0e64fd1:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/yoda.js",
+      898
+    ],
+    "quality-1d486655e76f8602704972f7:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-const.js",
+      859
+    ],
+    "quality-1d48fcbff26f6972f4d47e46:patch": [
+      "asottile/pyupgrade",
+      "tests/features/six_test.py",
+      449
+    ],
+    "quality-1dae774edf392e2c800caa3d:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep604_test.py",
+      218
+    ],
+    "quality-1db1d08f51676c22b0b8925b:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-no-leaked-render.js",
+      454
+    ],
+    "quality-1df77090cd938878e52e8568:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/curly.js",
+      1222
+    ],
+    "quality-1e37a1ea4b809f6159e985b6:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-template.js",
+      171
+    ],
+    "quality-205ea7401b29e604e2beaf30:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/each_with_object_spec.rb",
+      5
+    ],
+    "quality-20b6badce866ac64b12dfe91:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/for_spec.rb",
+      256
+    ],
+    "quality-21c52763a26a0bfce8f11c29:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-redundant-longhand-properties/__tests__/index.mjs",
+      629
+    ],
+    "quality-2267563665a95415861cd397:patch": [
+      "asottile/pyupgrade",
+      "tests/features/capture_output_test.py",
+      86
+    ],
+    "quality-22c445647728e02ee3a9489d:patch": [
+      "stylelint/stylelint",
+      "lib/rules/shorthand-property-no-redundant-values/__tests__/index.mjs",
+      606
+    ],
+    "quality-22d8b60d0b1ad80759032b66:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-label.js",
+      89
+    ],
+    "quality-22f69be6315b6c458150fd95:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-destructuring.js",
+      822
+    ],
+    "quality-233195315d2ebe271c01b4b8:patch": [
+      "asottile/pyupgrade",
+      "tests/features/io_open_test.py",
+      26
+    ],
+    "quality-242b8113b01b198bfc920c66:patch": [
+      "asottile/pyupgrade",
+      "tests/features/mock_test.py",
+      23
+    ],
+    "quality-24cbf8d16b3844e602808c07:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/method-signature-style.test.ts",
+      253
+    ],
+    "quality-25c9adbd35a50911c73a2bd3:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/array-type.test.ts",
+      1281
+    ],
+    "quality-26e2455c7b66dafd2f695b35:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-else-return.js",
+      182
+    ],
+    "quality-280df05e36cd57fbf2eb454c:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-indexed-object-style.test.ts",
+      852
+    ],
+    "quality-283ba3bc2f32abc3968ad402:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/array_intersect_spec.rb",
+      143
+    ],
+    "quality-28b0782683f5ac2f0f090325:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/array-type.test.ts",
+      1578
+    ],
+    "quality-294bd0a2c113eb8907458a4a:patch": [
+      "stylelint/stylelint",
+      "lib/rules/shorthand-property-no-redundant-values/__tests__/index.mjs",
+      664
+    ],
+    "quality-29d68da0450d0cd10a98f224:patch": [
+      "stylelint/stylelint",
+      "lib/rules/selector-attribute-quotes/__tests__/index.mjs",
+      340
+    ],
+    "quality-29fa030f2bea378ce5e1e47e:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/word_array_spec.rb",
+      450
+    ],
+    "quality-2b15d1d59f37c78133dcf14d:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-template.js",
+      120
+    ],
+    "quality-2b5538f7877a8a4b034c7ca5:patch": [
+      "asottile/pyupgrade",
+      "tests/features/import_replaces_test.py",
+      100
+    ],
+    "quality-2b77a93f81adbea425d2f94f:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/array_intersect_spec.rb",
+      25
+    ],
+    "quality-2bceae2c82c3716de9899584:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-assertions.test.ts",
+      801
+    ],
+    "quality-2bf876de44d3a9e17c13b23e:patch": [
+      "stylelint/stylelint",
+      "lib/rules/value-keyword-case/__tests__/index.mjs",
+      1898
+    ],
+    "quality-2cb14f616982a7c7590a53a3:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV05.yml",
+      "test_equals_null_spaces"
+    ],
+    "quality-2cbb0fdcf4ad4b9300992042:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-url-quotes/__tests__/index.mjs",
+      621
+    ],
+    "quality-2d103c6405adc1d8b12ffc54:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-indexed-object-style.test.ts",
+      661
+    ],
+    "quality-2d97e2135f8f120d21b069a7:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-family-name-quotes/__tests__/index.mjs",
+      570
+    ],
+    "quality-2e9b34c20dadb8fef70f1fda:patch": [
+      "stylelint/stylelint",
+      "lib/rules/media-feature-range-notation/__tests__/index.mjs",
+      98
+    ],
+    "quality-2ecc85db91742ab7c90a351b:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/object-shorthand.js",
+      1066
+    ],
+    "quality-2f0ef34595a2d17f89bb5642:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/explicit-member-accessibility.test.ts",
+      1427
+    ],
+    "quality-2f436980a94d757a67ee6ebf:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_except_spec.rb",
+      137
+    ],
+    "quality-2f4849b17e1e1943c647be10:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-imports.test.ts",
+      1893
+    ],
+    "quality-2fc0944f67a11d1487fec7e2:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-assertions.test.ts",
+      826
+    ],
+    "quality-3053188fb93c172b07c6c65f:patch": [
+      "stylelint/stylelint",
+      "lib/rules/value-keyword-case/__tests__/index.mjs",
+      1788
+    ],
+    "quality-3154ff0619916784727bada1:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/array_intersect_spec.rb",
+      154
+    ],
+    "quality-32f795b22fe1219f9e5cf419:patch": [
+      "stylelint/stylelint",
+      "lib/rules/selector-not-notation/__tests__/index.mjs",
+      126
+    ],
+    "quality-33c9ef4405d7b5f7ba84e326:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/logical-assignment-operators.js",
+      2250
+    ],
+    "quality-33d9f7b97e96463a1470931d:patch": [
+      "asottile/pyupgrade",
+      "tests/features/universal_newlines_to_text_test.py",
+      68
+    ],
+    "quality-34aab40bcd2935bdcf4baf09:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_parentheses_spec.rb",
+      558
+    ],
+    "quality-34d298aaab3dd6d9d403c1b3:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-const.js",
+      337
+    ],
+    "quality-34e6160dc32c54f12f53a8e0:patch": [
+      "asottile/pyupgrade",
+      "tests/features/defaultdict_lambda_test.py",
+      180
+    ],
+    "quality-352416e5e010a942859cc6c8:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST09.yml",
+      "test_fail_later_table_first_multiple_subconditions"
+    ],
+    "quality-35e7b4f852d6013beba1b8cf:patch": [
+      "asottile/pyupgrade",
+      "tests/features/dict_literals_test.py",
+      56
+    ],
+    "quality-36123e37703ef354ebcbd0f5:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep604_test.py",
+      177
+    ],
+    "quality-36850a62df77cc6f3cd8d413:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-as-const.test.ts",
+      308
+    ],
+    "quality-369cf6875afd5886681426c9:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-duplicate-properties/__tests__/index.mjs",
+      405
+    ],
+    "quality-3736744235e6c222751a30ea:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV01.yml",
+      "test_fail_ansi_not_equal_to"
+    ],
+    "quality-37bcd32bcefa0f6aeb4b1b45:patch": [
+      "stylelint/stylelint",
+      "lib/rules/alpha-value-notation/__tests__/index.mjs",
+      472
+    ],
+    "quality-37eb857881e08201fb5cdb7a:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/explicit-member-accessibility.test.ts",
+      1557
+    ],
+    "quality-38a171739c3dc7b0f93bc51b:patch": [
+      "asottile/pyupgrade",
+      "tests/features/open_mode_test.py",
+      73
+    ],
+    "quality-38f17e887923ceb00d96983d:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/if_unless_modifier_spec.rb",
+      98
+    ],
+    "quality-39dd93ff5e683cdecc2c1484:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-curly-brace-presence.js",
+      844
+    ],
+    "quality-3a98dc84214213bd4a157cd3:patch": [
+      "asottile/pyupgrade",
+      "tests/features/capture_output_test.py",
+      63
+    ],
+    "quality-3aa06ca7bf0c167c137ec481:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-no-leaked-render.js",
+      528
+    ],
+    "quality-3af4ba5aeb241e71f99b0e66:patch": [
+      "stylelint/stylelint",
+      "lib/rules/length-zero-no-unit/__tests__/index.mjs",
+      811
+    ],
+    "quality-3b539736a444811f4e58bdb5:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_parentheses_spec.rb",
+      1028
+    ],
+    "quality-3b59b9225ff5448c39b497f9:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-name-case/__tests__/index.mjs",
+      572
+    ],
+    "quality-3c2b0cb302f77a40c705a571:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-numeric-literals.js",
+      269
+    ],
+    "quality-3c7b6fe06a2b393ed7bac7b6:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-family-name-quotes/__tests__/index.mjs",
+      761
+    ],
+    "quality-3c8217e3e40cac6b89d6321d:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST07.yml",
+      "test_fail_specify_join_keys_1_with_subquery"
+    ],
+    "quality-3dab80334f58f0d3a86142e0:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-fragments.js",
+      270
+    ],
+    "quality-3f4336fc3d136caf4818fb1a:patch": [
+      "stylelint/stylelint",
+      "lib/rules/selector-not-notation/__tests__/index.mjs",
+      139
+    ],
+    "quality-3f70b2e5b45383792c7248ad:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_fetch_block_spec.rb",
+      98
+    ],
+    "quality-40a112a8a1965cdbcda07ad2:patch": [
+      "stylelint/stylelint",
+      "lib/rules/shorthand-property-no-redundant-values/__tests__/index.mjs",
+      681
+    ],
+    "quality-40c27c3df4ba785f404a8f6f:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-duplicate-properties/__tests__/index.mjs",
+      224
+    ],
+    "quality-41819dc3b66c3fd90e54f96e:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-property-value-keyword-no-deprecated/__tests__/index.mjs",
+      69
+    ],
+    "quality-41a869b903cc36fb80d501d5:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/operator-assignment.js",
+      691
+    ],
+    "quality-41adbe34f11f95e0717830af:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-no-useless-fragment.js",
+      201
+    ],
+    "quality-4203305a91ca5999f7409702:patch": [
+      "asottile/pyupgrade",
+      "tests/features/versioned_branches_test.py",
+      231
+    ],
+    "quality-4226231aaee9c2f6d6e59853:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV01.yml",
+      "test_fail_consistent_c_style_not_equal_to_multi"
+    ],
+    "quality-450e4c590c1983b11cfb073f:patch": [
+      "stylelint/stylelint",
+      "lib/rules/value-keyword-case/__tests__/index.mjs",
+      1799
+    ],
+    "quality-453d6a367b3bfcccab5628a3:patch": [
+      "stylelint/stylelint",
+      "lib/rules/shorthand-property-no-redundant-values/__tests__/index.mjs",
+      695
+    ],
+    "quality-45986048f1235f0ff397ea26:patch": [
+      "asottile/pyupgrade",
+      "tests/features/unittest_aliases_test.py",
+      38
+    ],
+    "quality-45db4e54c9d03f8c5f61d96d:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-generic-constructors.test.ts",
+      493
+    ],
+    "quality-468bc67f92c22bee512b038e:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-useless-computed-key.js",
+      552
+    ],
+    "quality-46ccc9a9af41aabf3787f0ab:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-family-name-quotes/__tests__/index.mjs",
+      637
+    ],
+    "quality-49edc90007d5b4b19ad08f8a:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/method-signature-style.test.ts",
+      507
+    ],
+    "quality-4a2bdd1fa53066e921fdaf0a:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST02.yml",
+      "test_fail_unnecessary_case_5"
+    ],
+    "quality-4adf5c0aa2466b8e31b77125:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/arrow-body-style.js",
+      697
+    ],
+    "quality-4ae84320276dc7c71733fb1d:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-as-const.test.ts",
+      165
+    ],
+    "quality-4b3f0caa7dcb74225e5f735c:patch": [
+      "asottile/pyupgrade",
+      "tests/features/mock_test.py",
+      12
+    ],
+    "quality-4b612cac7b36cfa57e3664d9:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_condition_spec.rb",
+      127
+    ],
+    "quality-4c90d60ce5d9163311486f13:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST02.yml",
+      "test_fail_unnecessary_case_6"
+    ],
+    "quality-4ca433345b9e02228244bd10:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/safe_navigation_spec.rb",
+      1449
+    ],
+    "quality-4d0b80323555814ae8d63e5c:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-object-has-own.js",
+      370
+    ],
+    "quality-4d5bdd6bed392cf9e7bffdb0:patch": [
+      "asottile/pyupgrade",
+      "tests/features/new_style_classes_test.py",
+      100
+    ],
+    "quality-4de016751aa71fc06ff500f0:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/expand_path_arguments_spec.rb",
+      71
+    ],
+    "quality-4e19d2e0a52284ab4fe0d1c2:patch": [
+      "stylelint/stylelint",
+      "lib/rules/value-keyword-case/__tests__/index.mjs",
+      894
+    ],
+    "quality-4e23883992988b20d5072724:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/method-signature-style.test.ts",
+      281
+    ],
+    "quality-4e41afbb3ac9933b5db7c9f0:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/method-signature-style.test.ts",
+      239
+    ],
+    "quality-4ecdfaf1fd09fdff0ebeb5cd:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/negated_unless_spec.rb",
+      34
+    ],
+    "quality-4edaf85a622e3503e8285335:patch": [
+      "asottile/pyupgrade",
+      "tests/features/identity_equality_test.py",
+      39
+    ],
+    "quality-4fd9b7eb55f35aa891b95f70:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/if_unless_modifier_spec.rb",
+      132
+    ],
+    "quality-4fdb9f38f419e31ab6f3d2dd:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AM05.yml",
+      "test_fail_right_join_outer"
+    ],
+    "quality-502215661989800d5aa8c03a:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-no-leaked-render.js",
+      656
+    ],
+    "quality-504276ab8def34fa415b64c7:patch": [
+      "asottile/pyupgrade",
+      "tests/features/super_test.py",
+      109
+    ],
+    "quality-50bcc486ccca5123a518eff1:patch": [
+      "asottile/pyupgrade",
+      "tests/features/six_test.py",
+      222
+    ],
+    "quality-514c0ea6ec3980b97415ac41:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/explicit-member-accessibility.test.ts",
+      1638
+    ],
+    "quality-514c560c89103981d3d6155c:patch": [
+      "stylelint/stylelint",
+      "lib/rules/length-zero-no-unit/__tests__/index.mjs",
+      741
+    ],
+    "quality-523daf5e358a557dedb7d059:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-redundant-longhand-properties/__tests__/index.mjs",
+      142
+    ],
+    "quality-52c2ff4c69d82c13cfb52930:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-indexed-object-style.test.ts",
+      922
+    ],
+    "quality-52df5acca5d8bab8df2faa62:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-boolean-value.js",
+      167
+    ],
+    "quality-53c895ed7ba807277549fa98:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/lambda_spec.rb",
+      515
+    ],
+    "quality-5492e6d208a396b635a6c1a7:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_classes_test.py",
+      328
+    ],
+    "quality-552430bd8f41feaad8f67438:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-boolean-cast.js",
+      4179
+    ],
+    "quality-556bb2ccb4d6cc1bcdf92ecc:patch": [
+      "stylelint/stylelint",
+      "lib/rules/value-keyword-case/__tests__/index.mjs",
+      2063
+    ],
+    "quality-55e0c44e0bc14f1b67a525de:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/explicit-member-accessibility.test.ts",
+      850
+    ],
+    "quality-57c86d5946147af24bfde14b:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-else-return.js",
+      485
+    ],
+    "quality-5a07cd74e1c7eb839d11e53e:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AL01.yml",
+      "test_fail_implicit_alias_implicit"
+    ],
+    "quality-5a572e02cdf2db36c8a9a8be:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-redundant-longhand-properties/__tests__/index.mjs",
+      530
+    ],
+    "quality-5add419cd778ef7f7e3fd9a7:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-definitions.test.ts",
+      295
+    ],
+    "quality-5bf31f355122956853042099:patch": [
+      "asottile/pyupgrade",
+      "tests/features/unpack_list_comprehension_test.py",
+      36
+    ],
+    "quality-5c578fb30fa0d7ead52acbfe:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-extra-non-null-assertion.test.ts",
+      46
+    ],
+    "quality-5f79df923447a7170b85af7f:patch": [
+      "asottile/pyupgrade",
+      "tests/features/lru_cache_test.py",
+      60
+    ],
+    "quality-5ffe0f1f86975741edac8b79:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-destructuring.js",
+      580
+    ],
+    "quality-6150c38ebe2e891d5173c7e5:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/logical-assignment-operators.js",
+      2276
+    ],
+    "quality-616a3c47b7ee0b89752fb22a:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/explicit-member-accessibility.test.ts",
+      1691
+    ],
+    "quality-617d380c524d17f6556f4705:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-extra-non-null-assertion.test.ts",
+      104
+    ],
+    "quality-618c709810589170010ace24:patch": [
+      "stylelint/stylelint",
+      "lib/rules/alpha-value-notation/__tests__/index.mjs",
+      161
+    ],
+    "quality-61ab5fa9ec695b2976980287:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-weight-notation/__tests__/index.mjs",
+      441
+    ],
+    "quality-6200c54de55cf8628d13a329:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-family-name-quotes/__tests__/index.mjs",
+      864
+    ],
+    "quality-620165ed7d2d552f682fe545:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AM03.yml",
+      "test_nulls_last"
+    ],
+    "quality-625ea3170d110d7769d4eccb:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/array-type.test.ts",
+      1943
+    ],
+    "quality-6357f3b184976f49127217b8:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/wrap-iife.js",
+      636
+    ],
+    "quality-63eab5654834ff51695bb437:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/array-type.test.ts",
+      1728
+    ],
+    "quality-6528c08eba8fbc31b66dc55a:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST09.yml",
+      "test_fail_later_table_first_subquery"
+    ],
+    "quality-656f7790cc334305b141373d:patch": [
+      "asottile/pyupgrade",
+      "tests/features/default_encoding_test.py",
+      28
+    ],
+    "quality-65b6a215a92bb46785faafe1:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-redundant-longhand-properties/__tests__/index.mjs",
+      968
+    ],
+    "quality-6661202efcf3f6c9ef77209c:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep585_test.py",
+      104
+    ],
+    "quality-6695282c634aafe694d5a7ef:patch": [
+      "asottile/pyupgrade",
+      "tests/features/import_replaces_test.py",
+      154
+    ],
+    "quality-672eaa5834e99db53afeec18:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/sole_nested_conditional_spec.rb",
+      499
+    ],
+    "quality-67eea2b75a39eec0a3406f99:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-label.js",
+      53
+    ],
+    "quality-68fbbf8ba85a7af111e919ff:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-object-has-own.js",
+      212
+    ],
+    "quality-690f118d0f7f5ff421c1774e:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_except_spec.rb",
+      622
+    ],
+    "quality-69505c5a1826e6e4b05e3449:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/for_spec.rb",
+      185
+    ],
+    "quality-698f5e6bdad9e0641a439624:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-weight-notation/__tests__/index.mjs",
+      266
+    ],
+    "quality-6a677eb119f6f739d5400671:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/expand_path_arguments_spec.rb",
+      49
+    ],
+    "quality-6a81d05cafef3bb98be8542d:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/logical-assignment-operators.js",
+      2053
+    ],
+    "quality-6aacd7070ee47a1374466e41:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-lonely-if.js",
+      122
+    ],
+    "quality-6acb9ab2d17414fff883d48a:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_argument_spec.rb",
+      105
+    ],
+    "quality-6b5422c50753b74fcfecefb1:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/array-type.test.ts",
+      1832
+    ],
+    "quality-6b7535b34afeae89df58b72a:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_self_spec.rb",
+      460
+    ],
+    "quality-6c3c4f671538d16b34ce5409:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-no-useless-fragment.js",
+      222
+    ],
+    "quality-6d2b42600821d5cc120cfb27:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV12.yml",
+      "test_fail_missing_clause_and_stmt_bracketed"
+    ],
+    "quality-6da6a1c5f9bfbf9dd1752e9d:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-destructuring.js",
+      556
+    ],
+    "quality-6e5c1b494102b29a814a7e46:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-inferrable-types.test.ts",
+      175
+    ],
+    "quality-6e6bdff9144a556ae3637be6:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-imports.test.ts",
+      1733
+    ],
+    "quality-6e7b6ac7efc1db41dd1f6035:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/arrow-body-style.js",
+      845
+    ],
+    "quality-6ec34f7e8c18e5f36236c3fa:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-assertions.test.ts",
+      786
+    ],
+    "quality-6ec6bbc300d6a5c52f5e0927:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST04.yml",
+      "test_double_nesting_2"
+    ],
+    "quality-6eddcc3bc2b25d6470f11432:patch": [
+      "stylelint/stylelint",
+      "lib/rules/import-notation/__tests__/index.mjs",
+      228
+    ],
+    "quality-6ef12a23f8bbdda90deb9b23:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-import-type-side-effects.test.ts",
+      23
+    ],
+    "quality-6f1a68721fa0f48362c7131e:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/map_into_array_spec.rb",
+      237
+    ],
+    "quality-6f3b8727be3735761f4becc0:patch": [
+      "stylelint/stylelint",
+      "lib/rules/shorthand-property-no-redundant-values/__tests__/index.mjs",
+      577
+    ],
+    "quality-6f3fa786fb5fa33ad36c2b20:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-indexed-object-style.test.ts",
+      835
+    ],
+    "quality-6f74127be01e376aa3ce6974:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-extra-non-null-assertion.test.ts",
+      64
+    ],
+    "quality-701cc3787c6348c1b43534ec:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-useless-empty-export.test.ts",
+      116
+    ],
+    "quality-7055a5e74f503bbcdb4f5e1b:patch": [
+      "asottile/pyupgrade",
+      "tests/features/constant_fold_test.py",
+      74
+    ],
+    "quality-707032166f48f41e01da0511:patch": [
+      "asottile/pyupgrade",
+      "tests/features/dict_literals_test.py",
+      73
+    ],
+    "quality-7078dbfb6554dbcdc05cb6b4:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV05.yml",
+      "test_not_equals_null_multi_nulls"
+    ],
+    "quality-715fe21b86979359247c10af:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-property-value-keyword-no-deprecated/__tests__/index.mjs",
+      108
+    ],
+    "quality-727a99c73289906a0d5f9b63:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-no-leaked-render.js",
+      618
+    ],
+    "quality-72fbeb584780edfcbbd4858a:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AL01.yml",
+      "test_fail_implicit_alias_implicit_multiple"
+    ],
+    "quality-731f0364f90a06d6bd220bb0:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST04.yml",
+      "test_double_nesting_1"
+    ],
+    "quality-73990c31fd355d3cbb462e27:patch": [
+      "stylelint/stylelint",
+      "lib/rules/alpha-value-notation/__tests__/index.mjs",
+      152
+    ],
+    "quality-73d24b0ed3e32c365e2787cb:patch": [
+      "stylelint/stylelint",
+      "lib/rules/selector-attribute-quotes/__tests__/index.mjs",
+      370
+    ],
+    "quality-761af054ea26c32529290427:patch": [
+      "asottile/pyupgrade",
+      "tests/features/six_test.py",
+      94
+    ],
+    "quality-76dd58f3ee9eadf14a10751b:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_each_methods_spec.rb",
+      248
+    ],
+    "quality-770c7961b7bbb6d47d99eafd:patch": [
+      "asottile/pyupgrade",
+      "tests/features/lru_cache_test.py",
+      71
+    ],
+    "quality-778b00c82ee6974ff281b28a:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_syntax_spec.rb",
+      1212
+    ],
+    "quality-78e515b2725973f1b0378529:patch": [
+      "asottile/pyupgrade",
+      "tests/features/constant_fold_test.py",
+      49
+    ],
+    "quality-7966c0333eabefafab88fcf0:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_transform_values_spec.rb",
+      7
+    ],
+    "quality-7a2d734b145d73d1486c2eeb:patch": [
+      "asottile/pyupgrade",
+      "tests/features/set_literals_test.py",
+      73
+    ],
+    "quality-7b0be08f4024a8ad3b624dbc:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/nested_modifier_spec.rb",
+      121
+    ],
+    "quality-7b6f7ecf81ad959240978095:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/curly.js",
+      1616
+    ],
+    "quality-7ba4b34029e7528881032bbc:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/wrap-iife.js",
+      583
+    ],
+    "quality-7bf09bc294f5566f5a6feae3:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/if_inside_else_spec.rb",
+      280
+    ],
+    "quality-7c6231ec1ccafe6137a468e5:patch": [
+      "asottile/pyupgrade",
+      "tests/features/dict_literals_test.py",
+      45
+    ],
+    "quality-7d2bfbd5a066b9d800ab111e:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-generic-constructors.test.ts",
+      301
+    ],
+    "quality-7d2ce31f21e55340660dd950:patch": [
+      "stylelint/stylelint",
+      "lib/rules/selector-not-notation/__tests__/index.mjs",
+      152
+    ],
+    "quality-7e781a9c3645503c722bb05e:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST02.yml",
+      "test_fail_unnecessary_case_8"
+    ],
+    "quality-7ea209ce7396d9745a045a8f:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_return_spec.rb",
+      607
+    ],
+    "quality-7ecb2019d4495344bab60465:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-name-case/__tests__/index.mjs",
+      201
+    ],
+    "quality-7f142d92a5d69142c0d9ae96:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-imports.test.ts",
+      1841
+    ],
+    "quality-8003fb6086a5efe8503751e6:patch": [
+      "asottile/pyupgrade",
+      "tests/features/super_test.py",
+      139
+    ],
+    "quality-84ab880703dd2060602aa320:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/numeric_predicate_spec.rb",
+      23
+    ],
+    "quality-852799b3fb6db3c7ca5fb48a:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/object-shorthand.js",
+      503
+    ],
+    "quality-85c4d15e9cea91de9edfd652:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-imports.test.ts",
+      384
+    ],
+    "quality-868b33311bcbaf5af4d50b05:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/self-closing-comp.js",
+      197
+    ],
+    "quality-86b9fa2e974db5ef13b73b7e:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/identical_conditional_branches_spec.rb",
+      27
+    ],
+    "quality-870a712cb2f78ac1642262fb:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/empty_literal_spec.rb",
+      135
+    ],
+    "quality-870db53ead6c98251018bc02:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/method-signature-style.test.ts",
+      655
+    ],
+    "quality-871e00aeb6a6e407b6809206:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-else-return.js",
+      93
+    ],
+    "quality-8735d7b73a8ea3f0a39f5131:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_transform_values_spec.rb",
+      242
+    ],
+    "quality-88373327df179284121e15e1:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-url-quotes/__tests__/index.mjs",
+      556
+    ],
+    "quality-88b9c88c381100930946421a:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-function-type.test.ts",
+      147
+    ],
+    "quality-89060530797359e7f582616d:patch": [
+      "asottile/pyupgrade",
+      "tests/features/yield_from_test.py",
+      44
+    ],
+    "quality-89af6dcec3fd554388bfe436:patch": [
+      "stylelint/stylelint",
+      "lib/rules/hue-degree-notation/__tests__/index.mjs",
+      94
+    ],
+    "quality-89e168d6c823789840ccb6a8:patch": [
+      "stylelint/stylelint",
+      "lib/rules/shorthand-property-no-redundant-values/__tests__/index.mjs",
+      443
+    ],
+    "quality-8a3f925ab2836ae13f2b5840:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-arrow-callback.js",
+      392
+    ],
+    "quality-8aafe87f0c1aed56f883092c:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_fetch_block_spec.rb",
+      87
+    ],
+    "quality-8b039495616144cca433037c:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/logical-assignment-operators.js",
+      2226
+    ],
+    "quality-8b0f28369ee50c656ac36071:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-import-type-side-effects.test.ts",
+      33
+    ],
+    "quality-8b3047ff70d09cd3c237783f:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-redundant-longhand-properties/__tests__/index.mjs",
+      722
+    ],
+    "quality-8b517bb9a8626f2788d9c56f:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-useless-computed-key.js",
+      687
+    ],
+    "quality-8b5d6225e94475743c644d0b:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV12.yml",
+      "test_fail_missing_clause"
+    ],
+    "quality-8b9c59a0026945aebe8212f7:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_classes_test.py",
+      406
+    ],
+    "quality-8bc5a1440fd3f60f46479f7c:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/explicit_block_argument_spec.rb",
+      90
+    ],
+    "quality-8bd19c2503b1fe5d68c3db82:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_conditional_spec.rb",
+      112
+    ],
+    "quality-8c8acfeef1cf73729b3caa7d:patch": [
+      "asottile/pyupgrade",
+      "tests/features/six_test.py",
+      304
+    ],
+    "quality-8cbe386537934c94ec4f9c50:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-boolean-cast.js",
+      4137
+    ],
+    "quality-8d3139444582c1f336c08092:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/lambda_spec.rb",
+      566
+    ],
+    "quality-8dcf59b5e7bed10441a093fc:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-weight-notation/__tests__/index.mjs",
+      431
+    ],
+    "quality-8dd356ebe87ab24de121bd37:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-object-spread.js",
+      711
+    ],
+    "quality-8dd44411b89397667adb029b:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/arrow-body-style.js",
+      785
+    ],
+    "quality-8ddc84992a2a8f60da93f907:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-object-spread.js",
+      450
+    ],
+    "quality-8ddfb0bdabd167a352285ecd:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-unneeded-ternary.js",
+      205
+    ],
+    "quality-8e37a04a1fdb1fb6a4428b15:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/logical-assignment-operators.js",
+      1206
+    ],
+    "quality-8e8aad26fa9790e433528e15:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-definitions.test.ts",
+      211
+    ],
+    "quality-8ef3b499151c662a68f759f3:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep563_test.py",
+      321
+    ],
+    "quality-8f0ec08e5744c6c0555dc6d1:patch": [
+      "asottile/pyupgrade",
+      "tests/features/default_encoding_test.py",
+      24
+    ],
+    "quality-8f8422aba540299178b4a1c9:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV12.yml",
+      "test_fail_missing_clause_and_stmt_qualified"
+    ],
+    "quality-8fec8a7b43f56e0b326e3893:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/object-shorthand.js",
+      523
+    ],
+    "quality-902bec14f8694c220d55c81b:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/array-type.test.ts",
+      1958
+    ],
+    "quality-907b78dbbd0a4ca9c8bbfe0b:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-url-quotes/__tests__/index.mjs",
+      243
+    ],
+    "quality-908f205e2ed6d314b419e648:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep563_test.py",
+      164
+    ],
+    "quality-90daf3f1d6fddb021dcc7183:patch": [
+      "asottile/pyupgrade",
+      "tests/features/versioned_branches_test.py",
+      578
+    ],
+    "quality-92147c2fc3457035f001ed24:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-name-case/__tests__/index.mjs",
+      773
+    ],
+    "quality-923f281294eaa7b90f0d58b3:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_file_extension_in_require_spec.rb",
+      5
+    ],
+    "quality-925f89e7f4ba8f4c579a4e76:patch": [
+      "asottile/pyupgrade",
+      "tests/features/exceptions_test.py",
+      147
+    ],
+    "quality-930fbcc136f1943e11d705f2:patch": [
+      "asottile/pyupgrade",
+      "tests/features/yield_from_test.py",
+      133
+    ],
+    "quality-93be22c79b3c825bd4f468f8:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/function-component-definition.js",
+      743
+    ],
+    "quality-945d860409c5ee66576f7aac:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-curly-brace-presence.js",
+      666
+    ],
+    "quality-94d0a159bfd265433fff3435:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_conditional_spec.rb",
+      91
+    ],
+    "quality-955fd8a7f26d7a227f65babf:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-weight-notation/__tests__/index.mjs",
+      256
+    ],
+    "quality-958e0d13ee1d21b290f17510:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-object-has-own.js",
+      396
+    ],
+    "quality-964cfbfc39088c48a2e84bfb:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST01.yml",
+      "redundant_else_null"
+    ],
+    "quality-9774851b4be8e7765f14c47e:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV01.yml",
+      "test_fail_ansi_not_equal_to_multi"
+    ],
+    "quality-98862e2c165ea5747906c707:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-redundant-longhand-properties/__tests__/index.mjs",
+      992
+    ],
+    "quality-9929f1872e2895586c68c479:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/yoda.js",
+      468
+    ],
+    "quality-998540fa5e006c0409e8f8c8:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-definitions.test.ts",
+      342
+    ],
+    "quality-99887c4753cea0310bde457a:patch": [
+      "stylelint/stylelint",
+      "lib/rules/selector-pseudo-element-colon-notation/__tests__/index.mjs",
+      143
+    ],
+    "quality-99e5d7014f08841859811c67:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/method-signature-style.test.ts",
+      267
+    ],
+    "quality-9a30743de10fc0dbcd6cdb85:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/colon_method_call_spec.rb",
+      38
+    ],
+    "quality-9a6faa59f28630dbc208625c:patch": [
+      "asottile/pyupgrade",
+      "tests/features/versioned_branches_test.py",
+      120
+    ],
+    "quality-9a7bcbed1dae7dd1625f1739:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-useless-computed-key.js",
+      819
+    ],
+    "quality-9abd34184f49db175573c9e2:patch": [
+      "asottile/pyupgrade",
+      "tests/features/versioned_branches_test.py",
+      439
+    ],
+    "quality-9b103ce11511aa2c4cf06831:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/method-signature-style.test.ts",
+      535
+    ],
+    "quality-9bf08a12c782d3e5dc2a0e62:patch": [
+      "asottile/pyupgrade",
+      "tests/features/unpack_list_comprehension_test.py",
+      43
+    ],
+    "quality-9c6a9c35a801c605b21e69ee:patch": [
+      "asottile/pyupgrade",
+      "tests/features/universal_newlines_to_text_test.py",
+      77
+    ],
+    "quality-9d7b903715622dc2d8bbab0b:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST04.yml",
+      "test_fail_5"
+    ],
+    "quality-9db6c4e23940cf37cf53ec3e:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-family-name-quotes/__tests__/index.mjs",
+      576
+    ],
+    "quality-9dcad530ca5e57ee4fc0dee9:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST09.yml",
+      "test_fail_later_table_no_join_clause_in_cte"
+    ],
+    "quality-9dd2b479c13196b80c085811:patch": [
+      "asottile/pyupgrade",
+      "tests/features/import_removals_test.py",
+      96
+    ],
+    "quality-9de61d058a84676357ad4284:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-generic-constructors.test.ts",
+      447
+    ],
+    "quality-9e946955b1437a574ca71ee4:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/operator-assignment.js",
+      511
+    ],
+    "quality-9e9f730f27eff591e645ec85:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-duplicate-properties/__tests__/index.mjs",
+      350
+    ],
+    "quality-9f9dab54aa21e1544c7b37b3:patch": [
+      "stylelint/stylelint",
+      "lib/rules/shorthand-property-no-redundant-values/__tests__/index.mjs",
+      647
+    ],
+    "quality-9fe305825fd6db65e7140f7e:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV05.yml",
+      "test_not_equals_null_upper"
+    ],
+    "quality-a0394bf8f1528215c189e01d:patch": [
+      "asottile/pyupgrade",
+      "tests/features/capture_output_test.py",
+      48
+    ],
+    "quality-a043ecdb47cf351519af286b:patch": [
+      "asottile/pyupgrade",
+      "tests/features/import_replaces_test.py",
+      190
+    ],
+    "quality-a0870c7a977a86f10fb9af96:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-arrow-callback.js",
+      218
+    ],
+    "quality-a1437d13fb730712958bb997:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/each_with_object_spec.rb",
+      57
+    ],
+    "quality-a1ad35bdf299d4b5ade77e2e:patch": [
+      "asottile/pyupgrade",
+      "tests/features/defaultdict_lambda_test.py",
+      124
+    ],
+    "quality-a219459889415fea0e779f35:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-boolean-value.js",
+      76
+    ],
+    "quality-a22d81da25d259e389dec533:patch": [
+      "stylelint/stylelint",
+      "lib/rules/alpha-value-notation/__tests__/index.mjs",
+      116
+    ],
+    "quality-a320e86b5fd5beb6264fe8fe:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/function-component-definition.js",
+      551
+    ],
+    "quality-a3788a5bb8925e44af9a47f7:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_each_methods_spec.rb",
+      161
+    ],
+    "quality-a3cb0872740293d1210d0e06:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/function-component-definition.js",
+      1030
+    ],
+    "quality-a402725127bd7fdd827126bb:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-property-value-keyword-no-deprecated/__tests__/index.mjs",
+      43
+    ],
+    "quality-a46589e4b6205ba886ac5109:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/for_spec.rb",
+      52
+    ],
+    "quality-a46e8345b6723fef895375e1:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-imports.test.ts",
+      1648
+    ],
+    "quality-a524851a82b5c213b62eab08:patch": [
+      "asottile/pyupgrade",
+      "tests/features/dict_literals_test.py",
+      49
+    ],
+    "quality-a68432b645cef0faf321ec08:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-unneeded-ternary.js",
+      233
+    ],
+    "quality-a69262f1bdfe912a5b7db806:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-else-return.js",
+      188
+    ],
+    "quality-a6ce198feac5c7bd4445ff1d:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/safe_navigation_spec.rb",
+      190
+    ],
+    "quality-a6eca99b6f36ef517f23a419:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AL09.yml",
+      "test_fail_with_quotes_same_case"
+    ],
+    "quality-a71106d134cad2362c3db864:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-name-case/__tests__/index.mjs",
+      550
+    ],
+    "quality-a78ebf68e24244cc585f6159:patch": [
+      "stylelint/stylelint",
+      "lib/rules/color-function-notation/__tests__/index.mjs",
+      140
+    ],
+    "quality-a7e069a6f7d040da14404d2d:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-template.js",
+      186
+    ],
+    "quality-a83d92bf343c46f8822787b8:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST07.yml",
+      "test_fail_parent_child_positioning"
+    ],
+    "quality-a8f82cba8a3a49ca05c0ac63:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV04.yml",
+      "changes_count_star_to_count_1_handle_new_line"
+    ],
+    "quality-a93fad7d4094797fcf45f73b:patch": [
+      "stylelint/stylelint",
+      "lib/rules/length-zero-no-unit/__tests__/index.mjs",
+      699
+    ],
+    "quality-a99bb2622ba12b060c2e24a2:patch": [
+      "asottile/pyupgrade",
+      "tests/features/format_locals_test.py",
+      41
+    ],
+    "quality-aa8844352edb29bab608dd56:patch": [
+      "stylelint/stylelint",
+      "lib/rules/lightness-notation/__tests__/index.mjs",
+      346
+    ],
+    "quality-aab5e9ee696412d31583f622:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_begin_spec.rb",
+      138
+    ],
+    "quality-ac16a8792b220796abae760a:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep604_test.py",
+      254
+    ],
+    "quality-ad7e08caf9b4808cd21a5d0e:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-function-type.test.ts",
+      337
+    ],
+    "quality-adad6ead5c5d3837837558a1:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-duplicate-properties/__tests__/index.mjs",
+      455
+    ],
+    "quality-aeacab4fd9f60e1955a441f9:patch": [
+      "asottile/pyupgrade",
+      "tests/features/defaultdict_lambda_test.py",
+      117
+    ],
+    "quality-aebdeb0859318085dcbb474e:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/unless_else_spec.rb",
+      57
+    ],
+    "quality-af0b138cc1a2f682d99a25c5:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-const.js",
+      1154
+    ],
+    "quality-af6a285c0665d9088efd94bd:patch": [
+      "asottile/pyupgrade",
+      "tests/features/defaultdict_lambda_test.py",
+      131
+    ],
+    "quality-afd0f4e068ba84833e3b2fc0:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-as-const.test.ts",
+      198
+    ],
+    "quality-b071752d24a623f7c68b7a8b:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-curly-brace-presence.js",
+      948
+    ],
+    "quality-b090cefca088687475ea61a1:patch": [
+      "asottile/pyupgrade",
+      "tests/features/super_test.py",
+      149
+    ],
+    "quality-b091c925030dd204dfeb0731:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-redundant-longhand-properties/__tests__/index.mjs",
+      181
+    ],
+    "quality-b09cf34cf4990885f42d0015:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-generic-constructors.test.ts",
+      357
+    ],
+    "quality-b0c45d3340b67e29a6db3768:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-inferrable-types.test.ts",
+      223
+    ],
+    "quality-b11ecb7e89cad53c605dd052:patch": [
+      "asottile/pyupgrade",
+      "tests/features/import_replaces_test.py",
+      108
+    ],
+    "quality-b1336d066a913479a9f66e6b:patch": [
+      "asottile/pyupgrade",
+      "tests/features/super_test.py",
+      133
+    ],
+    "quality-b186fb200aa79e06c2ba6f89:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-inferrable-types.test.ts",
+      335
+    ],
+    "quality-b209730189542d96b56f7f66:patch": [
+      "stylelint/stylelint",
+      "lib/rules/value-keyword-case/__tests__/index.mjs",
+      2292
+    ],
+    "quality-b2fda1527a8fb6b47eeb250f:patch": [
+      "stylelint/stylelint",
+      "lib/rules/color-hex-length/__tests__/index.mjs",
+      202
+    ],
+    "quality-b319a91a1d4381f53aecc919:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_each_methods_spec.rb",
+      150
+    ],
+    "quality-b33ef03ee20160a018011392:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-generic-constructors.test.ts",
+      331
+    ],
+    "quality-b341b03d050083eddc9ef09b:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-const.js",
+      1208
+    ],
+    "quality-b3e26e94801d87c4e481b510:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_classes_test.py",
+      174
+    ],
+    "quality-b4662f8e406a066038b46d2d:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-definitions.test.ts",
+      191
+    ],
+    "quality-b67f2dcf66cae41442f6d630:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-function-type.test.ts",
+      267
+    ],
+    "quality-b6f1075b94b971e2ca2d021a:patch": [
+      "asottile/pyupgrade",
+      "tests/features/lru_cache_test.py",
+      142
+    ],
+    "quality-b766a29cb4e3f1496d058488:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-as-const.test.ts",
+      92
+    ],
+    "quality-b772d55cac297b97b6cc8db4:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/explicit-member-accessibility.test.ts",
+      1529
+    ],
+    "quality-b7c0ae6b44ead5c2f473d11b:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/wrap-iife.js",
+      529
+    ],
+    "quality-ba01b0a9031222c5d01ef5c8:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/curly.js",
+      1058
+    ],
+    "quality-bb066482576e0cb9b3641a65:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-url-quotes/__tests__/index.mjs",
+      725
+    ],
+    "quality-bb47cd5c44062940587c9427:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep604_test.py",
+      236
+    ],
+    "quality-bba66bcdd07927241c4e94fc:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep604_test.py",
+      199
+    ],
+    "quality-bbc9db1d14b8fdca6c41a440:patch": [
+      "asottile/pyupgrade",
+      "tests/features/import_replaces_test.py",
+      171
+    ],
+    "quality-bbf110609353d9640f6a5511:patch": [
+      "asottile/pyupgrade",
+      "tests/features/capture_output_test.py",
+      114
+    ],
+    "quality-bbf9a9bed3cb27fda749338a:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/function-component-definition.js",
+      1118
+    ],
+    "quality-bcd3620e6972c35316cad188:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/multiline_if_then_spec.rb",
+      49
+    ],
+    "quality-be0abd114573f4c14a5b0eb0:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST09.yml",
+      "test_fail_later_table_first_cte"
+    ],
+    "quality-be527ed533770ccade600fdd:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AL05.yml",
+      "test_ansi_function_not_table_parameter"
+    ],
+    "quality-be651fec3eb4f3e0b8781d72:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-function-type.test.ts",
+      286
+    ],
+    "quality-bf1320381211860703d5aaf3:patch": [
+      "stylelint/stylelint",
+      "lib/rules/hue-degree-notation/__tests__/index.mjs",
+      133
+    ],
+    "quality-bf8ccf7ef1d40f04dcd8d55b:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/empty_literal_spec.rb",
+      163
+    ],
+    "quality-c0c459e81c582e9db129c5ba:patch": [
+      "asottile/pyupgrade",
+      "tests/features/six_simple_test.py",
+      86
+    ],
+    "quality-c0c4862c0a6ecf4c9a3207fb:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-generic-constructors.test.ts",
+      205
+    ],
+    "quality-c0ef48d6f0d5b9b1b3fa9b91:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/word_array_spec.rb",
+      262
+    ],
+    "quality-c28d41e7c7d191558da287c3:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST02.yml",
+      "test_fail_unnecessary_case_3"
+    ],
+    "quality-c2bf19c75f21e554c80b4d7c:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_return_spec.rb",
+      468
+    ],
+    "quality-c31022b7d9aefd7bd31f6750:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-useless-rename.js",
+      489
+    ],
+    "quality-c42f09d76ce8cee2e61f6abb:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-label.js",
+      157
+    ],
+    "quality-c4728490deacfe8782978165:patch": [
+      "asottile/pyupgrade",
+      "tests/features/import_removals_test.py",
+      120
+    ],
+    "quality-c4a125bdf6bb509cfb6fe620:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST07.yml",
+      "test_fail_specify_join_keys_1_with_alias"
+    ],
+    "quality-c53e336c8961c343a218e139:patch": [
+      "asottile/pyupgrade",
+      "tests/features/six_test.py",
+      246
+    ],
+    "quality-c5ce1acc1370ae503124f0ff:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-inferrable-types.test.ts",
+      307
+    ],
+    "quality-c6452ddf03f67c222dfe2172:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-no-leaked-render.js",
+      820
+    ],
+    "quality-c65752d8c6ab6a2e74f02f53:patch": [
+      "asottile/pyupgrade",
+      "tests/features/shlex_join_test.py",
+      57
+    ],
+    "quality-c6f112b2a513db31fa15f624:patch": [
+      "stylelint/stylelint",
+      "lib/rules/lightness-notation/__tests__/index.mjs",
+      372
+    ],
+    "quality-c70254a53d2105ddef30415d:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/yoda.js",
+      984
+    ],
+    "quality-c9328916095ba832b3e29c5e:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep563_test.py",
+      142
+    ],
+    "quality-c9ae997ab1b4580acae68d2f:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/each_with_object_spec.rb",
+      75
+    ],
+    "quality-c9b8abd4098090aed928f0cb:patch": [
+      "stylelint/stylelint",
+      "lib/rules/length-zero-no-unit/__tests__/index.mjs",
+      932
+    ],
+    "quality-c9b95a028a00b5b91279b483:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-label.js",
+      84
+    ],
+    "quality-ca2265172583737e75d04c13:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/array-type.test.ts",
+      1772
+    ],
+    "quality-ca404fc5f337d7912b87a4ed:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-template.js",
+      161
+    ],
+    "quality-ca429f513f3487142b397cc8:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/arrow-body-style.js",
+      710
+    ],
+    "quality-caad450b7d81f7b44df9b077:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_begin_spec.rb",
+      220
+    ],
+    "quality-cbe31059bdf77c40fab88c1e:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AL02.yml",
+      "test_alias_expression_align_4515_3"
+    ],
+    "quality-cbf86f4bfd0e1f6dd0c7a77d:patch": [
+      "stylelint/stylelint",
+      "lib/rules/selector-attribute-quotes/__tests__/index.mjs",
+      310
+    ],
+    "quality-cc04e087ac0195fc8ab6d8de:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-name-case/__tests__/index.mjs",
+      528
+    ],
+    "quality-cd372f0df29b5284e2c09cf5:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-function-type.test.ts",
+      248
+    ],
+    "quality-cd64a7a00714c1e5851dd2f2:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-imports.test.ts",
+      1755
+    ],
+    "quality-cd92800e88b5b9987a097a15:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-curly-brace-presence.js",
+      878
+    ],
+    "quality-cdf71c2703e87570293be522:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-empty-interface.test.ts",
+      183
+    ],
+    "quality-ce0c3f051d6c10840cd59caa:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-bind.js",
+      234
+    ],
+    "quality-ce1a05790d47cd5d5fbd41d3:patch": [
+      "stylelint/stylelint",
+      "lib/rules/keyframe-selector-notation/__tests__/index.mjs",
+      555
+    ],
+    "quality-ce3215ef003f91bc7f7602f7:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-name-case/__tests__/index.mjs",
+      660
+    ],
+    "quality-ceed0359f9f46460fc55017b:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-as-const.test.ts",
+      103
+    ],
+    "quality-cfa3796520a2afccc5c7cf94:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_return_spec.rb",
+      559
+    ],
+    "quality-cfae9f6f06d99eadb5ee7c01:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AL09.yml",
+      "test_fail_no_quotes_same_case"
+    ],
+    "quality-cfd346c60e2775c43db6bcf2:patch": [
+      "asottile/pyupgrade",
+      "tests/features/datetime_utc_alias_test.py",
+      28
+    ],
+    "quality-d0a69d0a284b3af7cd599c88:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST02.yml",
+      "test_fail_unnecessary_case_2"
+    ],
+    "quality-d201b7f1cc042a491a7d0480:patch": [
+      "asottile/pyupgrade",
+      "tests/features/shlex_join_test.py",
+      66
+    ],
+    "quality-d210bcfc219af3390dd70c9d:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_begin_spec.rb",
+      199
+    ],
+    "quality-d2b70f8946edd514dc81aae4:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_slice_spec.rb",
+      573
+    ],
+    "quality-d2bf848152cc2c0cd4b70191:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/function-component-definition.js",
+      535
+    ],
+    "quality-d2cd7a84d59821c3e3854206:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-unneeded-ternary.js",
+      397
+    ],
+    "quality-d3a587fee2ebe006bc4fb841:patch": [
+      "asottile/pyupgrade",
+      "tests/features/super_test.py",
+      121
+    ],
+    "quality-d41cbf3c06054f24b64e8c49:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST09.yml",
+      "test_fail_later_table_no_join_clause_in_main_query"
+    ],
+    "quality-d48bed86c6ed6c4adea3ba24:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-label.js",
+      94
+    ],
+    "quality-d4c77d46b85599e26a8e5ff6:patch": [
+      "stylelint/stylelint",
+      "lib/rules/function-name-case/__tests__/index.mjs",
+      605
+    ],
+    "quality-d4f3be986be827a0b62f1de2:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AL01.yml",
+      "test_fail_implicit"
+    ],
+    "quality-d617330656218be93e156a85:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/method-signature-style.test.ts",
+      451
+    ],
+    "quality-d6d6287fd4ad50cc205b3fa7:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/operator-assignment.js",
+      499
+    ],
+    "quality-d7dcbe68cea0b65191e871b1:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-else-return.js",
+      88
+    ],
+    "quality-d7dfaf28b72f1f2bb7bede4f:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-destructuring.js",
+      690
+    ],
+    "quality-d8242dbe3cfea92750840406:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_syntax_spec.rb",
+      1494
+    ],
+    "quality-d88ccd6db5e348cb7c7e3fdc:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-indexed-object-style.test.ts",
+      634
+    ],
+    "quality-d909f781fa7233610ec2c0b4:patch": [
+      "stylelint/stylelint",
+      "lib/rules/value-keyword-case/__tests__/index.mjs",
+      2444
+    ],
+    "quality-d985df04a1526bd7871af798:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-bind.js",
+      97
+    ],
+    "quality-da68e3dc3f94271842dd9bba:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/expand_path_arguments_spec.rb",
+      104
+    ],
+    "quality-dad832d4ca899a951643a180:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-numeric-literals.js",
+      231
+    ],
+    "quality-db442d56822fc1753d9a97d5:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST04.yml",
+      "test_fail_2"
+    ],
+    "quality-dbc980fa5c8e8f5211d28041:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-bind.js",
+      246
+    ],
+    "quality-dbfc70d14b9df46f984145e2:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST09.yml",
+      "test_fail_later_table_first_quoted_table_and_column"
+    ],
+    "quality-dcb580bcf7589fa34fc298de:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/quote-props.js",
+      626
+    ],
+    "quality-de504152520320d0df30938a:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST09.yml",
+      "test_fail_later_table_first_brackets_after_from"
+    ],
+    "quality-de6e0be617280e7c718a4db4:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-boolean-cast.js",
+      4155
+    ],
+    "quality-de90244e5c5e2f06de5c6d9e:patch": [
+      "asottile/pyupgrade",
+      "tests/features/six_b_test.py",
+      43
+    ],
+    "quality-dec5e1be89059a8bfd790dfe:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/arrow-body-style.js",
+      765
+    ],
+    "quality-df028a6f6f7ee031670a5339:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_argument_spec.rb",
+      80
+    ],
+    "quality-df4aa411aeb41285830bddc8:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-import-type-side-effects.test.ts",
+      38
+    ],
+    "quality-df4d950476069285a0b453aa:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-empty-interface.test.ts",
+      120
+    ],
+    "quality-e018ea3fa275e7cc30672909:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-assertions.test.ts",
+      847
+    ],
+    "quality-e0c982c927955efe016f69a2:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-bind.js",
+      118
+    ],
+    "quality-e16b332132c321b77c9653e7:patch": [
+      "asottile/pyupgrade",
+      "tests/features/six_remove_decorators_test.py",
+      34
+    ],
+    "quality-e25c65e0ad88d25f620d2f68:patch": [
+      "asottile/pyupgrade",
+      "tests/features/yield_from_test.py",
+      70
+    ],
+    "quality-e2bcc63c80b5ec4ca35e7cfc:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-property-value-keyword-no-deprecated/__tests__/index.mjs",
+      121
+    ],
+    "quality-e2db1d2e2d5fa6e944e3fd71:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-indexed-object-style.test.ts",
+      877
+    ],
+    "quality-e31977b738cdc0ec87981720:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV05.yml",
+      "test_complex_case_1"
+    ],
+    "quality-e330fbb50ebd0dfa3e56e175:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-duplicate-properties/__tests__/index.mjs",
+      554
+    ],
+    "quality-e3d6bca02edbcc0ff39db443:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/function-component-definition.js",
+      1016
+    ],
+    "quality-e4b4d7012f4a8cc8aaa7c6fc:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-imports.test.ts",
+      1131
+    ],
+    "quality-e5450f38d576f940c59cdbc9:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-useless-rename.js",
+      471
+    ],
+    "quality-e59ccd0b25572b3f55a39118:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-unneeded-ternary.js",
+      163
+    ],
+    "quality-e5b73fa630929298501e1fb9:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_self_spec.rb",
+      189
+    ],
+    "quality-e6041e552a240fe7327d45ba:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_parentheses_spec.rb",
+      573
+    ],
+    "quality-e79b5c2d08f5d6c824fabfc7:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-function-type.test.ts",
+      84
+    ],
+    "quality-e7f68941073680e75e9c05ba:patch": [
+      "stylelint/stylelint",
+      "lib/rules/alpha-value-notation/__tests__/index.mjs",
+      170
+    ],
+    "quality-e82bf4e588321084f1de8f43:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/quote-props.js",
+      497
+    ],
+    "quality-e82ddf92e5d43edfb9644b81:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-extra-boolean-cast.js",
+      1377
+    ],
+    "quality-e8ce606b350703babfab9555:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-object-spread.js",
+      152
+    ],
+    "quality-e93fd48bfb17c7667753aa58:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/function-component-definition.js",
+      1090
+    ],
+    "quality-e9f8f3c18dfbc491e9623f29:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-function-type.test.ts",
+      105
+    ],
+    "quality-ea1ecbfbde2e37dd6d5a7d89:patch": [
+      "asottile/pyupgrade",
+      "tests/features/six_simple_test.py",
+      65
+    ],
+    "quality-eacf842cd24cdeddccf8786e:patch": [
+      "stylelint/stylelint",
+      "lib/rules/font-family-name-quotes/__tests__/index.mjs",
+      546
+    ],
+    "quality-eafab7dae83e08c8b0d803fa:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/if_unless_modifier_spec.rb",
+      786
+    ],
+    "quality-ebb330df652ee98a61009d8e:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-curly-brace-presence.js",
+      542
+    ],
+    "quality-ebb6bcde811bdd17c31e2767:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-duplicate-properties/__tests__/index.mjs",
+      626
+    ],
+    "quality-ec2fa4dfac192d4eba5af869:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/map_into_array_spec.rb",
+      141
+    ],
+    "quality-ec7f401d69b75ef50fd543d1:patch": [
+      "stylelint/stylelint",
+      "lib/rules/hue-degree-notation/__tests__/index.mjs",
+      234
+    ],
+    "quality-ec93717b4997cf4a1a7bb782:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-imports.test.ts",
+      514
+    ],
+    "quality-ec9ede37c9d9ac30bff2ea00:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-arrow-callback.js",
+      179
+    ],
+    "quality-ee28dfb50793d6b9819b29fe:patch": [
+      "asottile/pyupgrade",
+      "tests/features/percent_format_test.py",
+      193
+    ],
+    "quality-ef588b2e7f6c198af9760f21:patch": [
+      "asottile/pyupgrade",
+      "tests/features/universal_newlines_to_text_test.py",
+      95
+    ],
+    "quality-ef8a82890941d51040fb0501:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/empty_literal_spec.rb",
+      381
+    ],
+    "quality-efe04638a7b5756e017a46b6:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/identical_conditional_branches_spec.rb",
+      869
+    ],
+    "quality-f032d6cdd1593dc11015a8ca:patch": [
+      "stylelint/stylelint",
+      "lib/rules/length-zero-no-unit/__tests__/index.mjs",
+      521
+    ],
+    "quality-f042a072b66c292a4b2691e4:patch": [
+      "stylelint/stylelint",
+      "lib/rules/alpha-value-notation/__tests__/index.mjs",
+      255
+    ],
+    "quality-f0bb107ae4495e3ef3a82e7e:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/map_into_array_spec.rb",
+      266
+    ],
+    "quality-f0c67e96fdbe78fca9fa882f:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_pep563_test.py",
+      357
+    ],
+    "quality-f16adbdb7fe729e5080a65de:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-as-const.test.ts",
+      289
+    ],
+    "quality-f18b357ed65374a1d19a87a0:patch": [
+      "stylelint/stylelint",
+      "lib/rules/declaration-block-no-duplicate-properties/__tests__/index.mjs",
+      539
+    ],
+    "quality-f1a945b1feb89253366f0443:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/numeric_predicate_spec.rb",
+      58
+    ],
+    "quality-f1d13dba9d1d7bb62af2007e:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-indexed-object-style.test.ts",
+      580
+    ],
+    "quality-f1e71fa0b1bfe904652beab6:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/no-useless-empty-export.test.ts",
+      129
+    ],
+    "quality-f2bc189f9496ddc628be3dc6:patch": [
+      "asottile/pyupgrade",
+      "tests/features/yield_from_test.py",
+      37
+    ],
+    "quality-f2cefed03e8066d39719729b:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/identical_conditional_branches_spec.rb",
+      116
+    ],
+    "quality-f3efd595e70e1b08be242b66:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-curly-brace-presence.js",
+      556
+    ],
+    "quality-f4d0b8bf464c2aea34b7c5a9:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AM05.yml",
+      "test_fail_full_join_lowercase_both"
+    ],
+    "quality-f4ddb4cbe7e92ae79058c4b1:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/non_nil_check_spec.rb",
+      149
+    ],
+    "quality-f4fc0bcc6b658bd77eb9429b:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/AM03.yml",
+      "test_unspecified_desc"
+    ],
+    "quality-f6245af74e2ac614ac554846:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_transform_keys_spec.rb",
+      37
+    ],
+    "quality-f64f4d4c8edaaa2fb4572aae:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-unneeded-ternary.js",
+      302
+    ],
+    "quality-f67a4ccec326b950eed1f024:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-type-assertions.test.ts",
+      771
+    ],
+    "quality-f68603317d0cf48764bf50f1:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/symbol_proc_spec.rb",
+      414
+    ],
+    "quality-f6f2cdba34d98489f3b56916:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/array-type.test.ts",
+      1365
+    ],
+    "quality-f7265307987ab26d6b0235c0:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/array_coercion_spec.rb",
+      5
+    ],
+    "quality-f7dd430bab578dfb63b7c02b:patch": [
+      "asottile/pyupgrade",
+      "tests/features/versioned_branches_test.py",
+      274
+    ],
+    "quality-f8308c5590429cf23dc9da61:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/hash_transform_keys_spec.rb",
+      209
+    ],
+    "quality-f92763e77ed6410d07d70d63:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/nested_modifier_spec.rb",
+      58
+    ],
+    "quality-f9fde80e47aab35612efdf99:patch": [
+      "jsx-eslint/eslint-plugin-react",
+      "tests/lib/rules/jsx-no-leaked-render.js",
+      802
+    ],
+    "quality-fa307291bb267bf4c227a035:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/object-shorthand.js",
+      1104
+    ],
+    "quality-fb9c3af34f08bb5d66f2c629:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/explicit_block_argument_spec.rb",
+      73
+    ],
+    "quality-fc3183fd836c85e8d9fbdce4:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/curly.js",
+      1775
+    ],
+    "quality-fc33784dc310ea4c1afe0074:patch": [
+      "asottile/pyupgrade",
+      "tests/features/typing_text_test.py",
+      26
+    ],
+    "quality-fc7511e67bbc109923811522:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/yoda.js",
+      813
+    ],
+    "quality-fc816f95e4bb396bb8e16ee2:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-useless-rename.js",
+      1247
+    ],
+    "quality-fd043b36c3e351f937a99fc0:patch": [
+      "asottile/pyupgrade",
+      "tests/features/collections_abc_test.py",
+      17
+    ],
+    "quality-fd485af36d95fc8a00a6f800:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/consistent-generic-constructors.test.ts",
+      160
+    ],
+    "quality-fd5878925c63c9127fd73861:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-useless-computed-key.js",
+      731
+    ],
+    "quality-fdb2e6280d490198a1884a5a:patch": [
+      "typescript-eslint/typescript-eslint",
+      "packages/eslint-plugin/tests/rules/prefer-namespace-keyword.test.ts",
+      38
+    ],
+    "quality-fdffa33655c9039c843b3719:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/no-useless-computed-key.js",
+      461
+    ],
+    "quality-fe588a489c98c5699fb09da7:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/redundant_condition_spec.rb",
+      291
+    ],
+    "quality-fe8c23cba85cea2e1869c523:patch": [
+      "eslint/eslint",
+      "tests/lib/rules/prefer-object-has-own.js",
+      461
+    ],
+    "quality-fedca20ab43cf9f0e2cc66f2:patch": [
+      "rubocop/rubocop",
+      "spec/rubocop/cop/style/unless_else_spec.rb",
+      6
+    ],
+    "quality-ff116b9e784d0b4a07d90a5f:patch": [
+      "asottile/pyupgrade",
+      "tests/features/percent_format_test.py",
+      199
+    ],
+    "quality-ff9b21db146ae0e645e04e6a:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/ST09.yml",
+      "test_fail_later_table_first_multiple_comparison_operators"
+    ],
+    "quality-ffdbfce3ce7da1bb6d9992a8:patch": [
+      "sqlfluff/sqlfluff",
+      "test/fixtures/rules/std_rule_cases/CV12.yml",
+      "test_fail_missing_clause_two_joins"
+    ]
+  },
+  "max_tokens": 355,
+  "min_tokens": 124,
+  "previous_manifest_sha256": "d7fb82cb62b830838fcacf1542932b99373e1372032d9adbdb582a66769cda5b",
+  "rules": 162,
+  "sources_sha256": "2a953b6bcbae22649e7cd6595b0f2bec27d3e4073e79921bd66cd252281e7c17",
+  "supervised_tokens": 32860,
+  "tier": "B",
+  "tool_replayed": 446,
+  "total_tokens": 95384,
+  "training_approved": true,
+  "version": "garden-regression-pairs-1"
+}

@@ -1,0 +1,345 @@
+{
+ "checks": [
+  {
+   "check": "manifest_file_hashes",
+   "count": 0,
+   "evidence_kind": "mechanical_validation",
+   "method": "SHA-256 and line count of each export file against the export manifest",
+   "status": "pass"
+  },
+  {
+   "check": "manifest_record_hashes",
+   "count": {
+    "lines": 8824,
+    "manifest_records": 8824,
+    "manifest_records_without_line": 0,
+    "mismatched_lines": 0
+   },
+   "evidence_kind": "mechanical_validation",
+   "method": "every line's SHA-256 equals its manifest entry, and every manifest entry has exactly one line",
+   "status": "pass"
+  },
+  {
+   "check": "record_ids_unique",
+   "count": 0,
+   "evidence_kind": "mechanical_validation",
+   "method": "record_id unique across both splits (the manifest is keyed by it)",
+   "status": "pass"
+  },
+  {
+   "check": "record_contract",
+   "count": 0,
+   "evidence_kind": "mechanical_validation",
+   "method": "strict JSON (no duplicate keys or non-finite numbers), the v8 export contract, record identity, label versus variant, target and control-target decisions, the semantic analysis-object contract",
+   "status": "pass"
+  },
+  {
+   "check": "semantic_twins",
+   "count": 0,
+   "evidence_kind": "mechanical_validation",
+   "method": "every X:semantic record has its detection twin X in the same split",
+   "status": "pass"
+  },
+  {
+   "check": "family_registration",
+   "count": 0,
+   "evidence_kind": "mechanical_validation",
+   "method": "every exported family has a committed register entry (v8 families.jsonl or the v8.1 intake list)",
+   "status": "pass"
+  },
+  {
+   "check": "register_consistency",
+   "count": 0,
+   "evidence_kind": "mechanical_validation",
+   "method": "split, tier, language and source of every record equal its family's register",
+   "status": "pass"
+  },
+  {
+   "check": "source_revisions",
+   "count": {
+    "abbreviated_commit": 1,
+    "content_pinned_by_file_sha256": 43,
+    "families": 955,
+    "fix_commit_recorded_exactly": 789,
+    "only_candidate_commits_committed": 166,
+    "without_commit": 0
+   },
+   "evidence_kind": "mechanical_validation",
+   "examples": [
+    "gv8-pe-cve-2021-39163"
+   ],
+   "method": "fix commits are full 40-hex SHAs; the v8 register records the commit each family was built from, the committed v8.1 intake list only the advisory's candidate commits (the used one is in the private register)",
+   "status": "warn"
+  },
+  {
+   "check": "shared_fix_commits",
+   "count": 1,
+   "evidence_kind": "mechanical_validation",
+   "examples": [
+    "49264e0037e313a0a3e033450b5c184112516d8f: gv8-pe-cve-2017-1000189 gv8-rt-61e57a65a3fd16a5"
+   ],
+   "method": "families built from the same fix commit (distinct advisories may share one commit)",
+   "status": "info"
+  },
+  {
+   "check": "shared_advisory_aliases",
+   "count": 0,
+   "evidence_kind": "mechanical_validation",
+   "method": "no advisory, CVE or GHSA identifier belongs to two families",
+   "status": "pass"
+  },
+  {
+   "check": "rights",
+   "count": {
+    "families_with_owner_training_approval": 955,
+    "families_without": 0,
+    "licenses": {
+     "AGPL-3.0": 19,
+     "Apache-2.0": 336,
+     "BSD-2-Clause": 22,
+     "BSD-3-Clause": 58,
+     "GPL-3.0": 1,
+     "ISC": 10,
+     "MIT": 499,
+     "Unlicense": 3,
+     "Zlib": 7
+    },
+    "terms_and_redistribution": {
+     "approved_for_project / not_redistributed": 955
+    }
+   },
+   "evidence_kind": "owner_rights_decision",
+   "method": "each family's repository has the owner's recorded decision `approved_for_training` (a human rights and licensing decision, not an annotation review); the license file was bound at the used revision by the intake at build time and is not re-checked here (the trees are not materialized)",
+   "note": "redistribution_status is `not_redistributed` for every approval: the dataset and derived artifacts are for this project only",
+   "status": "pass"
+  },
+  {
+   "check": "identical_input_contradictions",
+   "count": {
+    "groups": 6,
+    "not_covered_by_a_quarantine": 0,
+    "records": 12
+   },
+   "evidence_kind": "mechanical_validation",
+   "examples": [
+    "gv8-rt-119c08fbca3f9fb0:vulnerable:A_isolated:semantic=finding gv81-rt-47c403339849f66f:insufficient:A_isolated:semantic=abstain",
+    "gv8-rt-119c08fbca3f9fb0:vulnerable:A_isolated=finding gv81-rt-47c403339849f66f:insufficient:A_isolated=abstain",
+    "gv8-rt-1d1bce44f156a304:vulnerable:A_isolated:semantic=finding gv81-rt-e11d2e180ea3c8d2:corrected:A_isolated:semantic=no_finding",
+    "gv8-rt-1d1bce44f156a304:vulnerable:A_isolated=finding gv81-rt-e11d2e180ea3c8d2:corrected:A_isolated=no_finding",
+    "gv8-rt-1d1bce44f156a304:vulnerable:B_context:semantic=finding gv81-rt-e11d2e180ea3c8d2:corrected:B_context:semantic=no_finding",
+    "gv8-rt-1d1bce44f156a304:vulnerable:B_context=finding gv81-rt-e11d2e180ea3c8d2:corrected:B_context=no_finding"
+   ],
+   "method": "records of one split with identical system and user messages but different decisions; each must be covered by a quarantine (approved or proposed)",
+   "status": "pass"
+  },
+  {
+   "check": "identical_input_duplicates",
+   "count": {
+    "groups": 26,
+    "records_beyond_the_first": 26
+   },
+   "evidence_kind": "mechanical_validation",
+   "examples": [
+    "gv8-rt-09f29f14ac37ef4c:insufficient:B_context gv8-rt-eccb62c30c3bdd0f:insufficient:B_context",
+    "gv8-rt-09f29f14ac37ef4c:insufficient:B_context:semantic gv8-rt-eccb62c30c3bdd0f:insufficient:B_context:semantic",
+    "gv8-rt-0ff7ebd963220801:insufficient:A_isolated gv8-rt-c56599ca1072152b:insufficient:A_isolated",
+    "gv8-rt-0ff7ebd963220801:insufficient:A_isolated:semantic gv8-rt-c56599ca1072152b:insufficient:A_isolated:semantic",
+    "gv8-rt-37e923eb071adc7a:insufficient:A_isolated gv8-rt-a8da08e12b630170:insufficient:A_isolated",
+    "gv8-rt-37e923eb071adc7a:insufficient:A_isolated:semantic gv8-rt-a8da08e12b630170:insufficient:A_isolated:semantic",
+    "gv8-rt-37e923eb071adc7a:insufficient:B_context gv8-rt-a8da08e12b630170:insufficient:B_context",
+    "gv8-rt-37e923eb071adc7a:insufficient:B_context:semantic gv8-rt-a8da08e12b630170:insufficient:B_context:semantic",
+    "gv8-rt-7e4e73a169b861ae:insufficient:A_isolated gv8-rt-ba88a1c47dfea115:insufficient:A_isolated",
+    "gv8-rt-7e4e73a169b861ae:insufficient:A_isolated:semantic gv8-rt-ba88a1c47dfea115:insufficient:A_isolated:semantic",
+    "gv8-rt-95dacf611c8c0157:insufficient:A_isolated gv8-rt-a1d9251a621d939c:insufficient:A_isolated",
+    "gv8-rt-95dacf611c8c0157:insufficient:A_isolated:semantic gv8-rt-a1d9251a621d939c:insufficient:A_isolated:semantic",
+    "gv8-rt-95dacf611c8c0157:insufficient:B_context gv8-rt-a1d9251a621d939c:insufficient:B_context",
+    "gv8-rt-95dacf611c8c0157:insufficient:B_context:semantic gv8-rt-a1d9251a621d939c:insufficient:B_context:semantic",
+    "gv8-rt-aca85a29e1e23aa8:insufficient:A_isolated gv8-rt-e5540e5935cb020f:insufficient:A_isolated",
+    "gv8-rt-aca85a29e1e23aa8:insufficient:A_isolated:semantic gv8-rt-e5540e5935cb020f:insufficient:A_isolated:semantic",
+    "gv8-rt-aca85a29e1e23aa8:insufficient:B_context gv8-rt-e5540e5935cb020f:insufficient:B_context",
+    "gv8-rt-aca85a29e1e23aa8:insufficient:B_context:semantic gv8-rt-e5540e5935cb020f:insufficient:B_context:semantic",
+    "gv8-rt-df3ebf3503115b77:insufficient:A_isolated gv8-rt-f3982ddd49a91297:insufficient:A_isolated",
+    "gv8-rt-df3ebf3503115b77:insufficient:A_isolated:semantic gv8-rt-f3982ddd49a91297:insufficient:A_isolated:semantic"
+   ],
+   "method": "identical system and user messages with the same decision (repeated supervision, reduced independence)",
+   "status": "info"
+  },
+  {
+   "check": "code_identity_label_conflicts",
+   "count": {
+    "code_texts": 5,
+    "units": 11
+   },
+   "evidence_kind": "automated_assessment",
+   "examples": [
+    "gv8-pe-cve-2022-1986:corrected=no_finding gv8-pe-cve-2022-2024:vulnerable=finding",
+    "gv8-rt-09f29f14ac37ef4c:insufficient=abstain gv8-rt-8eeae8b484bd8d63:corrected=no_finding gv8-rt-eccb62c30c3bdd0f:insufficient=abstain",
+    "gv8-rt-119c08fbca3f9fb0:vulnerable=finding gv81-rt-47c403339849f66f:insufficient=abstain",
+    "gv8-rt-1d1bce44f156a304:vulnerable=finding gv81-rt-e11d2e180ea3c8d2:corrected=no_finding",
+    "gv8-rt-562334ca61d8b7fa:insufficient=abstain gv8-rt-da70ddeacc66ae01:vulnerable=finding"
+   ],
+   "method": "the same analysed code (normalized, line numbers removed) in detection units of different families with different decisions; the prompts differ in file or context, so the exact-input check cannot see them. Labels are property-scoped (fix history) while the detection prompt asks for any weakness",
+   "status": "info"
+  },
+  {
+   "check": "code_identity_duplicates",
+   "count": {
+    "code_texts": 8,
+    "units": 16
+   },
+   "evidence_kind": "automated_assessment",
+   "examples": [
+    "gv8-rt-0ff7ebd963220801:insufficient=abstain gv8-rt-c56599ca1072152b:insufficient=abstain",
+    "gv8-rt-37e923eb071adc7a:insufficient=abstain gv8-rt-a8da08e12b630170:insufficient=abstain",
+    "gv8-rt-7e4e73a169b861ae:insufficient=abstain gv8-rt-ba88a1c47dfea115:insufficient=abstain",
+    "gv8-rt-95dacf611c8c0157:insufficient=abstain gv8-rt-a1d9251a621d939c:insufficient=abstain",
+    "gv8-rt-aca85a29e1e23aa8:insufficient=abstain gv8-rt-e5540e5935cb020f:insufficient=abstain",
+    "gv8-rt-df3ebf3503115b77:insufficient=abstain gv8-rt-f3982ddd49a91297:insufficient=abstain",
+    "gv8-rt-e711b0e45d8eeed3:insufficient=abstain gv81-rt-3174955aa5fa1d34:insufficient=abstain",
+    "gv81-rt-4a1b9c49eb25c720:insufficient=abstain gv81-rt-515b1a3f9a91d202:insufficient=abstain"
+   ],
+   "method": "the same analysed code in detection units of different families with the same decision",
+   "status": "info"
+  },
+  {
+   "check": "near_duplicates_across_families",
+   "count": {
+    "pairs": 32,
+    "units": 51,
+    "with_different_decisions": 14
+   },
+   "evidence_kind": "automated_assessment",
+   "examples": [
+    "gv8-pe-cve-2017-1000189:corrected gv8-rt-61e57a65a3fd16a5:corrected 0.8302",
+    "gv8-pe-cve-2017-1000189:vulnerable gv8-rt-61e57a65a3fd16a5:vulnerable 0.8364",
+    "gv8-pe-cve-2022-1986:corrected gv8-pe-cve-2022-2024:corrected 0.8072",
+    "gv8-pe-cve-2022-1986:corrected gv8-pe-cve-2022-2024:vulnerable 1.0",
+    "gv8-pe-cve-2022-1986:insufficient gv8-pe-cve-2022-2024:insufficient 0.8982",
+    "gv8-pe-cve-2022-1992:insufficient gv81-rt-8178b5f991f0cc7e:corrected 0.8149",
+    "gv8-rt-09f29f14ac37ef4c:insufficient gv8-rt-8eeae8b484bd8d63:corrected 1.0",
+    "gv8-rt-09f29f14ac37ef4c:insufficient gv8-rt-8eeae8b484bd8d63:vulnerable 0.9795",
+    "gv8-rt-09f29f14ac37ef4c:insufficient gv8-rt-eccb62c30c3bdd0f:insufficient 1.0",
+    "gv8-rt-0ff7ebd963220801:corrected gv8-rt-c56599ca1072152b:corrected 0.8034",
+    "gv8-rt-0ff7ebd963220801:insufficient gv8-rt-c56599ca1072152b:insufficient 1.0",
+    "gv8-rt-0ff7ebd963220801:vulnerable gv8-rt-c56599ca1072152b:corrected 0.8054",
+    "gv8-rt-119c08fbca3f9fb0:corrected gv81-rt-47c403339849f66f:insufficient 0.814",
+    "gv8-rt-119c08fbca3f9fb0:vulnerable gv81-rt-47c403339849f66f:insufficient 1.0",
+    "gv8-rt-1d1bce44f156a304:corrected gv81-rt-e11d2e180ea3c8d2:corrected 0.9764",
+    "gv8-rt-1d1bce44f156a304:corrected gv81-rt-e11d2e180ea3c8d2:vulnerable 0.9045",
+    "gv8-rt-1d1bce44f156a304:vulnerable gv81-rt-e11d2e180ea3c8d2:corrected 1.0",
+    "gv8-rt-1d1bce44f156a304:vulnerable gv81-rt-e11d2e180ea3c8d2:vulnerable 0.9262",
+    "gv8-rt-274207a4e08a72a6:insufficient gv81-rt-1b33ecaa242ab94f:corrected 0.8933",
+    "gv8-rt-274207a4e08a72a6:vulnerable gv8-rt-e043fec8b6447f16:corrected 0.9"
+   ],
+   "method": "5-token shingle Jaccard >= 0.8 between the code of detection units of different families (MinHash/LSH candidates, seed 20261216, verified exactly)",
+   "status": "info"
+  },
+  {
+   "check": "split_separation",
+   "count": {
+    "aliases": 0,
+    "code": 0,
+    "code_pairs_jaccard_ge_0.7": 0,
+    "families": 0,
+    "families_in_both_files": 0,
+    "fix_commits": 0,
+    "prompts": 0,
+    "repositories": 0
+   },
+   "evidence_kind": "mechanical_validation",
+   "method": "train and validation share no family, repository, advisory alias, fix commit, identical prompt, identical code or code pair with Jaccard >= 0.7",
+   "status": "pass"
+  },
+  {
+   "check": "validation_is_frozen_evaluation_families",
+   "count": {
+    "frozen_v8_evaluation_families": 72,
+    "outside_the_frozen_list": 0,
+    "validation_families": 68
+   },
+   "evidence_kind": "mechanical_validation",
+   "method": "every validation family is one of the v8 evaluation families frozen before training",
+   "note": "protected cohorts (C1/C2, sealed confirmation, holdout) are disjoint by the frozen split policy; they are protected material and were not read",
+   "status": "pass"
+  },
+  {
+   "check": "independent_human_review",
+   "count": {
+    "attestation_files": 0,
+    "records_attested": 0,
+    "rejected_attestations": 0
+   },
+   "evidence_kind": "independent_human_review",
+   "method": "committed attestations (version garden-v82-review-1, human, independent of the implementation, bound to each record's SHA-256); automated or AI-assisted reviews never count",
+   "note": "no independent human review of any annotation exists",
+   "status": "pass"
+  },
+  {
+   "check": "ai_assisted_review_scope",
+   "count": {
+    "families_sampled": 120,
+    "of_them_in_this_export": 120,
+    "reviewed_this_export": 0,
+    "verdicts": {
+     "ok": 65,
+     "repaired": 48,
+     "uncertain": 7
+    }
+   },
+   "evidence_kind": "automated_assessment",
+   "method": "the Garden v8 AI-assisted review sample: automated assessment of an earlier export version; it is recorded per family and never counted as human review",
+   "status": "info"
+  },
+  {
+   "check": "execution_evidence",
+   "count": {
+    "families": {
+     "incomplete": 206,
+     "no_regression_test": 412,
+     "not_executed": 162,
+     "not_processed": 15,
+     "unsupported_or_disputed": 25,
+     "verified_property_difference": 135
+    },
+    "verified_but_export_tier_not_A": 16
+   },
+   "evidence_kind": "execution_evidence",
+   "examples": [
+    "gv81-rt-20bc80e2cdd20888",
+    "gv81-rt-225bcf776a61b37a",
+    "gv81-rt-3ceee1530c132404",
+    "gv81-rt-4a7e6fbd52124f27",
+    "gv81-rt-5a4895c527f9a2b1",
+    "gv81-rt-74b6171066b15b45",
+    "gv81-rt-767289d08f86f0d3",
+    "gv81-rt-8f3da92a58dc3731",
+    "gv81-rt-a4119d552f618c40",
+    "gv81-rt-b926a6f5e9a6fa45",
+    "gv81-rt-c8e0ec5f790baa51",
+    "gv81-rt-d54edebc8720add9",
+    "gv81-rt-e11d2e180ea3c8d2",
+    "gv81-rt-e42f32c8af07e67e",
+    "gv81-rt-ec398d5397451b45",
+    "gv81-rt-f2f6cfb3957fba24"
+   ],
+   "method": "the verifier outcome per family: a PoC or the fix's regression test fails on the vulnerable tree and passes after the original fix (`verified_property_difference`); v8.1 outcomes are evidence only and were never folded into the frozen export's tier",
+   "status": "info"
+  },
+  {
+   "check": "quarantines_reverified",
+   "count": {
+    "quarantine_v1": 3,
+    "quarantine_v1_multitask": 6
+   },
+   "evidence_kind": "mechanical_validation",
+   "method": "each quarantine group is recomputed from the export: identical input, different decisions, and the file is bound to this train file",
+   "status": "pass"
+  }
+ ],
+ "export_manifest_sha256": "d6ac478a53ad28b5ecda5319f2e60673f09c8b18d33073ac0d49963e6ec03ec0",
+ "failed": [],
+ "version": "sentinel-garden-v82-integrity-1",
+ "warnings": [
+  "source_revisions"
+ ]
+}

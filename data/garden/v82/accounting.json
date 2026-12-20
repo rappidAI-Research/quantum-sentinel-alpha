@@ -1,0 +1,97 @@
+{
+ "annotation_origin": {
+  "context_withheld_by_construction": 960,
+  "fix_history_after_fix": 1726,
+  "fix_history_before_fix": 1726,
+  "generated_analysis": 4412
+ },
+ "derived_records": {
+  "abstention_items": 960,
+  "evidence": "a semantic record is generated from its detection twin; each (family, variant) is rendered in up to two conditions (A_isolated, B_context); an abstention item is the unchanged caller of a pair, constructed from that pair",
+  "second_condition_renderings": 2016,
+  "semantic_analyses": 4412
+ },
+ "duplicates": {
+  "evidence": "identical system and user messages with the same decision in one split",
+  "identical_input_same_label_records_beyond_first": 26
+ },
+ "evidence_levels_detection_train": {
+  "evidence": "each train detection record counted once, at its strongest evidence",
+  "execution_verified_label": 428,
+  "fix_history_or_construction_only": 2118,
+  "independent_human_review": 0,
+  "quarantined_disputed_or_unresolved": 130,
+  "static_mechanism_only": 1428
+ },
+ "human_review": {
+  "annotations_independently_reviewed": 0,
+  "evidence": "annotation review needs a committed independent attestation (none exists); the owner's repository decisions are licensing decisions, not label reviews",
+  "rights_decisions_by_the_owner": {
+   "families": 955,
+   "repositories": 676
+  }
+ },
+ "independent_units": {
+  "evidence": "family clusters join families that share a fix commit or identical/near-duplicate code; repositories are the coarsest independent unit (findings cluster by repository)",
+  "families": {
+   "train": 887,
+   "validation": 68
+  },
+  "family_clusters": {
+   "train": 870,
+   "validation": 65
+  },
+  "largest_repository_family_share": {
+   "train": 0.0225,
+   "validation": 0.1176
+  },
+  "repositories": {
+   "train": 621,
+   "validation": 55
+  }
+ },
+ "physical_records": {
+  "count": {
+   "train/detection": 4104,
+   "train/semantic": 4104,
+   "validation/detection": 308,
+   "validation/semantic": 308
+  },
+  "evidence": "lines of the manifest-verified export files",
+  "total": 8824
+ },
+ "review_status": {
+  "train": {
+   "detection/automatically_generated": 3546,
+   "detection/mechanically_verified": 428,
+   "detection/quarantined": 6,
+   "detection/unresolved": 124,
+   "semantic/automatically_generated": 3974,
+   "semantic/disputed": 6,
+   "semantic/unresolved": 124
+  },
+  "validation": {
+   "detection/automatically_generated": 257,
+   "detection/mechanically_verified": 44,
+   "detection/unresolved": 7,
+   "semantic/automatically_generated": 301,
+   "semantic/unresolved": 7
+  }
+ },
+ "underlying_code_cases": {
+  "clusters_after_cross_family_identity_and_near_duplicates": {
+   "train": 2201,
+   "validation": 165
+  },
+  "distinct_code_texts": {
+   "train": 2215,
+   "validation": 166
+  },
+  "evidence": "detection units (family, variant); code compared after removing line numbers; clusters join identical code and Jaccard >= 0.8 across families",
+  "family_variant_units": {
+   "train": 2227,
+   "validation": 169
+  }
+ },
+ "version": "sentinel-garden-v82-integrity-1"
+}

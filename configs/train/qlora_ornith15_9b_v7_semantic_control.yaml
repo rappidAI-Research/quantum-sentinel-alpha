@@ -1,0 +1,46 @@
+# Prospective matched semantic pilot. NOT training authorization.
+# Requires reviewed cohort, verified CPU readiness and explicit immutable owner activation.
+schema_version: '1.0'
+run_name: qsa-qlora-ornith15-9b-v7-semantic-control
+foundation: configs/model/foundation.yaml
+data:
+  garden_config: configs/garden/seed_v6.yaml
+  max_seq_len: 4096
+  end_of_turn: <|im_end|>
+  tasks:
+  - detection
+  - patch
+  supervision_layer: garden-v7-semantic-evidence-v1
+  semantic_arm: control
+  semantic_protocol_sha256: 710664fc38ca9a21f714370abf80048059c4c7e653df06ea953ffb27b39e0090
+quantization:
+  mode: nf4
+  double_quant: true
+  compute_dtype: bfloat16
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: ^model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|linear_attn\.(in_proj_qkv|in_proj_z|out_proj)|mlp\.(gate_proj|up_proj|down_proj))$
+  expected_target_count: 200
+training:
+  seed: 1234
+  learning_rate: 0.0001
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  num_epochs: 2
+  max_steps: null
+  micro_batch_size: 1
+  gradient_accumulation_steps: 16
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  eval_every_steps: 10
+  save_every_steps: 10
+  keep_last_checkpoints: 40
+  logging_every_steps: 1
+objective:
+  normalization: field-mean-v1
+  decision_group_share: 0.2
+  decision_token_weight: 1.0
+  patch_task_weight: 1.0
+output_dir: runs/train/qsa-qlora-ornith15-9b-v7-semantic-control

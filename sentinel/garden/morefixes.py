@@ -24,7 +24,6 @@ import gzip
 import hashlib
 import json
 import re
-import subprocess
 from collections import defaultdict
 from collections.abc import Iterator
 from pathlib import Path
@@ -104,10 +103,9 @@ def extract_index(dump: Path, out_dir: Path, log: Any = print) -> dict[str, Any]
     writers = {t: gzip.open(out_dir / f"{t}.jsonl.gz", "wt", encoding="utf-8") for t in ("fixes", "cve", "cwe_classification", "repository")}
     commits: dict[str, dict[str, Any]] = {}
     changes: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    proc = subprocess.Popen(["zcat", str(dump)], stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", bufsize=1 << 20)
-    assert proc.stdout is not None
+    stream = gzip.open(dump, "rt", encoding="utf-8", errors="replace")
     try:
-        for table, row in copy_rows(proc.stdout):
+        for table, row in copy_rows(stream):
             counts[table] += 1
             if table == "commits":
                 msg = row["msg"] or ""
@@ -122,8 +120,7 @@ def extract_index(dump: Path, out_dir: Path, log: Any = print) -> dict[str, Any]
             if sum(counts.values()) % 500000 == 0:
                 log(f"morefixes: {dict(counts)}")
     finally:
-        proc.stdout.close()
-        proc.wait()
+        stream.close()
         for w in writers.values():
             w.close()
     kept = 0

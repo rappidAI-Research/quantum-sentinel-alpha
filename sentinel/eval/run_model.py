@@ -36,7 +36,7 @@ from sentinel.eval.backends import (
 from sentinel.eval.bakeoff import load_bakeoff
 from sentinel.eval.coding_regression import SUITES, not_run
 from sentinel.eval.io import PROJECT_ROOT, load_jsonl
-from sentinel.eval.prompt import PROMPT_VERSION, PROMPTS
+from sentinel.eval.prompt import G0_PROMPT_VERSION, PROMPT_VERSION, PROMPTS
 from sentinel.eval.checkpoint import CheckpointError, EvalCheckpoint, canonical_sha256
 from sentinel.eval.execution import INCOMPLETE_EXIT_CODE, EvaluationIncomplete, RunLimits, StopController
 from sentinel.eval.progress import PROGRESS_MODES, ProgressReporter
@@ -56,6 +56,14 @@ def load_calibration(path: Path, model_id: str, revision: str | None, runtime: R
     """The calibrated finding bias for this exact model setup, and the provenance the artifact records."""
     from sentinel.eval.decision_scores import adapter_digest, check_calibration
 
+    identity = None
+    if adapter is not None and (adapter / "training_run.json").is_file():
+        from sentinel.eval.backends import describe_adapter
+        from sentinel.eval.v7_contract import semantic
+        identity = describe_adapter(adapter, model_id, revision)
+        if semantic(identity.get("training_run")):
+            from sentinel.garden.v7_semantics import safe_local_path
+            safe_local_path(path)
     raw = path.read_bytes()
     document = json.loads(raw)
     bias = check_calibration(
@@ -66,6 +74,9 @@ def load_calibration(path: Path, model_id: str, revision: str | None, runtime: R
         dtype=runtime.dtype,
         adapter_weights_sha256=adapter_digest(adapter) if adapter else None,
     )
+    if identity is not None:
+        from sentinel.eval.v7_contract import check_calibration as check_semantic_calibration
+        check_semantic_calibration(document, identity)
     provenance = {
         "path": str(path),
         "sha256": hashlib.sha256(raw).hexdigest(),
@@ -73,6 +84,7 @@ def load_calibration(path: Path, model_id: str, revision: str | None, runtime: R
         "bias": bias,
         "max_fpr": document["max_fpr"],
         "cases": {k: document["cases"][k] for k in ("path", "sha256", "count", "kind")},
+        **({"semantic_contract": document["semantic_contract"]} if "semantic_contract" in document else {}),
     }
     return provenance, bias
 
@@ -249,14 +261,37 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.adapter and args.backend != "hf":
         parser.error("--adapter needs the hf backend")
+    if prompt_version == G0_PROMPT_VERSION:
+        parser.error("use the provenance-bound G0 evaluator for the evidence-ablation contract")
     if args.backend == "baseline":
         model_id, revision = "baseline/regex", None
     elif not is_immutable_revision(revision) and not args.allow_unpinned:
         parser.error("a real model run requires --revision <40-char commit SHA> (or --allow-unpinned for a non-reportable smoke run)")
 
+    semantic_identity = None
+    from sentinel.eval.v7_contract import semantic_adapter_hint
+    semantic_hint = semantic_adapter_hint(args.adapter)
+    if semantic_hint:
+        from sentinel.garden.v7_semantics import safe_local_path
+        safe_local_path(cases_path)
+        safe_local_path(args.output)
+        if args.checkpoint_dir:
+            safe_local_path(args.checkpoint_dir)
+        if args.replace_existing:
+            parser.error("semantic evaluation artifacts cannot be replaced")
     cases = load_jsonl(cases_path)
     if args.adapter and any(case.get("source_kind") == PROBE_SOURCE_KIND for case in cases):
         parser.error("zero-shot probe cases include training records: evaluate the foundation on them, never an adapter")
+    if semantic_hint:
+        from sentinel.eval.backends import describe_adapter
+        from sentinel.eval.v7_contract import verify_score_inputs
+        from sentinel.eval.decision_scores import refuse_protected_cases
+        refuse_protected_cases(cases)
+        try:
+            semantic_identity = describe_adapter(args.adapter, model_id, revision)
+        except ValueError as exc:
+            parser.error(str(exc))
+        verify_score_inputs([semantic_identity], cases, None, validation=all(c.get("source_kind") == "calibration" for c in cases))
     full_case_set = args.limit is None or args.limit >= len(cases)
     if args.limit is not None:
         cases = cases[: args.limit]
@@ -369,7 +404,12 @@ def main(argv: list[str] | None = None) -> int:
     except EvaluationIncomplete as exc:
         print(f"{exc}\nNo artifact was written. Run the same command again to resume.", file=sys.stderr)
         return INCOMPLETE_EXIT_CODE
-    write_artifact(args.output, artifact)
+    if semantic_identity:
+        from sentinel.garden.v7_review import publish_private_json
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        publish_private_json(artifact, args.output)
+    else:
+        write_artifact(args.output, artifact)
     if checkpoint is not None and not args.keep_checkpoint:
         checkpoint.remove()
 

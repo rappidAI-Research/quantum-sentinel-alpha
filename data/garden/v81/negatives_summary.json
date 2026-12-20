@@ -1,0 +1,437 @@
+{
+ "by_cwe": {
+  "CWE-22": 9,
+  "CWE-79": 6
+ },
+ "by_language": {
+  "go": 6,
+  "python": 9
+ },
+ "by_rule": {
+  "class_catalog": 10,
+  "fix_matched": 5
+ },
+ "by_sink_class": {
+  "markup": 6,
+  "path": 9
+ },
+ "by_source_tier": {
+  "A": 1,
+  "B": 6,
+  "C": 8
+ },
+ "by_split": {
+  "train": 15
+ },
+ "candidates_sha256": "d34b6ccff71ed6a7a6efb8029d860445dd933a6c77ee54d67d754f508a838de7",
+ "eligible_families": 363,
+ "families_with_negatives": 12,
+ "items": [
+  {
+   "evidence": {
+    "relation": "inline",
+    "safeguard": "basename",
+    "safeguard_line": 38,
+    "sink": "copyfile",
+    "sink_line": 38
+   },
+   "file": "mlflow/store/artifact/local_artifact_repo.py",
+   "lines": [
+    26,
+    38
+   ],
+   "negative_id": "gv81-neg-07718da55b09f065",
+   "property_cwe": "CWE-22",
+   "repository_key": "mlflow/mlflow",
+   "rule": "class_catalog",
+   "sink_class": "path",
+   "source_family": "gv8-rt-7953fa02fed5ef68",
+   "split": "train",
+   "unit_sha256": "a7e70889ef44d703f81f7f8a1c9f2f68cdac64dfe6e252839926a30f724fa116",
+   "verification": {
+    "reason": "no_governing_safeguard",
+    "verified": false
+   }
+  },
+  {
+   "evidence": {
+    "relation": "exit",
+    "safeguard": "startswith",
+    "safeguard_line": 201,
+    "sink": "open",
+    "sink_line": 208
+   },
+   "file": "agixt/endpoints/Memory.py",
+   "lines": [
+    161,
+    222
+   ],
+   "negative_id": "gv81-neg-1b1d62256439e7e7",
+   "property_cwe": "CWE-22",
+   "repository_key": "josh-xt/agixt",
+   "rule": "fix_matched",
+   "sink_class": "path",
+   "source_family": "gv8-rt-d656c7a289924426",
+   "split": "train",
+   "unit_sha256": "56000d817722827b670b66118f9cfbf14b275983b8d0a50970921c5ba6cd4dd3",
+   "verification": {
+    "relation": "exit",
+    "verified": true
+   }
+  },
+  {
+   "evidence": {
+    "relation": "nested",
+    "safeguard": "startswith",
+    "safeguard_line": 181,
+    "sink": "send_from_directory",
+    "sink_line": 184
+   },
+   "file": "taipy/gui/servers/flask/server.py",
+   "lines": [
+    153,
+    214
+   ],
+   "negative_id": "gv81-neg-22562daef7d9a38a",
+   "property_cwe": "CWE-22",
+   "repository_key": "avaiga/taipy",
+   "rule": "class_catalog",
+   "sink_class": "path",
+   "source_family": "gv8-rt-c0cca743f4d8af22",
+   "split": "train",
+   "unit_sha256": "2b004e1e8c5bd80da9b74453ee84ede936141c6c6c3911a1c5b9b19f9e965db7",
+   "verification": {
+    "reason": "containment_without_normalization",
+    "verified": false
+   }
+  },
+  {
+   "evidence": {
+    "relation": "inline",
+    "safeguard": "SanitizeBytes",
+    "safeguard_line": 83,
+    "sink": "Write",
+    "sink_line": 83
+   },
+   "file": "pkg/converter/markdown.go",
+   "lines": [
+    75,
+    86
+   ],
+   "negative_id": "gv81-neg-22a85d96586bb498",
+   "property_cwe": "CWE-79",
+   "repository_key": "answerdev/answer",
+   "rule": "class_catalog",
+   "sink_class": "markup",
+   "source_family": "gv8-rt-29ed02eb6973b5b2",
+   "split": "train",
+   "unit_sha256": "a7cadeef337255641e325317cb76afef5846fd719de5268cdb0517815a7140d6",
+   "verification": {
+    "relation": "inline",
+    "verified": true
+   }
+  },
+  {
+   "evidence": {
+    "relation": "inline",
+    "safeguard": "EscapeHTML",
+    "safeguard_line": 29,
+    "sink": "Write",
+    "sink_line": 29
+   },
+   "file": "modules/markup/markdown/math/block_renderer.go",
+   "lines": [
+    25,
+    31
+   ],
+   "negative_id": "gv81-neg-367435dc03e124d4",
+   "property_cwe": "CWE-79",
+   "repository_key": "go-gitea/gitea",
+   "rule": "class_catalog",
+   "sink_class": "markup",
+   "source_family": "gv8-rt-09dc1a3e9ce30bc4",
+   "split": "train",
+   "unit_sha256": "125a98e3356fbcb831173cfc60fd540709795ebc0c39025a4bf8d52ad4e90ade",
+   "verification": {
+    "relation": "inline",
+    "verified": true
+   }
+  },
+  {
+   "evidence": {
+    "relation": "inline",
+    "safeguard": "EscapeString",
+    "safeguard_line": 151,
+    "sink": "WriteString",
+    "sink_line": 151
+   },
+   "file": "modules/charset/htmlstream.go",
+   "lines": [
+    150,
+    153
+   ],
+   "negative_id": "gv81-neg-39f5082def02bae9",
+   "property_cwe": "CWE-79",
+   "repository_key": "go-gitea/gitea",
+   "rule": "class_catalog",
+   "sink_class": "markup",
+   "source_family": "gv8-rt-09dc1a3e9ce30bc4",
+   "split": "train",
+   "unit_sha256": "fdf2354d94b79861858c160ef2a30e272e7e466b4f1b6bea7dbbd88b446058bc",
+   "verification": {
+    "relation": "inline",
+    "verified": true
+   }
+  },
+  {
+   "evidence": {
+    "relation": "exit",
+    "safeguard": "is_in_or_equal",
+    "safeguard_line": 29,
+    "sink": "open",
+    "sink_line": 32
+   },
+   "file": "gradio/cli/commands/upload_mcp.py",
+   "lines": [
+    18,
+    36
+   ],
+   "negative_id": "gv81-neg-53e6c4ce0ace9fca",
+   "property_cwe": "CWE-22",
+   "repository_key": "gradio-app/gradio",
+   "rule": "class_catalog",
+   "sink_class": "path",
+   "source_family": "gv8-rt-f2c24232b2fd5905",
+   "split": "train",
+   "unit_sha256": "3bd169451a9af058e89269fd148415d735e725e0581eb2ff9b5386818c272874",
+   "verification": {
+    "relation": "exit",
+    "verified": true
+   }
+  },
+  {
+   "evidence": {
+    "relation": "inline",
+    "safeguard": "EscapeString",
+    "safeguard_line": 66,
+    "sink": "WriteString",
+    "sink_line": 66
+   },
+   "file": "modules/markup/csv/csv.go",
+   "lines": [
+    45,
+    77
+   ],
+   "negative_id": "gv81-neg-5d8a6135fc2cca5f",
+   "property_cwe": "CWE-79",
+   "repository_key": "go-gitea/gitea",
+   "rule": "class_catalog",
+   "sink_class": "markup",
+   "source_family": "gv8-rt-09dc1a3e9ce30bc4",
+   "split": "train",
+   "unit_sha256": "aef01314d47d1e12c66e2c3027d2829262a513787277652fefe1d7a611fa9764",
+   "verification": {
+    "relation": "inline",
+    "verified": true
+   }
+  },
+  {
+   "evidence": {
+    "relation": "exit",
+    "safeguard": "clean_path",
+    "safeguard_line": 58,
+    "sink": "fopen",
+    "sink_line": 63
+   },
+   "file": "salt/tokens/localfs.py",
+   "lines": [
+    49,
+    68
+   ],
+   "negative_id": "gv81-neg-5dcc63648ae170c4",
+   "property_cwe": "CWE-22",
+   "repository_key": "saltstack/salt",
+   "rule": "fix_matched",
+   "sink_class": "path",
+   "source_family": "gv8-rt-3cb39a2fdd43a5f8",
+   "split": "train",
+   "unit_sha256": "459ad841e2b4dcc4ed9d7d6d3c3166dda9f825f4687687eb24207a3fd44d38e3",
+   "verification": {
+    "relation": "exit",
+    "verified": true
+   }
+  },
+  {
+   "evidence": {
+    "relation": "assigned",
+    "safeguard": "clean",
+    "safeguard_line": 33,
+    "sink": "write",
+    "sink_line": 43
+   },
+   "file": "tests_website/server.py",
+   "lines": [
+    22,
+    43
+   ],
+   "negative_id": "gv81-neg-6f2cd513d8079124",
+   "property_cwe": "CWE-79",
+   "repository_key": "mozilla/bleach",
+   "rule": "class_catalog",
+   "sink_class": "markup",
+   "source_family": "gv8-rt-8f755e9f0afbb87b",
+   "split": "train",
+   "unit_sha256": "475df4d9bf8ab57c9b0363d3b0a4c92fc72decb1e57b65c8099b4605f6a42bdb",
+   "verification": {
+    "reason": "protected_value_rebound_before_sink",
+    "verified": false
+   }
+  },
+  {
+   "evidence": {
+    "relation": "inline",
+    "safeguard": "Base",
+    "safeguard_line": 69,
+    "sink": "WriteFile",
+    "sink_line": 69
+   },
+   "file": "pkg/sign/index.go",
+   "lines": [
+    38,
+    108
+   ],
+   "negative_id": "gv81-neg-784fc8ea273698ae",
+   "property_cwe": "CWE-22",
+   "repository_key": "chainguard-dev/melange",
+   "rule": "class_catalog",
+   "sink_class": "path",
+   "source_family": "gv8-rt-8106db562026415a",
+   "split": "train",
+   "unit_sha256": "d5440b614519f4542720725e228e3abd053a51659d307cb59f2cef2a986c5415",
+   "verification": {
+    "reason": "unverifiable_without_language_dataflow",
+    "verified": false
+   }
+  },
+  {
+   "evidence": {
+    "relation": "exit",
+    "safeguard": "clean_path",
+    "safeguard_line": 107,
+    "sink": "fopen",
+    "sink_line": 113
+   },
+   "file": "salt/wheel/pillar_roots.py",
+   "lines": [
+    90,
+    115
+   ],
+   "negative_id": "gv81-neg-a8a612a248502130",
+   "property_cwe": "CWE-22",
+   "repository_key": "saltstack/salt",
+   "rule": "fix_matched",
+   "sink_class": "path",
+   "source_family": "gv8-rt-3cb39a2fdd43a5f8",
+   "split": "train",
+   "unit_sha256": "b799123def45cda5e38553012d9590793b8753609913e09b3be9eeed0face571",
+   "verification": {
+    "reason": "protected_value_rebound_before_sink",
+    "verified": false
+   }
+  },
+  {
+   "evidence": {
+    "relation": "inline",
+    "safeguard": "EscapeString",
+    "safeguard_line": 43,
+    "sink": "Fprintf",
+    "sink_line": 43
+   },
+   "file": "routers/install/routes.go",
+   "lines": [
+    37,
+    44
+   ],
+   "negative_id": "gv81-neg-c569d134ec9914ff",
+   "property_cwe": "CWE-79",
+   "repository_key": "go-gitea/gitea",
+   "rule": "class_catalog",
+   "sink_class": "markup",
+   "source_family": "gv8-rt-09dc1a3e9ce30bc4",
+   "split": "train",
+   "unit_sha256": "343f63a1b452fddd3d9bad9ec244f2b9ad9111fdd0dd6b05ec1b1ed9ba638b1e",
+   "verification": {
+    "relation": "inline",
+    "verified": true
+   }
+  },
+  {
+   "evidence": {
+    "relation": "exit",
+    "safeguard": "clean_path",
+    "safeguard_line": 107,
+    "sink": "fopen",
+    "sink_line": 112
+   },
+   "file": "salt/wheel/file_roots.py",
+   "lines": [
+    90,
+    114
+   ],
+   "negative_id": "gv81-neg-e46a22876ffb380c",
+   "property_cwe": "CWE-22",
+   "repository_key": "saltstack/salt",
+   "rule": "fix_matched",
+   "sink_class": "path",
+   "source_family": "gv8-rt-3cb39a2fdd43a5f8",
+   "split": "train",
+   "unit_sha256": "6ee8e2480dbda3ae2b7dd69fb47ca3373ae42a2cc370bcfc8fd679664b5ea525",
+   "verification": {
+    "relation": "exit",
+    "verified": true
+   }
+  },
+  {
+   "evidence": {
+    "relation": "nested",
+    "safeguard": "startswith",
+    "safeguard_line": 239,
+    "sink": "open",
+    "sink_line": 240
+   },
+   "file": "agixt/Prompts.py",
+   "lines": [
+    142,
+    253
+   ],
+   "negative_id": "gv81-neg-fc5a1c4e8cb04838",
+   "property_cwe": "CWE-22",
+   "repository_key": "josh-xt/agixt",
+   "rule": "fix_matched",
+   "sink_class": "path",
+   "source_family": "gv8-rt-d656c7a289924426",
+   "split": "train",
+   "unit_sha256": "eee3c5dc77e3e4ee12949ef3a9c3250c182ad45b83b090a2b0b9b3ddc21d8965",
+   "verification": {
+    "relation": "nested",
+    "verified": true
+   }
+  }
+ ],
+ "negatives": 15,
+ "rejected_changed_or_missing_in_vulnerable_tree": 2,
+ "units_scanned": 161580,
+ "verification": {
+  "candidates": 15,
+  "rejected_by_reason": {
+   "containment_without_normalization": 1,
+   "no_governing_safeguard": 1,
+   "protected_value_rebound_before_sink": 2,
+   "unverifiable_without_language_dataflow": 1
+  },
+  "use": "property-scoped; excluded from the global detection SFT (the detection prompt asks for any vulnerability, these labels cover one property only)",
+  "verified": 10,
+  "verifier": "sentinel.garden.v81.verify_negative"
+ },
+ "version": "sentinel-garden-v81-negatives-6"
+}

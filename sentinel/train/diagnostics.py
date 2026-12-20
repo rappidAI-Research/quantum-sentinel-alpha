@@ -27,7 +27,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
-from sentinel.train.config import PROJECT_ROOT, load_train_config
+from sentinel.train.config import NORMALIZED_OBJECTIVE, PROJECT_ROOT, load_train_config
 from sentinel.train.data import DECISION_PREFIX, IGNORE_INDEX, EncodedExample, batches, example_windows, load_training_data, pair_batches, with_pairs
 
 CLASSES = ("finding", "no_finding", "abstain", "patch")
@@ -169,13 +169,20 @@ def run_from_log(text: str) -> dict[str, Any]:
     return {"state": {"history": history, "evaluations": evaluations}}
 
 
-def report(config_path: Path, window: tuple[int, int], tokenizer_dir: Path | None = None, run_path: Path | None = None, log_path: Path | None = None) -> dict[str, Any]:
+def report(config_path: Path, window: tuple[int, int], tokenizer_dir: Path | None = None, run_path: Path | None = None, log_path: Path | None = None,
+           *, semantic_sidecar: Path | None = None, semantic_reviews: Path | None = None) -> dict[str, Any]:
     config = load_train_config(config_path)
+    if config.data.cohort:
+        raise ValueError("matched G1 cohort diagnostics require its frozen readiness audit")
     data = load_training_data(
         PROJECT_ROOT / config.data.garden_config,
         tasks=tuple(config.data.tasks),
         train_fraction=config.data.train_fraction,
         subset_seed=config.data.subset_seed,
+        supervision_layer=config.data.supervision_layer,
+        semantic_sidecar=semantic_sidecar,
+        semantic_reviews=semantic_reviews,
+        semantic_arm=config.data.semantic_arm,
     )
     classes = {(e.get("task", "detection"), e["record_id"]): example_class(e) for e in data.train}
     t = config.training
@@ -206,7 +213,7 @@ def report(config_path: Path, window: tuple[int, int], tokenizer_dir: Path | Non
             "total_steps": total,
             "epoch_boundaries_after_steps": [per_epoch * (e + 1) for e in range(t.num_epochs - 1)],
             "last_window_of_epoch_micro_batches": None if pair_mode else math.ceil(len(keys) / t.micro_batch_size) - (per_epoch - 1) * t.gradient_accumulation_steps,
-            "last_window_of_epoch_examples": len(first_epoch[-1].examples),
+            "last_window_of_epoch_examples": len(first_epoch[-1].examples) if first_epoch else 0,
             "pair_mode": pair_mode,
             "learning_rate": {str(s): learning_rate(s, total, t.warmup_ratio, t.learning_rate) for s in sorted({1, first, last, *range(25, total + 1, 25), total})},
         },
@@ -223,11 +230,17 @@ def report(config_path: Path, window: tuple[int, int], tokenizer_dir: Path | Non
         from sentinel.train.data import encode_all
 
         tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_dir))
-        train_encoded, dropped = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn)
+        normalized = config.objective is not None and config.objective.normalization == NORMALIZED_OBJECTIVE
+        train_encoded, dropped = encode_all(tokenizer, data.train, config.data.max_seq_len, config.data.end_of_turn, normalized=normalized)
         if dropped:
             result["warning"] = f"{len(dropped)} train examples exceed max_seq_len; the reconstruction above includes them"
-        validation_encoded, _ = encode_all(tokenizer, data.validation, config.data.max_seq_len, config.data.end_of_turn)
+        validation_encoded, _ = encode_all(tokenizer, data.validation, config.data.max_seq_len, config.data.end_of_turn, normalized=normalized)
         result["tokens"] = {"train": token_report(tokenizer, data.train, train_encoded), "validation": token_report(tokenizer, data.validation, validation_encoded)}
+        if normalized:
+            from sentinel.train.field_objective import audit
+
+            result["normalized_objective"] = {"train": audit(train_encoded, config.objective.decision_group_share),
+                                              "validation": audit(validation_encoded, config.objective.decision_group_share)}
     if log_path is not None:
         result["run"] = run_history(run_from_log(log_path.read_text(encoding="utf-8")), first, last, t.max_grad_norm)
     elif run_path is not None:
@@ -243,9 +256,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run", type=Path, help="the run's run.json (last 50 steps' loss and gradient norms, all evaluations)")
     parser.add_argument("--log", type=Path, help="the trainer's stdout log, e.g. runs/train-v6.log (every step; preferred over --run)")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--semantic-sidecar", type=Path)
+    parser.add_argument("--semantic-reviews", type=Path)
     args = parser.parse_args(argv)
     first, _, last = args.window.partition("-")
-    result = report(args.config, (int(first), int(last)), args.tokenizer_dir, args.run, args.log)
+    result = report(args.config, (int(first), int(last)), args.tokenizer_dir, args.run, args.log,
+                    semantic_sidecar=args.semantic_sidecar, semantic_reviews=args.semantic_reviews)
     text = json.dumps(result, indent=1, sort_keys=True)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
