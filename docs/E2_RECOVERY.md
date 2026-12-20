@@ -371,3 +371,92 @@ vollständige Prüfung mit vorhandenem privatem V6-Export steht
 bricht die Gesamtprüfung ab. Die Prüfung der Zusatzzeilen ist davon unabhängig.
 Ohne `--expanded` bleibt die erste Ausgabe aktiv. Referenzdaten, Trainer,
 Validierung und Evaluation wurden nicht geändert.
+
+## Kuratierte Alternative für den E2-Import
+
+Das Profil `--curated` wählt aus denselben sieben freigegebenen Testsammlungen
+neu aus. Die Varianten ohne Schalter und mit `--expanded` bleiben reproduzierbar.
+**Genau eine Variante laden.** Die kuratierte Datei ersetzt den bisherigen
+Regressionsimport vollständig. Sie hat keinen unveränderten 540er-Präfix.
+Alle sechs einzeln getesteten Fixes und die V6-Referenz bleiben unverändert.
+
+| Merkmal | Expanded | Curated |
+|---|---:|---:|
+| Regressionen | 1.221 | 1.231 |
+| Regeldateien | 185 | 188 |
+| JavaScript / TypeScript / JSX | 318 / 323 / 47 | 367 / 225 / 55 |
+| Ruby / Python / CSS / SQL | 218 / 144 / 116 / 55 | 232 / 164 / 143 / 45 |
+| Durch Regelwerkzeug reproduziert | 1.003 | 999 |
+| Direkte Überlappungen der Codeform ohne Kommentare nach bisheriger Heuristik | 5 | 0 |
+| Beispiele inklusive V6 laut Manifest | 3.985 | 3.995 |
+
+967 Regressionen bleiben bytegleich. 254 entfallen, 264 kommen hinzu.
+Nicht alle Abwahlen sind Fehler. Die Auswahl berücksichtigt auch Nähe zu
+anderen Fällen und die Obergrenze von 24 pro Regel. Gegenüber dem früheren
+Stand von 3.304 wächst der Gesamtumfang um 691 Beispiele (20,91 %).
+Die 621 Trainings-Repositories und 2.024 Detection-Beispiele ändern sich
+gegenüber Expanded nicht. Der Anteil der 1.971 Reparaturen steigt auf 49,34 %.
+Die 1.231 Regelaufgaben sind 30,81 % des gesamten Trainingsbestands.
+Sie betreffen Codequalität. Sie liefern keine zusätzlichen Sicherheitslabels
+und belegen keine Verbesserung der Erkennungsleistung.
+
+### Zusätzliche Prüfungen beim Neuaufbau
+
+- TypeScript 5.9.3 prüft beide Seiten isoliert mit `strict` und ES2022.
+  Fehlende Namen und externe Module führen ebenfalls zum Ausschluss.
+  In Expanded erzeugten fünf zuvor fehlerfreie Ausschnitte nach der Korrektur
+  Diagnosen. Alle 225 hier gewählten Paare bestehen beide Prüfungen.
+- SQLite kompiliert beide Abfragen über `EXPLAIN` gegen leere Testtabellen.
+  Ein Platzhalter registriert die Signatur von DATE_TRUNC. Weder Ergebnisse
+  noch Gleichwertigkeit auf realen Daten werden damit geprüft.
+- Für 48 JavaScript-Beispiele zu Klammern und Deklarationen vergleicht Espree
+  die Syntaxbäume nach Normalisierung der Deklarationsgruppen. JSDoc-Typangaben
+  und das Entfernen von async durch die Regel require-await sind ausgeschlossen.
+- Die Auswahl prüft den gesamten Bestand auf exakte, umgekehrte und
+  strukturell ähnliche Paare. Pro Format gilt ein beidseitiger Vergleich
+  ab 0,88 auf kommentargefilterten Strukturen mit Sprachschlüsselwörtern
+  und CSS-Eigenschaften. Strukturgleichheit ist eine Heuristik.
+- 39 kompakte Fälle haben auf mindestens einer Seite 20 bis 24 Zeichen.
+  Beide Seiten müssen mindestens sieben lexikalische Tokens enthalten.
+  Diese Fälle ergänzen sonst fehlende Regeln oder durchlaufen die
+  TypeScript-, Python- oder JSX-Prüfung. Das alte Profil bleibt bei 25 Zeichen.
+- Bei 232 Ruby-Paaren stützen sich die Ziele auf die veröffentlichten
+  Erwartungswerte und den Syntaxparser. Es gab keinen RuboCop-Lauf.
+
+### Reproduktion und Verwendung
+
+Für einen Neuaufbau zusätzlich zu den oben genannten Versionen Espree 10.4.0
+in derselben npm-Installation fixieren. Getestet mit SQLite 3.55.0.
+Die existierende Node-Installation über NODE_PATH verfügbar machen.
+In der vorbereiteten Projektumgebung mit lokalem Ornith-Tokenizer gilt
+
+```bash
+scripts/garden_quality_cpu.sh --curated verify
+```
+
+Dieser Befehl prüft die beiden privaten Dateien, die Freigaben, die
+festgelegten Prüfsummen, die Reihenfolge und die E2-Tokenisierung von 1.237
+Zusatzbeispielen. Für einen unabhängigen Neuaufbau aus dem verifizierten Cache
+in einem frischen Ausgabeverzeichnis gilt nach dem üblichen Fetch
+
+```bash
+scripts/garden_quality_cpu.sh --curated build
+```
+
+Vorhandene Dateien werden geprüft und bleiben unangetastet. Ein erneuter
+Regellauf findet beim Erzeugen der fehlenden kuratierten Datei statt.
+`data/garden/regression_pairs/curated.json` bindet die geordneten IDs,
+Fundstellen, Tokenisierung, Verteilung und Ausschlussgründe. Die Reihenfolge
+der Fundstellen im internen Paket entspricht der privaten Regressionsdatei.
+
+Für den vollständigen Abgleich mit dem privaten V6-Export und einen neuen
+Ausgabepfad für den Trainingssplit gilt
+
+```bash
+scripts/garden_quality_cpu.sh --curated full artifacts/garden/e2-curated-train.jsonl
+```
+
+In Python entspricht dies `regression_pairs.load_extended(six_path, regression_path, curated=True)`
+mit `artifacts/garden/regression_pairs/curated.patch.chat.jsonl`.
+Ohne privaten Export ist die Gesamtzahl nur aus dem Manifest ableitbar.
+Die historische E2-Konfiguration lädt weiterhin V6. Keine Weiterverteilung.

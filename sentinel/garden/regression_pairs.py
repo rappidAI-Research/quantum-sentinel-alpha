@@ -251,13 +251,22 @@ def sql_parseable(text):
         db.close()
 
 
-def validate(row):
+def validate(row, *, curated=False):
     a, b = row["before"], row["after"]
-    if row["rule"] in OMIT or re.search(r"(?i)\b(?:exploit|CVE-\d+|password|token_secret|malware|payload)\b|<\||https?://", a + b):
+    omitted = row["rule"] in OMIT
+    incomplete = "..." in a + b
+    if curated:
+        if row["lang"] == "javascript" and row["rule"] in {"one-var", "no-extra-parens"}:
+            omitted = False  # Additional AST comparison required in curated_pairs.pool.
+        if row["lang"] in {"javascript", "typescript", "jsx"}:
+            incomplete = any("..." in re.sub(r"\.\.\.(?=[a-zA-Z_$({\[])", "", s) for s in (a, b))
+        if row["lang"] == "ruby" and row["rule"] == "style/each_for_simple_loop":
+            incomplete = any("..." in re.sub(r"(?<=\d)\.\.\.(?=\d)", "", s) for s in (a, b))
+    if omitted or re.search(r"(?i)\b(?:exploit|CVE-\d+|password|token_secret|malware|payload)\b|<\||https?://", a + b):
         return "outside_scope"
-    if (min(len(a.strip()), len(b.strip())) < 25 or max(len(a), len(b)) > 850
+    if (min(len(a.strip()), len(b.strip())) < (20 if curated else 25) or max(len(a), len(b)) > 850
             or min(len(TOKEN.findall(s)) for s in (a, b)) < 7 or "\x00" in a + b
-            or not row["diagnostic"] or "..." in a + b or any(len(s.splitlines()) > 22 for s in (a, b))):
+            or not row["diagnostic"] or incomplete or any(len(s.splitlines()) > 22 for s in (a, b))):
         return "context"
     if re.sub(r"\s+", "", a) == re.sub(r"\s+", "", b):
         return "cosmetic"
@@ -590,7 +599,12 @@ def reference(*, expanded=False):
 def read_additions(path, manifest):
     raw = six.checked(path, manifest["jsonl_sha256"])
     rows = [strict_json.loads(line) for line in raw.split(b"\n") if line]
-    if (len(rows) != manifest["added"] or {r["record_id"] for r in rows} != set(manifest["locators"])
+    ids = [r["record_id"] for r in rows]
+    if manifest.get("version") == "garden-regression-curated-1":
+        membership = canonical_sha256(ids) == manifest["ordered_ids_sha256"]
+    else:
+        membership = set(ids) == set(manifest["locators"])
+    if (len(rows) != manifest["added"] or not membership
             or any(r["split"] != "train" or r["task"] != "patch" or r["training_approved"] is not True for r in rows)):
         raise ValueError("wrong regression membership")
     if "prefix_manifest_sha256" in manifest:
@@ -626,9 +640,18 @@ def combine(data, rows, manifest):
                    examples_by_task={**data.examples_by_task, "train": counts})
 
 
-def load_extended(six_path, regression_path, *, expanded=False):
+def profile(expanded, curated):
+    if curated:
+        if expanded:
+            raise ValueError("choose a single regression profile")
+        from sentinel.garden import curated_pairs
+        return curated_pairs.reference()
+    return reference(expanded=expanded)
+
+
+def load_extended(six_path, regression_path, *, expanded=False, curated=False):
     """Load both private additions and the governed V6 export under a new training identity."""
-    manifest = reference(expanded=expanded)
+    manifest = profile(expanded, curated)
     rows = read_additions(regression_path, manifest)
     return combine(six.load_extended(six_path), rows, manifest)
 
@@ -644,7 +667,9 @@ def main():
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--tokenizer-dir", type=Path)
     parser.add_argument("--six", type=Path, default=ROOT / "artifacts/garden/quality_repairs/internal/train.patch.chat.jsonl")
-    parser.add_argument("--expanded", action="store_true", help="Use the second release, including the original prefix")
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument("--curated", action="store_true", help="Use the independently curated replacement")
+    profiles.add_argument("--expanded", action="store_true", help="Use the second release, including the original prefix")
     parser.add_argument("--prior", type=Path, help="Verified first release, required for expanded build only")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--fetch", action="store_true", help="Download and check source blobs only")
@@ -657,19 +682,23 @@ def main():
         parser.error("--output requires --with-base")
     if bool(args.prior) != bool(args.build and args.expanded):
         parser.error("--prior is required exclusively for --expanded --build")
-    manifest = reference(expanded=args.expanded)
+    manifest = profile(args.expanded, args.curated)
     if args.fetch:
         check_cache(args.cache, fetch=True)
         return
     if args.build:
-        rows, actual = build(args.cache, args.tokenizer_dir, prior_path=args.prior)
+        if args.curated:
+            from sentinel.garden import curated_pairs
+            rows, actual = curated_pairs.build(args.cache, args.tokenizer_dir)
+        else:
+            rows, actual = build(args.cache, args.tokenizer_dir, prior_path=args.prior)
         if actual != manifest:
             raise ValueError("regression replay differs from pinned manifest")
         write_private(args.build, rows)
         print(json.dumps({"materialized": len(rows), "sha256": actual["jsonl_sha256"]}))
         return
     rows = read_additions(args.verify or args.with_base, manifest)
-    if encode(rows, args.tokenizer_dir)["encoding_sha256"] != manifest["encoding_sha256"]:
+    if any(manifest[k] != value for k, value in encode(rows, args.tokenizer_dir).items()):
         raise ValueError("regression token drift")
     with args.six.open("rb") as stream:
         first = [strict_json.loads(line) for line in stream]
