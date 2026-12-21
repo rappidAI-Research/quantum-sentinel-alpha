@@ -15,6 +15,16 @@ from sentinel.alpha_release.model import MANIFEST, SUMS, checksum_text, flat_fil
 
 DOCS = frozenset({"README.md", "LICENSE", "LICENSE-ORNITH", "LICENSE-QWEN", "NOTICE"})
 PUBLIC_REPO = "rappidai-research/quantum-sentinel-alpha"
+# The canonical Hub's already-public, documentation-only revision. This is a
+# one-time migration anchor, not an extension of the distribution allowlist.
+PUBLIC_DOCS_HEAD = "35b2408eed64fb42918fe8f7f3f66d3227b22381"
+PUBLIC_DOCS_BASELINE = {
+    ".gitattributes": (1519, "a6344aac8c09253b3b630fb776ae94478aa0275b"),
+    "README.md": (15706, "78499e08ca3dcc168f2af83405751f53c33ab0a7"),
+    "NOTICE.md": (4156, "ddc49e0fdfac78f3d4510506fff5a582d0f720f6"),
+    "CITATION.cff": (463, "1d7e2f786a25222e68c1cd4f6038a678cbf135c1"),
+}
+LEGACY_NOTICE = "NOTICE.md"
 PUBLICATION = PROJECT_ROOT / "docs/release/alpha-v0.1.0"
 EVIDENCE = "evidence.v1.json"
 CALIBRATION = "calibration.json"
@@ -131,6 +141,20 @@ def verify_remote(info, directory: Path, files: dict[str, str], *, complete: boo
     return names
 
 
+def verify_public_docs_baseline(info, expected_head: str) -> None:
+    """Permit replacing only the exact, owner-approved documentation baseline."""
+    require(info.private is False and info.sha == expected_head == PUBLIC_DOCS_HEAD,
+            "documentation migration requires the exact owner-approved public baseline head")
+    require(info.siblings is not None, "public documentation baseline lacks file metadata")
+    entries = {entry.rfilename: entry for entry in info.siblings}
+    require(len(entries) == len(info.siblings) and set(entries) == set(PUBLIC_DOCS_BASELINE),
+            "public documentation baseline has unexpected files")
+    for name, (size, blob) in PUBLIC_DOCS_BASELINE.items():
+        entry = entries[name]
+        require(entry.lfs is None and entry.size == size and entry.blob_id == blob,
+                f"public documentation baseline file differs: {name}")
+
+
 def upload(directory: Path, repo_id: str, approval: Path, *, public: bool = False) -> str:
     from huggingface_hub import HfApi
 
@@ -139,16 +163,43 @@ def upload(directory: Path, repo_id: str, approval: Path, *, public: bool = Fals
     receipt = verify_approval(approval, directory, repo_id, public=public)
     api = HfApi(endpoint="https://huggingface.co")
     current = api.model_info(repo_id, revision="main", files_metadata=True)
-    present = verify_remote(current, directory, files, complete=False, private=not public)
-    if public and current.sha != receipt["expected_public_head"]:
-        require(present == set(files), "public Hub revision changed before publication or is incomplete")
+    migrating = public and current.sha == PUBLIC_DOCS_HEAD
+    if migrating:
+        verify_public_docs_baseline(current, receipt["expected_public_head"])
+        # These files are the old card, attribution and citation, not a partial
+        # upload of the package. Replace them only in the final gated commit.
+        present: set[str] = set()
+    else:
+        present = verify_remote(current, directory, files, complete=False, private=not public)
+        if public and current.sha != receipt["expected_public_head"]:
+            require(present == set(files), "public Hub revision changed before publication or is incomplete")
     tags = {tag.name: tag.target_commit for tag in api.list_repo_refs(repo_id).tags}
     require(VERSION not in tags or tags[VERSION] == current.sha and present == set(files), "release tag already points to another revision")
     if present != set(files):
-        api.upload_folder(
-            repo_id=repo_id, folder_path=directory, repo_type="model", revision="main",
-            parent_commit=current.sha, allow_patterns=sorted(files), commit_message=f"Publish Quantum Sentinel Alpha ({VERSION})" if public else f"Stage Quantum Sentinel Alpha ({VERSION}) privately",
-        )
+        if public:
+            from huggingface_hub import CommitOperationAdd, CommitOperationDelete
+
+            operations = [
+                CommitOperationAdd(path_in_repo=name, path_or_fileobj=directory / name)
+                for name in sorted(set(files) - present)
+            ]
+            if migrating:
+                # The reviewed NOTICE replaces this exact legacy NOTICE.md.
+                # No other remote deletion is authorized.
+                operations.append(CommitOperationDelete(path_in_repo=LEGACY_NOTICE, is_folder=False))
+            # The public transition must be one atomic, parent-leased commit;
+            # upload_folder may split large uploads into multiple commits.
+            api.create_commit(
+                repo_id=repo_id, repo_type="model", revision="main",
+                parent_commit=current.sha, operations=operations,
+                commit_message=f"Publish Quantum Sentinel Alpha ({VERSION})",
+            )
+        else:
+            api.upload_folder(
+                repo_id=repo_id, folder_path=directory, repo_type="model", revision="main",
+                parent_commit=current.sha, allow_patterns=sorted(files),
+                commit_message=f"Stage Quantum Sentinel Alpha ({VERSION}) privately",
+            )
     final = api.model_info(repo_id, revision="main", files_metadata=True)
     verify_remote(final, directory, files, complete=True, private=not public)
     if VERSION not in tags:

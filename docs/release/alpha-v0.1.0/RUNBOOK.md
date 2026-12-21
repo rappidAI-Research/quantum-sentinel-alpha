@@ -105,7 +105,7 @@ The product name is **Quantum Sentinel Alpha**. Keep the technical version `v0.1
 1. Reconcile `evidence.v1.json` across GitHub, website and package as exact bytes. Update a later research measurement through a new evidence version. Keep score and generated evidence distinct. Run `python docs/release/alpha-v0.1.0/render_publication.py --check`.
 2. Run the independent technical and scientific checks. Verify any sanitized release additions against the artifact and retain the evidence privately. Finalize the README only after the actual runtime and rights facts are available.
 3. On the publication host use an existing credential with authorization to write the intended Hub model. Reconfirm repo visibility, owner-approved package hash and expected current public Git head. Supply a separate approval receipt with `visibility: "public"`, `expected_public_head` and the added decisions `public_visibility` and `independent_exact_package_load`. Bind the latter to the successful independent load of the exact staged package.
-4. Only after those approvals, run the prepared command below. It checks the destination, exact package, visible file hashes and immutable tag. If an upload partially commits, review the remote state before approving its new head. The command refuses to overwrite different bytes.
+4. Only after those approvals, run the prepared command below. It checks the destination, exact package, visible file hashes and immutable tag. If an upload partially commits, review the remote state before approving its new head. The command refuses to overwrite different bytes except for the exact documentation-only migration described below.
 
 ```bash
 python -m sentinel.alpha_release publish-existing \
@@ -114,3 +114,27 @@ python -m sentinel.alpha_release publish-existing \
 ```
 
 5. From a separate environment, fetch the immutable now-public revision, check `SHA256SUMS`, and repeat the fresh-load and calibrated/greedy smoke tests. Record the exact Hub SHA, checksums and inferences privately. Enable the website download entry and announcements only after this verification and the owner’s approval.
+
+### One-time canonical documentation migration
+
+The canonical public repository already contains an intentionally documentation-only
+Research Preview at [revision `35b2408eed64fb42918fe8f7f3f66d3227b22381`](https://huggingface.co/rappidai-research/quantum-sentinel-alpha/tree/35b2408eed64fb42918fe8f7f3f66d3227b22381).
+The existing root consists of `.gitattributes`, `README.md`, `CITATION.cff` and
+`NOTICE.md`. This is not a partial model upload.
+
+- Leave this public documentation unchanged until all release approvals are retained.
+  Review the differences between the old and final attribution, card and citation.
+  The owner's public receipt must bind the exact final package and this exact
+  `expected_public_head` if it is still the target head.
+- The publication tool checks the complete baseline file set, exact non-LFS Git
+  blob identities, sizes and public visibility. It does not relax the package
+  allowlist or permit migration on a different head or private destination.
+- After every existing gate passes, one parent-leased Hub commit installs the
+  allowlisted package, replaces the old README and citation, and deletes only
+  the legacy `NOTICE.md` in favor of the reviewed `NOTICE`. The existing
+  `.gitattributes` remains. Nothing is deleted or overwritten in advance.
+- For any unexpected head, file, conflicting tag or byte mismatch, stop and review
+  the changed state rather than editing the receipt to bypass the migration.
+  The normal exact-file verification remains in place for partial uploads and
+  idempotent verification of a complete package. Tag creation follows complete
+  remote verification.

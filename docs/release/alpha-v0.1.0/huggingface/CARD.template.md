@@ -18,7 +18,7 @@ tags:
 
 Quantum Sentinel Alpha is a security-specialized language model for defensive review of code excerpts in Python, JavaScript, TypeScript, and Go. It assesses the supplied excerpt and context, then emits a structured decision and, for a finding, a candidate CWE, a line interval, and concise evidence. It is designed to assist authorized human review.
 
-The selected research checkpoint is the original full-cohort E2 adapter at step 200. The technical version for the proposed distribution is `v0.1.0`. Weights await identity verification, BF16 qualification, redistribution clearance, and authorization.
+The selected research checkpoint is the original full-cohort E2 adapter at step 200. The technical version for the proposed distribution is `v0.1.0`. The merged BF16 export has been prepared; weights remain unavailable pending identity and technical qualification, redistribution clearance, and authorization. No independent qualification or release approval is asserted.
 
 ## Historical development performance
 
@@ -28,7 +28,7 @@ Ornith greedy and E2 calibrated were evaluated on the same {{DEVELOPMENT}} Garde
 
 ![Grouped bars comparing foundation and E2 generated decisions, including false-positive rate](performance.svg)
 
-E2 found more vulnerabilities and abstained correctly more often. It also raised the false-positive rate. Its strict recall remains low relative to the number of cases with known findings. The development split informed selection. The authorized BF16 export and independent evaluation remain pending.
+E2 found more vulnerabilities and abstained correctly more often. It also raised the false-positive rate. Its strict recall remains low relative to the number of cases with known findings. The development split informed selection. Historical development results do not qualify the exported BF16 artifact. Technical parity, disclosure review and independent evaluation remain pending.
 
 ## BF16 decision-score discrimination
 

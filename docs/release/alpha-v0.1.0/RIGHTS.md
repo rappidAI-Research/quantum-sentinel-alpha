@@ -20,6 +20,21 @@
 | Upstream fix excerpts and targets | Work from the Garden v6 training-only provenance and repository-level approvals. Inspect the exact reviewed revision, license hash, file-level notices and attribution requirements per source. Assess the implications of output reproduction and any permission requirements before weight distribution. Publish the reviewer-approved notices, with no case text or source caches. [Garden v6](../../GARDEN_V6.md) · [Data governance](../../DATA_GOVERNANCE.md) |
 | GitHub CodeQL test source | Confirm the MIT source and test-specific notices and bundled terms, including any PSF-derived code. Preserve applicable GitHub and third-party notices. The dataset uses query-test source excerpts and carries no CodeQL CLI. [CodeQL source](https://github.com/github/codeql) · [Foundation and cohort decisions](../../TRAINING_AUTHORIZATION.md) |
 
+## Existing public documentation and prepared BF16 artifact
+
+The documentation-only Hub revision is not a redistribution grant or a signed
+release decision. The completed BF16 merge does not resolve any upstream rights
+question. Prior training and narrowly authorized internal privacy checks do not
+authorize publishing derived weights, the Foundation assets or private
+evaluation material. The reviewed final `NOTICE` must preserve the applicable
+attributions from the existing `NOTICE.md` and add the verified modification
+and distribution notices before the controlled documentation migration.
+
+Maintain a separate private rights dossier until the exact terms are resolved.
+Do not place placeholder licenses, unsigned approvals or draft notices in
+`reviewed-docs`; the five-file staging directory is reserved for reviewed,
+release-ready documents only.
+
 ## Approval package
 
 1. Preserve revision-specific written evidence or license files for Ornith and upstream components, with SHA-256 and source references.
