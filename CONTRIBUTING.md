@@ -23,7 +23,8 @@ Approval templates and synthetic evaluation fixtures are intentional project
 assets. A template, detected license or passing test never authorizes training.
 Dataset approvals and paid workloads require separate maintainer decisions.
 
-The repository has no declared project-source license. This contribution guide
-does not grant reuse rights or change upstream licensing terms.
+The project source is licensed under [Apache-2.0](LICENSE); contributions are
+accepted under the same license. This does not change upstream licensing terms
+(see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 Report vulnerabilities through [SECURITY.md](SECURITY.md).

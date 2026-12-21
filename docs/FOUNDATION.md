@@ -50,7 +50,7 @@ What this decision does **not** claim:
 - Qwen3.5-9B stays in the same config as an optional reference. The Qwen3.5-4B vs 9B bake-off (`configs/model/bakeoff_qwen35.yaml`, `docs/BAKEOFF.md`) is archived.
 - Changing the model or revision is a deliberate change: update `configs/model/foundation.yaml`, the baseline candidate pin, `configs/train/ornith15_9b_linear_modules.txt` (`scripts/inspect_foundation.py --write`), this record and `docs/STATUS.md` together.
 - Temporal quarantine: the frozen cutoff (2026-07-01) was chosen to lie after the Qwen3.5-9B checkpoint (2026-02-27). Ornith-1.5-9B was published on 2026-08-18, so its own training may include fixes from the quarantine window. The split policy stays frozen and training data is unaffected; in evaluations, report the 183 Garden v3 quarantine records fixed before 2026-08-18 separately from the 172 fixed afterwards. QuickEval v1 (clean-room synthetic cases) is unaffected.
-- Before any weight release: clarify the missing `LICENSE` file and the obligations from the Qwen3.5 (Apache-2.0) base, together with the open questions in `docs/TRAINING_AUTHORIZATION.md`.
+- License files (2026-12-21): the MIT text from the authors' GitHub repository and Qwen3.5-9B's Apache-2.0 text are in `LICENSES/`, see `THIRD_PARTY_NOTICES.md`. The linked Hugging Face `LICENSE` file is still absent. Before any weight release: check the open questions in `docs/TRAINING_AUTHORIZATION.md`.
 
 ## History
 

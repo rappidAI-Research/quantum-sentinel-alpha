@@ -31,9 +31,12 @@ python -m pip install -e ".[dev]"
 For PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
-The project-source license and future artifact terms are not declared. The
-foundation model's Apache-2.0 license does not automatically license this
-repository or a future Sentinel release.
+## License
+
+The project source is licensed under [Apache-2.0](LICENSE). Third-party material keeps its own
+license: base model (MIT, Apache-2.0) and training data are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [legal/ATTRIBUTION.md](legal/ATTRIBUTION.md).
+The release template for the model is [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
 
 ## Foundation validation
 

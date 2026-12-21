@@ -364,7 +364,7 @@ No AWS resource was started. Target `g6e.xlarge` (1× L40S 48 GB, 4 vCPUs, 32 Gi
 4. Final LoRA rank/LR/sequence length after one short L40S calibration run of the existing pipeline.
 5. Release thresholds after the foundation baseline; the open legal questions on weights as redistribution and GitHub AUP §7 before any non-open or commercial release.
 6. Masterplan v1.2 itself is not in this repository; this milestone follows the task brief that summarizes it.
-7. Before any weight release: the Ornith model card links a `LICENSE` file that is absent at the pinned revision (license MIT per metadata; Qwen3.5 base under Apache-2.0).
+7. License files and attribution are in the repository (`THIRD_PARTY_NOTICES.md`, `LICENSES/`, `legal/ATTRIBUTION.md`, `docs/MODEL_CARD.md`; 2026-12-21). Before any weight release: owner decision to publish, the model card TODOs and the open questions in `docs/TRAINING_AUTHORIZATION.md`.
 
 ## Next action (toward the first QLoRA run)
 
