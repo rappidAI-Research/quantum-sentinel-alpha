@@ -94,6 +94,8 @@ def load_training_data(
     tasks: tuple[str, ...] = ("detection",),
     train_fraction: float = 1.0,
     subset_seed: int = 0,
+    *,
+    workdir: Path | None = None,
 ) -> TrainingData:
     """The approved training and validation examples. With `train_fraction` < 1 (DSO1 learning curve) the full,
     verified set is loaded first; only then are whole training advisories dropped. Validation is never subsampled."""
@@ -103,7 +105,7 @@ def load_training_data(
     if not tasks or unknown or "detection" not in tasks:
         raise GovernanceError(f"tasks must include 'detection' and only use {TASKS}, got {tasks}")
     config = load_config(garden_config_path)
-    workdir = config.workdir
+    workdir = config.workdir if workdir is None else workdir
     manifest = {row["record_id"]: row for row in _read_jsonl(config.committed_dir / "manifest.jsonl")}
     registry = load_registry()
     validate_registry(registry)

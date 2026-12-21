@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="316" viewBox="0 0 840 316" role="img" aria-labelledby="title">
+<title id="title">BF16 decision-score discrimination</title><rect width="100%" height="100%" rx="12" fill="#f3f6fb"/>
+<g font-family="system-ui,sans-serif" fill="#182e50" font-size="15"><text x="24" y="31" font-size="21" font-weight="600">BF16 decision-score discrimination</text>
+<rect x="295" y="45" width="17" height="6" fill="#627c9e"/><text x="320" y="53">Ornith-1.5-9B</text>
+<rect x="476" y="43" width="17" height="10" fill="#1c59ab"/><text x="503" y="53">Quantum Sentinel Alpha</text>
+<path d="M295 79V304" stroke="#c3d0e0"/><text x="295" y="73" text-anchor="middle" font-size="12">0.0000</text>
+<path d="M406.25 79V304" stroke="#c3d0e0"/><text x="406.25" y="73" text-anchor="middle" font-size="12">0.2500</text>
+<path d="M517.5 79V304" stroke="#c3d0e0"/><text x="517.5" y="73" text-anchor="middle" font-size="12">0.5000</text>
+<path d="M628.75 79V304" stroke="#c3d0e0"/><text x="628.75" y="73" text-anchor="middle" font-size="12">0.7500</text>
+<path d="M740 79V304" stroke="#c3d0e0"/><text x="740" y="73" text-anchor="middle" font-size="12">1.0000</text>
+<text x="24" y="112">Development · global</text>
+<rect x="295" y="94" width="214.802" height="7" fill="#627c9e"/><text x="826" y="104" text-anchor="end">0.4827</text>
+<rect x="295" y="110" width="325.473" height="12" fill="#1c59ab"/><text x="826" y="120" text-anchor="end">0.7314</text>
+<text x="24" y="169">Development · matched pairs</text>
+<rect x="295" y="151" width="232.157" height="7" fill="#627c9e"/><text x="826" y="161" text-anchor="end">0.5217</text>
+<rect x="295" y="167" width="374.868" height="12" fill="#1c59ab"/><text x="826" y="177" text-anchor="end">0.8424</text>
+<text x="24" y="226">Validation · global</text>
+<rect x="295" y="208" width="238.831" height="7" fill="#627c9e"/><text x="826" y="218" text-anchor="end">0.5367</text>
+<rect x="295" y="224" width="320.445" height="12" fill="#1c59ab"/><text x="826" y="234" text-anchor="end">0.7201</text>
+<text x="24" y="283">Validation · matched pairs</text>
+<rect x="295" y="265" width="257.032" height="7" fill="#627c9e"/><text x="826" y="275" text-anchor="end">0.5776</text>
+<rect x="295" y="281" width="372.109" height="12" fill="#1c59ab"/><text x="826" y="291" text-anchor="end">0.8362</text>
+</g></svg>
