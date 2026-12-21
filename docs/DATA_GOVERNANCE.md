@@ -27,7 +27,7 @@ Each manifest row binds the record's full input and target and its rendered trai
 
 ## Redistribution
 
-Upstream code, excerpts, contexts and patches are **not committed** to this repository: redistribution has not been reviewed and the repository license is not declared. Only metadata (`data/garden/seed_v1/`) is committed, and records are rebuilt deterministically from immutable upstream revisions (`python -m sentinel.garden verify`).
+Upstream code, excerpts, contexts and patches are **not committed** to this repository: redistribution has not been reviewed (the repository's Apache-2.0 license covers project work only). Only metadata (`data/garden/seed_v1/`) is committed, and records are rebuilt deterministically from immutable upstream revisions (`python -m sentinel.garden verify`).
 
 ## Split policy
 
