@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -14,8 +15,8 @@ from sentinel.alpha_release.evidence import (
 from sentinel.alpha_release.model import (
     LANGUAGES, MANIFEST, check_chat_template, export, load_tokenizer, open_release, review, verify_release,
 )
-from sentinel.alpha_release.qualification import QUICK, load_fingerprints, qualification
-from sentinel.eval.io import assert_publicly_committable, case_set_sha256, load_jsonl, validate_cases
+from sentinel.alpha_release.qualification import QUICK, evaluation_receipt, load_fingerprints, qualification
+from sentinel.eval.io import PROJECT_ROOT, assert_publicly_committable, case_set_sha256, load_jsonl, validate_cases
 from sentinel.eval.runner import git_state
 
 
@@ -47,19 +48,22 @@ def freeze(args, *, exporting: bool = False) -> dict:
 def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
-    for name in ("preflight", "export", "evaluate"):
+    for name in ("preflight", "export", "evaluation-preflight", "evaluate"):
         sub = commands.add_parser(name)
         sub.add_argument("--research-root", type=Path, required=True)
         sub.add_argument("--foundation", type=Path, required=True)
-        sub.add_argument("--freeze", type=Path, required=True)
-        if name != "preflight":
+        sub.add_argument("--freeze", type=Path, required=True,
+                         help="export freeze for preflight/export; separate evaluation freeze otherwise")
+        if name in {"export", "evaluate"}:
             sub.add_argument("--device", required=True)
         if name in {"preflight", "export"}:
             sub.add_argument("--output", type=Path, required=True, help="new merged export directory")
         else:
+            sub.add_argument("--export-freeze", type=Path, required=True, help="original immutable CPU/export freeze")
             sub.add_argument("--model", type=Path, required=True)
-            sub.add_argument("--report", type=Path, required=True)
             sub.add_argument("--privacy-fingerprints", type=Path, required=True)
+            if name == "evaluate":
+                sub.add_argument("--report", type=Path, required=True)
     infer = commands.add_parser("infer")
     infer.add_argument("--model", type=Path, required=True)
     infer.add_argument("--file", type=Path, required=True)
@@ -103,18 +107,37 @@ def main() -> int:
             write_new(args.freeze, expected)
             print(f"CPU preflight verified; freeze SHA-256 {expected['freeze_sha256']}. Publication remains blocked.")
             return 0
-        require(read_json(args.freeze) == expected, "inputs or release code differ from the CPU freeze")
         if args.command == "export":
+            require(read_json(args.freeze) == expected, "inputs or release code differ from the CPU freeze")
             export(args.research_root, args.foundation, args.output, expected, args.device)
             print(f"Private BF16 export verified: {args.output}")
         else:
-            require(not args.report.exists() and not args.report.is_symlink() and args.report.parent.is_dir(), "evaluation report destination must be new")
+            require(args.freeze.resolve() != args.export_freeze.resolve(), "evaluation freeze must be separate from the original export freeze")
+            original = read_json(args.export_freeze)
+            # CPU preflight checks every exported byte; qualification independently
+            # rehashes the export again before running any model comparisons.
+            manifest = verify_release(args.model) if args.command == "evaluation-preflight" else read_json(args.model / MANIFEST)
+            fingerprint_digest = sha256(args.privacy_fingerprints)
             fingerprints = load_fingerprints(args.privacy_fingerprints)
-            report = qualification(args.research_root, args.foundation, args.model, expected, args.device, fingerprints)
-            report["privacy_fingerprint_file_sha256"] = sha256(args.privacy_fingerprints)
-            write_new(args.report, report)
-            print(f"Private development and regression report: {args.report}")
-    except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            require(sha256(args.privacy_fingerprints) == fingerprint_digest, "privacy fingerprint input changed during load")
+            receipt = evaluation_receipt(expected, original, manifest, sha256(args.model / MANIFEST), fingerprint_digest)
+            ancestry = subprocess.run(
+                ["git", "merge-base", "--is-ancestor", original["code_commit"], expected["code_commit"]],
+                cwd=PROJECT_ROOT, capture_output=True, timeout=30,
+            )
+            require(ancestry.returncode == 0, "evaluation code must descend from the original export commit")
+            if args.command == "evaluation-preflight":
+                write_new(args.freeze, receipt)
+                print(f"CPU evaluation preflight verified; evaluation freeze SHA-256 {receipt['evaluation_freeze_sha256']}. Publication remains blocked.")
+            else:
+                require(read_json(args.freeze) == receipt, "inputs, evaluator code, export or privacy file differ from the evaluation freeze")
+                require(not args.report.exists() and not args.report.is_symlink() and args.report.parent.is_dir(), "evaluation report destination must be new")
+                report = qualification(args.research_root, args.foundation, args.model, original, args.device, fingerprints, evaluation=receipt)
+                require(sha256(args.privacy_fingerprints) == fingerprint_digest, "privacy fingerprint file changed during qualification")
+                report["privacy_fingerprint_file_sha256"] = fingerprint_digest
+                write_new(args.report, report)
+                print(f"Private development and regression report: {args.report}")
+    except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
         print(f"Release command blocked: {exc}", file=sys.stderr)
         return 2
     return 0

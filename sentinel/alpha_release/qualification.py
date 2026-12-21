@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import gc
+import hashlib
+import re
 import math
 import os
 import statistics
@@ -10,10 +12,11 @@ import time
 from pathlib import Path
 
 from sentinel.alpha_release.evidence import (
-    CHECKPOINT, GIB, HEX, development_cases, read_json, require, sha256, sha256_text,
+    CHECKPOINT, GIB, HEX, development_cases, json_bytes, read_json, require, sha256, sha256_text,
 )
 from sentinel.alpha_release.model import (
-    MANIFEST, PATCH_TOKENS, attach_adapter, generation_backend, load_text_model, load_tokenizer, strict_response, verify_release,
+    DECODING_POLICY, EOS, HISTORICAL_EOS, MANIFEST, PAD, PATCH_TOKENS, attach_adapter, generation_backend,
+    load_text_model, load_tokenizer, strict_response, verify_release,
 )
 from sentinel.eval.backends import kernel_implementations, package_versions, reset_cuda_peak_memory
 from sentinel.eval.coding_regression import CodingV1
@@ -27,6 +30,62 @@ from sentinel.eval.prompt import build_messages
 QUICK = PROJECT_ROOT / "eval/sentinelbench/quickeval_v1.jsonl"
 MAX_FINGERPRINTS = 4096
 WINDOW = 12
+
+# Digests of the original generated development artifacts (not the case records).
+# Both record runtime.effective_generation_config.eos_token_id == [248046].
+HISTORICAL_DECODING_EVIDENCE = {
+    "code_commit": "56e91c3e8c5455ce7614bb508ab0576d8da6d603",
+    "greedy_artifact_sha256": "c4008b89a8393f59841b89748af84cfa19e90fa98b76769558c0966e45638894",
+    "calibrated_artifact_sha256": "e88763208ce9353f400ca2596b7aaad242366420540bf69b657a47d69710307f",
+}
+FREEZE_INPUTS = {"foundation_files_sha256", "e2", "development", "quickeval_cases_sha256"}
+
+
+def validate_input_freeze(frozen: dict) -> None:
+    require(
+        set(frozen) == FREEZE_INPUTS | {"code_commit", "freeze_sha256"}
+        and isinstance(frozen["code_commit"], str)
+        and re.fullmatch(r"[0-9a-f]{40}", frozen["code_commit"]) is not None,
+        "invalid input freeze structure or code commit",
+    )
+    body = {k: v for k, v in frozen.items() if k != "freeze_sha256"}
+    require(hashlib.sha256(json_bytes(body)).hexdigest() == frozen["freeze_sha256"], "input freeze digest mismatch")
+
+
+def evaluation_receipt(current: dict, original: dict, manifest: dict, manifest_sha256: str, fingerprint_sha256: str) -> dict:
+    """Bind the new evaluator to the same immutable export, inputs and privacy list.
+
+    The original export receipt is never rewritten. Only the evaluator code commit
+    may differ; all originally frozen input identities must still match exactly.
+    """
+    validate_input_freeze(original)
+    validate_input_freeze(current)
+    require(all(current[k] == original[k] for k in FREEZE_INPUTS),
+            "evaluation inputs differ from the original export freeze")
+    require(
+        manifest["export_code_commit"] == original["code_commit"]
+        and manifest["freeze_sha256"] == original["freeze_sha256"]
+        and manifest["foundation"]["files_sha256"] == original["foundation_files_sha256"]
+        and manifest["checkpoint"] == original["e2"],
+        "merged model and preflight evidence were not frozen together",
+    )
+    require(manifest["special_tokens"] == {"eos": EOS, "pad": PAD}, "export manifest stop/pad contract changed")
+    require(HEX.fullmatch(manifest_sha256) is not None and HEX.fullmatch(fingerprint_sha256) is not None,
+            "invalid manifest or privacy fingerprint digest")
+    receipt = {
+        "version": 1,
+        "evaluation_inputs": current,
+        "export_code_commit": original["code_commit"],
+        "export_freeze_sha256": original["freeze_sha256"],
+        "model_manifest_sha256": manifest_sha256,
+        "privacy_fingerprint_file_sha256": fingerprint_sha256,
+        "decoding_policy": {
+            "id": DECODING_POLICY, "effective_stop_ids": list(HISTORICAL_EOS),
+            "pad_token_id": PAD, "historical_evidence": dict(HISTORICAL_DECODING_EVIDENCE),
+        },
+    }
+    receipt["evaluation_freeze_sha256"] = hashlib.sha256(json_bytes(receipt)).hexdigest()
+    return receipt
 
 
 def load_fingerprints(path: Path) -> frozenset[str]:
@@ -127,7 +186,10 @@ def score_delta(before: list[dict], after: list[dict]) -> dict:
     }
 
 
-def qualification(root: Path, foundation: Path, model_path: Path, frozen: dict, device: str, fingerprints: frozenset[str]) -> dict:
+def qualification(
+    root: Path, foundation: Path, model_path: Path, frozen: dict, device: str, fingerprints: frozenset[str],
+    *, evaluation: dict,
+) -> dict:
     import psutil
     import torch
 
@@ -140,7 +202,13 @@ def qualification(root: Path, foundation: Path, model_path: Path, frozen: dict, 
     require(manifest["export_packages"] == package_versions(), "use the frozen export runtime for qualification")
     coding = CodingV1()
     coding.preflight()
-    require(manifest["freeze_sha256"] == frozen["freeze_sha256"], "merged model and preflight evidence were not frozen together")
+    require(
+        evaluation_receipt(
+            evaluation["evaluation_inputs"], frozen, manifest, sha256(model_path / MANIFEST),
+            evaluation["privacy_fingerprint_file_sha256"],
+        ) == evaluation,
+        "qualification receipt does not identify this immutable export and evaluation policy",
+    )
     quick = load_jsonl(QUICK)
     validate_cases(quick)
     assert_publicly_committable(quick)
@@ -165,18 +233,23 @@ def qualification(root: Path, foundation: Path, model_path: Path, frozen: dict, 
             model = attach_adapter(model, root / CHECKPOINT / "adapter")
         sample_memory()
         result = {"load_seconds": time.perf_counter() - start, "decoding": {}, "kernels": kernel_implementations(model)}
-        greedy = generation_backend(model, tokenizer, device)
+        from_foundation = variant != "merged"
+        greedy = generation_backend(model, tokenizer, device, foundation=from_foundation)
+        result["generation_policy"] = {"greedy": greedy.release_decoding}
         teacher_forced = HFDecisionScorer(greedy)
         numerical[variant] = [teacher_forced(case) for case in development]
         sample_memory()
         modes = ("greedy", "calibrated") if variant != "foundation" else ("greedy",)
         for mode in modes:
-            backend = greedy if mode == "greedy" else generation_backend(model, tokenizer, device, bias=bias)
+            backend = greedy if mode == "greedy" else generation_backend(model, tokenizer, device, foundation=from_foundation, bias=bias)
+            result["generation_policy"][mode] = backend.release_decoding
             for split, cases in (("quickeval_v1_regression", quick), ("garden_v6_development", development)):
                 key = (variant, mode, split)
                 predictions[key] = detection(cases, backend, fingerprints, sample_memory)
                 result["decoding"].setdefault(mode, {})[split] = predictions[key][0]
-        patch_backend = generation_backend(model, tokenizer, device, tokens=PATCH_TOKENS)
+        patch_backend = generation_backend(model, tokenizer, device, foundation=from_foundation, tokens=PATCH_TOKENS)
+        result["generation_policy"]["patch_greedy"] = patch_backend.release_decoding
+        result["generation_policy"]["coding_greedy"] = greedy.release_decoding
         result["patch_development_greedy"] = patches(patch_cases, patch_backend, fingerprints, sample_memory)
         coding_result = coding.run(greedy).as_dict()
         del coding_result["details"]
@@ -211,6 +284,10 @@ def qualification(root: Path, foundation: Path, model_path: Path, frozen: dict, 
     return {
         "evidence_class": "development and technical regression",
         "model_manifest_sha256": sha256(model_path / MANIFEST), "freeze_sha256": frozen["freeze_sha256"],
+        "export_code_commit": frozen["code_commit"],
+        "evaluation_code_commit": evaluation["evaluation_inputs"]["code_commit"],
+        "evaluation_freeze_sha256": evaluation["evaluation_freeze_sha256"],
+        "decoding_policy": evaluation["decoding_policy"],
         "cases": {**identity, "quickeval": {"count": len(quick), "cases_sha256": case_set_sha256(quick)}},
         "packages": package_versions(), "gpu": torch.cuda.get_device_name(device),
         "privacy_fingerprint_count": len(fingerprints),

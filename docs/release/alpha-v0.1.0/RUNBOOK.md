@@ -59,13 +59,51 @@ python -m sentinel.alpha_release export \
   --freeze "${QSA_STAGE:?}/alpha-v0.1.0-freeze.json" --output "${QSA_STAGE:?}/alpha-v0.1.0-bf16" \
   --device cuda:0
 
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+```
+
+### Resume qualification of the existing verified export (no new export)
+
+The export freeze is immutable and binds the original export code commit and all
+input identities. The EOS correction changes evaluation/inference code, not the
+weights or any exported file. Use a clean, committed release checkout of the
+**reviewed evaluator revision** descended from the manifest's export commit.
+Retain the unchanged original `alpha-v0.1.0-freeze.json`. Do not regenerate, edit,
+or substitute it. The evaluation preflight re-verifies the original inputs and
+every exported file on CPU, checks the original receipt against the manifest,
+and writes a separate immutable receipt binding the new evaluator commit, exact
+manifest, unchanged inputs, authorized privacy fingerprint file and historical
+decoding policy. If the original freeze is missing or any digest differs, stop.
+
+Use the original export runtime versions; do not upgrade dependencies between
+export and qualification. Before any independent results are seen, have the
+reviewers approve the corrected prospective comparison policy. The original Stage
+A and B criteria, privacy and approval gates are unchanged.
+
+```bash
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 CUDA_VISIBLE_DEVICES="" \
+python -m sentinel.alpha_release evaluation-preflight \
+  --research-root "${QSA_RESEARCH_ROOT:?}" --foundation "${QSA_FOUNDATION:?}" \
+  --export-freeze "${QSA_STAGE:?}/alpha-v0.1.0-freeze.json" \
+  --freeze "${QSA_STAGE:?}/alpha-v0.1.0-evaluation-freeze-eot-v1.json" \
+  --model "${QSA_STAGE:?}/alpha-v0.1.0-bf16" \
+  --privacy-fingerprints "${QSA_STAGE:?}/authorized-fingerprints.json"
+
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 CUBLAS_WORKSPACE_CONFIG=:4096:8 \
 python -m sentinel.alpha_release evaluate \
   --research-root "${QSA_RESEARCH_ROOT:?}" --foundation "${QSA_FOUNDATION:?}" \
-  --freeze "${QSA_STAGE:?}/alpha-v0.1.0-freeze.json" --model "${QSA_STAGE:?}/alpha-v0.1.0-bf16" \
+  --export-freeze "${QSA_STAGE:?}/alpha-v0.1.0-freeze.json" \
+  --freeze "${QSA_STAGE:?}/alpha-v0.1.0-evaluation-freeze-eot-v1.json" \
+  --model "${QSA_STAGE:?}/alpha-v0.1.0-bf16" \
   --privacy-fingerprints "${QSA_STAGE:?}/authorized-fingerprints.json" \
-  --report "${QSA_STAGE:?}/alpha-v0.1.0-regression.json" --device cuda:0
+  --report "${QSA_STAGE:?}/alpha-v0.1.0-regression-eot-v1.json" --device cuda:0
 ```
+
+The evaluator validates the native Foundation/adapter EOS `[248046]` and merged
+native EOS `[248046, 248044]` before configuring **all** reference runs to the
+historical E2 EOS `[248046]`; `248044` stays PAD. No serialized files are
+rewritten. The report records both native and effective stop IDs, the decoding
+policy and both export/evaluation commit and freeze digests. The CLI runs a
+full new qualification; incomplete prior results do not count as a pass.
 
 The fingerprint JSON fields are `version: 1`, `authorized_scope: "owned-or-explicitly-authorized"`, `window_words: 12` and `sha256`, an array of lowercase hex digests. Hash UTF-8 words joined by single spaces. Each run writes a new output. Use a distinct private directory after a failed or superseded freeze. Keep the original artifacts and evaluation reports out of the Hub package.
 

@@ -175,3 +175,31 @@ def test_public_release_requires_separate_owner_and_fresh_load_approval(tmp_path
     path.write_bytes(json_bytes(receipt))
     with pytest.raises(ValueError, match="separate fresh-load reviewer"):
         verify_approval(path, tmp_path, PUBLIC_REPO, public=True)
+
+
+@pytest.mark.parametrize("foundation,native", [(True, [3]), (False, [3, 0])])
+def test_e2_reference_generation_stop_behavior_with_hf_config(monkeypatch, foundation, native):
+    torch = pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    from types import SimpleNamespace
+    from tests.tiny_qwen import CharTokenizer
+    from sentinel.alpha_release import model as release_model
+
+    monkeypatch.setattr(release_model, "PAD", 0)
+    monkeypatch.setattr(release_model, "EOS", [3, 0])
+    monkeypatch.setattr(release_model, "HISTORICAL_EOS", [3])
+    model = SimpleNamespace(
+        device="cpu", config=SimpleNamespace(use_cache=False),
+        generation_config=transformers.GenerationConfig(eos_token_id=native, pad_token_id=0),
+    )
+    backend = release_model.generation_backend(model, CharTokenizer(), "cpu", foundation=foundation)
+    for generated, stopped, text in (([5, 0, 6, 3], True, "5 0 6"), ([5, 0], False, "5 0")):
+        def fixed_tokens(inputs, config):
+            assert config.eos_token_id == [3]
+            assert config.pad_token_id == 0
+            return torch.cat([inputs["input_ids"], torch.tensor([generated])], dim=1)
+
+        monkeypatch.setattr(backend, "_generate_sequence", fixed_tokens)
+        result = backend.generate([{"role": "user", "content": "synthetic"}])
+        assert result.stopped is stopped and result.text == text
+        assert model.generation_config.eos_token_id == native

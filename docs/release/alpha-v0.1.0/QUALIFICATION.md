@@ -13,7 +13,40 @@
 
 Run the CPU preflight on the original custody-controlled artifacts. The freeze binds the code commit, Foundation files, E2 inputs, calibration, and the permitted case identities. Check the original backup receipt against the frozen digests before treating the checkpoint as authentic. Archive the freeze with the exact aggregate GPU reports, code commit, dependency versions and native kernel/runtime details.
 
-After separate authorization, export and evaluate with the commands in the [runbook](RUNBOOK.md). Investigate differences before release. These proposed minimums apply to the paired **E2 BF16 adapter vs freshly reloaded merged BF16** comparison. They must be signed off before the run or any independent results are seen.
+### Historical decoding correction for the existing BF16 export
+
+The original E2 Step 200 generated development artifacts from the private
+`research-runs.tar` archive were inspected at their actual recorded runtime
+metadata, not inferred from template or Foundation documentation. Both came
+from the clean code commit `56e91c3e8c5455ce7614bb508ab0576d8da6d603`, pinned
+Ornith, unquantized BF16 Foundation with the original adapter, greedy
+non-thinking decoding, maximum 384 new tokens, and effective EOS `[248046]`.
+The calibrated artifact records the existing finding bias of −0.1249:
+
+| Historical development artifact | SHA-256 |
+| --- | --- |
+| `qsa-qlora-ornith15-9b-v6-to1-decision_w10__step-000200-greedy.json` | `c4008b89a8393f59841b89748af84cfa19e90fa98b76769558c0966e45638894` |
+| `qsa-qlora-ornith15-9b-v6-to1-decision_w10__step-000200-calibrated.json` | `e88763208ce9353f400ca2596b7aaad242366420540bf69b657a47d69710307f` |
+
+The immutable BF16 export's stored generation config uses `[248046, 248044]`.
+The extra ID is the padding token, not an E2 stop. The AWS failure was caused
+by applying that merged-only native configuration check to the Foundation.
+The corrected reference policy `e2-step-200-eot-only-v1` first strictly checks
+each loaded role's native stop IDs, then uses only EOT 248046 (PAD 248044)
+in both generation and reply truncation for Foundation, E2 and merged, in all
+greedy/calibrated, patch and coding comparisons. This isolates differences
+between weights rather than mixing stop policies. It does not change model
+weights, training, calibration, stored export files or their hashes. A generic
+Transformers run with the untouched merged default EOS list is not the same
+procedure and must not be presented as having these qualification results.
+
+Preserve the original export freeze exactly. Before repeating Stage A, the new
+evaluation preflight in the runbook binds the reviewed descendant code commit,
+original input identities and export freeze, actual manifest digest, authorized
+fingerprint-file digest and decoding policy. Retain both receipts. Review and
+authorize this correction before the run; no acceptance floor is changed.
+
+After separate authorization, export (if not already completed) and evaluate with the commands in the [runbook](RUNBOOK.md). Investigate differences before release. These proposed minimums apply to the paired **E2 BF16 adapter vs freshly reloaded merged BF16** comparison. They must be signed off before the run or any independent results are seen.
 
 | Check | Proposed preview requirement |
 | --- | --- |

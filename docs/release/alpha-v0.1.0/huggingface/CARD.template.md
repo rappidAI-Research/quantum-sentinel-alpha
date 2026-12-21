@@ -64,7 +64,7 @@ TO2 compared averages, pairwise objectives and a lower learning rate. The altern
 
 ## Inference and calibration
 
-See [local inference and the output contract](INFERENCE.md) for the Transformers runtime, offline reference command, and verification procedure. Standard Transformers loading uses ordinary generation settings. It does not reproduce the calibrated procedure. The finding score adjustment acts at the decision boundary after the expected JSON prefix and is not embedded in the weights. Greedy and calibrated results are reported separately during export qualification.
+See [local inference and the output contract](INFERENCE.md) for the Transformers runtime, offline reference command, and verification procedure. The reference uses the historical E2 end-of-turn stop ID 248046, with PAD 248044; the immutable export stores both IDs as EOS, so the reference CLI validates that native configuration and applies the single-stop policy to its runtime copy. Standard Transformers loading without explicit reference settings does not reproduce this policy or the calibrated procedure. The finding score adjustment acts at the decision boundary after the expected JSON prefix and is not embedded in the weights. Greedy and calibrated results are reported separately during export qualification.
 
 The configured training sequence limit is 4,096 tokens. The reference interface accepts one excerpt at a time. Final release memory, latency and portability claims require a fresh-load report for the exact artifact. The training hardware is documented above.
 

@@ -24,8 +24,13 @@ from sentinel.eval.prompt import PROMPT_VERSION, build_messages, prompt_sha256
 
 ARCHITECTURE = "Qwen3_5ForCausalLM"
 PARAMETERS = 8_953_803_264
+# The existing v0.1.0 export stores both IDs; its immutable files are not changed.
 EOS = [248046, 248044]
 PAD = 248044
+# Actual E2 Step 200 greedy AND calibrated run artifacts recorded only <|im_end|>.
+# <|endoftext|> is padding, not a stop token of that historical reference.
+HISTORICAL_EOS = [248046]
+DECODING_POLICY = "e2-step-200-eot-only-v1"
 SHARD = re.compile(r"model-\d{5}-of-\d{5}\.safetensors")
 MANIFEST = "release-manifest.json"
 SUMS = "SHA256SUMS"
@@ -41,7 +46,7 @@ def load_tokenizer(directory: Path):
     from transformers import AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(directory, local_files_only=True, trust_remote_code=False)
-    require(stop_token_ids(tokenizer, [PAD]) == EOS and tokenizer.pad_token_id == PAD, "wrong Ornith EOS or pad tokens")
+    require(stop_token_ids(tokenizer, None) == HISTORICAL_EOS and tokenizer.pad_token_id == PAD, "wrong Ornith EOS or pad tokens")
     require(tokenizer.convert_tokens_to_ids(tokenizer.eos_token) == EOS[0], "wrong tokenizer EOS")
     decision_token_ids(tokenizer)
     return tokenizer
@@ -211,12 +216,45 @@ def rename_new_directory(source: Path, destination: Path) -> None:
         raise OSError(error, os.strerror(error), str(destination))
 
 
-def generation_backend(model, tokenizer, device: str, *, bias: float = 0.0, tokens: int = DETECTION_TOKENS):
+def generation_backend(model, tokenizer, device: str, *, foundation: bool, bias: float = 0.0, tokens: int = DETECTION_TOKENS):
+    """Validate the native configuration by artifact role, then use E2's historical stop policy.
+
+    Foundation and attached E2 load the pinned Foundation generation settings. The
+    already-exported merged model has an additional PAD stop in its serialized config.
+    Do not silently accept any other native stop IDs or modify either loaded model.
+    HFBackend operates on a deep copy; the same effective IDs must govern both
+    Transformers generation and the backend's truncation/stopped flag.
+    """
     backend = HFBackend(str(MODEL), None, RuntimeSettings(device=device), GenerationSettings(max_new_tokens=tokens, finding_logit_bias=bias))
     backend._model = model
     backend._tokenizer = tokenizer
     backend._configure_generation(model)
-    require(backend._stop_ids == EOS, "loaded generation config has wrong stop tokens")
+    expected = HISTORICAL_EOS if foundation else EOS
+    native = list(backend._stop_ids)
+    configured = model.generation_config.eos_token_id
+    valid_native = (
+        configured is None or configured == HISTORICAL_EOS[0] or configured == HISTORICAL_EOS
+    ) if foundation else configured == EOS
+    require(
+        valid_native and native == expected and backend._generation_config.eos_token_id == expected,
+        "loaded generation config has wrong stop tokens for the artifact role",
+    )
+    require(
+        tokenizer.pad_token_id == PAD and backend._generation_config.pad_token_id == PAD,
+        "loaded generation config has wrong pad token",
+    )
+    backend._stop_ids = list(HISTORICAL_EOS)
+    backend._generation_config.eos_token_id = list(HISTORICAL_EOS)
+    require(
+        backend._stop_ids == backend._generation_config.eos_token_id == HISTORICAL_EOS,
+        "reference generation config has wrong stop tokens",
+    )
+    backend.release_decoding = {
+        "policy": DECODING_POLICY,
+        "native_stop_ids": native,
+        "effective_stop_ids": list(backend._stop_ids),
+        "pad_token_id": backend._generation_config.pad_token_id,
+    }
     return backend
 
 
@@ -225,7 +263,7 @@ def open_release(directory: Path, manifest: dict, device: str, *, greedy: bool):
     check_chat_template(tokenizer, default_non_thinking=True)
     model = load_text_model(directory, device, foundation=False)
     bias = 0.0 if greedy else manifest["checkpoint"]["calibration"]["bias"]
-    return generation_backend(model, tokenizer, device, bias=bias)
+    return generation_backend(model, tokenizer, device, foundation=False, bias=bias)
 
 
 def export(root: Path, foundation: Path, output: Path, frozen: dict, device: str) -> None:
